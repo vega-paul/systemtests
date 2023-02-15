@@ -1,6 +1,7 @@
 """
 Test set for complex validator promotions/demotions
 """
+import logging
 import time
 
 import pytest
@@ -418,6 +419,10 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
 
     """
 
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, tokens=100)
+
     # Set incumbent bonus to something high e.g. 1.1
     governMod.param_change(context=context, keyChange="network.validators.incumbentBonus", valChange="1.1")
     governMod.param_change(
@@ -436,7 +441,8 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     node_generator = new_node_generator
     new_node = node_generator()
     new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
-    networkMod.self_delegate(context, new_node["id"], 100, already_scaled=False)
+    logging.info(f'added new node with id:{new_node["id"]}')
+    networkMod.self_delegate(context, new_node["id"], 1000, already_scaled=False)
 
     # At the beginning of the next epoch the new validator should have ranking score equal or lower
     # to all of the Tendermint validators so it doesn’t get promoted.
@@ -454,6 +460,9 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     # In the middle of the epoch, shut node 1 down.
     logging.info(f"shutting down {node_to_shutdown.get_name()} nodeID: {chosen_node['id']}")
     node_to_shutdown.stop()
+
+    networkMod.self_delegate(context, new_node["id"], 100, already_scaled=False)
+
     utils.pause_until_new_epoch()
     node_to_shutdown.start()
 
@@ -467,6 +476,7 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
 
     utils.log_nodes_scores("rankingScore pre-assertion")
 
+    logging.info(f'pnodes[0]["id"] == chosen_node["id"]: {pnodes[0]["id"]} == {chosen_node["id"]} {pnodes[0]["id"] == chosen_node["id"]}')
     assert pnodes[0]["id"] == chosen_node["id"]
 
     utils.pause_until_new_epoch()
