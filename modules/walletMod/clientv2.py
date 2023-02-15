@@ -206,8 +206,39 @@ class WalletClientV2(object):
         Label a keypair as tainted.
 
         pubKey must be a hex-encoded string.
+
+        req = {"passphrase": passphrase}
+        url = "{}/api/v1/keys/{}/taint".format(self.url, pubKey)
+        return self._httpsession.put(url, headers=self._header(), json=req)
         """
-        assert False, "not implemented, needs CLI call"
+        wallet_name = self.wallet_name
+        logging.info(f"Tainting key for wallet: {wallet_name}")
+
+        cmd = [
+            VEGA_BIN,
+            "wallet",
+            "key",
+            "taint",
+            "--wallet",
+            wallet_name,
+            "--home",
+            self.wallet_home,
+            "--pubkey",
+            pubKey,
+            "--passphrase-file",
+            self.passphrase_file,
+            "--output",
+            "json",
+        ]
+        r = Response()
+        r.status_code = 200
+
+        output = self.__call_cli(cmd)
+        logging.info(f'\nSTDOUT after taintkey {output.stdout}\nSTDERR after taintkey{output.stderr}')
+        if output.returncode != 0:
+            r.status_code = 500
+            logging.info(f'\nSTDOUT {output.stdout}\nSTDERR {output.stderr}')
+            return r
 
     def listkeys(self) -> requests.Response:
         """

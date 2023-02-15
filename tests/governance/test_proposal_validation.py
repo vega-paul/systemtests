@@ -219,7 +219,6 @@ def test_vote_twice_y_same_user(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
-@pytest.mark.wallet_v1
 def test_vote_y_tainted_key(context):
     """
     Votes Yes on an Open New proposal,
@@ -238,13 +237,12 @@ def test_vote_y_tainted_key(context):
     proposal.propose(
         proposer, voter_profile=[trader], vote_profile=["Y"], state="Declined", vote_wallet_exception={"0": True}
     )
-    assert "couldn't sign transaction: the public key is tainted" in proposal.vote_wallet_exception
+    assert "the public key is not allowed to be used" in proposal.vote_wallet_exception
     wait_for_proposal_state(prop_id=proposal.id, state="STATE_DECLINED")
 
 
 @pytest.mark.full
 @pytest.mark.proposals
-@pytest.mark.wallet_v1
 def test_proposal_vote_y_taintKey(context):
     """
     Votes Yes on an Open New proposal,
