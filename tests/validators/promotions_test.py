@@ -476,7 +476,9 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
 
     utils.log_nodes_scores("rankingScore pre-assertion")
 
-    logging.info(f'pnodes[0]["id"] == chosen_node["id"]: {pnodes[0]["id"]} == {chosen_node["id"]} {pnodes[0]["id"] == chosen_node["id"]}')
+    logging.info(
+        f'pnodes[0]["id"] == chosen_node["id"]: {pnodes[0]["id"]} == {chosen_node["id"]} {pnodes[0]["id"] == chosen_node["id"]}'
+    )
     assert pnodes[0]["id"] == chosen_node["id"]
 
     utils.pause_until_new_epoch()
