@@ -179,7 +179,6 @@ def test_config_from_network_params(context, proposer, asset):
 
 @pytest.mark.full
 @pytest.mark.price_monitoring
-@pytest.mark.wallet_v1
 @pytest.mark.parametrize(
     "lambda_val, tau, mu, r, sigma",
     [

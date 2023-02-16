@@ -1,28 +1,22 @@
+import base64
 import binascii
 import json
-import logging
-
 import uuid
+
 import pytest
 
+import vega.api.v1.core_pb2 as core_proto
+import vega.commands.v1.commands_pb2 as commands_protos
+import vega.commands.v1.signature_pb2 as signature_proto
+import vega.commands.v1.transaction_pb2 as transaction_proto
 from modules.apiMod.apiMod import get_api
+from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
-from modules.orderMod import ordersMod
-from modules.walletMod import walletsMod as Wallet
-from modules.govMod import governMod
-from modules.utils import utils, tendermint
-from settings import *
-
-from vega.api.v1 import core_pb2_grpc as trading_grpc
-import vega.api.v1.core_pb2 as core_proto
-import vega.commands.v1.transaction_pb2 as transaction_proto
-import vega.commands.v1.signature_pb2 as signature_proto
-import vega.commands.v1.commands_pb2 as commands_protos
-import hashlib
-import random
-import base64
 from modules.utils import tendermint
+from modules.utils import utils
+from modules.walletMod import walletsMod as Wallet
+from settings import *
 
 api = get_api()
 
