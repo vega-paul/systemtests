@@ -401,6 +401,7 @@ def test_two_empty_spots_only_one_available_replace(
     utils.wait_for_node_types(6, 0, 1)
 
 
+
 @pytest.mark.network_infra
 @pytest.mark.validators
 @pytest.mark.validators_stop_swap
@@ -410,7 +411,8 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
 
     Setup a network with 5 Tendermint validators and self-delegate 1000 tokens to each of them.
     Announce a new node at the beginning of the epoch, self-delegate to them a total that is 10000 tokens.
-    At the beginning of the next epoch the new validator should have ranking score equal or lower to all of the Tendermint validators so it doesnt get promoted.
+    At the beginning of the next epoch the new validator should have ranking score equal
+        or lower to all of the Tendermint validators so it doesn't get promoted.
     The parameter <incubent_factor> is set sufficiently high to assure this (e.g., 1.1).
     In the middle of the epoch, shut node 1 down.
     Verify that at the beginning of the next epoch the announced node replaced node 1 as a Tendermint validator.
@@ -428,7 +430,7 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     governMod.param_change(
         context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0"
     )
-    utils.reset_epoch(context, epoch_len="30s")
+    utils.reset_epoch(context, epoch_len="60s")
 
     utils.log_nodes_scores("nodes at the beginning of the test")
 
@@ -442,7 +444,8 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     new_node = node_generator()
     new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
     logging.info(f'added new node with id:{new_node["id"]}')
-    networkMod.self_delegate(context, new_node["id"], 1000, already_scaled=False)
+
+    networkMod.self_delegate(context, new_node["id"], 100, already_scaled=False)
 
     # At the beginning of the next epoch the new validator should have ranking score equal or lower
     # to all of the Tendermint validators so it doesn’t get promoted.
@@ -454,22 +457,34 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     for node_detail in networkMod.get_node_details():
         logging.info(f"node details {node_detail['rankingScore']}")
     _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
+    wait_for_node_status(node_id=new_node["id"], status='VALIDATOR_NODE_STATUS_PENDING')
+
+    assert pnodes[0]['id'] == new_node["id"]
 
     utils.log_nodes_scores("rankingScore before node shutdown")
 
     # In the middle of the epoch, shut node 1 down.
     logging.info(f"shutting down {node_to_shutdown.get_name()} nodeID: {chosen_node['id']}")
+
+    wait_for_node_status(node_id=chosen_node['id'], status='VALIDATOR_NODE_STATUS_TENDERMINT')
+    assert chosen_node['rankingScore']['status'] == 'VALIDATOR_NODE_STATUS_TENDERMINT'
+    wait_for_node_status(node_id=new_node["id"], status='VALIDATOR_NODE_STATUS_PENDING')
     node_to_shutdown.stop()
 
-    networkMod.self_delegate(context, new_node["id"], 100, already_scaled=False)
+    networkMod.self_delegate(context, new_node["id"], 1000, already_scaled=False)
 
     utils.pause_until_new_epoch()
+
     node_to_shutdown.start()
 
-    for node_detail in networkMod.get_node_details():
-        logging.info(f"node details {node_detail['rankingScore']}")
+    # wait_for_node_status(node_id=chosen_node['id'], status='VALIDATOR_NODE_STATUS_PENDING')
+    # assert chosen_node['rankingScore']['status'] == 'VALIDATOR_NODE_STATUS_PENDING'
+    # wait_for_node_status(node_id=new_node["id"], status='VALIDATOR_NODE_STATUS_TENDERMINT')
 
     utils.log_nodes_scores("rankingScore after node restart")
+
+    # wait_for_node_status(node_id=chosen_node['id'], status='VALIDATOR_NODE_STATUS_PENDING')
+    # wait_for_node_status(node_id=new_node["id"], status='VALIDATOR_NODE_STATUS_TENDERMINT')
 
     # check that the stopped node got demoted
     _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
@@ -479,9 +494,12 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     logging.info(
         f'pnodes[0]["id"] == chosen_node["id"]: {pnodes[0]["id"]} == {chosen_node["id"]} {pnodes[0]["id"] == chosen_node["id"]}'
     )
-    assert pnodes[0]["id"] == chosen_node["id"]
+
 
     utils.pause_until_new_epoch()
+    wait_for_node_status(node_id=chosen_node['id'], status='VALIDATOR_NODE_STATUS_PENDING')
+    wait_for_node_status(node_id=new_node["id"], status='VALIDATOR_NODE_STATUS_TENDERMINT')
+    assert pnodes[0]["id"] == chosen_node["id"]
 
     node_detail = networkMod.get_node_details(node=chosen_node["id"])
     if node_detail["rankingScore"]["performanceScore"] == "0":
@@ -491,6 +509,27 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     utils.log_nodes_scores("rankingScore pre-wait_until_performance_score_non_zero")
 
     utils.wait_until_performance_score_non_zero(chosen_node=chosen_node)
+
+
+
+def wait_for_node_status(node_id, status):
+    now = time.time()
+    while time.time() <= now + 30:
+        all_nodes = networkMod.get_node_details()
+        node_details = next((item for item in all_nodes if item["id"] == node_id), None)
+
+        if (
+            node_details is not None
+            and node_details["rankingScore"]["status"] == status
+        ):
+            return
+
+        time.sleep(1)
+
+    assert node_details, f"failed to find node with id {node_id} in the datanode"
+    assert (
+        node_details["rankingScore"]["status"] == status
+    ), f"expected status of {status} got {node_details['rankingScore']['status']}"
 
 
 @pytest.mark.network_infra
