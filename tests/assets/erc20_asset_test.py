@@ -199,8 +199,8 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
 
 @pytest.mark.full
 @pytest.mark.erc20
-@pytest.mark.wallet_v1
-def test_quantum_is_a_required_parameter(context, proposer):
+@pytest.mark.parametrize("quantum, message", [("", "is required"), (0, "must be positive"), (-1, "must be positive")])
+def test_quantum_is_a_required_parameter(context, proposer, quantum, message):
     """
     quantum is a required parameter (0027-ASSP-004)
     Every asset must specify quantum and this must be an integer strictly greater than 0 (0040-ASSF-008)
@@ -218,28 +218,10 @@ def test_quantum_is_a_required_parameter(context, proposer):
     # Create the token in ganache
     erc20_asset.deploy_contract()
     # Override quantum param in asset submission. Setting to empty string is the same as not including.
-    erc20_asset.quantum = ""
+    erc20_asset.quantum = quantum
     erc20_asset.propose(proposer, state="Rejected", wallet_exception_expected=True)
     assert (
-        '{"errors":{"proposal_submission.terms.change.new_asset.changes.quantum":["is required"]}}'
-        in erc20_asset.current_proposal.wallet_exception
-    )
-
-    # Override quantum param in asset submission. Setting to empty string is the same as not including.
-    """ quantum must be an integer strictly greater than 0 (0027-ASSP-019) """
-    erc20_asset.quantum = 0
-    erc20_asset.propose(proposer, state="Rejected", wallet_exception_expected=True)
-    assert (
-        '{"errors":{"proposal_submission.terms.change.new_asset.changes.quantum":["must be positive"]}}'
-        in erc20_asset.current_proposal.wallet_exception
-    )
-
-    # Override quantum param in asset submission. Setting to empty string is the same as not including.
-    """ quantum must be an integer strictly greater than 0 (0027-ASSP-019) """
-    erc20_asset.quantum = -1
-    erc20_asset.propose(proposer, state="Rejected", wallet_exception_expected=True)
-    assert (
-        '{"errors":{"proposal_submission.terms.change.new_asset.changes.quantum":["must be positive"]}}'
+        f"proposal_submission.terms.change.new_asset.changes.quantum ({message})"
         in erc20_asset.current_proposal.wallet_exception
     )
 
@@ -532,7 +514,6 @@ def test_modify_erc20_asset(context, proposer, traders):
 
 @pytest.mark.full
 @pytest.mark.erc20
-@pytest.mark.wallet_v1
 def test_erc20_asset_proposal_name_and_code(context, proposer, traders):
     """
     An ERC20 proposal must provide a name and that name must exactly equal the name of the ERC20 token on the target chain (0027-ASSP-010)
@@ -578,10 +559,8 @@ def test_erc20_asset_proposal_name_and_code(context, proposer, traders):
 
     erc20_asset.propose(proposer, wallet_exception_expected=True)
     assert (
-        json.loads(erc20_asset.current_proposal.wallet_response)
-        .get("errors")
-        .get("proposal_submission.terms.change.new_asset.changes.name")[0]
-        == "is required"
+        "proposal_submission.terms.change.new_asset.changes.name (is required)"
+        in erc20_asset.current_proposal.wallet_response
     )
 
     erc20_asset.sym = ""
@@ -589,10 +568,8 @@ def test_erc20_asset_proposal_name_and_code(context, proposer, traders):
 
     erc20_asset.propose(proposer, wallet_exception_expected=True)
     assert (
-        json.loads(erc20_asset.current_proposal.wallet_response)
-        .get("errors")
-        .get("proposal_submission.terms.change.new_asset.changes.symbol")[0]
-        == "is required"
+        "proposal_submission.terms.change.new_asset.changes.symbol (is required)"
+        in erc20_asset.current_proposal.wallet_response
     )
 
     erc20_asset.decimals = 0
@@ -600,10 +577,8 @@ def test_erc20_asset_proposal_name_and_code(context, proposer, traders):
 
     erc20_asset.propose(proposer, wallet_exception_expected=True)
     assert (
-        json.loads(erc20_asset.current_proposal.wallet_response)
-        .get("errors")
-        .get("proposal_submission.terms.change.new_asset.changes.decimals")[0]
-        == "is required"
+        "proposal_submission.terms.change.new_asset.changes.decimals (is required)"
+        in erc20_asset.current_proposal.wallet_response
     )
 
 
@@ -640,7 +615,6 @@ def test_erc20_asset_proposal_name_and_code_do_not_match(context, proposer, trad
 
 @pytest.mark.full
 @pytest.mark.erc20
-@pytest.mark.wallet_v1
 def test_erc20_asset_proposal_passes_node_validation_does_not_pass_governance(context, proposer, traders):
     """
     A new ERC20 proposal that passes node validation but is does not pass normal governance rules is rejected (0027-ASSP-015)
@@ -671,10 +645,8 @@ def test_erc20_asset_proposal_passes_node_validation_does_not_pass_governance(co
         f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}'
     )
     assert (
-        json.loads(erc20_asset.current_proposal.wallet_response)
-        .get("errors")
-        .get("proposal_submission.terms.validation_timestamp")[0]
-        == "cannot be after or equal to closing time"
+        "proposal_submission.terms.validation_timestamp (cannot be after or equal to closing time"
+        in erc20_asset.current_proposal.wallet_response
     )
 
 
@@ -701,7 +673,6 @@ def test_erc20_asset_proposal_passes_governance_does_not_pass_node_validation(co
 
 @pytest.mark.full
 @pytest.mark.erc20
-@pytest.mark.wallet_v1
 def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_closes(context, proposer, traders):
     """
     validationTimestamp must occur after the governance proposal opens voting, and before it closes (0027-ASSP-017)
@@ -728,10 +699,8 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
         f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}'
     )
     assert (
-        json.loads(erc20_asset.current_proposal.wallet_response)
-        .get("errors")
-        .get("proposal_submission.terms.validation_timestamp")[0]
-        == "cannot be after or equal to closing time"
+        "proposal_submission.terms.validation_timestamp (cannot be after or equal to closing time"
+        in erc20_asset.current_proposal.wallet_response
     )
 
     # Create a proposal with closeTimeOffSec<validTimeOffSec
@@ -749,10 +718,8 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
         f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}'
     )
     assert (
-        json.loads(erc20_asset.current_proposal.wallet_response)
-        .get("errors")
-        .get("proposal_submission.terms.validation_timestamp")[0]
-        == "cannot be after or equal to closing time"
+        "proposal_submission.terms.validation_timestamp (cannot be after or equal to closing time"
+        in erc20_asset.current_proposal.wallet_response
     )
 
     # Create a proposal with validTimeOffSec=-1

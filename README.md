@@ -84,7 +84,7 @@ Note the `make rebuild` command (included in `make start-nomad`) will perform th
 
 Important: If you have previously had a running network, `make cleanup` MUST be run before killing nomad, otherwise you risk leaking processes on your computer, and gradually grinding it to a halt.
 
-Typically, steps 1-6 are required to be rerun if any of the binaries change, or in case of a really "broken" network, or for troubleshooting issues. Often, steps 4 & 6 will be sufficient to restart the network if no binaries have changed. If nothing has changed, often, many tests may be run on the same network, although this will depend on the specific test.  
+Typically, steps 1-6 are required to be rerun if any of the binaries change, or in case of a really "broken" network, or for troubleshooting issues. Often, steps 4-6 will be sufficient to restart the network if no binaries have changed. If nothing has changed, often, many tests may be run on the same network, although this will depend on the specific test.  
 
 If commands 1-6 can be successfully executed, we can run setup and run the tests.
 
