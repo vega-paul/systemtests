@@ -582,6 +582,7 @@ def check_datanode_data_mismatches(query=None, source_data=None, restored_data=N
         del source_data["market"]["depth"]["lastTrade"]
         if restored_data == source_data:
             data_mismatch = False
+            return data_mismatch
         else:
             logging.info(f"query MarketInfoNoCandles - Match NOT found for {restored_data['market']}")
             data_mismatch = True
