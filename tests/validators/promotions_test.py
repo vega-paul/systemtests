@@ -426,7 +426,7 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     networkMod.all_nodes_self_delegate(context, tokens=1000)
 
     # Set incumbent bonus to something high e.g. 1.1
-    governMod.param_change(context=context, keyChange="network.validators.incumbentBonus", valChange="1.1")
+    governMod.param_change(context=context, keyChange="network.validators.incumbentBonus", valChange="2.0")
     governMod.param_change(
         context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0"
     )
@@ -454,8 +454,6 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     logging.info(f"ranking {node_detail['rankingScore']}")
 
     utils.pause_until_new_epoch()
-    for node_detail in networkMod.get_node_details():
-        logging.info(f"node details {node_detail['rankingScore']}")
     _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
     wait_for_node_status(node_id=new_node["id"], status='VALIDATOR_NODE_STATUS_PENDING')
 
@@ -472,19 +470,11 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     node_to_shutdown.stop()
 
     # networkMod.self_delegate(context, new_node["id"], 1000, already_scaled=False)
-
+    utils.log_nodes_scores("rankingScore after node shutdown same epoch")
     utils.pause_until_new_epoch()
 
     node_to_shutdown.start()
-
-    # wait_for_node_status(node_id=chosen_node['id'], status='VALIDATOR_NODE_STATUS_PENDING')
-    # assert chosen_node['rankingScore']['status'] == 'VALIDATOR_NODE_STATUS_PENDING'
-    # wait_for_node_status(node_id=new_node["id"], status='VALIDATOR_NODE_STATUS_TENDERMINT')
-
-    utils.log_nodes_scores("rankingScore after node restart")
-
-    # wait_for_node_status(node_id=chosen_node['id'], status='VALIDATOR_NODE_STATUS_PENDING')
-    # wait_for_node_status(node_id=new_node["id"], status='VALIDATOR_NODE_STATUS_TENDERMINT')
+    utils.log_nodes_scores("rankingScore after node restart next epoch")
 
     # check that the stopped node got demoted
     _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
