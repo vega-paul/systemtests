@@ -428,7 +428,12 @@ def calculate_expected_order_gas():
     parties = networkMod.get_api_parties()["parties"]
     for p in parties:
         pos = marketsTrading.get_positions(party=p["id"])
-        n_positions += len(pos["positions"]["edges"])
+        if len(pos["positions"]["edges"]) > 0:
+            if (
+                pos["positions"]["edges"][0]["node"]["openVolume"] != "0"
+                and pos["positions"]["edges"][0]["node"]["averageEntryPrice"] != "0"
+            ):
+                n_positions += len(pos["positions"]["edges"])
 
     n_lp_shapes = 0
     markets = marketsTrading.list_markets()["markets"]["edges"]
