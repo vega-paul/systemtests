@@ -199,9 +199,9 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     balance_lp1 = accountsMod.get_balances(traders=[lp1])[0]
     # set the distribution time step
     logging.info("changing timestep...")
-    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="60s")
+    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="120s")
     # wait half the step time and add some liquidity
-    time.sleep(29)
+    time.sleep(57)
     # provide the same amount of liquidity at half the distribution timestep with the second new LP to compare
     ordersMod.ProvideLiquidity(
         context,
@@ -224,7 +224,7 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait for next timestep and check balances
-    time.sleep(30)
+    time.sleep(60)
     balance_lp1_upd2 = accountsMod.get_balances(traders=[lp1])[0]
     # place the same orders again to generate more LP fees
     order_profile_dict = [
@@ -235,8 +235,12 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait one more timestep and check balances
-    time.sleep(60)
+    time.sleep(120)
     balance_lp1_upd3 = accountsMod.get_balances(traders=[lp1])[0]
+    logging.info(f"BALANCE INITIAL{balance_lp1}")
+    logging.info(f"BALANCE UPD1   {balance_lp1_upd1}")
+    logging.info(f"BALANCE UPD2   {balance_lp1_upd2}")
+    logging.info(f"BALANCE UPD3   {balance_lp1_upd3}")
     # calculate differences and measure the proportion
     diff1 = balance_lp1_upd2 - balance_lp1_upd1
     diff2 = balance_lp1_upd3 - balance_lp1_upd2
