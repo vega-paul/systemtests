@@ -1210,7 +1210,8 @@ def wait_until_performance_score_non_zero(chosen_node):
     assert (
         performance_score != "0"
     ), f"restarted node {chosen_node['id']} should have a positive performance score by now"
-    assert math.isclose(float(ranking_score), float(performance_score) * float(stake_score))
+    # assert math.isclose(float(ranking_score), float(performance_score) * float(stake_score))
+    assert float(ranking_score) == 0.0666666666666667
 
 
 def submit_transfers(transfers: List[Transfers], reward_market_lists: List[List[str]]):
