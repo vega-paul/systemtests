@@ -2821,3 +2821,24 @@ def wait_for_node_status(node_id, status):
     assert (
         node_details["rankingScore"]["status"] == status
     ), f"expected status of {status} got {node_details['rankingScore']['status']}"
+
+
+def wait_until_performance_score_non_zero(chosen_node, custom_value):
+    now = time.time()
+    while time.time() <= now + 30:
+        node_detail = get_node_details(node=chosen_node["id"])
+        logging.info(f"ranking {node_detail['rankingScore']}")
+        ranking_score = node_detail["rankingScore"]["rankingScore"]
+        stake_score = node_detail["rankingScore"]["stakeScore"]
+        performance_score = node_detail["rankingScore"]["performanceScore"]
+
+        if performance_score != "0":
+            logging.info(f'{performance_score=} for node={chosen_node["id"]}')
+            break
+        time.sleep(1)
+
+    assert (
+        performance_score != "0"
+    ), f"restarted node {chosen_node['id']} should have a positive performance score by now"
+    if custom_value:
+        assert float(ranking_score) == custom_value

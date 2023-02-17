@@ -1183,26 +1183,6 @@ def announce_nodes_to_pending(node_list: list):
         t.join()
 
 
-def wait_until_performance_score_non_zero(chosen_node):
-    now = time.time()
-    while time.time() <= now + 30:
-        node_detail = networkMod.get_node_details(node=chosen_node["id"])
-        logging.info(f"ranking {node_detail['rankingScore']}")
-        ranking_score = node_detail["rankingScore"]["rankingScore"]
-        stake_score = node_detail["rankingScore"]["stakeScore"]
-        performance_score = node_detail["rankingScore"]["performanceScore"]
-
-        if performance_score != "0":
-            logging.info(f'{performance_score=} for node={chosen_node["id"]}')
-            break
-        time.sleep(1)
-
-    assert (
-        performance_score != "0"
-    ), f"restarted node {chosen_node['id']} should have a positive performance score by now"
-    assert float(ranking_score) == 0.00666666666666667
-
-
 def submit_transfers(transfers: List[Transfers], reward_market_lists: List[List[str]]):
     import concurrent.futures
 

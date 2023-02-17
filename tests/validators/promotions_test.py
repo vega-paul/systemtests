@@ -496,7 +496,7 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
 
     networkMod.log_nodes_scores("rankingScore pre-wait_until_performance_score_non_zero")
 
-    utils.wait_until_performance_score_non_zero(chosen_node=chosen_node)
+    networkMod.wait_until_performance_score_non_zero(chosen_node=chosen_node, custom_value=0.00666666666666667)
 
 
 @pytest.mark.network_infra
