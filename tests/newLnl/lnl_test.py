@@ -1143,7 +1143,6 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)
 
 
-@pytest.mark.wallet_v1
 def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     """
     Markets with internal time trigger for trading terminated that rings between shutdown and restore

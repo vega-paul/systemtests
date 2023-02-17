@@ -207,7 +207,34 @@ class WalletClientV2(object):
 
         pubKey must be a hex-encoded string.
         """
-        assert False, "not implemented, needs CLI call"
+        wallet_name = self.wallet_name
+        logging.info(f"Tainting key for wallet: {wallet_name}")
+
+        cmd = [
+            VEGA_BIN,
+            "wallet",
+            "key",
+            "taint",
+            "--wallet",
+            wallet_name,
+            "--home",
+            self.wallet_home,
+            "--pubkey",
+            pubKey,
+            "--passphrase-file",
+            self.passphrase_file,
+            "--output",
+            "json",
+        ]
+        r = Response()
+        r.status_code = 200
+
+        output = self.__call_cli(cmd)
+        logging.info(f"\nSTDOUT after taintkey {output.stdout}\nSTDERR after taintkey{output.stderr}")
+        if output.returncode != 0:
+            r.status_code = 500
+            logging.info(f"\nSTDOUT {output.stdout}\nSTDERR {output.stderr}")
+            return r
 
     def listkeys(self) -> requests.Response:
         """
@@ -331,8 +358,9 @@ class WalletClientV2(object):
 
         pubKey must be a hex-encoded string.
         """
-
-        pubKey = req["pubKey"]
+        # not all requests will have a "pubkey" field, so we do the check first
+        if req.get("pubKey", False):
+            pubKey = req["pubKey"]
         # the V2 api request input does not need the propagate or pubkey fields
         # so we copy the dict and remove them
         cpy = copy.deepcopy(req)
@@ -340,7 +368,7 @@ class WalletClientV2(object):
         cpy.pop("pubKey", None)
 
         logging.info(
-            f"calling jsonrcp client.send_transaction for wallet: {self.wallet_name}, pubkey: {pubKey}: req: {req}"
+            f"calling jsonrpc client.send_transaction for wallet: {self.wallet_name}, pubkey: {pubKey}: req: {req}"
         )
         data = {
             "jsonrpc": "2.0",
@@ -395,8 +423,8 @@ class WalletClientV2(object):
 
     def importMnemonic(self, walletname: str, passphrase: str, recoveryPhrase: str) -> requests.Response:
         logging.info(f"importing wallet: {walletname} with mnemonic: {recoveryPhrase}")
-        # create recovery file
 
+        # create recovery file
         recovery_file = os.path.join(self.wallet_home, walletname + "-recovery-file")
         o = open(recovery_file, "w")
         o.write(recoveryPhrase)
