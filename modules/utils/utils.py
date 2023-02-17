@@ -1183,7 +1183,7 @@ def announce_nodes_to_pending(node_list: list):
         t.join()
 
 
-def log_nodes_scores(label):
+def log_nodes_scores(label, final=False):
     node_details = networkMod.get_node_details()
     [
         logging.info(
@@ -1191,6 +1191,22 @@ def log_nodes_scores(label):
         )
         for idx, node in enumerate(node_details)
     ]
+
+    log_message = [
+        f"{label}: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}\n"
+        for idx, node in enumerate(node_details)
+    ]
+    with open("test.log", "a") as log_file:
+        # get the current timestamp
+        timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        length = None
+        for x in log_message:
+            log_file.write(f"{timestamp} - {x}")
+            length = len(x)
+
+        if final:
+            log_file.write(f'=' * length)
+        log_file.write(f'\n')
 
 
 def wait_until_performance_score_non_zero(chosen_node):
