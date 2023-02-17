@@ -225,3 +225,4 @@
 - [1752](https://github.com/vegaprotocol/system-tests/pull/1752) - Test coverage for `0076-DANO-data-node.md`
 - [1755](https://github.com/vegaprotocol/system-tests/pull/1755) - Test coverage for `0076-DANO-data-node.md`
 - [1776](https://github.com/vegaprotocol/system-tests/pull/1776) - Test coverage for `0076-DANO-data-node.md`
+- [1834](https://github.com/vegaprotocol/system-tests/pull/1834) - Test coverage for `0069-VCBS-058`
