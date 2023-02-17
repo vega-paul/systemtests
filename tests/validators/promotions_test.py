@@ -494,7 +494,7 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
         logging.info("performance score was 0, wait another epoch for a positive one")
         utils.pause_until_new_epoch()
 
-    utils.log_nodes_scores("rankingScore pre-wait_until_performance_score_non_zero", final=True)
+    utils.log_nodes_scores("rankingScore pre-wait_until_performance_score_non_zero")
 
     utils.wait_until_performance_score_non_zero(chosen_node=chosen_node)
 
