@@ -174,8 +174,22 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     assert lp_order_is_active(lp_orders_new_1)
 
 
+def wait_from_timestep(timestep_start, interval_to_wait):
+    desired_time = timestep_start + interval_to_wait
+    assert time.time() < desired_time, "Timestamp to wait for older than current time. Perhaps some events took longer than usual?"
+    while time.time() < desired_time:
+        logging.info(f"Time zero is {int(timestep_start)}, current time {int(time.time())}, waiting timestep to be {int(desired_time)}")
+        time.sleep(1)
+
+
+@pytest.fixture
+def reset_timestep(context):
+    yield
+    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange=f"0s")
+
+
 @pytest.mark.full
-def test_distribution_time_step_affects_liq_fee(context, proposer):
+def test_distribution_time_step_affects_liq_fee(context, proposer, reset_timestep):
     """
     0042-LIQF-018
     If market.liquidity.providers.fee.distributionTimeStep > 0 and an LP submits a new liquidity commitment halfway
@@ -198,10 +212,13 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     )
     balance_lp1 = accountsMod.get_balances(traders=[lp1])[0]
     # set the distribution time step
-    logging.info("changing timestep...")
-    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="120s")
-    # wait half the step time and add some liquidity
-    time.sleep(57)
+    timestep = networkMod.get_network_param("market.liquidity.providers.fee.distributionTimeStep")
+    timestep_len = 60
+    logging.info(f"Changing timestep from {timestep} to {timestep_len}s")
+    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange=f"{timestep_len}s")
+    timestep_start = time.time()
+    # wait about half the step time and add some liquidity
+    wait_from_timestep(timestep_start, timestep_len/2-1)
     # provide the same amount of liquidity at half the distribution timestep with the second new LP to compare
     ordersMod.ProvideLiquidity(
         context,
@@ -213,8 +230,7 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
         buyshape=[[2, "bestBidPrice", 1]],
         sellshape=[[13, "bestOfferPrice", 1]],
     )
-    accountsMod.wait_for_balance_not(balance_lp1, lp1, wait=10)
-    balance_lp1_upd1 = accountsMod.get_balances(traders=[lp1])[0]
+    balance_lp1_upd1 = accountsMod.wait_for_balance_not(balance_lp1, lp1, wait=10)
     # now place some orders to generate trades
     order_profile_dict = [
         {"market": market.id, "size": 5, "price": 1000, "side": "Buy", "trader": trd1, "tforce": "GTC"},
@@ -222,26 +238,24 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
         {"market": market.id, "size": 5, "price": 1005, "side": "Buy", "trader": trd1, "tforce": "GTC"},
         {"market": market.id, "size": 5, "price": 1005, "side": "Sell", "trader": trd2, "tforce": "GTC"},
     ]
-    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    # wait for next timestep and check balances
-    time.sleep(60)
-    balance_lp1_upd2 = accountsMod.get_balances(traders=[lp1])[0]
+    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    for result in results:
+        ordersMod.wait_for_order_status(order_ref=result[0], status="STATUS_FILLED", timeout=20)
+    # wait until next timestep and check balances
+    wait_from_timestep(timestep_start, timestep_len+1)
+    balance_lp1_upd2 = accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=10)
     # place the same orders again to generate more LP fees
-    order_profile_dict = [
-        {"market": market.id, "size": 5, "price": 1000, "side": "Buy", "trader": trd1, "tforce": "GTC"},
-        {"market": market.id, "size": 5, "price": 1000, "side": "Sell", "trader": trd2, "tforce": "GTC"},
-        {"market": market.id, "size": 5, "price": 1005, "side": "Buy", "trader": trd1, "tforce": "GTC"},
-        {"market": market.id, "size": 5, "price": 1005, "side": "Sell", "trader": trd2, "tforce": "GTC"},
-    ]
-    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    for result in results:
+        ordersMod.wait_for_order_status(order_ref=result[0], status="STATUS_FILLED", timeout=20)
     # wait one more timestep and check balances
-    time.sleep(120)
-    balance_lp1_upd3 = accountsMod.get_balances(traders=[lp1])[0]
-    logging.info(f"BALANCE INITIAL{balance_lp1}")
-    logging.info(f"BALANCE UPD1   {balance_lp1_upd1}")
-    logging.info(f"BALANCE UPD2   {balance_lp1_upd2}")
-    logging.info(f"BALANCE UPD3   {balance_lp1_upd3}")
+    wait_from_timestep(timestep_start, 2*timestep_len+1)
+    balance_lp1_upd3 = accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=10)
     # calculate differences and measure the proportion
+    logging.info(f"BALANCE INITIAL{balance_lp1}"
+                 f"\nBALANCE UPDATED1   {balance_lp1_upd1}"
+                 f"\nBALANCE UPDATED2   {balance_lp1_upd2}"
+                 f"\nBALANCE UPDATED3   {balance_lp1_upd3}")
     diff1 = balance_lp1_upd2 - balance_lp1_upd1
     diff2 = balance_lp1_upd3 - balance_lp1_upd2
     assert diff2 / diff1 < 2.5
