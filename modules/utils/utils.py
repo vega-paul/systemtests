@@ -1205,8 +1205,8 @@ def log_nodes_scores(label, final=False):
             length = len(x)
 
         if final:
-            log_file.write(f'=' * length)
-        log_file.write(f'\n')
+            log_file.write(f"=" * length)
+        log_file.write(f"\n")
 
 
 def wait_until_performance_score_non_zero(chosen_node):

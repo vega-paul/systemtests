@@ -401,7 +401,6 @@ def test_two_empty_spots_only_one_available_replace(
     utils.wait_for_node_types(6, 0, 1)
 
 
-
 @pytest.mark.network_infra
 @pytest.mark.validators
 @pytest.mark.validators_stop_swap
@@ -455,18 +454,18 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
 
     utils.pause_until_new_epoch()
     _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
-    wait_for_node_status(node_id=new_node["id"], status='VALIDATOR_NODE_STATUS_PENDING')
+    wait_for_node_status(node_id=new_node["id"], status="VALIDATOR_NODE_STATUS_PENDING")
 
-    assert pnodes[0]['id'] == new_node["id"]
+    assert pnodes[0]["id"] == new_node["id"]
 
     utils.log_nodes_scores("rankingScore before node shutdown")
 
     # In the middle of the epoch, shut node 1 down.
     logging.info(f"shutting down {node_to_shutdown.get_name()} nodeID: {chosen_node['id']}")
 
-    wait_for_node_status(node_id=chosen_node['id'], status='VALIDATOR_NODE_STATUS_TENDERMINT')
-    assert chosen_node['rankingScore']['status'] == 'VALIDATOR_NODE_STATUS_TENDERMINT'
-    wait_for_node_status(node_id=new_node["id"], status='VALIDATOR_NODE_STATUS_PENDING')
+    wait_for_node_status(node_id=chosen_node["id"], status="VALIDATOR_NODE_STATUS_TENDERMINT")
+    assert chosen_node["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+    wait_for_node_status(node_id=new_node["id"], status="VALIDATOR_NODE_STATUS_PENDING")
     node_to_shutdown.stop()
 
     # networkMod.self_delegate(context, new_node["id"], 1000, already_scaled=False)
@@ -485,10 +484,9 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
         f'pnodes[0]["id"] == chosen_node["id"]: {pnodes[0]["id"]} == {chosen_node["id"]} {pnodes[0]["id"] == chosen_node["id"]}'
     )
 
-
     utils.pause_until_new_epoch()
-    wait_for_node_status(node_id=chosen_node['id'], status='VALIDATOR_NODE_STATUS_PENDING')
-    wait_for_node_status(node_id=new_node["id"], status='VALIDATOR_NODE_STATUS_TENDERMINT')
+    wait_for_node_status(node_id=chosen_node["id"], status="VALIDATOR_NODE_STATUS_PENDING")
+    wait_for_node_status(node_id=new_node["id"], status="VALIDATOR_NODE_STATUS_TENDERMINT")
     assert pnodes[0]["id"] == chosen_node["id"]
 
     node_detail = networkMod.get_node_details(node=chosen_node["id"])
@@ -501,17 +499,13 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     utils.wait_until_performance_score_non_zero(chosen_node=chosen_node)
 
 
-
 def wait_for_node_status(node_id, status):
     now = time.time()
     while time.time() <= now + 30:
         all_nodes = networkMod.get_node_details()
         node_details = next((item for item in all_nodes if item["id"] == node_id), None)
 
-        if (
-            node_details is not None
-            and node_details["rankingScore"]["status"] == status
-        ):
+        if node_details is not None and node_details["rankingScore"]["status"] == status:
             return
 
         time.sleep(1)
