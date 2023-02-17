@@ -1,6 +1,8 @@
 """
 Test set for complex validator promotions/demotions
 """
+import logging
+import time
 from decimal import Decimal
 
 import pytest
@@ -409,7 +411,9 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
 
     Setup a network with 5 Tendermint validators and self-delegate 1000 tokens to each of them.
     Announce a new node at the beginning of the epoch, self-delegate to them a total that is 10000 tokens.
-    At the beginning of the next epoch the new validator should have ranking score equal or lower to all of the Tendermint validators so it doesnt get promoted. The parameter <incubent_factor> is set sufficiently high to assure this (e.g., 1.1).
+    At the beginning of the next epoch the new validator should have ranking score equal
+        or lower to all of the Tendermint validators so it doesn't get promoted.
+    The parameter <incubent_factor> is set sufficiently high to assure this (e.g., 1.1).
     In the middle of the epoch, shut node 1 down.
     Verify that at the beginning of the next epoch the announced node replaced node 1 as a Tendermint validator.
     Restart node 1 again from a snapshot
@@ -422,56 +426,78 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     networkMod.all_nodes_self_delegate(context, tokens=10)
 
     # Set incumbent bonus to something high e.g. 1.1
-    governMod.param_change(context=context, keyChange="network.validators.incumbentBonus", valChange="1.1")
+    governMod.param_change(context=context, keyChange="network.validators.incumbentBonus", valChange="2.0")
     governMod.param_change(
         context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0"
     )
     utils.reset_epoch(context, epoch_len="60s")
+
+    networkMod.log_nodes_scores("nodes at the beginning of the test")
 
     # choose a node that we will shut down for a bit
     chosen_node, node_to_shutdown = pick_nodes_to_shutdown(1)
     chosen_node = chosen_node[0]
     node_to_shutdown = node_to_shutdown[0]
 
+    # Announce a new node at the beginning of the epoch, self-delegate to them a total that is 10000 tokens.
     node_generator = new_node_generator
     new_node = node_generator()
     new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
+    logging.info(f'added new node with id:{new_node["id"]}')
+
     networkMod.self_delegate(context, new_node["id"], 100, already_scaled=False)
 
+    # At the beginning of the next epoch the new validator should have ranking score equal or lower
+    # to all of the Tendermint validators so it doesn’t get promoted.
+    # The parameter <incubent_factor> is set sufficiently high to assure this (e.g., 1.1).
     node_detail = networkMod.get_node_details(node=new_node["id"])
     logging.info(f"ranking {node_detail['rankingScore']}")
-    utils.pause_until_new_epoch()
-    for node_detail in networkMod.get_node_details():
-        logging.info(f"node details {node_detail['rankingScore']}")
 
-    # stop it
+    utils.pause_until_new_epoch()
+    _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
+    networkMod.wait_for_node_status(node_id=new_node["id"], status="VALIDATOR_NODE_STATUS_PENDING")
+
+    assert pnodes[0]["id"] == new_node["id"]
+
+    networkMod.log_nodes_scores("rankingScore before node shutdown")
+
+    # In the middle of the epoch, shut node 1 down.
     logging.info(f"shutting down {node_to_shutdown.get_name()} nodeID: {chosen_node['id']}")
-    node_to_shutdown.stop()
-    utils.pause_until_new_epoch()
-    node_to_shutdown.start()
 
-    for node_detail in networkMod.get_node_details():
-        logging.info(f"node details {node_detail['rankingScore']}")
+    networkMod.wait_for_node_status(node_id=chosen_node["id"], status="VALIDATOR_NODE_STATUS_TENDERMINT")
+    assert chosen_node["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+    networkMod.wait_for_node_status(node_id=new_node["id"], status="VALIDATOR_NODE_STATUS_PENDING")
+    node_to_shutdown.stop()
+
+    # networkMod.self_delegate(context, new_node["id"], 1000, already_scaled=False)
+    networkMod.log_nodes_scores("rankingScore after node shutdown same epoch")
+    utils.pause_until_new_epoch()
+
+    node_to_shutdown.start()
+    networkMod.log_nodes_scores("rankingScore after node restart next epoch")
 
     # check that the stopped node got demoted
     _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
-    assert pnodes[0]["id"] == chosen_node["id"]
+
+    networkMod.log_nodes_scores("rankingScore pre-assertion")
+
+    logging.info(
+        f'demoted_node == chosen_node: {pnodes[0]["id"]} == {chosen_node["id"]} {pnodes[0]["id"] == chosen_node["id"]}'
+    )
+
     utils.pause_until_new_epoch()
+    networkMod.wait_for_node_status(node_id=chosen_node["id"], status="VALIDATOR_NODE_STATUS_PENDING")
+    networkMod.wait_for_node_status(node_id=new_node["id"], status="VALIDATOR_NODE_STATUS_TENDERMINT")
+    assert pnodes[0]["id"] == chosen_node["id"]
 
     node_detail = networkMod.get_node_details(node=chosen_node["id"])
     if node_detail["rankingScore"]["performanceScore"] == "0":
         logging.info("performance score was 0, wait another epoch for a positive one")
         utils.pause_until_new_epoch()
 
-    node_detail = networkMod.get_node_details(node=chosen_node["id"])
-    logging.info(f"ranking {node_detail['rankingScore']}")
-    ranking_score = node_detail["rankingScore"]["rankingScore"]
-    stake_score = node_detail["rankingScore"]["stakeScore"]
-    performance_score = node_detail["rankingScore"]["performanceScore"]
-    assert (
-        performance_score != "0"
-    ), f"restarted node {chosen_node['id']} should have a positive performance score by now"
-    assert math.isclose(float(ranking_score), float(performance_score) * float(stake_score))
+    networkMod.log_nodes_scores("rankingScore pre-wait_until_performance_score_non_zero")
+
+    networkMod.wait_until_performance_score_non_zero(chosen_node=chosen_node, custom_value=0.00666666666666667)
 
 
 @pytest.mark.network_infra
