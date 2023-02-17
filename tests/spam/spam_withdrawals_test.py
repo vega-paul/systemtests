@@ -87,7 +87,7 @@ def test_increase_withdrawal_lt_threshold_accepted(context, proposer, get_quantu
     """
     depositor = marketsTrading.traders(context, trader_type="depositor", deposit=True)[0]
     depositor_pk = context["pubkeys"][depositor]
-    quantum = 1
+    quantum = 1 * (10**18)
     min_withdrawal = int(get_quantum_multiple.network_parameter.value) * quantum
     less_than_min_withdrawal = min_withdrawal
     governMod.param_change(context, keyChange="spam.protection.minimumWithdrawalQuantumMultiple", valChange="11")
@@ -110,7 +110,7 @@ def test_decrease_withdrawal_lt_threshold_rejected(context, proposer, get_quantu
     """
     depositor = marketsTrading.traders(context, trader_type="depositor", deposit=True)[0]
     depositor_pk = context["pubkeys"][depositor]
-    quantum = 1
+    quantum = 1 * (10**18)
     min_withdrawal = int(get_quantum_multiple.network_parameter.value) * quantum
     less_than_min_withdrawal = min_withdrawal - 1
     governMod.param_change(context, keyChange="spam.protection.minimumWithdrawalQuantumMultiple", valChange="9")

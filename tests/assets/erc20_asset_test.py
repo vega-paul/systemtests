@@ -22,6 +22,11 @@ from coincurve import PublicKey
 from sha3 import keccak_256
 
 
+@pytest.fixture()
+def get_quantum_multiple():
+    return networkMod.get_network_param(key="spam.protection.minimumWithdrawalQuantumMultiple")
+
+
 @pytest.mark.full
 @pytest.mark.erc20
 @pytest.mark.smoke
@@ -334,7 +339,7 @@ def test_list_already_listed_asset(context, proposer, deployed_unlisted_asset):
 
 @pytest.mark.full
 @pytest.mark.erc20
-def test_invalid_withdraw_signature_bundle(context, proposer, deployed_unlisted_asset, traders):
+def test_invalid_withdraw_signature_bundle(context, proposer, deployed_unlisted_asset, traders, get_quantum_multiple):
     """
     An invalid multisig bundle will be rejected from withdraw (0031-ETHB-014)
     """
@@ -345,15 +350,16 @@ def test_invalid_withdraw_signature_bundle(context, proposer, deployed_unlisted_
     erc20_asset.propose(proposer)
     erc20_asset.list_asset()
     erc20_asset.deposit_asset(vega_pubkey=trader1_pubkey, amount=trader_deposit)
+    min_withdrawal = int(get_quantum_multiple.network_parameter.value) * erc20_asset.quantum
 
     # Submit withdraw request to vega.
     wth_id, _ = networkMod.submit_vega_withdraw_asset(
         context,
         trader=traders[0],
         erc20_asset_id=erc20_asset.vega_asset_id,
-        amount=1,
+        amount=min_withdrawal,
         trader_eth=erc20_asset.deployer_eth,
-        already_scaled=False,
+        already_scaled=True,
     )
     # Retrieve response from event stream (contains bundle)
     response_erc20_vega = networkMod.get_withdrawal_vega_approval(wth_id)
