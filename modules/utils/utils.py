@@ -5,7 +5,6 @@ import sys
 # processes will import this file first, since worker_init lives here.
 from typing import List
 
-import math
 import psycopg2
 
 if "modules.utils.assertion_rewriter" not in sys.modules:
