@@ -178,13 +178,14 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
             eth_address = submitter.get_ethereum_address()
             eth_priv_key = submitter.get_ethereum_private_key()
 
-        networkMod.issues_signatures_submission(
+        r = networkMod.issues_signatures_submission(
             context,
             node_to_demote["id"],
             "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED",
             eth_address,
-            new_node["pubKey"],
+            node_details["pubKey"],
         )
+        assert "txHash" in r, f"issue signatures tx rejected by network: {r}"
 
         # ask the data-node for the sig bundle
         resp = networkMod.get_erc20_multisig_signer_removed_bundles(

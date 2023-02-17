@@ -839,6 +839,10 @@ def test_datanode_start_stop_restart_from_network_history(context):
     # Wait for another history segment to be produced
     utils.pause_for_n_blocks(dehistory_snapshot_interval)
 
+    # Since we are stopping / starting datanode, there is a good chance that the datanode client connection that we
+    # created in the beginning of this test is broken / no longer valid - so create a new datanode connection
+    restored_datanode_client = apiMod.API.get_graphql_client(url=restored_datanode_graphql_url)
+
     # Now check if the data in the datanodes are in sync
     for query in queries_list:
         apiMod.execute_and_compare_graphql_query_results(
