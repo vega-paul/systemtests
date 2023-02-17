@@ -1183,16 +1183,6 @@ def announce_nodes_to_pending(node_list: list):
         t.join()
 
 
-def log_nodes_scores(label):
-    node_details = networkMod.get_node_details()
-    [
-        logging.info(
-            f"{label}: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}"
-        )
-        for idx, node in enumerate(node_details)
-    ]
-
-
 def wait_until_performance_score_non_zero(chosen_node):
     now = time.time()
     while time.time() <= now + 30:
