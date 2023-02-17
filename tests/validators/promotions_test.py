@@ -499,9 +499,6 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     utils.wait_until_performance_score_non_zero(chosen_node=chosen_node)
 
 
-
-
-
 @pytest.mark.network_infra
 @pytest.mark.validators
 def test_validators_slots_decreased(context, require_five_nodes, new_node_generator):
