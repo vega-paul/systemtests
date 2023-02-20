@@ -1,3 +1,5 @@
+import time
+
 from modules.marketTrad.marketsTrading import *
 from modules.acctsMod import accountsMod
 from modules.genMod import genesis
@@ -6,6 +8,7 @@ import logging
 
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
+from modules.vegacapsule import network
 
 current_dir = pathlib.Path(__file__).parent
 mainnet_genesis_path = pathlib.Path(f"{current_dir}/mainnet/genesis.json")
@@ -39,13 +42,15 @@ def test_checkpoint_loaded():
     delegates = checkpoint_json["delegation"]
     epoch = checkpoint_json["epoch"]
     stake_linkings = checkpoint_json["staking"]
+    validators = checkpoint_json["validators"]["validatorState"]
 
+    check_epoch(epoch)
     check_balances(balances)
     broken_party_totals = check_stake_linkings(stake_linkings)
     check_active_delegates(delegates, broken_party_totals)
     check_new_checkpoint(balances, delegates, broken_party_totals)
     check_assets(assets)
-    check_epoch(epoch)
+    check_validators(validators)
     # auto/pending delegates can only be checked by inspecting the new checkpoint, plus we can do some other checks.
     # Check networkMod params last, since it's quite common to fail if there are new, *unexpected* parameters...
     # Later, might choose to change behaviour, but for now it seems useful to force us to consider these...
@@ -435,3 +440,52 @@ def correct_balances_for_issue_5546(balances):
             logging.info(f"Now expecting {new_balance} in account: {party_id}")
             balances[i]["balance"] = new_balance
             break
+
+
+def check_validators(validators_in_checkpoint):
+    # TODO: Update this to take account of the network parameter, instead of hard-coded to current mainnet default
+    tmint_val_in_cp = [
+        v for v in validators_in_checkpoint if v["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+    ]
+    assert len(tmint_val_in_cp) == 13, f"Did not find 13 tendermint validators."
+    tmint_names_in_cp = [v["validatorUpdate"]["name"] for v in tmint_val_in_cp]
+    logging.info(f"Found the following tendermint validators in checkpoint: {tmint_names_in_cp}")
+    current_epoch = networkMod.getEpochData().epoch.seq
+    nodes_in_network = networkMod.get_node_details(epoch=current_epoch)
+    tmint_val_in_net = [
+        v for v in nodes_in_network if v["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+    ]
+    tmint_names_in_net = [v["name"] for v in tmint_val_in_net]
+    assert sorted(tmint_names_in_net) == sorted(
+        tmint_names_in_cp
+    ), f"Different tendermint validators in checkpoint and restarted network"
+    assert sorted([n["name"] for n in nodes_in_network]) == sorted(
+        [n["validatorUpdate"]["name"] for n in validators_in_checkpoint]
+    )
+
+    # Check that corresponds to what we're doing with vegacapsule
+    vc_nodes = network.Network.list_nodes(mode="validator")
+    validating_node_ids = [v["id"] for v in tmint_val_in_net]
+    for node in vc_nodes:
+        node_id = node.get_node_id()
+        assert node_id in validating_node_ids
+        logging.info(f"Found {node_id} in active tendermint nodes")
+        validating_node_ids.remove(node_id)
+    assert len(validating_node_ids) == 0, f"Did not find all validating nodes."
+
+    # Now check that all these validators are still producing blocks
+    node_heights = [int(node.statistics().block_height) for node in vc_nodes]
+    # These calls might take a few seconds, so let's just insist they're all within 5 blocks of each other, then repeat
+    # and check that they've all gone beyond the previous max.
+    assert max(node_heights) - min(node_heights) < 5, f"Not sure all nodes are producing blocks."
+    start = time.time()
+    new_node_heights = node_heights
+    while time.time() - start < 5:
+        new_node_heights = [int(node.statistics().block_height) for node in vc_nodes]
+        assert max(new_node_heights) - min(new_node_heights) < 5, f"Not sure all nodes are producing blocks."
+        if min(new_node_heights) > max(node_heights):
+            logging.info(f"All validators appear to be generating blocks")
+            break
+        time.sleep(0.2)
+        logging.info(f"Waiting for all nodes to report block heights higher than {max(node_heights)}")
+    assert min(new_node_heights) > max(node_heights)

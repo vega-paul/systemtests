@@ -318,7 +318,6 @@ def test_batch_price_cant_use_double_margin(context, marketId):
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
-@pytest.mark.wallet_v1
 def test_max_batch_size_limits_instructions_count(context, proposer, marketId):
     """
     0074-BTCH-007

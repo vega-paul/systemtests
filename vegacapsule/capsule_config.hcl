@@ -148,6 +148,7 @@ EOT
 		"spam.protection.max.votes": "3",
 		"spam.protection.proposal.min.tokens": "1000000000000000000",
 		"spam.protection.voting.min.tokens": "1000000000000000000",
+    "spam.protection.minMultisigUpdates": "1000000000000000000",
         "spam.pow.difficulty": "4",
         "spam.pow.numberOfTxPerBlock": "100",
 		"validators.delegation.minAmount": "1000000000000000000",
@@ -397,6 +398,7 @@ moniker = "{{.TendermintNodePrefix}}-{{.NodeNumber}}"
 
 [consensus]
   skip_timeout_commit = true
+  create_empty_blocks_interval = "500ms"
 
 [statesync]
   enable = false
@@ -605,6 +607,7 @@ moniker = "{{.TendermintNodePrefix}}-{{.NodeNumber}}"
 
 [consensus]
   skip_timeout_commit = true
+  create_empty_blocks_interval = "500ms"
 
 [statesync]
   enable = false

@@ -523,7 +523,6 @@ def test_oracle_decimals_conversion(
 
 @pytest.mark.full
 @pytest.mark.oracles
-@pytest.mark.wallet_v1
 def test_reject_data_source_without_active_references(context, o_proposer, liq_prov, oracle_asset, o_traders):
     """
     0045-DSRC-002
@@ -565,8 +564,8 @@ def test_reject_data_source_without_active_references(context, o_proposer, liq_p
     wait_for_market_terminated(_market.id)
     marketsTrading.wait_for_oracle_spec_deactivation(_market.id)
     # make sure repeated attempts to use the oracle termination spec are rejected
-    error = oracle.send_message({oracle.termination_key_name: "True"})
-    assert '"error":"there are no subscribes to the oracle data"' in error
+    resp = oracle.send_message({oracle.termination_key_name: "True"})
+    assert "there are no subscribes to the oracle data" in resp
     # marketsTrading.wait_for_oracle_spec_deactivation(proposer)
     oracle.send_message({oracle.settlement_key_name: "130"})
     wait_for_market_settled(_market.id)
@@ -575,7 +574,6 @@ def test_reject_data_source_without_active_references(context, o_proposer, liq_p
 
 @pytest.mark.full
 @pytest.mark.oracles
-@pytest.mark.wallet_v1
 def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_proposer):
     """
     0045-DSRC-014
@@ -615,12 +613,11 @@ def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_propos
 
     # try duplicating termination and see that it gets rejected
     resp = oracle.send_message({oracle.termination_key_name: "True"})
-    logging.info(f"RESPONSE TERM\n{resp}")
-    assert '"error":"there are no subscribes to the oracle data"' in resp
+    assert "there are no subscribes to the oracle data" in resp
 
     # try settling with the wrong filters and see that it gets rejected
-    resp2 = oracle.send_message({oracle.settlement_key_name: "11"})
-    assert '"error":"there are no subscribes to the oracle data"' in resp2
+    resp = oracle.send_message({oracle.settlement_key_name: "11"})
+    assert "there are no subscribes to the oracle data" in resp
 
     # throw in some repetetitive messages to be ignored/rejected
     oracle.send_message({oracle.settlement_key_name: "100"})

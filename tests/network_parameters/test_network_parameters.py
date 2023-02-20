@@ -153,7 +153,6 @@ def test_network_parameters_blockchains_ethereumConfig(context):
 )
 @pytest.mark.network_infra
 @pytest.mark.network_params
-@pytest.mark.wallet_v1
 def test_network_parameters_blockchains_ethereum_config_restricted(context, key_to_replace, value_to_replace):
     """
     For blockchains.ethereumConfig set in genesis.json a governance proposal to change this parameter
@@ -176,10 +175,7 @@ def test_network_parameters_blockchains_ethereum_config_restricted(context, key_
     rejected_proposal = NetworkParam(context, keyChange=param_string, valChange=str(blockchain_ethereum_config))
 
     rejected_proposal.propose(proposer, voter_profile=proposer, state="Enacted", wallet_exception_expected=True)
-    assert (
-        rejected_proposal.wallet_exception
-        == '{"error":"network parameter update disabled for blockchains.ethereumConfig"}'
-    )
+    assert "network parameter update disabled for blockchains.ethereumConfig" in rejected_proposal.wallet_exception
 
 
 @pytest.mark.parametrize(
@@ -354,7 +350,6 @@ def test_network_parameters_market_monitor_price_default_param(context):
 
 @pytest.mark.full
 @pytest.mark.network_params
-@pytest.mark.wallet_v1
 def test_network_parameters_parameter_data_types(context):
     """
     For each of the remaining parameter whether set in genesis.json or in a governance proposal

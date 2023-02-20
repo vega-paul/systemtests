@@ -1,4 +1,4 @@
-import datetime
+from datetime import datetime
 import logging
 import os
 import pathlib
@@ -716,12 +716,23 @@ def get_api_statistics(as_json=False):
     return response
 
 
-def get_node_details(node=None):
+def get_node(node_id):
+    request = api.trd_v2.GetNodeRequest(id=node_id)
+    response = api.grpc_stub_trd_data_v2.GetNode(request)
+    response = json.loads(MessageToJson(response, including_default_value_fields=True))
+    return response
+
+
+def get_node_details(node=None, epoch=None):
     now = time.time()
     response = None
     while now + 10 > time.time():
         try:
-            response = api.grpc_stub_trd_data_v2.ListNodes(Empty())
+            if not epoch:
+                response = api.grpc_stub_trd_data_v2.ListNodes(Empty())
+            else:
+                request = api.trd_v2.ListNodesRequest(epoch_seq=epoch)
+                response = api.grpc_stub_trd_data_v2.ListNodes(request)
             nodes = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.nodes.edges]
             if response is not None:
                 if node is not None:
@@ -2783,3 +2794,51 @@ def wait_for_datanode_history_to_sync(datanode=None, wait=60):
             time.sleep(1)
     logging.info(f"Comparing {golden_node_list_of_hist_segments} vs {restored_node_list_of_hist_segments}")
     raise AssertionError(f"Network history NOT in sync - hasn't caught up after {wait} seconds, failing test")
+
+
+def log_nodes_scores(label):
+    node_details = get_node_details()
+    [
+        logging.info(
+            f"{label}: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}"
+        )
+        for idx, node in enumerate(node_details)
+    ]
+
+
+def wait_for_node_status(node_id, status):
+    now = time.time()
+    while time.time() <= now + 30:
+        all_nodes = get_node_details()
+        node_details = next((item for item in all_nodes if item["id"] == node_id), None)
+
+        if node_details is not None and node_details["rankingScore"]["status"] == status:
+            return
+
+        time.sleep(1)
+
+    assert node_details, f"failed to find node with id {node_id} in the datanode"
+    assert (
+        node_details["rankingScore"]["status"] == status
+    ), f"expected status of {status} got {node_details['rankingScore']['status']}"
+
+
+def wait_until_performance_score_non_zero(chosen_node, custom_value):
+    now = time.time()
+    while time.time() <= now + 30:
+        node_detail = get_node_details(node=chosen_node["id"])
+        logging.info(f"ranking {node_detail['rankingScore']}")
+        ranking_score = node_detail["rankingScore"]["rankingScore"]
+        stake_score = node_detail["rankingScore"]["stakeScore"]
+        performance_score = node_detail["rankingScore"]["performanceScore"]
+
+        if performance_score != "0":
+            logging.info(f'{performance_score=} for node={chosen_node["id"]}')
+            break
+        time.sleep(1)
+
+    assert (
+        performance_score != "0"
+    ), f"restarted node {chosen_node['id']} should have a positive performance score by now"
+    if custom_value:
+        assert float(ranking_score) == custom_value
