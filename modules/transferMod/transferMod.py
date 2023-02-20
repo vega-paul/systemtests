@@ -105,10 +105,17 @@ class Transfers:
         transfer_end_epoch=None,
         transfer_factor="1",
         transfer_number_of_recurrences=None,
+        confirm_transfer=True,
+        add_precision=False,
     ):
         if transfer_number_of_recurrences is not None:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
             transfer_end_epoch = transfer_end_epoch
+
+        if add_precision:
+            self.transfer_amount = astsMod.scale_to_asset_decimal_places(
+                self.transfer_asset, amount=self.transfer_amount
+            )
 
         transfer_req = cmd.Transfer(
             from_account_type=self.transfer_from_account_type,
@@ -123,7 +130,8 @@ class Transfers:
         )
         resp = self.submit_transfer(transfer_req=transfer_req)
         self.response = resp
-        self.transfer_verify()
+        if confirm_transfer:
+            self.transfer_verify()
         return resp
 
     def transfer_recurring_with_dispatch_strategy(
