@@ -391,6 +391,7 @@ def test_LP_fee(context, proposer):
             "side": "Buy",
             "trader": lp1,
             "tforce": "GTC",
+            "confirm_order": False 
         },
         {
             "market": market.id,
@@ -399,6 +400,7 @@ def test_LP_fee(context, proposer):
             "side": "Sell",
             "trader": lp1,
             "tforce": "GTC",
+            "confirm_order": False 
         },
         {
             "market": market.id,
@@ -407,6 +409,7 @@ def test_LP_fee(context, proposer):
             "side": "Buy",
             "trader": lp2,
             "tforce": "GTC",
+            "confirm_order": False 
         },
         {
             "market": market.id,
@@ -415,6 +418,7 @@ def test_LP_fee(context, proposer):
             "side": "Sell",
             "trader": lp2,
             "tforce": "GTC",
+            "confirm_order": False 
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
@@ -428,6 +432,7 @@ def test_LP_fee(context, proposer):
             "side": "Buy",
             "trader": trd1,
             "tforce": "GTC",
+            "confirm_order": False 
         },
         {
             "market": market.id,
@@ -436,12 +441,13 @@ def test_LP_fee(context, proposer):
             "side": "Sell",
             "trader": trd2,
             "tforce": "GTC",
+            "confirm_order": False 
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    marketsTrading.GetTradesForMarket(market.id, wait=10, expected_count=1)
     accountsMod.wait_for_balance_not(balance_lp1_upd0, lp1, wait=20)
     accountsMod.wait_for_balance_not(balance_lp2_upd0, lp2, wait=20)
-
     balance_lp1_upd1 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd1 = accountsMod.get_balances(traders=[lp2])[0]
 
@@ -455,6 +461,7 @@ def test_LP_fee(context, proposer):
             "side": "Buy",
             "trader": trd1,
             "tforce": "GTC",
+            "confirm_order": False 
         },
         {
             "market": market.id,
@@ -463,12 +470,13 @@ def test_LP_fee(context, proposer):
             "side": "Sell",
             "trader": trd2,
             "tforce": "GTC",
+            "confirm_order": False 
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    marketsTrading.GetTradesForMarket(market.id, wait=10, expected_count=1)
     accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=20)
     accountsMod.wait_for_balance_not(balance_lp2_upd1, lp2, wait=20)
-
     governMod.param_change(context, "market.liquidity.probabilityOfTrading.tau.scaling", "500")
     balance_lp1_upd2 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd2 = accountsMod.get_balances(traders=[lp2])[0]
@@ -481,6 +489,7 @@ def test_LP_fee(context, proposer):
             "side": "Buy",
             "trader": trd1,
             "tforce": "GTC",
+            "confirm_order": False 
         },
         {
             "market": market.id,
@@ -489,9 +498,11 @@ def test_LP_fee(context, proposer):
             "side": "Sell",
             "trader": trd2,
             "tforce": "GTC",
+            "confirm_order": False 
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    marketsTrading.GetTradesForMarket(market.id, wait=10, expected_count=1)
     # wait one more timestep and check balances
     accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=20)
     accountsMod.wait_for_balance_not(balance_lp2_upd2, lp2, wait=20)
