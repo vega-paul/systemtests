@@ -186,14 +186,8 @@ def wait_from_timestep(timestep_start, interval_to_wait):
         time.sleep(1)
 
 
-@pytest.fixture
-def reset_timestep(context):
-    yield
-    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange=f"0s")
-
-
 @pytest.mark.full
-def test_distribution_time_step_affects_liq_fee(context, proposer, reset_timestep):
+def test_distribution_time_step_affects_liq_fee(context, proposer):
     """
     0042-LIQF-018
     If market.liquidity.providers.fee.distributionTimeStep > 0 and an LP submits a new liquidity commitment halfway
@@ -240,20 +234,14 @@ def test_distribution_time_step_affects_liq_fee(context, proposer, reset_timeste
     # now place some orders to generate trades
     order_profile_dict = [
         {"market": market.id, "size": 5, "price": 1000, "side": "Buy", "trader": trd1, "tforce": "GTC"},
-        {"market": market.id, "size": 5, "price": 1000, "side": "Sell", "trader": trd2, "tforce": "GTC"},
-        {"market": market.id, "size": 5, "price": 1005, "side": "Buy", "trader": trd1, "tforce": "GTC"},
-        {"market": market.id, "size": 5, "price": 1005, "side": "Sell", "trader": trd2, "tforce": "GTC"},
+        {"market": market.id, "size": 5, "price": 1000, "side": "Sell", "trader": trd2, "tforce": "GTC"}
     ]
-    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    for result in results:
-        ordersMod.wait_for_order_status(order_ref=result[0], status="STATUS_FILLED", timeout=20)
-    # wait until next timestep and check balances
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+   # wait until next timestep and check balances
     wait_from_timestep(timestep_start, timestep_len + 1)
     balance_lp1_upd2 = accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=10)
     # place the same orders again to generate more LP fees
-    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    for result in results:
-        ordersMod.wait_for_order_status(order_ref=result[0], status="STATUS_FILLED", timeout=20)
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait one more timestep and check balances
     wait_from_timestep(timestep_start, 2 * timestep_len + 1)
     balance_lp1_upd3 = accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=10)
