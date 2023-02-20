@@ -391,7 +391,7 @@ def test_LP_fee(context, proposer):
             "side": "Buy",
             "trader": lp1,
             "tforce": "GTC",
-            "confirm_order": False 
+            "confirm_order": False,
         },
         {
             "market": market.id,
@@ -400,7 +400,7 @@ def test_LP_fee(context, proposer):
             "side": "Sell",
             "trader": lp1,
             "tforce": "GTC",
-            "confirm_order": False 
+            "confirm_order": False,
         },
         {
             "market": market.id,
@@ -409,7 +409,7 @@ def test_LP_fee(context, proposer):
             "side": "Buy",
             "trader": lp2,
             "tforce": "GTC",
-            "confirm_order": False 
+            "confirm_order": False,
         },
         {
             "market": market.id,
@@ -418,7 +418,7 @@ def test_LP_fee(context, proposer):
             "side": "Sell",
             "trader": lp2,
             "tforce": "GTC",
-            "confirm_order": False 
+            "confirm_order": False,
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
@@ -432,7 +432,7 @@ def test_LP_fee(context, proposer):
             "side": "Buy",
             "trader": trd1,
             "tforce": "GTC",
-            "confirm_order": False 
+            "confirm_order": False,
         },
         {
             "market": market.id,
@@ -441,7 +441,7 @@ def test_LP_fee(context, proposer):
             "side": "Sell",
             "trader": trd2,
             "tforce": "GTC",
-            "confirm_order": False 
+            "confirm_order": False,
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
@@ -461,7 +461,7 @@ def test_LP_fee(context, proposer):
             "side": "Buy",
             "trader": trd1,
             "tforce": "GTC",
-            "confirm_order": False 
+            "confirm_order": False,
         },
         {
             "market": market.id,
@@ -470,7 +470,7 @@ def test_LP_fee(context, proposer):
             "side": "Sell",
             "trader": trd2,
             "tforce": "GTC",
-            "confirm_order": False 
+            "confirm_order": False,
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
@@ -489,7 +489,7 @@ def test_LP_fee(context, proposer):
             "side": "Buy",
             "trader": trd1,
             "tforce": "GTC",
-            "confirm_order": False 
+            "confirm_order": False,
         },
         {
             "market": market.id,
@@ -498,7 +498,7 @@ def test_LP_fee(context, proposer):
             "side": "Sell",
             "trader": trd2,
             "tforce": "GTC",
-            "confirm_order": False 
+            "confirm_order": False,
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
