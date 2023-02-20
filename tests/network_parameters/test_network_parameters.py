@@ -894,19 +894,31 @@ def test_network_parameters_parameter_ranges(context):
     # List to store the threads
     threads = []
 
-    # Iterate through the parameters and run the change param function and expect the corresponding proposal error
+    pool = utils.return_pool()
+    raw_results = []
+    results = []
     for param in params:
-        t = utils.ThreadWithResult(target=run_change_network_param_test, args=(context, param))
-        threads.append(t)
-        t.start()
+        raw_results.append(pool.apply_async(run_change_network_param_test, (context, param)))
 
-    # Wait for all threads to finish
-    [t.join() for t in threads]
+    for raw_result in raw_results:
+        result = raw_result.get()
+        results.append(result)
+        logging.info(f'{result=}')
+    # Iterate through the parameters and run the change param function and expect the corresponding proposal error
+    # for param in params:
+    #     t = utils.ThreadWithResult(target=run_change_network_param_test, args=(context, param))
+    #     threads.append(t)
+    #     t.start()
+    #
+    # # Wait for all threads to finish
+    # [t.join() for t in threads]
+    #
+    # result_threads = [t.result for t in threads]
 
-    result_threads = [t.result for t in threads]
 
-    rejection_reason_results = [x[0]["passed"] for x in result_threads]
-    rejection_error_details = [x[1]["passed"] for x in result_threads]
+
+    rejection_reason_results = [x[0]["passed"] for x in results]
+    rejection_error_details = [x[1]["passed"] for x in results]
     all_tests_rejection_reason_passed = False not in rejection_reason_results
     all_tests_error_details_passed = False not in rejection_error_details
 
@@ -915,7 +927,7 @@ def test_network_parameters_parameter_ranges(context):
     ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}.".format(
         [
             f'actual_error_details: {x[1]["actual_error_details"]} != expected_error_details: {x[1]["expected_error_details"]}'
-            for x in result_threads
+            for x in results
             if not x[1].get("passed")
         ]
     )
@@ -924,7 +936,7 @@ def test_network_parameters_parameter_ranges(context):
     ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}.".format(
         [
             f'actual_rejection_reason: {x[0]["actual_rejection_reason"]} != expected_rejection_reason: {x[0]["expected_rejection_reason"]}'
-            for x in result_threads
+            for x in results
             if not x[1].get("passed")
         ]
     )
