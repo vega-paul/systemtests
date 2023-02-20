@@ -185,18 +185,8 @@ build-toxiproxy:
 	@cp "${SYSTEM_TEST_DIR}"/toxiproxy.json "${TESTS_DIR}"
 	@echo "Build toxiproxy: End"
 
-.PHONE: rebuild
-rebuild: check \
-		 vegacapsule-prepare \
-		 build-vegacapsule \
-		 build-vega-core \
-		 build-vega-core-upgrade-version \
-		 build-visor \
-		 build-toxiproxy \
-		 build-vega-tools \
-		 build-test-proto \
-		 poetry-install
-
+.PHONY: prepare-tests
+prepare-tests:
 	@echo "Preparing directory structure for system-tests in ${TESTS_DIR}: Start"
 	@rm "${VEGACAPSULE_BIN}" 2> /dev/null || echo "$(call unquote,$(VEGACAPSULE_BIN)) does not need to be removed. Ignoring...";
 	@cd "${TESTS_DIR}" \
@@ -212,8 +202,22 @@ rebuild: check \
 	@echo "=== Prepare successful ==="
 	@echo "Preparing directory structure for system-tests in ${TESTS_DIR}: End"
 
+.PHONE: rebuild
+rebuild: check \
+		 vegacapsule-prepare \
+		 build-vegacapsule \
+		 build-vega-core \
+		 build-vega-core-upgrade-version \
+		 build-visor \
+		 build-toxiproxy \
+		 build-vega-tools \
+		 build-test-proto \
+		 poetry-install \
+		 prepare-tests
+
+
 .PHONY: poetry-install
-poetry-install: 
+poetry-install:
 	@echo "Poetry install: Start"
 	@cd "$(call unquote,$(SYSTEM_TEST_DIR))" \
 		&& PYTHON_KEYRING_BACKEND=keyring.backends.fail.Keyring poetry install --no-interaction
@@ -321,7 +325,7 @@ run-tests: check
 			$(call unquote,$(TEST_EXTRA_PYTEST_ARGS)) \
 			-k "$(call unquote,$(TEST_FUNCTION))" \
 			-m "$(call unquote,$(TEST_MARK))" \
-			$(call unquote,$(TEST_DIRECTORY)) 
+			$(call unquote,$(TEST_DIRECTORY))
 	@echo "See the detailed results in: $(call unquote,$(SYSTEM_TEST_DIR))/build/test-reports/system-test-results.xml"
 	@echo "Run tests: End"
 
