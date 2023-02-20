@@ -95,7 +95,6 @@
 - [1580](https://github.com/vegaprotocol/system-tests/issues/1580) - Add cover for `0038-OLIQ-012` and `0038-OLIQ-013`
 - [1514](https://github.com/vegaprotocol/system-tests/issues/1514) - Add cover for `0010-MARG-018` margins after scaling factor update
 - [1584](https://github.com/vegaprotocol/system-tests/issues/1584) - Add cover for `0057-TRAN-060`, `0057-TRAN-061`, `0057-TRAN-062`
-- [1836](https://github.com/vegaprotocol/system-tests/pull/1836) - Add cover for `0032-PRIM-012` and `0032-PRIM-013`
 
 ### 🔨 Chores
 - [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo
@@ -229,3 +228,4 @@
 - [1755](https://github.com/vegaprotocol/system-tests/pull/1755) - Test coverage for `0076-DANO-data-node.md`
 - [1776](https://github.com/vegaprotocol/system-tests/pull/1776) - Test coverage for `0076-DANO-data-node.md`
 - [1834](https://github.com/vegaprotocol/system-tests/pull/1834) - Test coverage for `0069-VCBS-058`
+- [1836](https://github.com/vegaprotocol/system-tests/pull/1836) - Add cover for `0032-PRIM-012` and `0032-PRIM-013` and `0032-PRIM-014`

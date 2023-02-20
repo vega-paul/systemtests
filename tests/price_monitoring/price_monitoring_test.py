@@ -43,6 +43,7 @@ triggers_long_extension = {"horizon": 1, "probability": "0.99", "auctionExtensio
 triggers_long_extension_altered = {"horizon": 1, "probability": "0.4", "auctionExtension": 1000000}
 triggers_short_extension = {"horizon": 1, "probability": "0.99", "auctionExtension": 10}
 triggers_very_short_extension = {"horizon": 1, "probability": "0.99", "auctionExtension": 1}
+triggers_medium_extension = {"horizon": 1, "probability": "0.99", "auctionExtension": 20}
 
 
 @pytest.mark.full
@@ -699,3 +700,58 @@ def test_changed_bounds_in_auction_update_after(context, proposer, traders, asse
     marketsTrading.wait_for_market_state(_market.id, "STATE_ACTIVE", timeout=20)
 
     assert marketsTrading.return_price_bounds(_market.id) == ("89730001", "109670000")
+
+
+@pytest.mark.full
+@pytest.mark.price_monitoring
+def test_amended_risk_model_in_auction_cant_change(context, proposer, traders, asset):
+    """
+    0032-PRIM-014 - When market is in price monitoring auction, change of a risk model
+     or any of its parameters doesn't affect the previously calculated auction end time,
+     any remaining price monitoring bounds cannot extend the auction further.
+     Upon uncrossing price monitoring bounds get reset using the updated parameter values.
+    """
+    traders = traders
+    proposer = proposer
+    _market = governMod.Market(context, proposer=proposer, assetId=asset, price_mon_triggers=triggers_medium_extension)
+    _market.propose(proposer)
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+
+    pre = marketsTrading.return_price_bounds(_market.id)
+
+    # Trade at a price which is outside the bounds of current price monitoring but would be
+    # inside bounds of our risk model after adjustment
+    order_profile_dict = [
+        {
+            "market": _market.id,
+            "size": 1,
+            "price": 977,
+            "side": "Buy",
+            "trader": traders[3],
+            "tforce": "GTC",
+        },
+        {
+            "market": _market.id,
+            "size": 1,
+            "price": 977,
+            "side": "Sell",
+            "trader": traders[4],
+            "tforce": "GTC",
+        },
+    ]
+
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    marketsTrading.wait_for_market_state(_market.id, "STATE_SUSPENDED")
+    updated_market = governMod.UpdateMarket(
+        context, _market.id, proposer, rmodp_sgm=5, price_mon_triggers=triggers_medium_extension
+    )
+    updated_market.propose(proposer)
+
+    # And ensure that didn't make us leave auction
+    marketsTrading.CheckMarketData(_market.id, state="MonitorAuction")
+
+    marketsTrading.wait_for_market_state(_market.id, "STATE_ACTIVE", timeout=20)
+
+    post = marketsTrading.return_price_bounds(_market.id)
+
+    assert post == ("87930001", "107470000")
