@@ -891,8 +891,6 @@ def test_network_parameters_parameter_ranges(context):
             "error_details": "unable to validate market.liquidity.stakeToCcyVolume: expect <= 100 got 101",
         },
     ]
-    # List to store the threads
-    threads = []
 
     pool = utils.return_pool()
     raw_results = []
@@ -903,19 +901,6 @@ def test_network_parameters_parameter_ranges(context):
     for raw_result in raw_results:
         result = raw_result.get()
         results.append(result)
-        logging.info(f'{result=}')
-    # Iterate through the parameters and run the change param function and expect the corresponding proposal error
-    # for param in params:
-    #     t = utils.ThreadWithResult(target=run_change_network_param_test, args=(context, param))
-    #     threads.append(t)
-    #     t.start()
-    #
-    # # Wait for all threads to finish
-    # [t.join() for t in threads]
-    #
-    # result_threads = [t.result for t in threads]
-
-
 
     rejection_reason_results = [x[0]["passed"] for x in results]
     rejection_error_details = [x[1]["passed"] for x in results]
