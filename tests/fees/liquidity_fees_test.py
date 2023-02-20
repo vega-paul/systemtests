@@ -234,10 +234,10 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     # now place some orders to generate trades
     order_profile_dict = [
         {"market": market.id, "size": 5, "price": 1000, "side": "Buy", "trader": trd1, "tforce": "GTC"},
-        {"market": market.id, "size": 5, "price": 1000, "side": "Sell", "trader": trd2, "tforce": "GTC"}
+        {"market": market.id, "size": 5, "price": 1000, "side": "Sell", "trader": trd2, "tforce": "GTC"},
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-   # wait until next timestep and check balances
+    # wait until next timestep and check balances
     wait_from_timestep(timestep_start, timestep_len + 1)
     balance_lp1_upd2 = accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=10)
     # place the same orders again to generate more LP fees
