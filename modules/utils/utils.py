@@ -4,6 +4,7 @@ import sys
 # Thead pool processes will also need to rewrite their assertions. Main process won't need to do it twice. Thead pool
 # processes will import this file first, since worker_init lives here.
 from typing import List
+
 import psycopg2
 
 if "modules.utils.assertion_rewriter" not in sys.modules:
