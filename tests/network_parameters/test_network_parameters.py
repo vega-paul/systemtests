@@ -611,34 +611,31 @@ def test_network_parameters_parameter_data_types(context):
             "error_details": "unable to validate market.liquidity.stakeToCcyVolume: can't convert nil to decimal",
         },
     ]
-    # List to store the threads
-    threads = []
 
-    # Iterate through the parameters and run the change param function and expect the corresponding proposal error
+    pool = utils.return_pool()
+    raw_results = []
+    results = []
+
     for param in params:
-        t = utils.ThreadWithResult(target=run_change_network_param_test, args=(context, param))
-        threads.append(t)
-        t.start()
+        raw_results.append(pool.apply_async(run_change_network_param_test, (context, param)))
+    for raw_result in raw_results:
+        result = raw_result.get()
+        results.append(result)
 
-    # Wait for all threads to finish
-    [t.join() for t in threads]
-
-    result_threads = [t.result for t in threads]
-
-    rejection_reason_results = [x[0]["passed"] for x in result_threads]
-    rejection_error_details = [x[1]["passed"] for x in result_threads]
+    rejection_reason_results = [x[0]["passed"] for x in results]
+    rejection_error_details = [x[1]["passed"] for x in results]
     all_tests_rejection_reason_passed = False not in rejection_reason_results
     all_tests_error_details_passed = False not in rejection_error_details
 
     assert (
         all_tests_rejection_reason_passed
     ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
-        [x[0] for x in result_threads if not x[0].get("passed")], rejection_reason_results
+        [x[0] for x in results if not x[0].get("passed")], rejection_reason_results
     )
     assert (
         all_tests_error_details_passed
     ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
-        [x[1] for x in result_threads if not x[0].get("passed")], rejection_error_details
+        [x[1] for x in results if not x[0].get("passed")], rejection_error_details
     )
 
 
@@ -891,22 +888,19 @@ def test_network_parameters_parameter_ranges(context):
             "error_details": "unable to validate market.liquidity.stakeToCcyVolume: expect <= 100 got 101",
         },
     ]
-    # List to store the threads
-    threads = []
 
-    # Iterate through the parameters and run the change param function and expect the corresponding proposal error
+    pool = utils.return_pool()
+    raw_results = []
+    results = []
     for param in params:
-        t = utils.ThreadWithResult(target=run_change_network_param_test, args=(context, param))
-        threads.append(t)
-        t.start()
+        raw_results.append(pool.apply_async(run_change_network_param_test, (context, param)))
 
-    # Wait for all threads to finish
-    [t.join() for t in threads]
+    for raw_result in raw_results:
+        result = raw_result.get()
+        results.append(result)
 
-    result_threads = [t.result for t in threads]
-
-    rejection_reason_results = [x[0]["passed"] for x in result_threads]
-    rejection_error_details = [x[1]["passed"] for x in result_threads]
+    rejection_reason_results = [x[0]["passed"] for x in results]
+    rejection_error_details = [x[1]["passed"] for x in results]
     all_tests_rejection_reason_passed = False not in rejection_reason_results
     all_tests_error_details_passed = False not in rejection_error_details
 
@@ -915,7 +909,7 @@ def test_network_parameters_parameter_ranges(context):
     ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}.".format(
         [
             f'actual_error_details: {x[1]["actual_error_details"]} != expected_error_details: {x[1]["expected_error_details"]}'
-            for x in result_threads
+            for x in results
             if not x[1].get("passed")
         ]
     )
@@ -924,7 +918,7 @@ def test_network_parameters_parameter_ranges(context):
     ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}.".format(
         [
             f'actual_rejection_reason: {x[0]["actual_rejection_reason"]} != expected_rejection_reason: {x[0]["expected_rejection_reason"]}'
-            for x in result_threads
+            for x in results
             if not x[1].get("passed")
         ]
     )
