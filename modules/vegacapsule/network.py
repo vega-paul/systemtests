@@ -1831,7 +1831,7 @@ class MultiSigControlContract:
     @staticmethod
     def get_current_threshold():
         """
-        Updates current threshold
+        Returns current threshold value
         """
         instance, _ = networkMod.web3_instance(
             networkMod.get_ethereum_addresses("MultisigControl"), "MultisigControl_ABI"
@@ -1840,6 +1840,7 @@ class MultiSigControlContract:
         return instance.functions.get_current_threshold(signer).call()
 
     def set_threshold(self, new_threshold, nonce, signature_bundle):
+        """Updates current threshold"""
         signatures = signature_bundle[2:] if signature_bundle.startswith("0x") else signature_bundle
         # make sure the submitter's account exists and has some balance
         account = networkMod.ensure_eth_account_is_imported(self._priv_key, self._eth_address)
