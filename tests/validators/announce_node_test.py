@@ -92,7 +92,7 @@ def test_validator_promotion_demotion(context, require_five_nodes, new_node_gene
 
     logging.info("0069-VCBS-036 demote a TM node due to lack of slots")
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
-    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
+    governMod.param_change(context=context, keyChange="network.vali dators.tendermint.number", valChange="4")
     utils.pause_until_new_epoch()
     utils.wait_for_node_types(4, 2, 0)
 
@@ -189,3 +189,42 @@ def test_validator_announce_duplicate_nodes(context, require_five_nodes, new_nod
     assert (
         "Register new Node - a vega node is already registered with the blockchain node" in tx_error_event
     ), f"Expected error event not found, instead found {tx_error_event}"
+
+
+@pytest.mark.network_infra
+@pytest.mark.validators
+def test_validator_iterative_demotion(context, new_node_generator):
+    """
+    0069-VCBS-062
+    Demote a number of consensus forming (Tendermint) validators due to lack of slots:
+    todo how? Run with network.validators.ersatz.multipleOfTendermintValidators = 1
+    todo how? Setup a network with 6 consensus forming (Tendermint) validators
+    todo how? Ensure that the multisig is updated to those 6 validators.
+    todo how? Ensure that the threshold on the multisig is set to 666.
+    Change the network parameter network.validators.tendermint.number to 3 Tendermint validators.
+    Verify that exactly one consensus forming validator with the lowest score is demoted to an ersatz validator at the
+    beginning of the next epoch and we are running with 5 consensus (Tendermint) validators.
+    Ensure that the multisig is updated to those 5 validators.
+    Verify that exactly one consensus forming validator with the lowest score is demoted to an ersatz validator at the
+    beginning of the following epoch and we are running with 4 consensus (Tendermint) validators.
+    Ensure that the multisig is updated to those 4 validators.
+    Finally verify that exactly one consensus forming validator with the lowest score is demoted to an ersatz validator
+    at the beginning of the following epoch and we are running with 3 consensus (Tendermint) validators.
+    """
+
+    node_generator = new_node_generator
+    new_node = node_generator()
+    # self delegate to get the positive performance score and wait for some heartbeats to be sent
+    networkMod.self_delegate(context, new_node["id"], 1)
+    utils.pause_until_new_epoch()
+    utils.wait_for_node_types(6, 0, 0)
+
+    # governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
+    # todo wait_for_node is 90s. epoch len is 5s. do I extend the epoch for that?
+    utils.pause_until_new_epoch()
+    utils.wait_for_node_types(5, 1, 0)
+    utils.pause_until_new_epoch()
+    utils.wait_for_node_types(4, 2, 0)
+    utils.pause_until_new_epoch()
+    utils.wait_for_node_types(3, 3, 0)
