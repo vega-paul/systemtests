@@ -26,7 +26,8 @@ NON_VALIDATORS = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))
 VALIDATORS = int(os.getenv("VALIDATOR_NODE_COUNT", 2))
 default_home_path = f"{ROOT_DIR}/../networkdata/testnet"
 NETWORK_HOME_PATH = pathlib.Path(os.getenv("NETWORK_HOME_PATH", default_home_path))
-VEGACAPSULE_CONFIG_FILENAME = os.getenv("VEGACAPSULE_CONFIG_FILENAME", f"{ROOT_DIR}/vegacapsule/capsule_config.hcl")
+DEFAULT_HCL_FILE = f"{ROOT_DIR}/vegacapsule/capsule_config.hcl"
+VEGACAPSULE_CONFIG_FILENAME = os.getenv("VEGACAPSULE_CONFIG_FILENAME", DEFAULT_HCL_FILE)
 SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{NETWORK_HOME_PATH}/smartcontracts/addresses.json")
 API_TOKEN_PASSPHRASE_FILE = pathlib.Path(f"{ROOT_DIR}/vegacapsule/api-token-passphrase-file")
 MAINNET_TEST_CASE = os.getenv("MAINNET_TEST_CASE", "").lower() == "true"
@@ -164,7 +165,6 @@ def get_base_urls():
             if check_network(network_addr, str(3008 + (i * 10))):
                 offset = int(i)
                 break
-        logging.info(f"Doing things on {threading.current_thread().name}")
         if threading.current_thread().name == "MainThread":
             # Don't abort if we're on a child thread. Let whatever is destined to fail, fail later. This would indicate
             # that we previously had a network, and it is now dead for some reason. Currently, this check is run at

@@ -233,3 +233,4 @@
 - [1836](https://github.com/vegaprotocol/system-tests/pull/1836) - Add cover for `0032-PRIM-012` and `0032-PRIM-013` and `0032-PRIM-014`
 - [1844](https://github.com/vegaprotocol/system-tests/pull/1844) - Fix failing test `test_network_parameters_parameter_data_types`
 - [1843](https://github.com/vegaprotocol/system-tests/pull/1843) - Fix test `test_network_parameters_parameter_ranges`
+- [1835](https://github.com/vegaprotocol/system-tests/pull/1835) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`
