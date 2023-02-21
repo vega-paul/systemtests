@@ -345,7 +345,12 @@ class Transfers:
 
 
 def get_transfer_requests_for_party(
-    party_id=None, is_to=None, is_from=None, expected_no_of_transfers=None, expected_status=None
+    party_id=None,
+    is_to=None,
+    is_from=None,
+    expected_no_of_transfers=None,
+    expected_status=None,
+    wait_time=10,
 ):
     if is_from and not is_to:
         direction = trd_v2.TRANSFER_DIRECTION_TRANSFER_FROM
@@ -356,18 +361,23 @@ def get_transfer_requests_for_party(
 
     transfers = None
     now = time.time()
-    while time.time() <= now + 10:
+    while time.time() <= now + wait_time:
         request = trd_v2.ListTransfersRequest(pubkey=party_id, direction=direction)
         response = api.grpc_stub_trd_data_v2.ListTransfers(request)
         if response:
             response = MessageToDict(response, including_default_value_fields=True)
             transfers = [edge["node"] for edge in response["transfers"]["edges"]]
             logging.info(f"Transfers response is {transfers}")
-            if not expected_no_of_transfers and not expected_status:
+            if expected_no_of_transfers is None and expected_status is None:
                 return {"transfers": transfers}
-            elif expected_no_of_transfers and len(transfers) == expected_no_of_transfers:
+            elif type(expected_no_of_transfers) == int and len(transfers) == expected_no_of_transfers:
                 return {"transfers": transfers}
-            elif expected_status and len(transfers) > 0 and transfers[0]["status"] == expected_status:
+            elif type(expected_status) == str and len(transfers) > 0 and transfers[0]["status"] == expected_status:
                 return {"transfers": transfers}
+        logging.info(
+            f"list transfers iteration...{expected_no_of_transfers=} {len(transfers)=} {expected_status=} {response=}"
+        )
         time.sleep(0.2)
-    return transfers
+    raise AssertionError(
+        f"ListTransfers failed to produce expected data {expected_no_of_transfers=} {expected_status=}"
+    )

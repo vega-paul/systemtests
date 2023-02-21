@@ -1726,7 +1726,7 @@ def test_reject_invalid_transfer(context, invalid_type, min_transfer_amount):
 
 
 @pytest.mark.full
-@pytest.mark.c
+@pytest.mark.transfers
 def test_oneoff_transfer_with_changed_fee_factor(context):
     """
     0057-TRAN-062
@@ -1861,7 +1861,11 @@ def test_oneoff_transfer_with_changed_fee_factor(context):
     utils.pause_until_new_epoch(no_epochs=1)  # next epoch we complete
 
     transfers_list = transferMod.get_transfer_requests_for_party(
-        party_id=context["pubkeys"][transfer_from_account], is_from=True, is_to=False, expected_no_of_transfers=1
+        party_id=context["pubkeys"][transfer_from_account],
+        is_from=True,
+        is_to=False,
+        expected_status="STATUS_STOPPED",
+        wait_time=20,
     )
     logging.info(f"Transfers returned {transfers_list=}")
     assert transfers_list["transfers"][0]["status"] == "STATUS_STOPPED"
