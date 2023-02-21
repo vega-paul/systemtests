@@ -202,14 +202,15 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     )
     balance_lp1 = accountsMod.get_balances(traders=[lp1])[0]
     # set the distribution time step
-    logging.info("changing timestep...")
+    timestep = networkMod.get_network_param("market.liquidity.providers.fee.distributionTimeStep")
+    timestep_len = 60
+    logging.info(f"Changing timestep from {timestep} to {timestep_len}s")
     governMod.param_change(
-        context,
-        keyChange="market.liquidity.providers.fee.distributionTimeStep",
-        valChange="60s",
+        context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange=f"{timestep_len}s"
     )
-    # wait half the step time and add some liquidity
-    time.sleep(29)
+    timestep_start = time.time()
+    # wait about half the step time and add some liquidity
+    wait_from_timestep(timestep_start, timestep_len / 2 - 1)
     # provide the same amount of liquidity at half the distribution timestep with the second new LP to compare
     ordersMod.ProvideLiquidity(
         context,
@@ -225,78 +226,14 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     balance_lp1_upd1 = accountsMod.get_balances(traders=[lp1])[0]
     # now place some orders to generate trades
     order_profile_dict = [
-        {
-            "market": market.id,
-            "size": 5,
-            "price": 1000,
-            "side": "Buy",
-            "trader": trd1,
-            "tforce": "GTC",
-        },
-        {
-            "market": market.id,
-            "size": 5,
-            "price": 1000,
-            "side": "Sell",
-            "trader": trd2,
-            "tforce": "GTC",
-        },
-        {
-            "market": market.id,
-            "size": 5,
-            "price": 1005,
-            "side": "Buy",
-            "trader": trd1,
-            "tforce": "GTC",
-        },
-        {
-            "market": market.id,
-            "size": 5,
-            "price": 1005,
-            "side": "Sell",
-            "trader": trd2,
-            "tforce": "GTC",
-        },
+        {"market": market.id, "size": 5, "price": 1000, "side": "Buy", "trader": trd1, "tforce": "GTC"},
+        {"market": market.id, "size": 5, "price": 1000, "side": "Sell", "trader": trd2, "tforce": "GTC"},
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait for next timestep and check balances
     time.sleep(30)
     balance_lp1_upd2 = accountsMod.get_balances(traders=[lp1])[0]
     # place the same orders again to generate more LP fees
-    order_profile_dict = [
-        {
-            "market": market.id,
-            "size": 5,
-            "price": 1000,
-            "side": "Buy",
-            "trader": trd1,
-            "tforce": "GTC",
-        },
-        {
-            "market": market.id,
-            "size": 5,
-            "price": 1000,
-            "side": "Sell",
-            "trader": trd2,
-            "tforce": "GTC",
-        },
-        {
-            "market": market.id,
-            "size": 5,
-            "price": 1005,
-            "side": "Buy",
-            "trader": trd1,
-            "tforce": "GTC",
-        },
-        {
-            "market": market.id,
-            "size": 5,
-            "price": 1005,
-            "side": "Sell",
-            "trader": trd2,
-            "tforce": "GTC",
-        },
-    ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait one more timestep and check balances
     time.sleep(60)
