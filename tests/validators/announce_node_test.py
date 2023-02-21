@@ -92,7 +92,7 @@ def test_validator_promotion_demotion(context, require_five_nodes, new_node_gene
 
     logging.info("0069-VCBS-036 demote a TM node due to lack of slots")
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
-    governMod.param_change(context=context, keyChange="network.vali dators.tendermint.number", valChange="4")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
     utils.pause_until_new_epoch()
     utils.wait_for_node_types(4, 2, 0)
 
