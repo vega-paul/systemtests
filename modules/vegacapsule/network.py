@@ -1771,7 +1771,7 @@ class MultiSigControlContract:
         # make sure the submitter's account exists and has some balance
         account = networkMod.ensure_eth_account_is_imported(self._priv_key, self._eth_address)
 
-        transaction = self._multisig.functions.set_threshold(
+        transaction = self._multisig.functions.remove_signer(
             old_signer, int(nonce), bytes.fromhex(signatures)
         ).buildTransaction(
             {
