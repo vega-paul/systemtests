@@ -1100,7 +1100,7 @@ def wait_next_block(no_of_blocks=1, start_block=None):
 def wait_for_block_height(target_height):
     height = networkMod.get_api_statistics().statistics.block_height
     assert type(target_height) == int, f"Height  must be an integer"
-    timeout = target_height - height + 10
+    timeout = (target_height - height) * 3 + 10  # Allow ~3 blocks per second plus 10 seconds, to be fairly safe.
     logging.info(f"Target block height is {target_height}. Current is: {height}. Waiting max {timeout} seconds.")
     now = time.time()
     while height < target_height and time.time() < now + timeout:
