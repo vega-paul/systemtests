@@ -4,6 +4,7 @@ import calendar
 
 import pytest
 
+import settings
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
@@ -24,6 +25,7 @@ def add_aprec(asset, amount):
 @pytest.fixture(scope="module", autouse=True)
 def transfers_asset_setup(context):
     # Create a new Asset for the transfers tests to use
+    governMod.param_change(context, keyChange="transfer.minTransferQuantumMultiple", valChange="0.1")
     if "AssetID" in context:
         logging.info(f"AssetID before reset in transfer tests is {context['AssetID']}")
         context.pop("AssetID")
@@ -42,6 +44,15 @@ def transfers_setup(context):
     return
 
 
+@pytest.fixture()
+def min_transfer_amount():
+    context = settings.get_context()
+    settlement_asset_quantum = int(astsMod.get_asset_by_id(asset=context["AssetID"])["details"]["quantum"])
+    quantum_multiple = float(networkMod.return_network_param("transfer.minTransferQuantumMultiple"))
+    transfer_amount = int(quantum_multiple * settlement_asset_quantum)
+    return transfer_amount
+
+
 @pytest.mark.parametrize(
     "order_param",
     (
@@ -52,7 +63,7 @@ def transfers_setup(context):
 )
 @pytest.mark.smoke
 @pytest.mark.transfers
-def test_transfer_general_to_general_oneoff(context, order_param):
+def test_transfer_general_to_general_oneoff(context, order_param, min_transfer_amount):
     """
     0057-TRAN-001
     As a user I can transfer funds from a general account I control to another party's general account
@@ -70,7 +81,7 @@ def test_transfer_general_to_general_oneoff(context, order_param):
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
-    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1200)
+    transfer_amount = min_transfer_amount
 
     # Store the balances before transfer
     bal_before_transfer_from_acc = accountsMod.GetPartyAccountBal(
@@ -180,7 +191,7 @@ def test_transfer_oneoff_immediate(context):
 
 @pytest.mark.full
 @pytest.mark.transfers
-def test_transfer_oneoff_delayed(context):
+def test_transfer_oneoff_delayed(context, min_transfer_amount):
     """
     0057-TRAN-001
     As a user I can transfer funds from a general account I control to an other party's general account.
@@ -189,7 +200,7 @@ def test_transfer_oneoff_delayed(context):
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")
-    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1346)
+    transfer_amount = min_transfer_amount
     # Check balance before making the transfer
     accountsMod.WaitUpdatePartyAccountBal(
         context=context, party=context["no_balance_trader"][0], accType="General", assetId=context["AssetID"], expbal=0
@@ -225,7 +236,7 @@ def test_transfer_oneoff_delayed(context):
 )
 @pytest.mark.full
 @pytest.mark.transfers
-def test_transfer_general_to_rewards_oneoff(context, order_param):
+def test_transfer_general_to_rewards_oneoff(context, order_param, min_transfer_amount):
     """
     0057-TRAN-002
     As a user I can transfer funds from a general account I control to reward account.
@@ -240,7 +251,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = GLOBAL_REWARDS_ACCOUNT_NUMBER
-    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1200)
+    transfer_amount = min_transfer_amount
 
     # Store the balances before transfer
     bal_before_transfer_from_acc = accountsMod.GetPartyAccountBal(
@@ -250,8 +261,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
     bal_before_transfer_to_acc = rewardMod.get_api_asset_reward_pool(asset=context["AssetID"])
 
     # Retrieve the Network Params of Interest and store
-    # np_spam_max_user_transfers_per_epoch = networkMod.return_network_param("spam.protection.maxUserTransfersPerEpoch")
-    # np_min_transfer_quantum_multiple = networkMod.return_network_param("transfer.minTransferQuantumMultiple")
+
     np_transfer_fee_factor = float(networkMod.return_network_param("transfer.fee.factor"))
 
     # All set - perform the transfer
@@ -309,7 +319,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
 )
 @pytest.mark.full
 @pytest.mark.transfers
-def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_param):
+def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_param, min_transfer_amount):
     """
     0057-TRAN-005, 0022-AUTH-010, 0022-AUTH-011
     As a user I cannot transfer funds from accounts that I do not control.
@@ -321,7 +331,7 @@ def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_par
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")
-    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1886)
+    transfer_amount = min_transfer_amount
 
     # Check balance before making the transfer
     accountsMod.WaitUpdatePartyAccountBal(
@@ -363,7 +373,7 @@ def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_par
 )
 @pytest.mark.full
 @pytest.mark.transfers
-def test_transfer_margin_to_general_oneoff(context, order_param):
+def test_transfer_margin_to_general_oneoff(context, order_param, min_transfer_amount):
     """
     0057-TRAN-006, 0057-TRAN-008
     As a user I cannot transfer funds from accounts I own but from the type is not supported (e.g. margin, staking).
@@ -398,7 +408,7 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     # transfer_to_account = context["no_balance_trader"][0]
-    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1200)
+    transfer_amount = min_transfer_amount
 
     # Wait for a fresh epoch to start the test
     utils.pause_until_new_epoch()
@@ -576,7 +586,7 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
 @pytest.mark.full
 @pytest.mark.transfers
 @pytest.mark.wallet_v1
-def test_transfer_spam_protection_oneoff(context, order_param):
+def test_transfer_spam_protection_oneoff(context, order_param, min_transfer_amount):
     """
     0057-TRAN-009
     The spam protection mechanics prevent me to do more than spam.protection.maxUserTransfersPerEpoch transfers per epoch.
@@ -587,12 +597,9 @@ def test_transfer_spam_protection_oneoff(context, order_param):
     logging.info(f"Type of One Off Transfer - {order_param[0]}")
     transfer_delay_time = 10
 
-    # Set up the users
-
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
-    # transfer_to_account = context["no_balance_trader"][0]
 
     # Retrieve the networkMod param
     reset_network_param = False
@@ -602,7 +609,7 @@ def test_transfer_spam_protection_oneoff(context, order_param):
         reset_network_param = True
         governMod.param_change(context, "spam.protection.maxUserTransfersPerEpoch", spam_max_user_transfers_per_epoch)
 
-    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1832)
+    transfer_amount = min_transfer_amount
 
     # Store the balances before transfer
     bal_before_transfer_from_acc = accountsMod.GetPartyAccountBal(
@@ -664,7 +671,87 @@ def test_transfer_spam_protection_oneoff(context, order_param):
 
 @pytest.mark.full
 @pytest.mark.transfers
-def test_transfer_oneoff_delayed_cancelled(context):
+def test_oneoff_transfer_with_maxUserTransfersPerEpoch(context, min_transfer_amount):
+    """
+    0057-TRAN-060
+    If the network parameter spam.protection.maxUserTransfersPerEpoch is modified, this modification is applied
+    immediately, i.e., transfers are accepted/rejected according to the new parameter. This holds for both increase
+    and decrease. In the case of a decrease, existing recurring transfers are not cancelled. (0057-TRAN-060)
+    """
+
+    # Set np spam limt high back the networkMod param (genesis default)
+    governMod.param_change(context, "spam.protection.maxUserTransfersPerEpoch", "20")
+    transfer_amount = min_transfer_amount
+
+    # setup 10 recurring transfer to ensure not affected by maxUserTransfersPerEpoch reduction
+
+    # set up 10 unique accounts to transfer to
+
+    marketsTrading.traders(context, count=10, deposit=True, new_trader_set=True, trader_type="from_accounts_spam_test")
+
+    # get all the recurring trfs in same epoch - same party to submit
+    utils.reset_epoch(context, "15s")
+    recurring_responses = []
+    for recurr_tr in range(10):
+        # select a unique to account for the recurring transfers to not impact next cases
+        transfers_recurring = transferMod.Transfers(
+            transfer_submitter=context["from_accounts_spam_test"][recurr_tr],
+            transfer_to_account=context["pubkeys"][context["no_balance_trader"][0]],
+            transfer_amount=str(transfer_amount + recurr_tr),
+        )
+        epoch = networkMod.getEpochData()
+        logging.info(f"Current Epoch is {epoch.epoch.seq}")
+        response = transfers_recurring.transfer_recurring(
+            transfer_start_epoch=epoch.epoch.seq + 1, transfer_number_of_recurrences=2, confirm_transfer=False
+        )
+        recurring_responses.append(response)
+    # move to next eoch to activate recurrign transfers
+    utils.pause_until_new_epoch()
+
+    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=18)
+    transfers_oneoff = transferMod.Transfers(
+        transfer_submitter=context["trader"][0][0],
+        transfer_from_account_type="General",
+        transfer_to_account=context["pubkeys"][context["no_balance_trader"][0]],
+        transfer_amount=str(transfer_amount),
+    )
+
+    # reduce NP and ensure newvalue is immediately considered
+    governMod.param_change(context, "spam.protection.maxUserTransfersPerEpoch", "1")
+
+    # decreased NP , ensure newvalue is immediately in force
+    responses = [transfers_oneoff.transfer_oneoff() for i in range(3)]
+    assert sum("the transaction will break the network's spam rules" in response for response in responses) == 2
+    assert sum("transactionHash" in response for response in responses) == 1
+
+    utils.pause_until_new_epoch()
+    # increase NP and ensure newvalue is immediately in force
+    governMod.param_change(context, "spam.protection.maxUserTransfersPerEpoch", "5")
+    responses = [transfers_oneoff.transfer_oneoff() for i in range(10)]
+    assert sum("the transaction will break the network's spam rules" in response for response in responses) == 5
+    assert sum("transactionHash" in response for response in responses) == 5
+    logging.info(f"end {time.time()}")
+
+    # now check recurring transfers to ensure all at STATUS_DONE
+
+    for r in recurring_responses:
+        pk = r["transaction"]["From"]["PubKey"]
+        transfers_list = transferMod.get_transfer_requests_for_party(
+            party_id=pk, is_from=True, is_to=False, expected_no_of_transfers=1
+        )
+        assert len(transfers_list) > 0, f"No recurring transfer found for {pk}"
+        transfer_data = transfers_list["transfers"][0]
+        assert (
+            transfer_data["status"] == "STATUS_DONE"
+        ), f"Recurring transfer not found at STATUS_DONE? {transfer_data=}"
+
+    # reset to default
+    governMod.param_change(context, "spam.protection.maxUserTransfersPerEpoch", "20")
+
+
+@pytest.mark.full
+@pytest.mark.transfers
+def test_transfer_oneoff_delayed_cancelled(context, min_transfer_amount):
     """
     0057-TRAN-010
     A delayed one-off transfer cannot be cancelled once set-up.
@@ -674,12 +761,15 @@ def test_transfer_oneoff_delayed_cancelled(context):
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")
+
     # Check balance before making the transfer
     accountsMod.WaitUpdatePartyAccountBal(
         context=context, party=context["no_balance_trader"][0], accType="General", assetId=context["AssetID"], expbal=0
     )
     transfers = transferMod.Transfers(
-        transfer_submitter=transfer_from_account, transfer_to_account=transfer_to_account, transfer_amount="900"
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=min_transfer_amount,
     )
     deliver_on = calendar.timegm(time.gmtime()) + 100
     # Submit the request for the delayed transfer
@@ -1037,7 +1127,9 @@ def test_transfer_recurring_indefinite(context):
 
 @pytest.mark.full
 @pytest.mark.transfers
-def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quantum_multiple_times_quantum(context):
+def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quantum_multiple_times_quantum(
+    context, min_transfer_amount
+):
     """
     0057-TRAN-053
     As a user I can create a recurring transfer that recurs as long as the amount is greater than
@@ -1051,16 +1143,13 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
 
     # Retrieve the networkMod param
     reset_network_param = False
-    np_min_transfer_quantum_multiple = networkMod.return_network_param("transfer.minTransferQuantumMultiple")
-    if np_min_transfer_quantum_multiple != add_aprec(context["AssetID"], "100"):
-        reset_network_param = True
-        governMod.param_change(context, "transfer.minTransferQuantumMultiple", add_aprec(context["AssetID"], "100"))
 
     # Set the transfer amount
     # After a couple of transfers the transfer amount will drop below the transfer.minTransferQuantumMultiple x quantum
     # And the recurring transfer will be cancelled by the system
-    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=500)
+    # total_transfer_amount = (min_transfer_amount * 2) * 10
     transfer_factor = 0.5
+    transfer_amount = int(min_transfer_amount) * 10
 
     # Check balance before making the transfer
 
@@ -1086,7 +1175,7 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
         transfer_amount=str(transfer_amount),
     )
     transfers.transfer_recurring(
-        transfer_start_epoch=start_epoch, transfer_factor=str(transfer_factor), transfer_number_of_recurrences=100
+        transfer_start_epoch=start_epoch, transfer_factor=str(transfer_factor), transfer_number_of_recurrences=8
     )
 
     # Wait for one epoch and make sure the transfer has started
@@ -1103,7 +1192,7 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
 
     # Now retrieve the transfer and assert the data
     transfers_list = transferMod.get_transfer_requests_for_party(
-        party_id=context["pubkeys"][transfer_from_account], is_from=True, is_to=False, expected_no_of_transfers=1
+        party_id=context["pubkeys"][transfer_from_account], is_from=True, is_to=False
     )
 
     transfer_id = transfers_list["transfers"][0]["id"]
@@ -1112,9 +1201,9 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
 
     # The recurring transfer should get cancelled after 3 more epochs - the transfer factor has been set to 0.5
     # Transfer amount at end of 1st epoch = 500, next 250, then 125 and then 62 which is less than the
-    # transfer.minTransferQuantumMultiple (100) x quantum amount (1)
+    # transfer.minTransferQuantumMultiple (100) x quantum amount (1e18)
     # So now wait for 3 epochs and then check the status of the transfer
-    utils.pause_until_new_epoch(no_epochs=3)
+    utils.pause_until_new_epoch(no_epochs=5)
 
     # Get the list of transfers and check that the transfer has been STOPPED
     transfers_list = transferMod.get_transfer_requests_for_party(
@@ -1126,10 +1215,99 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
     )
     assert transfers_list["transfers"][0]["id"] == transfer_id
     assert transfers_list["transfers"][0]["status"] == "STATUS_STOPPED"
+    assert (
+        transfers_list["transfers"][0]["reason"]
+        == "could not transfer funds, less than minimal amount requested to transfer"
+    )
+
+
+@pytest.mark.full
+@pytest.mark.transfers
+def test_oneoff_transfer_with_changed_minTransferQuantumMultiple_value(context):
+    """
+    0057-TRAN-061
+    If the network parameter transfer.minTransferQuantumMultiple is modified, this modification is applied immediately on,
+    i.e., transfers are accepted/rejected according to the new parameter. This holds for both increase and decrease.
+    """
+    np_min_transfer_quantum_multiple = networkMod.return_network_param("transfer.minTransferQuantumMultiple")
+    governMod.param_change(context, "transfer.minTransferQuantumMultiple", "0.1")
+
+    # Identify the 'from' and 'to' accounts
+    transfer_from_account = context["trader"][0][0]
+    transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
+
+    settlement_asset_quantum = int(astsMod.get_asset_by_id(asset=context["AssetID"])["details"]["quantum"])
+
+    # minTransferQuantumMultiple increased / transfer under min- next one off transfer affected
+    governMod.param_change(context, "transfer.minTransferQuantumMultiple", "1.0")
+    quantum_multiple = float(networkMod.return_network_param("transfer.minTransferQuantumMultiple"))
+    transfer_amount = int(quantum_multiple * settlement_asset_quantum) - 1
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
+        transfer_asset=context["AssetID"],
+    )
+    resp = transfers.transfer_oneoff()
+    assert (
+        "the network could not process the transaction: could not transfer funds, less than minimal amount requested to transfer"
+        in resp
+    )
+
+    # minTransferQuantumMultiple decreased / transfer under min - next one off transfer affected
+
+    governMod.param_change(context, "transfer.minTransferQuantumMultiple", "0.05")
+    quantum_multiple = float(networkMod.return_network_param("transfer.minTransferQuantumMultiple"))
+    transfer_amount = int(quantum_multiple * settlement_asset_quantum) - 1
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
+        transfer_asset=context["AssetID"],
+    )
+    resp = transfers.transfer_oneoff()
+    assert (
+        "the network could not process the transaction: could not transfer funds, less than minimal amount requested to transfer"
+        in resp
+    )
+
+    # minTransferQuantumMultiple updated during recurring transfers -  recurring transfer is cancelled
+
+    matching_min = int(quantum_multiple * settlement_asset_quantum)
+    utils.reset_epoch(context, "15s")
+    transfers_recurring = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(matching_min),
+        transfer_asset=context["AssetID"],
+    )
+    epoch = networkMod.getEpochData()
+    response = transfers_recurring.transfer_recurring(
+        transfer_start_epoch=epoch.epoch.seq + 1, transfer_number_of_recurrences=2, confirm_transfer=False
+    )
+    # move to next eoch to activate recurrign transfers
+    utils.pause_until_new_epoch()
+    # first transfer should be ok
+    transfers_list = transferMod.get_transfer_requests_for_party(
+        party_id=context["pubkeys"][transfer_from_account], is_from=True, is_to=False
+    )
+    assert transfers_list["transfers"][0]["status"] == "STATUS_PENDING"
+
+    governMod.param_change(context, "transfer.minTransferQuantumMultiple", "0.1")
+    # future transfer will fail due to quantum
+    utils.pause_until_new_epoch()
+
+    transfers_list = transferMod.get_transfer_requests_for_party(
+        party_id=context["pubkeys"][transfer_from_account], is_from=True, is_to=False
+    )
+    assert transfers_list["transfers"][0]["status"] == "STATUS_STOPPED"
+    assert (
+        transfers_list["transfers"][0]["reason"]
+        == "could not transfer funds, less than minimal amount requested to transfer"
+    )
 
     # Reset back the networkMod param
-    if reset_network_param:
-        governMod.param_change(context, "transfer.minTransferQuantumMultiple", np_min_transfer_quantum_multiple)
+    governMod.param_change(context, "transfer.minTransferQuantumMultiple", np_min_transfer_quantum_multiple)
 
 
 @pytest.mark.full
@@ -1240,7 +1418,9 @@ def test_cancel_recurring_transfer_before_start_epoch(context):
     epoch = networkMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
     start_epoch = epoch.epoch.seq + 10
-    transfers.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrences=100)
+    transfers.transfer_recurring(
+        transfer_start_epoch=start_epoch, transfer_number_of_recurrences=100, add_precision=True
+    )
     utils.pause_until_new_epoch()
 
     transfers_list = transferMod.get_transfer_requests_for_party(
@@ -1476,7 +1656,7 @@ def calculate_total_expected_transfer_amount(start_amount, transfer_factor, star
 @pytest.mark.full
 @pytest.mark.transfers
 def test_transfer_to_and_from_the_insurance_account(
-    context, traders, market, transfer_from_account_type, transfer_to_account_type, error
+    context, traders, market, transfer_from_account_type, transfer_to_account_type, error, min_transfer_amount
 ):
     """
     Only protocol-initiated aka internal transfer requests move money in or out of the insurance account.
@@ -1495,7 +1675,7 @@ def test_transfer_to_and_from_the_insurance_account(
 
     transfer_from_account = context["traders"][0]
     transfer_to_account = market_insurance_accounts_before["asset"]
-    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1)
+    transfer_amount = min_transfer_amount
 
     transfers = transferMod.Transfers(
         transfer_submitter=transfer_from_account,
@@ -1527,7 +1707,7 @@ def test_transfer_to_and_from_the_insurance_account(
         "Settlement",
     ],
 )
-def test_reject_invalid_transfer(context, invalid_type):
+def test_reject_invalid_transfer(context, invalid_type, min_transfer_amount):
     """
     0057-TRAN-059 party should be unable to transfer funds to any of the below account with a to account of a regular party and a special account type
     """
@@ -1536,10 +1716,179 @@ def test_reject_invalid_transfer(context, invalid_type):
         transfer_from_account_type="General",
         transfer_to_account=context["pubkeys"][context["no_balance_trader"][0]],
         transfer_to_account_type=invalid_type,
-        transfer_amount=astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1200),
+        transfer_amount=str(min_transfer_amount),
     )
 
     transfer_response = transfers.transfer_oneoff()
     assert "txHash" not in transfer_response
     assert "error" in transfer_response
     assert "account type is not valid for one off transfer" in transfer_response
+
+
+@pytest.mark.full
+@pytest.mark.c
+def test_oneoff_transfer_with_changed_fee_factor(context):
+    """
+    0057-TRAN-062
+    If the network parameter <transfer.fee.factor> is modified, this modification is applied immediately,
+    i.e., transfers are accepted/rejected according to the new parameter. This holds for both increase and decrease.
+    """
+
+    # Create from party - no accounts
+    marketsTrading.traders(context, count=1, deposit=False, new_trader_set=True, trader_type="fee_balance_trader")
+
+    transfer_from_account = context["fee_balance_trader"][0]
+    transfer_from_account_party = context["pubkeys"][transfer_from_account]
+    transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
+
+    # tests will ensure that any increase in the fee factor impacts new transfers immediately
+    # if submitter does not have enough funds to cover the chargeable % of the transfer amount then
+    # transfer is rejected - applies to recuring and on-off transfers
+
+    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=100)
+
+    # Store the balances before transfer
+    bal_before_transfer_from_acc = accountsMod.GetPartyAccountBal(
+        context=context, trader=transfer_from_account, accType="General", asset=context["AssetID"]
+    )
+
+    # Retrieve the default 'transfer.fee.factor' value and store it
+    np_transfer_fee_factor = float(networkMod.return_network_param("transfer.fee.factor"))
+
+    # Increase fee factor and expect to take into force during the current epoch
+    governMod.param_change(context, "transfer.fee.factor", "0.003")
+
+    # Perform the transfer - expecting rejection
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
+    )
+
+    transfer_resp = transfers.transfer_oneoff()
+    assert (
+        "the network could not process the transaction: could not transfer funds, account does not exist"
+        in transfer_resp
+    )
+
+    # Update from party with an asset balance which we need to transfer - albeit less than needed to pay fee
+    marketsTrading.traders(context, update_balance=True, trader_type="fee_balance_trader", deposit_amount=100.2)
+
+    # Perform the transfer - expecting rejection again
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
+    )
+
+    transfer_resp = transfers.transfer_oneoff()
+    assert (
+        "the network could not process the transaction: could not transfer funds, not enough funds to transfer"
+        in transfer_resp
+    )
+
+    # Decrease fee factor and expect to take into force during the current epoch
+    governMod.param_change(context, "transfer.fee.factor", "0.002")
+
+    # Perform the transfer - expecting success - from party
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
+    )
+
+    transfer_resp = transfers.transfer_oneoff()
+    assert "transactionHash" in transfer_resp
+    # Check for the Transfer Events
+    transfer_events = utils.scan_events(
+        busEventTypeDict.get("Transfer")["Name"],
+        search_list=[transfer_from_account_party, transfer_to_account, str(transfer_amount)],
+    )
+    assert "STATUS_DONE" in transfer_events[0]
+
+    # create from party - set balance to allow successful recurring transfers
+    fee_factor = 0.002
+    no_of_epochs_recurring = 3
+    transfer_amount = 100
+    transfer_amount_scaled = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=transfer_amount)
+    deposit_needed = (transfer_amount + (transfer_amount * fee_factor)) * no_of_epochs_recurring
+    marketsTrading.traders(
+        context, deposit=True, trader_type="from_accounts_recurr_spam_test", deposit_amount=deposit_needed
+    )
+    # to party has nothing
+    marketsTrading.traders(context, deposit=False, trader_type="to_accounts_recurr_spam_test")
+
+    pre_transfer_bal_to_party = accountsMod.GetPartyAccountBal(
+        context=context, trader=context["to_accounts_recurr_spam_test"][0], accType="General", asset=context["AssetID"]
+    )
+    pre_transfer_bal_from_party = accountsMod.GetPartyAccountBal(
+        context=context,
+        trader=context["from_accounts_recurr_spam_test"][0],
+        accType="General",
+        asset=context["AssetID"],
+    )
+
+    logging.info(f"{pre_transfer_bal_to_party=}")
+    logging.info(f"{pre_transfer_bal_from_party=}")
+    utils.reset_epoch(
+        context, "15s"
+    )  # this allows the mid recurring window np param change (transfer.fee.factor) to complete fully in one epoch
+    transfer_from_account = context["from_accounts_recurr_spam_test"][0]
+    transfers_recurring = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=context["pubkeys"][context["to_accounts_recurr_spam_test"][0]],
+        transfer_amount=str(transfer_amount_scaled),
+    )
+    epoch = networkMod.getEpochData()
+    response = transfers_recurring.transfer_recurring(
+        transfer_start_epoch=epoch.epoch.seq + 1,
+        transfer_number_of_recurrences=no_of_epochs_recurring,
+        confirm_transfer=False,
+    )
+    # move to next eoch to activate recurring transfers - first set of epoch transfers should reach done
+    utils.pause_until_new_epoch(no_epochs=1)  # transfer now starts
+    # 1st transfer made
+    utils.pause_until_new_epoch(no_epochs=1)
+    # 2nd transfer made
+    no_of_epochs_successful = 2
+
+    # Increase fee factor and expect to take into force during the current epoch
+    # will ensure no more transfers are made/cancelled
+    old_fee_factor = 0.002
+    fee_factor = 0.003
+    governMod.param_change(context, "transfer.fee.factor", str(fee_factor))
+
+    utils.pause_until_new_epoch(no_epochs=1)  # next epoch we complete
+
+    transfers_list = transferMod.get_transfer_requests_for_party(
+        party_id=context["pubkeys"][transfer_from_account], is_from=True, is_to=False, expected_no_of_transfers=1
+    )
+    logging.info(f"Transfers returned {transfers_list=}")
+    assert transfers_list["transfers"][0]["status"] == "STATUS_STOPPED"
+    assert (
+        transfers_list["transfers"][0]["reason"] == "could not pay the fee for transfer: not enough funds to transfer"
+    )
+
+    post_transfer_bal_to_party = accountsMod.GetPartyAccountBal(
+        context=context, trader=context["to_accounts_recurr_spam_test"][0], accType="General", asset=context["AssetID"]
+    )
+    logging.info(f"{post_transfer_bal_to_party}=")
+    post_transfer_bal_from_party = accountsMod.GetPartyAccountBal(
+        context=context,
+        trader=context["from_accounts_recurr_spam_test"][0],
+        accType="General",
+        asset=context["AssetID"],
+    )
+    logging.info(f"{post_transfer_bal_from_party=}")
+    # Calculate expected balances after transfer - during epochs where funds were available
+    transfer_fees_calculated = int(old_fee_factor * transfer_amount_scaled)
+    per_epoch_amount = transfer_amount_scaled + transfer_fees_calculated
+
+    logging.info(
+        f"{transfer_fees_calculated=} {per_epoch_amount=} {no_of_epochs_successful=} {old_fee_factor=} {fee_factor=}"
+    )
+    assert post_transfer_bal_to_party == pre_transfer_bal_to_party + (transfer_amount_scaled * no_of_epochs_successful)
+    assert post_transfer_bal_from_party == pre_transfer_bal_from_party - (per_epoch_amount * no_of_epochs_successful)
+
+    # reset param
+    governMod.param_change(context, "transfer.fee.factor", np_transfer_fee_factor)

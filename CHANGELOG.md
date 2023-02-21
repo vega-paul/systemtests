@@ -94,6 +94,7 @@
 - [1609](https://github.com/vegaprotocol/system-tests/issues/1609) - Add cover for `0057-TRAN-059`
 - [1580](https://github.com/vegaprotocol/system-tests/issues/1580) - Add cover for `0038-OLIQ-012` and `0038-OLIQ-013`
 - [1514](https://github.com/vegaprotocol/system-tests/issues/1514) - Add cover for `0010-MARG-018` margins after scaling factor update
+- [1584](https://github.com/vegaprotocol/system-tests/issues/1584) - Add cover for `0057-TRAN-060`, `0057-TRAN-061`, `0057-TRAN-062`
 
 ### 🔨 Chores
 - [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo
@@ -213,6 +214,8 @@
 - [1771](https://github.com/vegaprotocol/system-tests/pull/1771) - Test for `0069-VCBS-058`
 - [1789](https://github.com/vegaprotocol/system-tests/pull/1789) - Test for `0069-VCBS-054`
 - [1791](https://github.com/vegaprotocol/system-tests/pull/1791) - Test for `0069-VCBS-055`
+- [1821](https://github.com/vegaprotocol/system-tests/pull/1821) - add support for expired order event
+- [1800](https://github.com/vegaprotocol/system-tests/pull/1800) - Fix for `0069-VCBS-042`
 - [1373](https://github.com/vegaprotocol/system-tests/pull/1373) - Test coverage for `0076-DANO-data-node.md`
 - [1433](https://github.com/vegaprotocol/system-tests/pull/1433) - Test coverage for `0076-DANO-data-node.md`
 - [1483](https://github.com/vegaprotocol/system-tests/pull/1483) - Test coverage for `0076-DANO-data-node.md`
@@ -225,3 +228,7 @@
 - [1752](https://github.com/vegaprotocol/system-tests/pull/1752) - Test coverage for `0076-DANO-data-node.md`
 - [1755](https://github.com/vegaprotocol/system-tests/pull/1755) - Test coverage for `0076-DANO-data-node.md`
 - [1776](https://github.com/vegaprotocol/system-tests/pull/1776) - Test coverage for `0076-DANO-data-node.md`
+- [1800](https://github.com/vegaprotocol/system-tests/pull/1800) - Fix for `0069-VCBS-042`
+- [1834](https://github.com/vegaprotocol/system-tests/pull/1834) - Test coverage for `0069-VCBS-058`
+- [1844](https://github.com/vegaprotocol/system-tests/pull/1844) - Fix failing test `test_network_parameters_parameter_data_types`
+- [1843](https://github.com/vegaprotocol/system-tests/pull/1843) - Fix test `test_network_parameters_parameter_ranges`

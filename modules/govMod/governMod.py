@@ -1090,7 +1090,7 @@ class BaseAssetProposal(Proposal):
         ref=None,
         decimals=18,
         maxDeposit=100000000,
-        quantum=1,
+        quantum=None,
     ):
         super().__init__()
         self.context = context
@@ -1100,7 +1100,10 @@ class BaseAssetProposal(Proposal):
         self.name = name
         self.sym = sym
         self.decimals = decimals
-        self.quantum = quantum
+        if quantum is None:
+            self.quantum = astsMod.scale_to_asset_decimal_places(override_asset_precision=decimals, amount=1)
+        else:
+            self.quantum = quantum
         # max deposit/mintable tokens base value is 1000 with no asset precision
         # increase this according to required asset precision
         self.maxDeposit = ("%.{0}f".format(self.decimals) % maxDeposit).replace(".", "")
@@ -1294,7 +1297,7 @@ class BaseAsset:
         ref=None,
         decimals=18,
         maxDeposit=100000000,
-        quantum=1,
+        quantum=None,
     ):
         super().__init__()
         self.closeTimeOffset = closeTimeOffSec
@@ -1303,7 +1306,13 @@ class BaseAsset:
         self.name = name
         self.sym = sym
         self.decimals = decimals
-        self.quantum = quantum
+        if quantum is None:
+            if type(decimals) == int and decimals > 0:
+                self.quantum = astsMod.scale_to_asset_decimal_places(override_asset_precision=decimals, amount=1)
+            else:
+                self.quantum = 1
+        else:
+            self.quantum = quantum
         self._vega_asset_id = None
         self.current_proposal = None
         # max deposit/mintable tokens base value is 1000 with no asset precision
@@ -1598,6 +1607,7 @@ class ERC20Asset(BaseAsset):
             asset_quantum = int(astsMod.get_asset_by_id(asset=self.vega_asset_id)["details"]["quantum"])
             get_quantum_multiple = networkMod.get_network_param(key="spam.protection.minimumWithdrawalQuantumMultiple")
             amount = int(get_quantum_multiple.network_parameter.value) * asset_quantum
+            add_precision = False
             logging.info(f"erc20 asset withdrawal - no amount supplied will use spam minimum {amount}")
 
         if to_eth_acc is None:
