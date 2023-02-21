@@ -1,14 +1,15 @@
+import json
+import logging
 import time
 
 import pytest
 
-from modules.govMod import governMod
+from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
+from modules.govMod import governMod
+from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
-from modules.marketTrad import marketsTrading
-from modules.acctsMod import accountsMod
-import logging
 from modules.utils import utils
 from settings import busEventTypeDict
 
@@ -256,8 +257,10 @@ def test_staking_account_not_used_for_position_resolution(context, proposer):
 @pytest.mark.position_resolution
 def test_party_is_closed_out_if_distressed_at_auction_exit(context, proposer):
     """
-    0012-POSR-007
-    When a party is distressed at the point of leaving an auction it should get closed out immediately.
+    0012-POSR-008
+    When a party is distressed at the point of leaving an auction it should get closed out as
+    soon as the market returns to continuous trading mode and all the parked orders (pegged and LP) get
+    added back to the order book. (0012-POSR-008)
     """
     # A trader with very low balance is created as part of test set up
     party_to_be_distressed = marketsTrading.traders(
@@ -277,24 +280,29 @@ def test_party_is_closed_out_if_distressed_at_auction_exit(context, proposer):
     ordersMod.reset_market(context, market)
 
     # Place an order for the trader to be distressed - this order will be filled
-    ord_ref1, ord_id1 = ordersMod.limit_order_submit(
+    ordersMod.limit_order_submit(
         context, market=market, size=2, price=105, side="Sell", trader=party_to_be_distressed, tforce="GTC"
     )
     ordersMod.reset_market(context, market, state_reqd="TRADING_MODE_MONITORING_AUCTION", keep_orders=True)
 
     # Place another order - this order will NOT be filled but will be cancelled when the trader is distressed
-    ord_ref2, ord_id2 = ordersMod.limit_order_submit(
+    ordersMod.limit_order_submit(
         context, market=market, size=1, price=5000, side="Sell", trader=party_to_be_distressed, tforce="GTC"
     )
 
     # Place matching orders with other parties which fill when market is continuous and distress the above trader
-    ord_ref, ord_id = ordersMod.limit_order_submit(
-        context, market=market, size=200, price=4000, side="Sell", trader=tr1, tforce="GTC"
-    )
+    ordersMod.limit_order_submit(context, market=market, size=200, price=4000, side="Sell", trader=tr1, tforce="GTC")
 
-    ord_ref2, ord_id = ordersMod.limit_order_submit(
-        context, market=market, size=200, price=4000, side="Buy", trader=tr2, tforce="GTC"
+    # Place most of the order as a pegged order so we can check the settlement was performed after pegged orders
+    # are back on the book
+    ord_ref2, _ = ordersMod.limit_order_submit(
+        context, market=market, size=1, price=4000, side="Buy", trader=tr2, tforce="GTC"
     )
+    ordersMod.pegged_order_submit(
+        context, market=market, size=199, trader=tr2, tforce="GTC", pegRef="bestBidPrice", side="Buy", pegOffset=0
+    )
+    ordersMod.limit_order_submit(context, market=market, size=200, price=3500, side="Buy", trader=tr2, tforce="GTC")
+
     # Leave auction
     ordersMod.reset_market(context, market, keep_orders=True)
     ordersMod.WaitOrderFilled(ord_ref2)
@@ -304,7 +312,9 @@ def test_party_is_closed_out_if_distressed_at_auction_exit(context, proposer):
     assert party_gen_acc_bal == 0
     assert party_margin_acc_bal == 0
     # Check for Distressed Event for the Party
-    check_settle_distressed_event(context, pubKey=context["pubkeys"][party_to_be_distressed], market=market)
+    event = check_settle_distressed_event(context, pubKey=context["pubkeys"][party_to_be_distressed], market=market)
+
+    assert int(event["price"]) == astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=4000)
 
 
 def check_trades_for_network(trades=None):
@@ -393,4 +403,6 @@ def check_settle_distressed_event(context, pubKey=None, market=None):
 
     events = utils.scan_events(evts=evtBusTypeList, tmout=time.time() + 10, marketId=market_id, pubkey=pubKey)
     assert len(events) == 1, f"Expected 1 BUS_EVENT_TYPE_SETTLE_DISTRESSED event, got {len(events)}"
+
     logging.info(f"Captured BUS_EVENT_TYPE_SETTLE_DISTRESSED event: {events}")
+    return json.loads(events[0])["settleDistressed"]
