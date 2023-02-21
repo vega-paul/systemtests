@@ -1546,16 +1546,15 @@ def test_api_returns_margin_levels(context):
 
 @pytest.mark.market_updates
 @pytest.mark.full
-def test_margins_after_scaling_factors_updated(context, trader, proposer, market):
+def test_margins_after_scaling_factors_updated(context, asset, traders, trader, proposer):
     """
     Whenever the market.margin.scalingFactors network parameter is updated via governance,
     when margin calculations are next triggered and margin balances re-evaluated for any party,
     the new scaling factors are applied (there is no need to recalculate margins on an update)
     (0010-MARG-018)
     """
-
-    market_id = context["MarketID"]
-    asset = context["AssetID"]
+    # Ensure this case gets a clean market, with guaranteed no outstanding margin, etc...
+    market_id = governMod.market(context, create_new=True)
     margin_account_type = "Margin"
 
     # Get the Market
@@ -1579,9 +1578,6 @@ def test_margins_after_scaling_factors_updated(context, trader, proposer, market
         valChange=f'{{ "search_level": 1.1, "initial_margin": \
             1.2, "collateral_release": 1.4 }}',
     )
-
-    # Generate traders
-    traders = context["traders"]
 
     # Create a margin balance first using two orders and two traders
     tr1 = traders[0]
