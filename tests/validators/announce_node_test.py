@@ -197,10 +197,10 @@ def test_validator_iterative_demotion(context, new_node_generator):
     """
     0069-VCBS-062
     Demote a number of consensus forming (Tendermint) validators due to lack of slots:
-    todo how? Run with network.validators.ersatz.multipleOfTendermintValidators = 1
-    todo how? Setup a network with 6 consensus forming (Tendermint) validators
-    todo how? Ensure that the multisig is updated to those 6 validators.
-    todo how? Ensure that the threshold on the multisig is set to 666.
+    Run with network.validators.ersatz.multipleOfTendermintValidators = 1
+    Setup a network with 6 consensus forming (Tendermint) validators
+    Ensure that the multisig is updated to those 6 validators.
+    Ensure that the threshold on the multisig is set to 666.
     Change the network parameter network.validators.tendermint.number to 3 Tendermint validators.
     Verify that exactly one consensus forming validator with the lowest score is demoted to an ersatz validator at the
     beginning of the next epoch and we are running with 5 consensus (Tendermint) validators.
@@ -211,13 +211,19 @@ def test_validator_iterative_demotion(context, new_node_generator):
     Finally verify that exactly one consensus forming validator with the lowest score is demoted to an ersatz validator
     at the beginning of the following epoch and we are running with 3 consensus (Tendermint) validators.
     """
-
+    # Run with network.validators.ersatz.multipleOfTendermintValidators = 1
+    governMod.param_change(
+        context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="1"
+    )
+    # todo how? Setup a network with 6 consensus forming (Tendermint) validators
+    # todo how? Ensure that the threshold on the multisig is set to 666.
     node_generator = new_node_generator
     new_node = node_generator()
     # self delegate to get the positive performance score and wait for some heartbeats to be sent
     networkMod.self_delegate(context, new_node["id"], 1)
     utils.pause_until_new_epoch()
     utils.wait_for_node_types(6, 0, 0)
+    assert networkMod.get_network_param(key="network.validators.tendermint.number") == "6"
 
     # governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
