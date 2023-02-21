@@ -201,13 +201,17 @@ def test_validator_iterative_demotion(context, require_five_nodes, new_node_gene
     Setup a network with 6 consensus forming (Tendermint) validators
     Ensure that the multisig is updated to those 6 validators.
     Ensure that the threshold on the multisig is set to 666.
+
     Change the network parameter network.validators.tendermint.number to 3 Tendermint validators.
+
     Verify that exactly one consensus forming validator with the lowest score is demoted to an ersatz validator at the
     beginning of the next epoch and we are running with 5 consensus (Tendermint) validators.
     Ensure that the multisig is updated to those 5 validators.
+
     Verify that exactly one consensus forming validator with the lowest score is demoted to an ersatz validator at the
     beginning of the following epoch and we are running with 4 consensus (Tendermint) validators.
     Ensure that the multisig is updated to those 4 validators.
+
     Finally verify that exactly one consensus forming validator with the lowest score is demoted to an ersatz validator
     at the beginning of the following epoch and we are running with 3 consensus (Tendermint) validators.
     """
