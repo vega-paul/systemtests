@@ -193,7 +193,7 @@ def test_validator_announce_duplicate_nodes(context, require_five_nodes, new_nod
 
 @pytest.mark.network_infra
 @pytest.mark.validators
-def test_validator_iterative_demotion(context, new_node_generator):
+def test_validator_iterative_demotion(context, require_five_nodes, new_node_generator):
     """
     0069-VCBS-062
     Demote a number of consensus forming (Tendermint) validators due to lack of slots:
@@ -212,22 +212,25 @@ def test_validator_iterative_demotion(context, new_node_generator):
     at the beginning of the following epoch and we are running with 3 consensus (Tendermint) validators.
     """
     # Run with network.validators.ersatz.multipleOfTendermintValidators = 1
-    governMod.param_change(
-        context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="1"
-    )
-    # todo how? Setup a network with 6 consensus forming (Tendermint) validators
-    # todo how? Ensure that the threshold on the multisig is set to 666.
+    governMod.param_change(context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="1")
+    # Setup a network with 6 consensus forming (Tendermint) validators
+    # we use the default require_five_nodes fixture and add a fresh one
     node_generator = new_node_generator
     new_node = node_generator()
-    # self delegate to get the positive performance score and wait for some heartbeats to be sent
+    new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
     networkMod.self_delegate(context, new_node["id"], 1)
+    # Ensure that the multisig is updated to those 6 validators.
+    networkMod.add_node_to_multisig_contract(new_node)
+    # Ensure that the threshold on the multisig is set to 666.
+    # todo HOW? WHAT IS THIS?
     utils.pause_until_new_epoch()
     utils.wait_for_node_types(6, 0, 0)
     assert networkMod.get_network_param(key="network.validators.tendermint.number") == "6"
-
-    # governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
+    # Change the network parameter network.validators.tendermint.number to 3 Tendermint validators.
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
-    # todo wait_for_node is 90s. epoch len is 5s. do I extend the epoch for that?
+    # todo do I need to touch this? governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
+
+    # todo wait_for_node is 90s. epoch len is 5s. do I need to extend the epoch for that?
     utils.pause_until_new_epoch()
     utils.wait_for_node_types(5, 1, 0)
     utils.pause_until_new_epoch()
