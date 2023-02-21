@@ -917,6 +917,10 @@ busEventTypeDict = {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ORDER,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ORDER),
     },
+    "ExpiredOrders": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_EXPIRED_ORDERS,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_EXPIRED_ORDERS),
+    },
     "LiqProvision": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_LIQUIDITY_PROVISION,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_LIQUIDITY_PROVISION),
