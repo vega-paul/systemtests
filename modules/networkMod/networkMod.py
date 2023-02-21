@@ -412,7 +412,7 @@ def add_node_to_multisig_contract(to_add, alt_address=None):
     return nonce
 
 
-def set_bridge_threshold(new_threshold: int):
+def set_multisig_threshold(new_threshold: int):
     """
     Set bridge threshold to a new value
     """
