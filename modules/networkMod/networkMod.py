@@ -723,10 +723,10 @@ def get_node(node_id):
     return response
 
 
-def get_node_details(node=None, epoch=None):
+def get_node_details(node=None, epoch=None, timeout=10):
     now = time.time()
     response = None
-    while now + 10 > time.time():
+    while now + timeout > time.time():
         try:
             if not epoch:
                 response = api.grpc_stub_trd_data_v2.ListNodes(Empty())

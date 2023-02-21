@@ -874,3 +874,168 @@ def test_increase_ersatz_validators(context, require_five_nodes, new_node_genera
     assert [x.get("rankingScore").get("status") for x in node_details_after if x.get("id") == max_score_validator_id][
         0
     ] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+
+
+@pytest.mark.network_infra
+@pytest.mark.validators
+def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_generator):
+    """
+    (Alternative until we can build a large enough network for above AC ) (0069-VCBS-059)
+
+    Set up a network with 5 nodes (3 validators, 2 ersatz validators). In one epoch,
+    - one ersatz validator gets the highest delegated stake, but insufficient ownstake (delegates: 10000)
+    - 2 validators drop below ownstake, but have relative high delegated stake (7000)
+    - 1 validator drops to the lowest delegated stake (1000)
+    - 1 ersatz validator has 6000 stake and sufficient ownstake
+    - Verify that the first ersatz validator is removed (marked as pending in the epoch change and then removed due to continuous insufficient ownstake),
+    and one validator with insufficient ownstake is replaced by the other ersatz validator.
+
+    Set up a network with 5 nodes (3 validators, 2 ersatz validators). In one epoch,
+    - 1 validator drops below ownstake, but has relative high delegated stake (7000)
+    - 2 validators drop to the lowest delegated stake (1000 and 1500, respectively)
+    - 2 ersatz validators have 6000 stake and sufficient ownstake
+    - Verify that at the epoch change, the validator with insufficient ownstake is replaced; in the next epoch, the second validator with the lowest score is replaced, and the validator that was demoted to ersatz validator due to insufficient ownstake is removed (stops being listed as an ersatz validator).
+    - Verify that the validator that dropped below ownstake is not demoted and removed at the same epoch change.
+
+    Set up a network with 5 nodes (3 validators, 2 ersatz validators). In one epoch,
+    - All validators drop below ownstake
+    - All ersatz validators have sufficient ownstake, but lower stake than the validators -Verify that 2 validators are replaced, one in each epoch
+
+    Set up a network with 5 nodes (3 validators, 2 ersatz validators). In one epoch,
+    - All validators drop below ownstake
+    - All ersatz validators have sufficient ownstake, and higher stake than the validators
+    - Verify that one validator is replaced the following epoch, one in the epoch after
+    """
+    logging.info(f' epoch at the beginning of the test: {get_epoch()["seq"]}')
+    # change network parameter so we have 3 TM and 2 Erstaz
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.8",
+    )
+    governMod.param_change(
+        context=context,
+        keyChange="reward.staking.delegation.minimumValidatorStake",
+        valChange="2000000000000000000000",
+    )
+    governMod.param_change(context, keyChange="validators.epoch.length", valChange="10m")
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    # networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
+
+    new_nodes = []
+    node_generator = new_node_generator
+    for i in range(1, 3):
+        new_node_details = node_generator()
+        new_node_details["id"] = utils.announce_node_to_pending(
+            new_node_details["network_node"],
+            new_node_details["pubKey"],
+            new_node_details["index"],
+        )
+        _, _, pnodes = utils.wait_for_node_types(4, 1, i)
+
+        new_nodes.append(new_node_details)
+
+    utils.wait_for_node_types(4, 1, 2)
+
+    # for new_node in new_nodes:
+    #     networkMod.self_delegate(context=context, node_id=new_node["id"], tokens_to_stake=2000, already_scaled=False)
+
+    # only one can be removed without updating the contract
+    _, ez, pnodes = utils.wait_for_node_types(4, 1, 2)
+    networkMod.remove_node_from_multisig_contract(Network.get_node(ez[0]["id"]))
+    # networkMod.remove_node_from_multisig_contract(Network.get_node(pnodes[0]["id"]))
+    tendermint, ersatz, pending = utils.wait_for_node_types(3, 2, 2)
+
+    logging.info(f'epoch at utils.wait_for_node_types(3, 2, 2): {get_epoch()["seq"]}')
+    utils.pause_until_new_epoch()
+
+    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
+
+    tendermint_1 = tendermint[0].get("id")
+    logging.info(f"id: {tendermint_1=}")
+    tendermint_2 = tendermint[1].get("id")
+    logging.info(f"id: {tendermint_2=}")
+    tendermint_3 = tendermint[2].get("id")
+    logging.info(f"id: {tendermint_3=}")
+    ersatz_1 = ersatz[0].get("id")
+    logging.info(f"id: {ersatz_1=}")
+    ersatz_2 = ersatz[1].get("id")
+    logging.info(f"id: {ersatz_2=}")
+    pending_1 = pending[0].get("id")
+    logging.info(f"id: {pending_1=}")
+    pending_2 = pending[1].get("id")
+    logging.info(f"id: {pending_2=}")
+
+    logging.info(f'epoch after all nodes self delegate: {get_epoch()["seq"]}')
+    utils.pause_until_new_epoch()
+
+    node_details_before = networkMod.get_node_details(timeout=20)
+    for node_detail in node_details_before:
+        logging.info(
+            f"1 - node details before delegating - node id: {node_detail['id']}, previous status {node_detail['rankingScore'].get('previousStatus')}, status: {node_detail['rankingScore'].get('status')}, ranking score: {node_detail['rankingScore']}"
+        )
+
+    traders = [
+        r[0]
+        for r in networkMod.stakeholders(
+            context, force_new=True, stakeholder_type=("promotions_trader", 5, 70000000000000000000000)
+        )
+    ]
+
+    networkMod.submit_delegation_trx(context, ersatz_1, trader=context["promotions_trader"][0][0], amount=10000)
+    logging.info(f' epoch at ersatz_1 delegate 10000: {get_epoch()["seq"]}')
+    utils.pause_until_new_epoch()
+
+    networkMod.self_undelegate(context, ersatz_1, 999)
+    logging.info(f' epoch at ersatz_1 self_undelegate 999: {get_epoch()["seq"]}')
+    utils.pause_until_new_epoch()
+
+    node_details_after_delegations = networkMod.get_node_details(timeout=20)
+    for node_detail in node_details_after_delegations:
+        logging.info(
+            f"2 - node details after delegating and epoch - node id: {node_detail['id']}, previous status {node_detail['rankingScore'].get('previousStatus')}, status: {node_detail['rankingScore'].get('status')}, ranking score: {node_detail['rankingScore']}"
+        )
+    assert [x.get("rankingScore").get("status") for x in node_details_after_delegations if x.get("id") == ersatz_1][
+        0
+    ] == "VALIDATOR_NODE_STATUS_PENDING", (
+        f"ersatz_1 node with id: {ersatz_1} status is not VALIDATOR_NODE_STATUS_PENDING"
+    )
+
+    networkMod.submit_delegation_trx(context, tendermint_1, trader=context["promotions_trader"][1][0], amount=7000)
+    networkMod.self_undelegate(context, tendermint_1, 500)
+    networkMod.submit_delegation_trx(context, tendermint_2, trader=context["promotions_trader"][2][0], amount=7000)
+    networkMod.self_undelegate(context, tendermint_2, 500)
+    networkMod.submit_delegation_trx(context, tendermint_3, trader=context["promotions_trader"][3][0], amount=1000)
+    networkMod.self_undelegate(context, tendermint_3, 900)
+    networkMod.submit_delegation_trx(context, ersatz_2, trader=context["promotions_trader"][4][0], amount=6000)
+    networkMod.self_delegate(context, ersatz_2, 2000)
+
+    logging.info(f' epoch at tendermint_1, tendermint_2, tendermint_3, ersatz_2 actions: {get_epoch()["seq"]}')
+    utils.pause_until_new_epoch()
+
+    node_details_after_additional_epoch = networkMod.get_node_details(timeout=20)
+    for node_detail in node_details_after_additional_epoch:
+        logging.info(
+            f"3 - node details after additional epoch - node id: {node_detail['id']}, previous status {node_detail['rankingScore'].get('previousStatus')}, status: {node_detail['rankingScore'].get('status')}, ranking score: {node_detail['rankingScore']}"
+        )
+
+    assert [
+        x.get("rankingScore").get("status") for x in node_details_after_additional_epoch if x.get("id") == tendermint_1
+    ][
+        0
+    ] == "VALIDATOR_NODE_STATUS_PENDING", (
+        f"tendermint_1 node with id: {tendermint_1} status is not VALIDATOR_NODE_STATUS_PENDING"
+    )
+    assert [
+        x.get("rankingScore").get("status") for x in node_details_after_additional_epoch if x.get("id") == ersatz_2
+    ][
+        0
+    ] == "VALIDATOR_NODE_STATUS_TENDERMINT", (
+        f"ersatz_2 node with id: {ersatz_2} status is not VALIDATOR_NODE_STATUS_TENDERMINT"
+    )
+
+    tm, ez, pnodes = utils.wait_for_node_types(3, 2, 2)
