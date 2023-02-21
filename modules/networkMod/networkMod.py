@@ -19,7 +19,7 @@ import conftest
 from decorators import timefunc
 from modules.acctsMod import accountsMod
 from modules.apiMod.apiMod import get_api
-from modules import exceptionHandler
+from modules import exceptionHandler, networkMod
 from google.protobuf.json_format import MessageToJson, MessageToDict
 from google.protobuf.empty_pb2 import Empty
 from timeit import default_timer as get_time
@@ -2796,7 +2796,7 @@ def wait_for_datanode_history_to_sync(datanode=None, wait=60):
     raise AssertionError(f"Network history NOT in sync - hasn't caught up after {wait} seconds, failing test")
 
 
-def log_nodes_scores(label):
+def log_nodes_scores(label, final=False):
     node_details = get_node_details()
     [
         logging.info(
@@ -2804,6 +2804,22 @@ def log_nodes_scores(label):
         )
         for idx, node in enumerate(node_details)
     ]
+
+    log_message = [
+        f"{label}: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}\n"
+        for idx, node in enumerate(node_details)
+    ]
+    with open("test.log", "a") as log_file:
+        # get the current timestamp
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        length = None
+        for x in log_message:
+            log_file.write(f"{timestamp} - {x}")
+            length = len(x)
+
+        if final:
+            log_file.write(f"=" * length)
+        log_file.write(f"\n")
 
 
 def wait_for_node_status(node_id, status):

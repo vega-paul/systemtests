@@ -879,37 +879,20 @@ def test_increase_ersatz_validators(context, require_five_nodes, new_node_genera
 @pytest.mark.network_infra
 @pytest.mark.validators
 def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_generator):
-    """
-    (Alternative until we can build a large enough network for above AC ) (0069-VCBS-059)
-
-    Set up a network with 5 nodes (3 validators, 2 ersatz validators). In one epoch,
-    - one ersatz validator gets the highest delegated stake, but insufficient ownstake (delegates: 10000)
-    - 2 validators drop below ownstake, but have relative high delegated stake (7000)
-    - 1 validator drops to the lowest delegated stake (1000)
-    - 1 ersatz validator has 6000 stake and sufficient ownstake
-    - Verify that the first ersatz validator is removed (marked as pending in the epoch change and then removed due to continuous insufficient ownstake),
+    """ 0069-VCBS-059
+    Setup a network with 6 nodes (3 validators, 2 ersatz validators, 1 pending validator).
+    In one epoch, one ersatz validator gets the highest delegated stake, but insufficient ownstake (delegates: 10000)
+    2 validators drop below ownstake, but have relative high delegated stake (7000)
+    1 validator drops to the lowest delegated stake (1000)
+    1 ersatz validator has 6000 stake and sufficient ownstake
+    the pending validator has sufficient ownstake
+    Verify that the first ersatz validator is removed
+    (marked as pending in the epoch change and then removed due to continuous insufficient ownstake),
     and one validator with insufficient ownstake is replaced by the other ersatz validator.
-
-    Set up a network with 5 nodes (3 validators, 2 ersatz validators). In one epoch,
-    - 1 validator drops below ownstake, but has relative high delegated stake (7000)
-    - 2 validators drop to the lowest delegated stake (1000 and 1500, respectively)
-    - 2 ersatz validators have 6000 stake and sufficient ownstake
-    - Verify that at the epoch change, the validator with insufficient ownstake is replaced; in the next epoch, the second validator with the lowest score is replaced, and the validator that was demoted to ersatz validator due to insufficient ownstake is removed (stops being listed as an ersatz validator).
-    - Verify that the validator that dropped below ownstake is not demoted and removed at the same epoch change.
-
-    Set up a network with 5 nodes (3 validators, 2 ersatz validators). In one epoch,
-    - All validators drop below ownstake
-    - All ersatz validators have sufficient ownstake, but lower stake than the validators -Verify that 2 validators are replaced, one in each epoch
-
-    Set up a network with 5 nodes (3 validators, 2 ersatz validators). In one epoch,
-    - All validators drop below ownstake
-    - All ersatz validators have sufficient ownstake, and higher stake than the validators
-    - Verify that one validator is replaced the following epoch, one in the epoch after
     """
     logging.info(f' epoch at the beginning of the test: {get_epoch()["seq"]}')
     # change network parameter so we have 3 TM and 2 Erstaz
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
-    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
     governMod.param_change(
         context=context,
@@ -921,37 +904,40 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
         keyChange="reward.staking.delegation.minimumValidatorStake",
         valChange="2000000000000000000000",
     )
-    governMod.param_change(context, keyChange="validators.epoch.length", valChange="10m")
+    governMod.param_change(context, keyChange="validators.epoch.length", valChange="21s")
     networkMod.all_nodes_undelegate()
     networkMod.all_nodes_remove_self_stake()
     # networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
 
+
+
+    networkMod.log_nodes_scores("node details beginning of test")
+
     new_nodes = []
     node_generator = new_node_generator
-    for i in range(1, 3):
-        new_node_details = node_generator()
-        new_node_details["id"] = utils.announce_node_to_pending(
-            new_node_details["network_node"],
-            new_node_details["pubKey"],
-            new_node_details["index"],
-        )
-        _, _, pnodes = utils.wait_for_node_types(4, 1, i)
+    new_node_details = node_generator()
+    new_node_details["id"] = utils.announce_node_to_pending(
+        new_node_details["network_node"],
+        new_node_details["pubKey"],
+        new_node_details["index"],
+    )
 
-        new_nodes.append(new_node_details)
-
-    utils.wait_for_node_types(4, 1, 2)
+    new_nodes.append(new_node_details)
 
     # for new_node in new_nodes:
     #     networkMod.self_delegate(context=context, node_id=new_node["id"], tokens_to_stake=2000, already_scaled=False)
 
     # only one can be removed without updating the contract
-    _, ez, pnodes = utils.wait_for_node_types(4, 1, 2)
-    networkMod.remove_node_from_multisig_contract(Network.get_node(ez[0]["id"]))
+    tm, ez, pnodes = utils.wait_for_node_types(4, 1, 1)
+    networkMod.log_nodes_scores("node details after new node and wait for 4,1,1")
+    networkMod.remove_node_from_multisig_contract(Network.get_node(tm[0]["id"]))
     # networkMod.remove_node_from_multisig_contract(Network.get_node(pnodes[0]["id"]))
-    tendermint, ersatz, pending = utils.wait_for_node_types(3, 2, 2)
+    tendermint, ersatz, pending = utils.wait_for_node_types(3, 2, 1)
 
-    logging.info(f'epoch at utils.wait_for_node_types(3, 2, 2): {get_epoch()["seq"]}')
+    logging.info(f'epoch at utils.wait_for_node_types(3, 2, 1): {get_epoch()["seq"]}')
     utils.pause_until_new_epoch()
+
+    networkMod.log_nodes_scores("node details before delegating - all_nodes_self_delegate")
 
     networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
 
@@ -967,17 +953,12 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     logging.info(f"id: {ersatz_2=}")
     pending_1 = pending[0].get("id")
     logging.info(f"id: {pending_1=}")
-    pending_2 = pending[1].get("id")
-    logging.info(f"id: {pending_2=}")
 
     logging.info(f'epoch after all nodes self delegate: {get_epoch()["seq"]}')
     utils.pause_until_new_epoch()
 
     node_details_before = networkMod.get_node_details(timeout=20)
-    for node_detail in node_details_before:
-        logging.info(
-            f"1 - node details before delegating - node id: {node_detail['id']}, previous status {node_detail['rankingScore'].get('previousStatus')}, status: {node_detail['rankingScore'].get('status')}, ranking score: {node_detail['rankingScore']}"
-        )
+    networkMod.log_nodes_scores("node details before delegating different sums to nodes as per the AC")
 
     traders = [
         r[0]
@@ -995,10 +976,8 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     utils.pause_until_new_epoch()
 
     node_details_after_delegations = networkMod.get_node_details(timeout=20)
-    for node_detail in node_details_after_delegations:
-        logging.info(
-            f"2 - node details after delegating and epoch - node id: {node_detail['id']}, previous status {node_detail['rankingScore'].get('previousStatus')}, status: {node_detail['rankingScore'].get('status')}, ranking score: {node_detail['rankingScore']}"
-        )
+    networkMod.log_nodes_scores("node details after delegating and epoch")
+
     assert [x.get("rankingScore").get("status") for x in node_details_after_delegations if x.get("id") == ersatz_1][
         0
     ] == "VALIDATOR_NODE_STATUS_PENDING", (
@@ -1018,10 +997,7 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     utils.pause_until_new_epoch()
 
     node_details_after_additional_epoch = networkMod.get_node_details(timeout=20)
-    for node_detail in node_details_after_additional_epoch:
-        logging.info(
-            f"3 - node details after additional epoch - node id: {node_detail['id']}, previous status {node_detail['rankingScore'].get('previousStatus')}, status: {node_detail['rankingScore'].get('status')}, ranking score: {node_detail['rankingScore']}"
-        )
+    networkMod.log_nodes_scores("node details after additional epoch")
 
     assert [
         x.get("rankingScore").get("status") for x in node_details_after_additional_epoch if x.get("id") == tendermint_1
