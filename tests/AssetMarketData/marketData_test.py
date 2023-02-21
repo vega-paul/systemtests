@@ -359,6 +359,7 @@ def test_MarketDepthExpiredOrder(context):
         )
         is not None
     )
+
     marketsTrading.CheckMarketDepth(marketId=context["MrktID_Enacted"])
 
 

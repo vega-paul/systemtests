@@ -2920,7 +2920,7 @@ def test_AmendCancelledGTTOrder(context):
 @pytest.mark.parametrize(
     "order_param",
     [
-        (10, "Expired", 1049),
+        (20, "Expired", 1049),
         (40, "Active", 898),
     ],
     indirect=True,
