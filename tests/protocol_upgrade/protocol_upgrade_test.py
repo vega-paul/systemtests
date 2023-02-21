@@ -22,6 +22,7 @@ from modules.orderMod import ordersMod
 from modules.rewardMod import rewardMod
 from modules.utils import utils
 from modules.vegacapsule import network
+from modules.vegacapsule.network import VCConfig
 from modules.walletMod import walletsMod
 from vega.commands.v1 import validator_commands_pb2 as validator_cmd
 
@@ -30,6 +31,8 @@ from settings import network_params, CHECKPOINT_SAVE_DIR
 from settings import VEGA_POOL_ADDR
 
 pytestmark = pytest.mark.protocol_upgrade
+FUTURE_VERSION_BASE_TAG = "vega-v99.99.0+dev"
+VEGA_FUTURE_VERSION_BINARY_PATH = pathlib.Path(settings.NETWORK_HOME_PATH.parent, FUTURE_VERSION_BASE_TAG)
 FUTURE_VERSION_TAG = None
 DEFAULT_VISOR_RUN_CONFIG = pathlib.Path(pathlib.Path(__file__).parent, "visor_run.tmpl")
 
@@ -44,12 +47,13 @@ def set_future_version_tag():
     global FUTURE_VERSION_TAG
     # Expect to be built and available at settings.default_home_path.parent, named "vega-v99.99.0+dev*"
     # Later, we may make a more intelligent decision about which builds should be available, i.e: based on env vars.
-    FUTURE_VERSION_TAG = "vega-v99.99.0+dev"
-    future_version_path = pathlib.Path(settings.NETWORK_HOME_PATH.parent, FUTURE_VERSION_TAG)
-    assert pathlib.Path(future_version_path).exists(), f"Need {FUTURE_VERSION_TAG} available to run these tests."
+    FUTURE_VERSION_TAG = FUTURE_VERSION_BASE_TAG
+    assert pathlib.Path(
+        VEGA_FUTURE_VERSION_BINARY_PATH
+    ).exists(), f"Need {FUTURE_VERSION_TAG} available to run these tests."
     # However, the version might report a slightly different version number, due to compilation settings
     # i.e: Appends a hash and/or .modified if different to checked-in code.
-    command = [str(future_version_path), "version"]
+    command = [str(VEGA_FUTURE_VERSION_BINARY_PATH), "version"]
     logging.info(f"Running command to get future version version string: " + " ".join(command))
     output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     out = output.stdout.strip()
@@ -1558,3 +1562,193 @@ def test_proposals_can_span_upgrade(context, proposer, traders, order_profile_di
     results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # Wait for one of the orders to fill so that the balances have stabilised for the withdraw call.
     ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_FILLED")
+
+
+def get_non_visor_n_node_network(n):
+    vc_config = VCConfig(settings.DEFAULT_HCL_FILE)
+    vc_config.set_node_type_count(node_type="validators", count=n)
+    path = vc_config.save()
+    network.Network.reset_network(config=path, reason="Starting three node network for test.")
+
+
+@pytest.mark.network_infra
+def test_validator_restarts_with_wrong_version(context):
+    """
+    0075-PLUP-030 Upgrade takes place at block N. Restart with a number of validators whose voting power is <= two
+    thirds. Restart one more validator whose voting power would take the total voting power >= two thirds, with an
+    incorrect version. Consensus is not achieved. Now restart that validator with the correct version. Consensus is
+    achieved.
+    0075-PLUP-045 Arrange a network where n nodes are required for consensus, and at least n+1 nodes in the network.
+    Schedule a protocol upgrade where n-1 nodes automatically start on the new version after upgrade, i.e: No consensus
+    after upgrade. Start the (n+1)th node and consensus is achieved. For the nth node, clear vega and tm, and restart
+    the node using state-sync snapshots at the upgrade block height. All nodes produce blocks.
+    """
+    # Make sure we're running the correct network, with current version
+    get_non_visor_n_node_network(4)
+
+    # Submit upgrade proposal
+    tag = FUTURE_VERSION_TAG
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+    data_node = network.Network.list_nodes(mode="full")[0]
+    all_nodes = nodes + [data_node]
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    utils.wait_for_block_height(
+        upgrade_block_height,
+    )
+
+    # Confirm no blocks are still being generated, i.e: That processing stops.
+    # Super rare case where sleep isn't so bad, since we genuinely want to allow *time* to prove no further processing
+    # is happening.
+    time.sleep(5)
+    for node in all_nodes:
+        assert node.statistics().block_height == upgrade_block_height
+
+    # Now manually stop to do the upgrade
+    for node in all_nodes:
+        node.stop()
+
+    # Start two of them (plus the data node) on the correct binary
+    for node in nodes[:2]:
+        node.start(vega_binary_path=VEGA_FUTURE_VERSION_BINARY_PATH, snapshot="local", height=upgrade_block_height)
+
+    # Confirm that no increasing block height. First check they've finished loading snapshot
+    for node in nodes[:2]:
+        # We'll immediately start work on the next block, so check we reach that point
+        network.Network.wait_for_node_up(node, target_block_height=upgrade_block_height)
+
+    # Then give them a couple seconds, during which time they *could* be producing blocks if things are broken
+    time.sleep(5)
+
+    for node in nodes[:2]:
+        assert node.statistics().block_height == upgrade_block_height + 1, "Nodes should not be producing new blocks"
+
+    # Start the data node. Manually tell it not to wipe history (i.e: Do a PUp case).
+    set_data_node_upgrade_config(data_node, upgrade_block_height)
+    data_node.start(vega_binary_path=VEGA_FUTURE_VERSION_BINARY_PATH, snapshot="local", height=upgrade_block_height)
+
+    # Start node 3 with the wrong (old) version.
+    nodes[2].start(snapshot="local", height=upgrade_block_height)
+    # Then give them a couple seconds, during which time they *could* be producing blocks if things are broken, but
+    # expect them all to be stuck trying to produce the first block post upgrade.
+    time.sleep(5)
+    for node in nodes[:3]:
+        assert node.statistics().block_height == upgrade_block_height + 1, "Nodes should not be producing new blocks"
+
+    # Now that failed, let's get the network working. Start node 4, with the correct version, upgrade should succeed
+    # and consensus achieved.
+    nodes[3].start(vega_binary_path=VEGA_FUTURE_VERSION_BINARY_PATH, snapshot="local", height=upgrade_block_height)
+
+    # Assert the upgrade now succeeds.
+    networkMod.wait_for_upgrade(
+        upgrade_block_height=upgrade_block_height, release_tag=tag, nodes_to_check=nodes[:2] + [nodes[-1]]
+    )
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 5)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    # Stop node 3 and try again with the correct binary. Clean now-corrupt dirs and use state-sync snapshot to recover.
+    nodes[2].stop()
+    nodes[2].clean()
+    nodes[2].start(vega_binary_path=VEGA_FUTURE_VERSION_BINARY_PATH, snapshot="statesync", height=upgrade_block_height)
+
+    nodes[2].wait_until_ready()  # Check it reaches the target block height
+
+
+def set_data_node_upgrade_config(data_node, upgrade_block_height):
+    """Sets data node upgrade config so that it will load from a snapshot at the given upgrade_block_height, using
+    existing history."""
+    vega_config = data_node.read_vega_config()
+    vega_config["Snapshot"]["StartHeight"] = upgrade_block_height
+    data_node.write_vega_config(vega_config)
+    # tell data-node to keep postgresdata
+    vega_config = data_node.read_datanode_config()
+    vega_config["SQLStore"]["WipeOnStartup"] = False
+    # Tell data node not to wipe other history
+    vega_config["NetworkHistory"]["WipeOnStartup"] = False
+    data_node.write_datanode_config(vega_config)
+
+
+@pytest.mark.network_infra
+def test_protocol_upgrade_nodes_wait_for_consensus(context):
+    """
+    0075-PLUP-031 5 validator network. Upgrade takes places at block N. Start 3 validators immediately. Allow several
+    seconds to pass. - no blocks producing as 3 validators do not have enough weight - need 70% weight to produce
+    blocks. Start two remaining validators. (All validators continue to work).
+    """
+    # Make sure we're running the correct network, with current version
+    get_non_visor_n_node_network(5)
+
+    # Submit upgrade proposal
+    tag = FUTURE_VERSION_TAG
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+    data_node = network.Network.list_nodes(mode="full")[0]
+    all_nodes = nodes + [data_node]
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    utils.wait_for_block_height(
+        upgrade_block_height,
+    )
+
+    # Confirm no blocks are still being generated, i.e: That processing stops.
+    # Super rare case where sleep isn't so bad, since we genuinely want to allow *time* to prove no further processing
+    # is happening.
+    time.sleep(5)
+    for node in all_nodes:
+        assert node.statistics().block_height == upgrade_block_height
+
+    # Now manually stop to do the upgrade
+    for node in all_nodes:
+        node.stop()
+
+    # Start three of them (plus the data node) on the correct binary
+    for node in nodes[:3]:
+        node.start(vega_binary_path=VEGA_FUTURE_VERSION_BINARY_PATH, snapshot="local", height=upgrade_block_height)
+
+    # Confirm that no increasing block height. First check they've finished loading snapshot
+    for node in nodes[:3]:
+        # We'll immediately start work on the next block, so check we reach that point
+        network.Network.wait_for_node_up(node, target_block_height=upgrade_block_height)
+
+    # Then give them a couple seconds, during which time they *could* be producing blocks if things are broken
+    time.sleep(5)
+    for node in nodes[:3]:
+        assert node.statistics().block_height == upgrade_block_height + 1, "Nodes should not be producing new blocks"
+
+    # Start the data node. Manually tell it not to wipe history (i.e: Do a PUp case).
+    set_data_node_upgrade_config(data_node, upgrade_block_height)
+    data_node.start(vega_binary_path=VEGA_FUTURE_VERSION_BINARY_PATH, snapshot="local", height=upgrade_block_height)
+
+    # Start remaining nodes.
+    for node in nodes[3:]:
+        node.start(vega_binary_path=VEGA_FUTURE_VERSION_BINARY_PATH, snapshot="local", height=upgrade_block_height)
+
+    # Assert the upgrade now succeeds.
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 5)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
