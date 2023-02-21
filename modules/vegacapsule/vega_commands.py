@@ -799,6 +799,36 @@ def vega_bridge_erc20_add_signer(node_home, new_signer, submitter, nonce, node_w
     return trx_sig
 
 
+def vega_bridge_set_threshold(node_home, new_threshold_value, submitter, nonce, node_wallet_pass):
+    """
+    Sets new threshold value from the multisig contract when submitted by submitter
+    """
+
+    command = [
+        VEGA_BIN,
+        "bridge",
+        "erc20",
+        "set_threshold",
+        "--home",
+        node_home,
+        "--nonce",
+        nonce,
+        "--passphrase-file",
+        node_wallet_pass,
+        "--new-threshold",
+        new_threshold_value,
+        "--submitter",
+        submitter
+    ]
+
+    logging.info(" ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+    assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
+    trx_sig = output.stdout
+    logging.info(f"trx_sig: {trx_sig}")
+    return trx_sig
+
+
 def datanode_decentralised_history_list_history_segments(node_home):
     """
     Return History Segments available for the datanode

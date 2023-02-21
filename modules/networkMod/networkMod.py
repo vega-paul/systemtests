@@ -412,6 +412,31 @@ def add_node_to_multisig_contract(to_add, alt_address=None):
     return nonce
 
 
+def set_bridge_threshold(new_threshold):
+    """
+    Set bridge threshold to a new value
+    """
+    # generate a key pair that can submit this transaction
+    priv_key, submitter = eth_generate_keypair()
+    contract = network.MultiSigControlContract(priv_key, submitter)
+    if contract.get_current_threshold() == new_threshold:
+        logging.info("threshold value up to date, nothing to do")
+        return
+
+    signature_bundle = "0x"
+    logging.info(f"building signature bundle from all validators")
+    nonce = make_nonce()
+    for n in Network.list_nodes(mode="validator"):
+        node_home = n.get_vega_home()
+        node_wallet_pass = n.get_vega_passphrase_file()
+        signature = vega_commands.vega_bridge_set_threshold(
+            node_home, new_threshold, submitter, str(nonce), node_wallet_pass
+        )
+        signature_bundle += signature[2:].strip("\n")
+        contract.set_threshold(new_threshold, nonce, signature_bundle)
+    return nonce
+
+
 def pool_erc20_deposit_workflows(context, profile, traders, traders_eth, a_sync=False):
     logging.info(f"Depositing assets to vega - submitting - {profile}")
     _now = time.time()
