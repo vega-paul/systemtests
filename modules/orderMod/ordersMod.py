@@ -823,18 +823,24 @@ def find_and_verify_order_event(
             search_state = None  # Default behaviour temporarily remains to not check.
         else:
             search_state = statusDict.get(status)["Name"]
-        ebus_evnts = utils.scan_events(
-            busEventTypeDict.get("Order")["Name"],
-            search_list=[],
-            tmout=time.time() + 10,
-            ref=ordRef,
-            state=search_state,
-            OnlyFirstOrder=first,
-            version=amendVer,
-            rows_reqd=expected_events,
-        )
+
+        if search_state == "STATUS_EXPIRED":
+            order_id = find_and_verify_expired_event(market, ordRef)
+            return order_id
+        else:
+            ebus_evnts = utils.scan_events(
+                busEventTypeDict.get("Order")["Name"],
+                search_list=[],
+                tmout=time.time() + 10,
+                ref=ordRef,
+                state=search_state,
+                OnlyFirstOrder=first,
+                version=amendVer,
+                rows_reqd=expected_events,
+            )
         if len(ebus_evnts) == 0:
-            logging.info(f"Failed to find order in stream ref {ordRef}")
+            logging.info(f"Failed to find order in stream {ordRef=} {search_state=}")
+
             ebus_evnts = utils.scan_events(
                 busEventTypeDict.get("Order")["Name"],
                 search_list=[],
@@ -942,6 +948,38 @@ def find_and_verify_order_event(
                     return ebusOrdList[i].order.id
         return None
     return None
+
+
+def find_and_verify_expired_event(market, ordRef):
+    logging.info(f"Order expected to expire so locating ExpiredOrder event {ordRef=}")
+    datanode_data = Get_Order_ByRef(ordRef)
+    datanode_order_id = datanode_data["id"]
+    datanode_status = datanode_data["status"]
+
+    assert market is not None, "Expired order searches require mrket Id to be supplied"
+    event_data = utils.scan_events(
+        busEventTypeDict.get("ExpiredOrders")["Name"], order_id=datanode_order_id, marketId=market, rows_reqd=1
+    )
+    assert len(event_data) == 1, f"Missing ExpiredOrder event for {market=} containing {datanode_order_id=}"
+    """
+    when we see the event, the datanode will need to process it, and the updates to the data are batched and don't get
+    flushed/persisted to DB instantly, so after seeing the event, a 1s wait should be more than enough to 
+    ensure the DB will be updated
+    """
+    now = time.time()
+    while now + 5 > time.time():
+        try:
+            refreshed_datanode_data_ord_status = Get_Order_ByRef(ordRef)["status"]
+            assert refreshed_datanode_data_ord_status == "STATUS_EXPIRED"
+            logging.info(f"Order expiry confirmed {ordRef}")
+            break
+        except AssertionError:
+            logging.info(f"Waiting for STATUS_EXPIRED {refreshed_datanode_data_ord_status=}")
+            time.sleep(0.5)
+        except Exception as error:
+            logging.info(f"Get_Order_ByRef failed {error}")
+            time.sleep(0.5)
+    return datanode_order_id
 
 
 def CheckLPOrderbookOrdersOnStream(
@@ -1127,6 +1165,8 @@ def Verify_Order(
         else:
             assert order["partyId"] == partyId, "PartyId mismatch: %s" % order["id"]
     if size:
+        if order["size"] != str(precision_size):
+            logging.info("mismatch")
         assert order["size"] == str(precision_size), "Size mismatch: %s" % order["id"]
     if price:
         assert order["price"] == str(precision_price), "Price mismatch: %s" % order["id"]

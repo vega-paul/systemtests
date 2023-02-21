@@ -483,6 +483,7 @@ def scan_events(
     rows_reqd=None,
     version=None,
     tx_hash=None,
+    order_id=None,
 ):
     if tmout is None:
         tmout = time.time() + 10
@@ -530,6 +531,15 @@ def scan_events(
                     # if row not already added to list
                     if row not in events_selected:
                         add_row = False
+
+                        if "ORDER_EXPIRY" in event_type:
+                            if row_check(row, marketId):
+                                try:
+                                    found_ord = [ord for ord in row["expiredOrders"]["orderIds"] if ord == order_id]
+                                    if len(found_ord) == 1:
+                                        add_row = True
+                                except:
+                                    continue
 
                         if "EPOCH" in event_type:
                             block_id_json_row = json.loads(row)["id"].split("-", 1)
