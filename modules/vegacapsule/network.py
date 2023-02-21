@@ -1839,7 +1839,7 @@ class MultiSigControlContract:
         signer = MultiSigControlContract.get_current_threshold()
         return instance.functions.get_current_threshold(signer).call()
 
-    def set_threshold(self, new_threshold, nonce, signature_bundle):
+    def set_threshold(self, new_threshold: int, nonce, signature_bundle: str):
         """Updates current threshold"""
         signatures = signature_bundle[2:] if signature_bundle.startswith("0x") else signature_bundle
         # make sure the submitter's account exists and has some balance
