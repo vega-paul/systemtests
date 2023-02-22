@@ -799,24 +799,23 @@ def vega_bridge_erc20_add_signer(node_home, new_signer, submitter, nonce, node_w
     return trx_sig
 
 
-def vega_bridge_set_threshold(node_home, new_threshold_value: str, submitter, nonce, node_wallet_pass):
+def vega_bridge_set_threshold(node_home, new_threshold_value: int, submitter, nonce, node_wallet_pass):
     """
     Sets new threshold value for the multisig contract when submitted by submitter
     """
-
     command = [
         VEGA_BIN,
         "bridge",
         "erc20",
         "set_threshold",
+        "--new-threshold",
+        str(new_threshold_value),
         "--home",
         node_home,
         "--nonce",
         str(nonce),
         "--passphrase-file",
         node_wallet_pass,
-        "--new-threshold",
-        str(new_threshold_value),
         "--submitter",
         submitter,
     ]

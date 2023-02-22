@@ -412,7 +412,7 @@ def add_node_to_multisig_contract(to_add, alt_address=None):
     return nonce
 
 
-def set_multisig_threshold(new_threshold: int):
+def set_multisig_threshold(new_threshold):
     """
     Set bridge threshold to a new value
     """
@@ -430,10 +430,10 @@ def set_multisig_threshold(new_threshold: int):
         node_home = n.get_vega_home()
         node_wallet_pass = n.get_vega_passphrase_file()
         signature = vega_commands.vega_bridge_set_threshold(
-            node_home, str(new_threshold), submitter, str(nonce), node_wallet_pass
+            node_home, new_threshold, submitter, str(nonce), node_wallet_pass
         )
         signature_bundle += signature[2:].strip("\n")
-        contract.set_threshold(new_threshold, nonce, signature_bundle)
+    contract.set_threshold(new_threshold, nonce, signature_bundle)
     return nonce
 
 
