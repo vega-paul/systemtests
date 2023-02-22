@@ -167,7 +167,7 @@ def test_reject_max_delegation(delegator_more_than_spam):
     )
     assert "txHash" not in response, f"Delegation trx in new block within same epoch has hash - this is unexpected"
     assert (
-        "the transaction will break the network's spam rules" in response
+        "party has already submitted the maximum number of transactions of this type per epoch" in response
     ), f"Did not find expected wallet error in {response}"
 
 
@@ -411,7 +411,9 @@ def test_spam_voting_exceeds_max_votes():
                 trx_found = []
             if len(trx_found) == 0:
                 if not found_failure:
-                    assert "the transaction will break the network's spam rules" in trx
+                    assert (
+                        "party has already submitted the maximum number of transactions of this type per epoch" in trx
+                    )
                     found_failure = True
                     spam_vote = trx
                 else:

@@ -692,6 +692,7 @@ def test_oneoff_transfer_with_maxUserTransfersPerEpoch(context, min_transfer_amo
     # get all the recurring trfs in same epoch - same party to submit
     utils.reset_epoch(context, "15s")
     recurring_responses = []
+    logging.info("Submitting 10 recurring transfers - max currently allowed is 20")
     for recurr_tr in range(10):
         # select a unique to account for the recurring transfers to not impact next cases
         transfers_recurring = transferMod.Transfers(
@@ -720,15 +721,31 @@ def test_oneoff_transfer_with_maxUserTransfersPerEpoch(context, min_transfer_amo
     governMod.param_change(context, "spam.protection.maxUserTransfersPerEpoch", "1")
 
     # decreased NP , ensure newvalue is immediately in force
+    logging.info("Submitting three one-off transfers - max allowed is 1")
+    utils.pause_until_new_epoch()
     responses = [transfers_oneoff.transfer_oneoff() for i in range(3)]
-    assert sum("the transaction will break the network's spam rules" in response for response in responses) == 2
+    assert (
+        sum(
+            "party has already submitted the maximum number of transactions of this type per epoch" in response
+            for response in responses
+        )
+        == 2
+    )
     assert sum("transactionHash" in response for response in responses) == 1
 
     utils.pause_until_new_epoch()
     # increase NP and ensure newvalue is immediately in force
     governMod.param_change(context, "spam.protection.maxUserTransfersPerEpoch", "5")
+    utils.pause_until_new_epoch()
+    logging.info("Submitting 10 one-off transfers - max allowed is 5")
     responses = [transfers_oneoff.transfer_oneoff() for i in range(10)]
-    assert sum("the transaction will break the network's spam rules" in response for response in responses) == 5
+    assert (
+        sum(
+            "party has already submitted the maximum number of transactions of this type per epoch" in response
+            for response in responses
+        )
+        == 5
+    )
     assert sum("transactionHash" in response for response in responses) == 5
     logging.info(f"end {time.time()}")
 
