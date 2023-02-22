@@ -2659,6 +2659,19 @@ def wait_for_restored_datanode_block_height_to_catchup(datanode_home=None, wait=
     raise AssertionError(f"Restored datanode {datanode_home} hasn't caught up after {wait} seconds, failing test")
 
 
+def restart_and_wait_for_datanode(datanode=None):
+    for i in range(5):
+        datanode.start(snapshot="local")
+        # Wait for the datanode to start up properly
+        status = wait_for_datanode(datanode=datanode)
+        if status:
+            return
+        else:
+            datanode.stop()
+            utils.pause_for_n_blocks(n_blocks=10)
+    raise AssertionError(f"Unable to restart the datanode from local snapshot after 5 retries, failing test")
+
+
 def wait_for_datanode(datanode=None):
     # Wait for the datanode to start properly before proceeding with the test
     result_hist_segments = wait_for_datanode_to_start(datanode_home=datanode.get_datanode_home())
