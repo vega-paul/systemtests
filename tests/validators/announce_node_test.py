@@ -238,8 +238,21 @@ def test_validator_iterative_demotion(context, require_five_nodes, new_node_gene
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
     # check that one node is moved to ersatz in each epoch
     utils.pause_until_new_epoch()
-    utils.wait_for_node_types(5, 1, 0)
+    _, ersatz, _ = utils.wait_for_node_types(5, 1, 0)
+
+    # remove the ersatz node from sig bundle
+    node_to_remove = Network.get_node(ersatz[0]["id"])
+    networkMod.remove_node_from_multisig_contract(node_to_remove)
     utils.pause_until_new_epoch()
-    utils.wait_for_node_types(4, 2, 0)
+    _, ersatz2, _ = utils.wait_for_node_types(4, 2, 0)
+
+    # exclude the already demoted ersatz from the list
+    for i, node in enumerate(ersatz2):
+        if node["id"] == ersatz[0]["id"]:
+            ersatz2.pop(i)
+    # remove the second ersatz from the bundle
+    node_to_remove = Network.get_node(ersatz2[0]["id"])
+    networkMod.remove_node_from_multisig_contract(node_to_remove)
+
     utils.pause_until_new_epoch()
     utils.wait_for_node_types(3, 3, 0)
