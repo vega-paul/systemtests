@@ -951,34 +951,52 @@ def find_and_verify_order_event(
 
 
 def find_and_verify_expired_event(market, ordRef):
+    """
+    when we see the event, the datanode will need to process it, and the updates to the data are batched and don't get
+    flushed/persisted to DB instantly, so after seeing the event, a 1s wait should be more than enough to
+    ensure the DB will be updated
+    """
     logging.info(f"Order expected to expire so locating ExpiredOrder event {ordRef=}")
-    datanode_data = Get_Order_ByRef(ordRef)
-    datanode_order_id = datanode_data["id"]
-    datanode_status = datanode_data["status"]
 
+    reached_expiry = False
+    now = time.time()
+    while now + 10 > time.time():
+        datanode_data = Get_Order_ByRef(ordRef)
+        datanode_expiryAt = int(datanode_data["expiresAt"]) / 1000000000
+        if int(datanode_expiryAt) > 0:
+            break
+    if int(datanode_expiryAt) > time.time():
+        if (int(datanode_expiryAt) - time.time()) > 60:
+            raise AssertionError(
+                f"Asked to wait at least 60s to reach expiry to scan for ExpiredOrder event - consider reducing offset"
+            )
+    at_expiry = False
+    sleep_for = datanode_expiryAt - time.time()
+    if sleep_for > 0:
+        logging.info(f"Waiting for {sleep_for}s until GTT expiry time reached")
+        time.sleep(sleep_for)
+
+    # order has reached expiry - check DN status...
+
+    tmout = 10  # allow time for core->dn refresh
+    dn_status_updated = False
+    now = time.time()
+    logging.info(f"Waiting for datanode to recognise expiry")
+    while now + tmout > time.time():
+        datanode_data = Get_Order_ByRef(ordRef)
+        datanode_status = datanode_data["status"]
+        if datanode_status == "STATUS_EXPIRED":
+            dn_status_updated = True
+            break
+        time.sleep(0.2)
+    assert dn_status_updated, f"Datanode not updated with expity status - still {datanode_status}"
+
+    datanode_order_id = datanode_data["id"]
     assert market is not None, "Expired order searches require mrket Id to be supplied"
     event_data = utils.scan_events(
         busEventTypeDict.get("ExpiredOrders")["Name"], order_id=datanode_order_id, marketId=market, rows_reqd=1
     )
     assert len(event_data) == 1, f"Missing ExpiredOrder event for {market=} containing {datanode_order_id=}"
-    """
-    when we see the event, the datanode will need to process it, and the updates to the data are batched and don't get
-    flushed/persisted to DB instantly, so after seeing the event, a 1s wait should be more than enough to 
-    ensure the DB will be updated
-    """
-    now = time.time()
-    while now + 5 > time.time():
-        try:
-            refreshed_datanode_data_ord_status = Get_Order_ByRef(ordRef)["status"]
-            assert refreshed_datanode_data_ord_status == "STATUS_EXPIRED"
-            logging.info(f"Order expiry confirmed {ordRef}")
-            break
-        except AssertionError:
-            logging.info(f"Waiting for STATUS_EXPIRED {refreshed_datanode_data_ord_status=}")
-            time.sleep(0.5)
-        except Exception as error:
-            logging.info(f"Get_Order_ByRef failed {error}")
-            time.sleep(0.5)
     return datanode_order_id
 
 
