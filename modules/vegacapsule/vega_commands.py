@@ -812,11 +812,11 @@ def vega_bridge_set_threshold(node_home, new_threshold_value: str, submitter, no
         "--home",
         node_home,
         "--nonce",
-        nonce,
+        str(nonce),
         "--passphrase-file",
         node_wallet_pass,
         "--new-threshold",
-        new_threshold_value,
+        str(new_threshold_value),
         "--submitter",
         submitter,
     ]
