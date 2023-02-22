@@ -2836,7 +2836,7 @@ def is_vote_submitted(tx, proposal_id) -> bool:
     if len(found_txs) > 0:
         return True
 
-    # check if there was and error associated with the transaction
+    # check if there was an error associated with the transaction
     found_errs = utils.scan_events(
         busEventTypeDict.get("TxErrEvent")["Name"],
         search_list=[tx_hash],
