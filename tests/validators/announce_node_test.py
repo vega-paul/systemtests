@@ -218,7 +218,7 @@ def test_validator_iterative_demotion(context, require_five_nodes, new_node_gene
     # Run with network.validators.ersatz.multipleOfTendermintValidators = 1
     governMod.param_change(context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="1")
     # Setup a network with 6 consensus forming (Tendermint) validators
-    assert networkMod.get_network_param("network.validators.multisig.numberOfSigners") == '5'
+    assert 'value: "5"' in networkMod.get_network_param("network.validators.multisig.numberOfSigners")
     # we use the default require_five_nodes fixture and add a fresh one
     node_generator = new_node_generator
     new_node = node_generator()
@@ -226,7 +226,8 @@ def test_validator_iterative_demotion(context, require_five_nodes, new_node_gene
     networkMod.self_delegate(context, new_node["id"], 1)
     # Ensure that the multisig is updated to those 6 validators.
     networkMod.add_node_to_multisig_contract(new_node)
-    assert networkMod.get_network_param("network.validators.multisig.numberOfSigners") == '6'
+    assert 'value: "6"' in networkMod.get_network_param("network.validators.multisig.numberOfSigners")
+
     # Ensure that the threshold on the multisig is set to 666.
     networkMod.set_multisig_threshold(666)
     utils.pause_until_new_epoch()

@@ -818,7 +818,7 @@ def vega_bridge_set_threshold(node_home, new_threshold_value: str, submitter, no
         "--new-threshold",
         new_threshold_value,
         "--submitter",
-        submitter
+        submitter,
     ]
 
     logging.info(" ".join(command))
