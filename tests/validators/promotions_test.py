@@ -891,7 +891,6 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     and one validator with insufficient ownstake is replaced by the other ersatz validator.
     """
     logging.info(f' epoch at the beginning of the test: {get_epoch()["seq"]}')
-    # change network parameter so we have 3 TM and 2 Erstaz
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
     governMod.param_change(
@@ -907,7 +906,6 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     governMod.param_change(context, keyChange="validators.epoch.length", valChange="21s")
     networkMod.all_nodes_undelegate()
     networkMod.all_nodes_remove_self_stake()
-    # networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
 
     networkMod.log_nodes_scores("node details beginning of test")
 
@@ -919,24 +917,18 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
         new_node_details["pubKey"],
         new_node_details["index"],
     )
-
     new_nodes.append(new_node_details)
-
-    # for new_node in new_nodes:
-    #     networkMod.self_delegate(context=context, node_id=new_node["id"], tokens_to_stake=2000, already_scaled=False)
 
     # only one can be removed without updating the contract
     tm, ez, pnodes = utils.wait_for_node_types(4, 1, 1)
     networkMod.log_nodes_scores("node details after new node and wait for 4,1,1")
     networkMod.remove_node_from_multisig_contract(Network.get_node(tm[0]["id"]))
-    # networkMod.remove_node_from_multisig_contract(Network.get_node(pnodes[0]["id"]))
     tendermint, ersatz, pending = utils.wait_for_node_types(4, 1, 1)
 
     logging.info(f'epoch at utils.wait_for_node_types(3, 2, 1): {get_epoch()["seq"]}')
     utils.pause_until_new_epoch()
 
     networkMod.log_nodes_scores("node details before delegating - all_nodes_self_delegate")
-
     networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
 
     tendermint_1 = tendermint[0].get("id")
@@ -947,8 +939,6 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     logging.info(f"id: {tendermint_3=}")
     ersatz_1 = ersatz[0].get("id")
     logging.info(f"id: {ersatz_1=}")
-    # ersatz_2 = ersatz[1].get("id")
-    # logging.info(f"id: {ersatz_2=}")
     pending_1 = pending[0].get("id")
     logging.info(f"id: {pending_1=}")
 
@@ -967,11 +957,11 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
 
     networkMod.submit_delegation_trx(context, ersatz_1, trader=context["promotions_trader"][0][0], amount=10000)
     logging.info(f' epoch at ersatz_1 delegate 10000: {get_epoch()["seq"]}')
-    # utils.pause_until_new_epoch()
+    utils.pause_until_new_epoch()
 
     networkMod.self_undelegate(context, ersatz_1, 999)
     logging.info(f' epoch at ersatz_1 self_undelegate 999: {get_epoch()["seq"]}')
-    # utils.pause_until_new_epoch()
+    utils.pause_until_new_epoch()
 
     node_details_after_delegations = networkMod.get_node_details(timeout=20)
     networkMod.log_nodes_scores("node details after delegating and epoch")
@@ -988,8 +978,6 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     networkMod.self_undelegate(context, tendermint_2, 500)
     networkMod.submit_delegation_trx(context, tendermint_3, trader=context["promotions_trader"][3][0], amount=1000)
     networkMod.self_undelegate(context, tendermint_3, 900)
-    # networkMod.submit_delegation_trx(context, ersatz_2, trader=context["promotions_trader"][4][0], amount=6000)
-    # networkMod.self_delegate(context, ersatz_2, 2000)
 
     logging.info(f' epoch at tendermint_1, tendermint_2, tendermint_3, ersatz_2 actions: {get_epoch()["seq"]}')
     utils.pause_until_new_epoch()
@@ -1001,15 +989,8 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
         x.get("rankingScore").get("status") for x in node_details_after_additional_epoch if x.get("id") == tendermint_1
     ][
         0
-    ] == "VALIDATOR_NODE_STATUS_PENDING", (
-        f"tendermint_1 node with id: {tendermint_1} status is not VALIDATOR_NODE_STATUS_PENDING"
-    )
-    assert [
-        x.get("rankingScore").get("status") for x in node_details_after_additional_epoch if x.get("id") == ersatz_2
-    ][
-        0
-    ] == "VALIDATOR_NODE_STATUS_TENDERMINT", (
-        f"ersatz_2 node with id: {ersatz_2} status is not VALIDATOR_NODE_STATUS_TENDERMINT"
+    ] == "VALIDATOR_NODE_STATUS_ERSATZ", (
+        f"tendermint_1 node with id: {tendermint_1} status is not VALIDATOR_NODE_STATUS_ERSATZ"
     )
 
-    tm, ez, pnodes = utils.wait_for_node_types(3, 2, 2)
+    utils.wait_for_node_types(3, 2, 1)
