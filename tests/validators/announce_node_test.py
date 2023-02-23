@@ -258,6 +258,8 @@ def test_validator_iterative_demotion(context, require_five_nodes, new_node_gene
     utils.wait_for_node_types(3, 3, 0)
 
 
+@pytest.mark.network_infra
+@pytest.mark.validators
 def test_attempt_demoting_validators(context, require_five_nodes, new_node_generator):
     """
     0069-VCBS-063
