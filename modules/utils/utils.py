@@ -40,6 +40,7 @@ from data_node.api.v2 import trading_data_pb2 as trd_v2
 
 import random
 import datetime
+import dateutil.parser
 
 logger = logging.getLogger()
 queue_listener = None
@@ -1678,3 +1679,8 @@ def check_datanode_history_tables_row_count(golden_dn_index=None, restored_dn_in
 
     golden_db_connection.close()
     restored_db_connection.close()
+
+
+def convert_normal_timestamp_to_unix_timestamp(timestamp=None):
+    timestamp = dateutil.parser.parse(timestamp)
+    return datetime.datetime.timestamp(timestamp)
