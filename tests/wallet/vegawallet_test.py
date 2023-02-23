@@ -1,6 +1,7 @@
 import base64
 import binascii
 import json
+import logging
 import uuid
 
 import pytest
