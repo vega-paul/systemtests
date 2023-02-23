@@ -879,7 +879,7 @@ def test_increase_ersatz_validators(context, require_five_nodes, new_node_genera
 @pytest.mark.network_infra
 @pytest.mark.validators
 def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_generator):
-    """ 0069-VCBS-059
+    """0069-VCBS-059
     Setup a network with 6 nodes (3 validators, 2 ersatz validators, 1 pending validator).
     In one epoch, one ersatz validator gets the highest delegated stake, but insufficient ownstake (delegates: 10000)
     2 validators drop below ownstake, but have relative high delegated stake (7000)
