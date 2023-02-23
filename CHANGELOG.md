@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1872](https://github.com/vegaprotocol/system-tests/pull/1872) - Coverage for VCBS 064
 - [1869](https://github.com/vegaprotocol/system-tests/pull/1869) - Coverage for VCBS 063
 - [1853](https://github.com/vegaprotocol/system-tests/pull/1853) - Coverage for VCBS 062
 - [1693](https://github.com/vegaprotocol/system-tests/pull/1693) - Coverage for governance DSRI 015
