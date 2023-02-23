@@ -241,7 +241,7 @@ def test_pending_not_promoted(context, require_five_nodes, new_node_generator):
     governMod.param_change(
         context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.8"
     )
-    # only one can be removed without updating the contract
+    # only one validator can be removed without updating the contract
     _, ez, _ = utils.wait_for_node_types(4, 1, 0)
     networkMod.remove_node_from_multisig_contract(Network.get_node(ez[0]["id"]))
     utils.wait_for_node_types(3, 2, 0)
@@ -966,9 +966,9 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     node_details_after_delegations = networkMod.get_node_details(timeout=20)
     networkMod.log_nodes_scores("node details after delegating and epoch")
 
-    assert [x.get("rankingScore").get("status") for x in node_details_after_delegations if x.get("id") == ersatz_1][
-        0
-    ] == "VALIDATOR_NODE_STATUS_PENDING", (
+    #get the status of the ersatz_1 validator
+    ersatz_1_status = [x.get("rankingScore").get("status") for x in node_details_after_delegations if x.get("id") == ersatz_1][0]
+    assert ersatz_1_status == "VALIDATOR_NODE_STATUS_PENDING", (
         f"ersatz_1 node with id: {ersatz_1} status is not VALIDATOR_NODE_STATUS_PENDING"
     )
 
@@ -985,11 +985,9 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     node_details_after_additional_epoch = networkMod.get_node_details(timeout=20)
     networkMod.log_nodes_scores("node details after additional epoch")
 
-    assert [
-        x.get("rankingScore").get("status") for x in node_details_after_additional_epoch if x.get("id") == tendermint_1
-    ][
-        0
-    ] == "VALIDATOR_NODE_STATUS_ERSATZ", (
+    #get the status of the tendermint_1 validator
+    tendermint_1_status = [x.get("rankingScore").get("status") for x in node_details_after_additional_epoch if x.get("id") == tendermint_1][0]
+    assert tendermint_1_status == "VALIDATOR_NODE_STATUS_ERSATZ", (
         f"tendermint_1 node with id: {tendermint_1} status is not VALIDATOR_NODE_STATUS_ERSATZ"
     )
 
