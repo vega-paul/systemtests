@@ -2759,7 +2759,7 @@ def pool_np_proposals(context, profile, a_sync=False):
 def propose_market_open_state(context, proposer, closeTimeOffset=15, enactTimeOffset=20):
     _market = Market(context, proposer=proposer, closeTimeOffset=closeTimeOffset, enactTimeOffset=enactTimeOffset)
     ref = utils.stringRand(10)
-    
+
     expected_state = "Open"
     _market.propose(
         proposer=proposer,
@@ -2770,6 +2770,7 @@ def propose_market_open_state(context, proposer, closeTimeOffset=15, enactTimeOf
     assert _market.success == True and _market.state == settings.proposalStateDict.get(expected_state)["Name"]
     return _market
 
+
 # check_voter_banned submits a vote every second for ban_duration time and expects the tx to be rejected
 def check_voter_banned(context, proposal_id, voter, ban_duration_seconds=25):
     check_until = time.time() + ban_duration_seconds
@@ -2778,11 +2779,14 @@ def check_voter_banned(context, proposal_id, voter, ban_duration_seconds=25):
         submit_vote_and_check_rejected(context, proposal_id, voter)
         time.sleep(1)
 
+
 voted_max_times_err_msg = "party has already voted the maximum number of times per proposal per epoch"
+
 
 def submit_vote_and_check_rejected(context, proposal_id, voter):
     vote_submission = just_submit_vote(context, proposal_id, voter, "Yes")
     assert voted_max_times_err_msg in vote_submission, f"Failed to check confirm that vote has been pre-block rejected"
+
 
 def submit_and_confirm_votes(num_of_votes, proposal_id, voter, vote_yn):
     start_epoch = networkMod.getEpochData().epoch.seq
@@ -2797,10 +2801,10 @@ def submit_and_confirm_votes(num_of_votes, proposal_id, voter, vote_yn):
             just_submit_vote,
             (settings.context, v["id"], v["voter"], v["vote_yn"]),
         )
-        for v in votes 
+        for v in votes
     ]
-    
-     # wait for the next block so there is a chance of finding the transaction results
+
+    # wait for the next block so there is a chance of finding the transaction results
     utils.wait_next_block(start_block=start_block)
     submitted_votes = [sub.get() for sub in votes_submissions]
     logging.info(
@@ -2813,8 +2817,9 @@ def submit_and_confirm_votes(num_of_votes, proposal_id, voter, vote_yn):
         if not is_vote_submitted(tx, proposal_id):
             submitted_votes.append(tx)
             num_of_retries += 1
-    
+
     assert len(submitted_votes) == 0, f"Failed to submit and confirm {len(submitted_votes)} votes"
+
 
 # scan for the event produced by transaction
 # raise an error in case an error event associated with transaction has been found
@@ -2848,5 +2853,5 @@ def is_vote_submitted(tx, proposal_id) -> bool:
     # no error found just return
     if len(found_errs) == 0:
         return False
-  
+
     raise AssertionError(f"Found unexpected transaction error {found_errs[0]}")

@@ -1836,6 +1836,7 @@ def wait_for_order_status(order_ref, status, timeout=10):
             logging.info(f"Waiting for order to be {status}... {order}")
     assert order_status == status
 
+
 def wait_for_order_price_to_equal(ord_ref, expected_price, timeout=10):
     order_price = Get_Order_ByRef(ord_ref)["price"]
     start = time.time()
