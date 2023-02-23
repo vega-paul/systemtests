@@ -19,7 +19,7 @@ import conftest
 from decorators import timefunc
 from modules.acctsMod import accountsMod
 from modules.apiMod.apiMod import get_api
-from modules import exceptionHandler, networkMod
+from modules import exceptionHandler
 from google.protobuf.json_format import MessageToJson, MessageToDict
 from google.protobuf.empty_pb2 import Empty
 from timeit import default_timer as get_time
