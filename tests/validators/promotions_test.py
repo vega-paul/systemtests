@@ -901,7 +901,7 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     governMod.param_change(
         context=context,
         keyChange="reward.staking.delegation.minimumValidatorStake",
-        valChange=str(2000 * 10 ** 18),
+        valChange=str(2000 * 10**18),
     )
     governMod.param_change(context, keyChange="validators.epoch.length", valChange="21s")
     networkMod.all_nodes_undelegate()
