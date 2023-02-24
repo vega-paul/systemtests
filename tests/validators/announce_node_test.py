@@ -322,7 +322,9 @@ def test_validator_demotion_attempt_from_3_to_2_with_threshold_666(context, new_
     consensus (Tendermint) validators.
     """
     # Setup a network with 3 consensus forming (Tendermint) validators
-    governMod.param_change(context=context, keyChange="network.validators.minimumEthereumEventsForNewValidator", valChange="0")
+    governMod.param_change(
+        context=context, keyChange="network.validators.minimumEthereumEventsForNewValidator", valChange="0"
+    )
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
     # add a 3rd node
@@ -343,4 +345,3 @@ def test_validator_demotion_attempt_from_3_to_2_with_threshold_666(context, new_
     # check that no validator node is removed in the new epoch
     utils.pause_until_new_epoch()
     utils.wait_for_node_types(3, 0, 0)
-
