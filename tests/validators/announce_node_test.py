@@ -308,6 +308,7 @@ def test_attempt_demoting_validators(context, require_five_nodes, new_node_gener
     utils.wait_for_node_types(6, 0, 0)
 
 
+@pytest.mark.fd
 @pytest.mark.network_infra
 @pytest.mark.validators
 def test_validator_demotion_attempt_from_3_to_2_with_threshold_666(context, new_node_generator, reset_threshold):

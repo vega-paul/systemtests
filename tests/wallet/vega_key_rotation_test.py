@@ -475,6 +475,7 @@ def test_delegations_after_rotation(context):
     networkMod.submit_delegation_trx(context, other_node["id"], ruser, str(scaled_to_delegate))
 
 
+@pytest.mark.fd
 @pytest.mark.network_infra
 @pytest.mark.ethereum_key_rotation
 def test_rewards_after_rotation(context):

@@ -181,6 +181,7 @@ def test_datanode_fetch_invalid_history_segments_into_datanode(context):
     Network.remove_node(new_datanode)
 
 
+@pytest.mark.fd
 @pytest.mark.full
 @pytest.mark.network_history
 def test_datanode_restore_from_dehistory(context, market):

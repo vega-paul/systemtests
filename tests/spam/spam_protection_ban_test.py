@@ -32,6 +32,7 @@ from tests.spam.spam_test import setup_spam_proposer
 api = get_api()
 
 
+@pytest.mark.fd
 @pytest.mark.parametrize(
     "epoch_length, ban_duration, sleep_time",
     [
@@ -119,6 +120,7 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(
     )
 
 
+@pytest.mark.fd
 @pytest.mark.parametrize(
     "epoch_length, ban_duration, sleep_time",
     [

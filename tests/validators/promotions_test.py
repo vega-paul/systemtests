@@ -685,6 +685,7 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
     ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
 
 
+@pytest.mark.fd
 @pytest.mark.network_infra
 @pytest.mark.validators
 def test_ersatz_validators_decrease(context, require_five_nodes, new_node_generator):

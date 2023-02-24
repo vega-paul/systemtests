@@ -263,6 +263,7 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     logging.info(f"LP1 trading fee after 2nd trade is {diff2}")
 
 
+@pytest.mark.fd
 @pytest.mark.full
 @pytest.mark.fees
 @pytest.mark.feebalances
