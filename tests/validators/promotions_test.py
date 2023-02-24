@@ -946,7 +946,6 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     logging.info(f'epoch after all nodes self delegate: {get_epoch()["seq"]}')
     utils.pause_until_new_epoch()
 
-    node_details_before = networkMod.get_node_details(timeout=20)
     networkMod.log_nodes_scores("node details before delegating different sums to nodes as per the AC")
 
     traders = [
@@ -957,12 +956,10 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     ]
 
     networkMod.submit_delegation_trx(context, ersatz_1, trader=context["promotions_trader"][0][0], amount=10000)
-    logging.info(f' epoch at ersatz_1 delegate 10000: {get_epoch()["seq"]}')
     utils.pause_until_new_epoch()
     networkMod.log_nodes_scores("node details after 10000 epoch")
 
     networkMod.self_undelegate(context, ersatz_1, 999)
-    logging.info(f' epoch at ersatz_1 self_undelegate 999: {get_epoch()["seq"]}')
     utils.pause_until_new_epoch()
     networkMod.log_nodes_scores("node details after 999 undelegate epoch")
 
@@ -988,7 +985,7 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     networkMod.submit_delegation_trx(context, tendermint_3, trader=context["promotions_trader"][3][0], amount=1000)
     networkMod.self_undelegate(context, tendermint_3, 900)
 
-    logging.info(f' epoch at tendermint_1, tendermint_2, tendermint_3, ersatz_2 actions: {get_epoch()["seq"]}')
+    networkMod.log_nodes_scores("node details after tendermint_1, tendermint_2, tendermint_3, ersatz_2 actions")
     utils.pause_until_new_epoch()
 
     node_details_after_additional_epoch = networkMod.get_node_details(timeout=20)
