@@ -8,6 +8,7 @@ from decimal import Decimal
 import pytest
 import math
 
+from modules import networkMod
 from modules.vegacapsule.network import Network
 from modules.networkMod import networkMod
 from modules.networkMod.networkMod import return_network_param
@@ -907,6 +908,12 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     networkMod.all_nodes_undelegate()
     networkMod.all_nodes_remove_self_stake()
 
+    # only one can be removed without updating the contract
+    tm, ez, pnodes = utils.wait_for_node_types(4, 1, 0)
+    networkMod.log_nodes_scores("node details after new node and wait for 4,1,0")
+    networkMod.remove_node_from_multisig_contract(Network.get_node(ez[0]["id"]))
+    utils.wait_for_node_types(3, 2, 0)
+
     networkMod.log_nodes_scores("node details beginning of test")
 
     new_nodes = []
@@ -919,17 +926,13 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     )
     new_nodes.append(new_node_details)
 
-    # only one can be removed without updating the contract
-    tm, ez, pnodes = utils.wait_for_node_types(4, 1, 1)
-    networkMod.log_nodes_scores("node details after new node and wait for 4,1,1")
-    networkMod.remove_node_from_multisig_contract(Network.get_node(tm[0]["id"]))
-    tendermint, ersatz, pending = utils.wait_for_node_types(4, 1, 1)
-
-    logging.info(f'epoch at utils.wait_for_node_types(3, 2, 1): {get_epoch()["seq"]}')
+    logging.info(f'epoch at utils.wait_for_node_types(4, 2, 0): {get_epoch()["seq"]}')
     utils.pause_until_new_epoch()
 
     networkMod.log_nodes_scores("node details before delegating - all_nodes_self_delegate")
     networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
+
+    tendermint, ersatz, pending = utils.wait_for_node_types(3, 2, 1)
 
     tendermint_1 = tendermint[0].get("id")
     logging.info(f"id: {tendermint_1=}")
@@ -939,8 +942,6 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     logging.info(f"id: {tendermint_3=}")
     ersatz_1 = ersatz[0].get("id")
     logging.info(f"id: {ersatz_1=}")
-    pending_1 = pending[0].get("id")
-    logging.info(f"id: {pending_1=}")
 
     logging.info(f'epoch after all nodes self delegate: {get_epoch()["seq"]}')
     utils.pause_until_new_epoch()
@@ -958,13 +959,19 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     networkMod.submit_delegation_trx(context, ersatz_1, trader=context["promotions_trader"][0][0], amount=10000)
     logging.info(f' epoch at ersatz_1 delegate 10000: {get_epoch()["seq"]}')
     utils.pause_until_new_epoch()
+    networkMod.log_nodes_scores("node details after 10000 epoch")
 
     networkMod.self_undelegate(context, ersatz_1, 999)
     logging.info(f' epoch at ersatz_1 self_undelegate 999: {get_epoch()["seq"]}')
     utils.pause_until_new_epoch()
+    networkMod.log_nodes_scores("node details after 999 undelegate epoch")
 
     node_details_after_delegations = networkMod.get_node_details(timeout=20)
     networkMod.log_nodes_scores("node details after delegating and epoch")
+
+    networkMod.wait_for_node_status(node_id=ersatz_1, status="VALIDATOR_NODE_STATUS_PENDING")
+
+    networkMod.log_nodes_scores("node details after waiting for pending")
 
     # get the status of the ersatz_1 validator
     ersatz_1_status = [

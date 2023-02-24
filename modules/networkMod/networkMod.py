@@ -2844,6 +2844,7 @@ def log_nodes_scores(label):
     ]
 
 
+
 def wait_for_node_status(node_id, status):
     now = time.time()
     while time.time() <= now + 30:
