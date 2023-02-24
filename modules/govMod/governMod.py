@@ -1065,7 +1065,7 @@ class Market(Proposal):
         lp_provider = self.lp_provider if self.lp_provider is not None else self.proposer
         networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
 
-        return ordersMod.ProvideLiquidity(
+        liq_prov = ordersMod.ProvideLiquidity(
             context=self.context,
             marketId=self.id,
             trader=lp_provider,
@@ -1075,6 +1075,17 @@ class Market(Proposal):
             sellshape=self.lp_sells,
             ref=utils.stringRand(10),
             already_scaled=True,
+        )
+        assert (
+            len(
+                utils.scan_events(
+                    "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
+                    marketId=self.id,
+                    tx_hash=liq_prov["transactionHash"],
+                    rows_reqd=1,
+                )
+            )
+            == 1
         )
 
 
