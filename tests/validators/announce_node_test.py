@@ -10,7 +10,7 @@ import json
 from modules.govMod import governMod
 from modules.networkMod import networkMod
 
-from modules.vegacapsule.network import Network, Token
+from modules.vegacapsule.network import Network, Token, MultiSigControlContract
 from modules.vegacapsule.vega_commands import announce_node
 from modules.utils import utils
 from .validator_utils import get_epoch, assert_node_status
@@ -191,9 +191,19 @@ def test_validator_announce_duplicate_nodes(context, require_five_nodes, new_nod
     ), f"Expected error event not found, instead found {tx_error_event}"
 
 
+@pytest.fixture()
+def reset_threshold():
+    """This is a contract parameter and needs to be reset to prevent false failures"""
+    priv_key, submitter = networkMod.eth_generate_keypair()
+    contract = MultiSigControlContract(priv_key, submitter)
+    threshold = contract.get_current_threshold()
+    yield
+    networkMod.set_multisig_threshold(threshold)
+
+
 @pytest.mark.network_infra
 @pytest.mark.validators
-def test_validator_iterative_demotion(context, require_five_nodes, new_node_generator):
+def test_validator_iterative_demotion(context, require_five_nodes, new_node_generator, reset_threshold):
     """
     0069-VCBS-062
     Demote a number of consensus forming (Tendermint) validators due to lack of slots:
@@ -260,7 +270,7 @@ def test_validator_iterative_demotion(context, require_five_nodes, new_node_gene
 
 @pytest.mark.network_infra
 @pytest.mark.validators
-def test_attempt_demoting_validators(context, require_five_nodes, new_node_generator):
+def test_attempt_demoting_validators(context, require_five_nodes, new_node_generator, reset_threshold):
     """
     0069-VCBS-063
     Try to demote a number of consensus forming (Tendermint) validators due to lack of slots:
@@ -300,7 +310,7 @@ def test_attempt_demoting_validators(context, require_five_nodes, new_node_gener
 
 @pytest.mark.network_infra
 @pytest.mark.validators
-def test_validator_demotion_attempt_from_3_to_2_with_threshold_666(context, new_node_generator):
+def test_validator_demotion_attempt_from_3_to_2_with_threshold_666(context, new_node_generator, reset_threshold):
     """
     0069-VCBS-064
     Demote a number of consensus forming (Tendermint) validators due to lack of slots:
