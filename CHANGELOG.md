@@ -236,3 +236,5 @@
 - [1843](https://github.com/vegaprotocol/system-tests/pull/1843) - Fix test `test_network_parameters_parameter_ranges`
 - [1835](https://github.com/vegaprotocol/system-tests/pull/1835) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`
 - [1856](https://github.com/vegaprotocol/system-tests/pull/1835) - Fix test `test_margins_after_scaling_factors_updated`
+- [1854](https://github.com/vegaprotocol/system-tests/pull/1854) - Test for `0069-VCBS-059`
+- [1877](https://github.com/vegaprotocol/system-tests/pull/1877) - Add scan event check after liquidity provision submitted
