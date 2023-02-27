@@ -273,7 +273,7 @@ def get_graphql_queries_from_file():
     graphql_queries = ""
     f = open(graphql_file, "r")
     for x in f:
-        if "# Query:" not in x and "# File:" not in x and "@client" not in x:
+        if "# Query:" not in x and "# File:" not in x and "@client" not in x and "#" not in x:
             graphql_queries = graphql_queries + x
     # print(graphql_queries)
     f.close()
