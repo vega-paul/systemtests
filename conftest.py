@@ -1,15 +1,16 @@
-import logging
-import pkgutil
 import glob
 import inspect
 import json
+import logging
+import os
+import pathlib
+import pkgutil
 import psutil
+import pytest
+import re
 import subprocess
 import sys
 import time
-import pytest
-import os
-import pathlib
 
 # Import the rewriter first.
 from modules.utils import assertion_rewriter
@@ -29,6 +30,7 @@ eventscanner_path = os.path.join(ROOT_DIR, "eventscanner")
 # Ignore the bdd python files, they'll only file
 collect_ignore_glob = ["*_bdd.py"]
 event_scanner_list = []
+test_results = []
 
 
 #   conftest hooks
@@ -283,6 +285,9 @@ def set_up(request, channel_setup, context):
     kill_scanners()
     flush_logging()
     session_finish_time = time.time()
+
+    __save_ac_coverage()
+
     st_end = f"Teardown Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s"
     logging.info("*" * len(st_end))
     logging.info(st_end)
@@ -309,7 +314,7 @@ def all_module_setup_teardown(request, context):
 
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
 @pytest.fixture(scope="function", autouse=True)
-def all_test_setup_teardown(request, context):
+def all_test_setup_teardown(request, context, report_acs):
     st = f"Setup Function {request.node.name}"
     logging.info("*" * len(st))
     logging.info(st)
@@ -416,3 +421,46 @@ def save_logs(request, last_lines=None):
                 os.remove(new_file_path)
             with open(new_file_path, "w") as new_file:
                 new_file.writelines(lines[start_copy_from:])
+
+
+def __get_acs(docstring):
+    """
+    Parses AC codes mentioned in a test case docstring. R
+    """
+    acs = []
+    ac_regex = "([0-9]{4}(-NP)?-[A-Z]{4})-([0-9]{3})"
+    matches = re.findall(ac_regex, docstring)
+    for match in matches:
+        # Groups 0 and 2 contain the information we want, plus a "-" which has been stripped
+        acs.append(f"{match[0]}-{match[2]}")
+    return acs
+
+
+@pytest.fixture()
+def report_acs(request):
+    """Records any ACs that the current test claims to exercise, so that we can report coverage achieved by a particular
+    run."""
+    test = request.node
+    test_name = test.name
+    location = test.location[0]
+    docstring = test.obj.__doc__
+    acs = __get_acs(docstring)
+    yield
+    result = "Failed" if test.failed else "Passed"
+    test_results.append((test_name, location, "/".join(acs), result))
+
+
+def __save_ac_coverage():
+    """
+    Outputs the saved test case coverage report.
+    """
+    acs = [i[-2] for i in test_results]
+    # ACs are "/" separated within each test, since each test may have multiple ACs, and we want a non "," separator.
+    num_acs = sum([len(i.split("/")) for i in acs])
+    logging.info(f"Saving coverage report. Found {num_acs} in {len(test_results)} tests")
+    coverage_report_path = pathlib.Path(ROOT_DIR, "test_logs", f"coverage-report.csv")
+    if coverage_report_path.exists():
+        os.remove(coverage_report_path)
+    with open(coverage_report_path, "w+") as coverage_file:
+        for test in test_results:
+            coverage_file.write(",".join(test) + "\n")
