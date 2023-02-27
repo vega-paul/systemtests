@@ -324,6 +324,10 @@ def get_graphql_queries_from_file():
         "query ExplorerOracleSpecById($id: ID!) { oracleSpec(oracleSpecId: $id)",
         "query ExplorerOracleSpecById($oracleSpecId: ID!) { oracleSpec(oracleSpecId: $oracleSpecId)",
     )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerEpoch($id: ID!) { epoch(id: $id)",
+        "query ExplorerEpoch($epochId: ID!) { epoch(id: $epochId)",
+    )
     # Now split the string to produce the individual queries
     graphql_queries = graphql_queries.split("query ")
     return graphql_queries
@@ -415,6 +419,7 @@ def get_graphql_input_param_values(input_param_values=None, param_key=None, para
             "orderId": "SomeOrderID",
             "proposalType": "TYPE_NEW_MARKET",
             "oracleSpecId": "SomeOracleSpecId",
+            "epochId": 10,
         }
 
     if param_dict is not None:
