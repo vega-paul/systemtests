@@ -39,7 +39,6 @@ triggers5 = {"horizon": 100, "probability": "0.5", "auctionExtension": 10}
 triggers6 = {"horizon": 100, "probability": "0.99", "auctionExtension": -10}
 
 
-@pytest.mark.fd
 @pytest.mark.full
 @pytest.mark.price_monitoring
 def test_triggers_available_via_api_and_max_triggers_allowed_is_five(context, proposer, asset):
@@ -178,7 +177,6 @@ def test_config_from_network_params(context, proposer, asset):
     assert pricemon_config["priceMonitoringSettings"]["parameters"] == converted_network_trigger
 
 
-@pytest.mark.fd
 @pytest.mark.full
 @pytest.mark.price_monitoring
 @pytest.mark.parametrize(

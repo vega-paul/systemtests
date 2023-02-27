@@ -61,7 +61,6 @@ def test_update_market(context):
     assert len(deepdiff.DeepDiff(new_market, no_update_market, ignore_order=True)) == 0
 
 
-@pytest.mark.fd
 @pytest.mark.updatemarket
 @pytest.mark.full
 def test_upd_mkt_majority_not_reached(context):

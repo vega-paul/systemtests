@@ -640,7 +640,6 @@ def test_get_vega_time(context, traders, proposer):
     assert core_rest_vega_time == core_grpc_vega_time
 
 
-@pytest.mark.fd
 @pytest.mark.full
 @pytest.mark.grpc
 def test_get_statistics(context, traders, proposer):

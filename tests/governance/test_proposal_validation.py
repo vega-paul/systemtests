@@ -1494,7 +1494,7 @@ def retrieve_risk_factors(event: str) -> Tuple[float, float]:
 @pytest.mark.parametrize(
     "lambda_val, tau, mu, sigma",
     [
-        pytest.param(0.002, 0.00011407711613050422, 0, 1.5, id="lambda_val", marks=pytest.mark.fd),
+        pytest.param(0.002, 0.00011407711613050422, 0, 1.5, id="lambda_val"),
         pytest.param(0.001, 0.00111407711613050422, 0, 1.5, id="tau"),
         pytest.param(0.001, 0.00011407711613050422, 1e-6 - 1e-7, 1.5, id="mu"),
         pytest.param(0.001, 0.00011407711613050422, 0, 1.2, id="sigma"),
