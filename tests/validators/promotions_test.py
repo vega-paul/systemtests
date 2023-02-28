@@ -1086,8 +1086,6 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
             expected_events=0,
         )
 
-
-
     utils.pause_until_new_epoch()
 
     # Increase the rewardFactor to 0.5
