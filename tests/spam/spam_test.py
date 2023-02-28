@@ -1118,7 +1118,14 @@ def test_spam_party_pre_block_banned_for_exceeding_max_votes_can_trade(context, 
     # Additional orders needed on top of the default ones from submit_orders_to_add_price_liquidity
     # in order to reach multiple orders with best bid price and best offer price
     order_profile_dict = [
-        {"market": _market_for_trade.id, "size": 5, "price": 900, "side": "Buy", "trader": voter.wallet_name, "tforce": "GTC"},
+        {
+            "market": _market_for_trade.id,
+            "size": 5,
+            "price": 900,
+            "side": "Buy",
+            "trader": voter.wallet_name,
+            "tforce": "GTC",
+        },
         {
             "market": _market_for_trade.id,
             "size": 5,
@@ -1127,7 +1134,14 @@ def test_spam_party_pre_block_banned_for_exceeding_max_votes_can_trade(context, 
             "trader": traders[0],
             "tforce": "GTC",
         },
-        {"market": _market_for_trade.id, "size": 5, "price": 1001, "side": "Buy", "trader": voter.wallet_name, "tforce": "GTC"},
+        {
+            "market": _market_for_trade.id,
+            "size": 5,
+            "price": 1001,
+            "side": "Buy",
+            "trader": voter.wallet_name,
+            "tforce": "GTC",
+        },
         {
             "market": _market_for_trade.id,
             "size": 5,
@@ -1144,6 +1158,7 @@ def test_spam_party_pre_block_banned_for_exceeding_max_votes_can_trade(context, 
 
     # check that voter is still banned
     governMod.submit_vote_and_check_rejected(context, _market.id, voter)
+
 
 @pytest.mark.spam_pre
 @pytest.mark.spam
@@ -1185,7 +1200,9 @@ def test_spam_party_pre_block_banned_not_rejected_after_ban_lifted(context):
     # then get voter banned again and check that the ban last at least for the specifed duration
     governMod.check_voter_banned(context, _market.id, voter, ban_duration_seconds=30)
 
+
 from timeit import default_timer as timer
+
 
 @pytest.mark.spam_pre
 @pytest.mark.spam
@@ -1220,7 +1237,7 @@ def test_spam_party_pre_block_banned_multiple_times_not_rejected_after_ban_lifte
         governMod.submit_and_confirm_votes(max_votes, _market.id, voter.wallet_name, "Yes")
         # this will help to reduce the flakiness of the test with timing
         elapsed_time = timer() - start_time
-        governMod.check_voter_banned(context, _market.id, voter, ban_duration_seconds=29-elapsed_time)
+        governMod.check_voter_banned(context, _market.id, voter, ban_duration_seconds=29 - elapsed_time)
 
     threads = []
     for market in market_proposals:
@@ -1280,7 +1297,11 @@ def test_spam_party_pre_block_banned_only_on_same_transaction_type(context):
     # this proposal should get user banned
     _proposal = governMod.Market(context, proposer=proposer_voter_wallet_name)
     _proposal.propose(
-        proposer=proposer_voter_wallet_name, state="Open", ref=utils.stringRand(10), no_vote=True, wallet_exception_expected=True
+        proposer=proposer_voter_wallet_name,
+        state="Open",
+        ref=utils.stringRand(10),
+        no_vote=True,
+        wallet_exception_expected=True,
     )
 
     # user can still vote on other proposal

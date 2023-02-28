@@ -2786,14 +2786,18 @@ def propose_market_open_state(context, proposer, closeTimeOffset=15, enactTimeOf
     return _market
 
 
-class Voter():
+class Voter:
     def __init__(self, wallet_name, public_key) -> None:
         self.wallet_name = wallet_name
         self.public_key = public_key
 
+
 def submit_vote_and_check_rejected(context: dict, proposal_id: str, voter: Voter):
     vote_submission = just_submit_vote_without_wallet(context, proposal_id, voter)
-    assert voted_max_times_err_msg in vote_submission.data, f"Failed to check confirm that vote has been pre-block rejected"
+    assert (
+        voted_max_times_err_msg in vote_submission.data
+    ), f"Failed to check confirm that vote has been pre-block rejected"
+
 
 # check_voter_banned submits a vote every second for ban_duration time and expects the tx to be rejected
 def check_voter_banned(context: dict, proposal_id: str, voter: Voter, ban_duration_seconds=25):
@@ -2805,6 +2809,7 @@ def check_voter_banned(context: dict, proposal_id: str, voter: Voter, ban_durati
 
 
 voted_max_times_err_msg = "party has already voted the maximum number of times per proposal per epoch"
+
 
 def just_submit_vote_without_wallet(context: dict, proposal_id: str, voter: Voter):
     # Retrieve and store key data that's required for the proof of work calculation
@@ -2849,6 +2854,7 @@ def just_submit_vote_without_wallet(context: dict, proposal_id: str, voter: Vote
     )
 
     return resp
+
 
 def submit_and_confirm_votes(num_of_votes, proposal_id, voter, vote_yn):
     start_epoch = networkMod.getEpochData().epoch.seq
