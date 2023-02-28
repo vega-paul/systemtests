@@ -1075,7 +1075,7 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
 
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
 
-    # check none of the ersatz get a reward
+    # Verify that at the end of the Epoch, the Ersatz Validators get no reward
     for n in ez_nodes:
         rewardMod.check_reward_payouts_from_events(
             event_type="Rewards",
@@ -1086,7 +1086,7 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
             expected_events=0,
         )
 
-    # Verify that at the end of the Epoch, the Ersatz Validators get no reward
+
 
     utils.pause_until_new_epoch()
 
@@ -1113,7 +1113,7 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
     governMod.param_change(
         context=context,
         keyChange="network.validators.ersatz.rewardFactor",
-        valChange="0.5",
+        valChange="0.4",
     )
     fund_global_epoch_seq = networkMod.getEpochData().epoch.seq
     reward_bal = rewardMod.fund_global_reward_account(context=context, token_amount=100)
