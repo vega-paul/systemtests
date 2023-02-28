@@ -9,6 +9,8 @@ import pytest
 import math
 
 from modules import networkMod
+from modules.rewardMod import rewardMod
+from modules.rewardMod.rewardMod import get_reward_amount_party_epoch, get_api_rewards, get_rewards
 from modules.vegacapsule.network import Network
 from modules.networkMod import networkMod
 from modules.networkMod.networkMod import return_network_param
@@ -17,6 +19,9 @@ from modules.govMod import governMod
 from settings import *
 from modules.vegacapsule import network
 from tests.validators.validator_utils import get_epoch
+from modules.apiMod.apiMod import get_api
+
+api = get_api()
 
 
 @pytest.mark.network_infra
@@ -1000,3 +1005,144 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     ), f"tendermint_1 node with id: {tendermint_1} status is not VALIDATOR_NODE_STATUS_ERSATZ"
 
     utils.wait_for_node_types(3, 2, 1)
+
+
+@pytest.mark.network_infra
+@pytest.mark.validators
+def test_change_reward_factor(context, require_five_nodes, new_node_generator):
+    """
+    Change network.validators.ersatz.rewardFactor (0069-VCBS-057)
+    Setup a network with 5 Tendermint validators, 3 Ersatz Validators, network.validators.ersatz.rewardfactor = 0
+    Verify that at the end of the Epoch, the Ersatz Validators get no reward
+    Increase the rewardFactor to 0.5
+    Verify that at the end of the Epoch, the Ersatz validators get half the reward that the validators get (in total)
+    Decrease the rewardFactor to 0.4
+    Verify that at the end of the Epoch, the Ersatz validators get 40% of the reward that the validators get (in total)
+    Set the rewardFactor to 0.32832979375934745648654893643856748734895749785943759843759437549837534987593483498
+    Verify that all validators round the value of reward for the Ersatz validators to the same value.
+    """
+    networkMod.stakeholders(
+        context, force_new=True, stakeholder_type=("rewards_trader", 2, governMod.token_threshold(type="NetworkParam"))
+    )
+    # Deposit Vega tokens for the trader to be used for the rewards transfer
+    deposit_vega_tokens = 1000
+    token = network.Token()
+    network.ERC20Bridge().erc20_deposits(
+        context,
+        token,
+        context["rewards_trader"][0][0],
+        networkMod.get_eth_accounts()[8],
+        deposit_vega_tokens,
+        True,
+        True,
+    )
+    utils.pause_until_new_epoch()
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.rewardFactor",
+        valChange="0",
+    )
+
+    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
+    current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    logging.info(f"Starting reward balance {current_balance=}")
+
+    # Setup a network with 5 Tendermint validators, 3 Ersatz Validators, network.validators.ersatz.rewardfactor = 0
+    new_nodes = []
+    node_generator = new_node_generator
+    for i in range(1, 4):
+        new_node_details = node_generator()
+        new_node_details["id"] = utils.announce_node_to_pending(
+            new_node_details["network_node"],
+            new_node_details["pubKey"],
+            new_node_details["index"],
+        )
+        networkMod.self_delegate(context, new_node_details["id"], 1000)
+        new_nodes.append(new_node_details)
+
+    tm_nodes, ez_nodes, p_nodes = utils.wait_for_node_types(5, 3, 0)
+    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
+
+    # wait for new epoch for delegations to take place
+    utils.pause_until_new_epoch()
+
+    fund_global_epoch_seq = networkMod.getEpochData().epoch.seq
+    reward_bal = rewardMod.fund_global_reward_account(context=context, token_amount=100)
+    logging.info(f"Global reward account funded: {reward_bal=}.")
+
+    # Wait for another epoch for the rewards payouts to happen
+    utils.pause_until_new_epoch()
+
+    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
+
+    # check none of the ersatz get a reward
+    for n in ez_nodes:
+        rewardMod.check_reward_payouts_from_events(
+            event_type="Rewards",
+            party_id=n["pubKey"],
+            epoch_seq=fund_global_epoch_seq,
+            reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
+            asset_id=vega_asset_id,
+            expected_events=0,
+        )
+
+    # Verify that at the end of the Epoch, the Ersatz Validators get no reward
+
+    utils.pause_until_new_epoch()
+
+    # Increase the rewardFactor to 0.5
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.rewardFactor",
+        valChange="0.5",
+    )
+    fund_global_epoch_seq = networkMod.getEpochData().epoch.seq
+    reward_bal = rewardMod.fund_global_reward_account(context=context, token_amount=100)
+    logging.info(f"Global reward account funded: {reward_bal=}.")
+
+    utils.pause_until_new_epoch()
+
+    # Verify that at the end of the Epoch, the Ersatz validators get half the reward that the validators get (in total)
+    rewardMod.verify_validator_staking_pos_rewards(
+        epoch=fund_global_epoch_seq,
+        transfer_asset=vega_asset_id,
+        global_reward_bal=reward_bal,
+    )
+
+    # Decrease the rewardFactor to 0.4
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.rewardFactor",
+        valChange="0.5",
+    )
+    fund_global_epoch_seq = networkMod.getEpochData().epoch.seq
+    reward_bal = rewardMod.fund_global_reward_account(context=context, token_amount=100)
+    logging.info(f"Global reward account funded: {reward_bal=}.")
+
+    utils.pause_until_new_epoch()
+
+    # Verify that at the end of the Epoch, the Ersatz validators get 40% of the reward that the validators get (in total)
+    rewardMod.verify_validator_staking_pos_rewards(
+        epoch=fund_global_epoch_seq,
+        transfer_asset=vega_asset_id,
+        global_reward_bal=reward_bal,
+    )
+
+    # Set the rewardFactor to 0.32832979375934745648654893643856748734895749785943759843759437549837534987593483498
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.rewardFactor",
+        valChange="0.32832979375934745648654893643856748734895749785943759843759437549837534987593483498",
+    )
+    fund_global_epoch_seq = networkMod.getEpochData().epoch.seq
+    reward_bal = rewardMod.fund_global_reward_account(context=context, token_amount=100)
+    logging.info(f"Global reward account funded: {reward_bal=}.")
+
+    utils.pause_until_new_epoch()
+
+    # Verify that all validators round the value of reward for the Ersatz validators to the same value.
+    rewardMod.verify_validator_staking_pos_rewards(
+        epoch=fund_global_epoch_seq,
+        transfer_asset=vega_asset_id,
+        global_reward_bal=reward_bal,
+    )
