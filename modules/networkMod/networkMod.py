@@ -30,6 +30,7 @@ from modules.utils import utils
 from modules.vegacapsule import network, vega_commands
 from modules.vegacapsule.network import Network
 from modules.walletMod import walletsMod
+from modules.govMod import governMod
 from settings import (
     get_context,
     get_base_url,
@@ -2880,3 +2881,110 @@ def wait_until_performance_score_non_zero(chosen_node, custom_value):
     ), f"restarted node {chosen_node['id']} should have a positive performance score by now"
     if custom_value:
         assert float(ranking_score) == custom_value
+
+
+def submit_multiple_vote_transactions_to_pool(number_of_txns=None, proposal_id=None, voter=None, vote_yn="Yes"):
+    pool = utils.return_pool(workers=number_of_txns)
+    retry_count = 10
+    for i in range(retry_count):
+        results = [
+            pool.apply_async(
+                governMod.just_submit_vote,
+                (settings.context, proposal_id, voter, vote_yn),
+            )
+            for v in range(number_of_txns)
+        ]
+        vote_results = [p.get() for p in results]
+        exception_count = sum("a request is already being processed" in v for v in vote_results)
+        if exception_count == 0:
+            pool.close()
+            pool.join()
+            return vote_results
+
+    pool.close()
+    pool.join()
+    raise AssertionError(
+        f"Unable to submit {number_of_txns} without wallet exception - a request is already being processed"
+    )
+
+
+def submit_multiple_vote_transactions(number_of_txns=None, proposal_id=None, voter=None, vote_yn="Yes"):
+    vote_results = []
+    for i in range(number_of_txns):
+        vote_result = governMod.just_submit_vote(context=settings.context, id=proposal_id, voter=voter, vote_yn=vote_yn)
+        vote_results.append(vote_result)
+    return vote_results
+
+
+def submit_multiple_proposal_transactions_to_pool(number_of_txns=None, proposer=None, state="Open"):
+    pool = utils.return_pool(workers=number_of_txns)
+    retry_count = 10
+    for i in range(retry_count):
+        results = [
+            pool.apply_async(
+                governMod.just_propose_market,
+                (settings.context, proposer, state),
+            )
+            for v in range(number_of_txns)
+        ]
+        proposal_results = [p.get() for p in results]
+        exception_count = sum("a request is already being processed" in p for p in proposal_results)
+        if exception_count == 0:
+            pool.close()
+            pool.join()
+            return proposal_results
+
+    pool.close()
+    pool.join()
+    raise AssertionError(
+        f"Unable to submit {number_of_txns} without wallet exception - a request is already being processed"
+    )
+
+
+def submit_multiple_proposal_transactions(number_of_txns=None, proposer=None, state="Open"):
+    proposal_results = []
+    for i in range(number_of_txns):
+        proposal_result = governMod.just_propose_market(context=settings.context, proposer=proposer, state=state)
+        proposal_results.append(proposal_result)
+    return proposal_results
+
+
+def submit_multiple_delegation_transactions_to_pool(
+    number_of_txns=None, node_id=None, delegator=None, tokens_to_delegate=None
+):
+    pool = utils.return_pool(workers=number_of_txns)
+    retry_count = 10
+    for i in range(retry_count):
+        results = [
+            pool.apply_async(
+                submit_delegation_trx,
+                (settings.context, node_id, delegator, tokens_to_delegate, None, None, False),
+            )
+            for v in range(number_of_txns)
+        ]
+        delegation_results = [p.get() for p in results]
+        exception_count = sum("a request is already being processed" in d for d in delegation_results)
+        if exception_count == 0:
+            pool.close()
+            pool.join()
+            return delegation_results
+
+    pool.close()
+    pool.join()
+    raise AssertionError(
+        f"Unable to submit {number_of_txns} without wallet exception - a request is already being processed"
+    )
+
+
+def submit_multiple_delegation_transactions(number_of_txns=None, node_id=None, delegator=None, tokens_to_delegate=None):
+    delegation_results = []
+    for i in range(number_of_txns):
+        delegation_result = submit_delegation_trx(
+            context=settings.context,
+            node_id=node_id,
+            trader=delegator,
+            amount=tokens_to_delegate,
+            confirm_delegation=False,
+        )
+        delegation_results.append(delegation_result)
+    return delegation_results
