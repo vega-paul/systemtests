@@ -646,6 +646,11 @@ def test_get_statistics(context, traders, proposer):
     """
     0020-APIS-013 - Retrieve statistics about the network via REST & GRPC
     """
+    # Wait for new epoch and a couple of blocks before starting the test
+    # Else the epoch start / expiry times will not align with the test start time
+    utils.pause_until_new_epoch()
+    utils.pause_for_n_blocks(n_blocks=2)
+
     curr_timestamp_before_test_start = time.time()
     # get network statistics via rest
     core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["statistics"])
