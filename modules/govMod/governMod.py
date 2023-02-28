@@ -6,8 +6,10 @@ import json
 import logging
 import sys
 import time
+import random
 from decimal import Decimal
 from types import SimpleNamespace
+import base64
 
 import grpc
 import pytest
@@ -39,6 +41,8 @@ from modules.vegacapsule.network import Token, ERC20Bridge, StakingBridge
 from modules.walletMod import walletsMod
 from settings import (
     get_context,
+    get_base_url,
+    good_wallet_pass,
     network_params,
     busEventTypeDict,
     proposalVoteDict,
@@ -2782,8 +2786,17 @@ def propose_market_open_state(context, proposer, closeTimeOffset=15, enactTimeOf
     return _market
 
 
+class Voter():
+    def __init__(self, wallet_name, public_key) -> None:
+        self.wallet_name = wallet_name
+        self.public_key = public_key
+
+def submit_vote_and_check_rejected(context: dict, proposal_id: str, voter: Voter):
+    vote_submission = just_submit_vote_without_wallet(context, proposal_id, voter)
+    assert voted_max_times_err_msg in vote_submission.data, f"Failed to check confirm that vote has been pre-block rejected"
+
 # check_voter_banned submits a vote every second for ban_duration time and expects the tx to be rejected
-def check_voter_banned(context, proposal_id, voter, ban_duration_seconds=25):
+def check_voter_banned(context: dict, proposal_id: str, voter: Voter, ban_duration_seconds=25):
     check_until = time.time() + ban_duration_seconds
 
     while time.time() < check_until:
@@ -2793,11 +2806,49 @@ def check_voter_banned(context, proposal_id, voter, ban_duration_seconds=25):
 
 voted_max_times_err_msg = "party has already voted the maximum number of times per proposal per epoch"
 
+def just_submit_vote_without_wallet(context: dict, proposal_id: str, voter: Voter):
+    # Retrieve and store key data that's required for the proof of work calculation
+    block_height, block_hash, chain_id = networkMod.get_key_node_details()
 
-def submit_vote_and_check_rejected(context, proposal_id, voter):
-    vote_submission = just_submit_vote(context, proposal_id, voter, "Yes")
-    assert voted_max_times_err_msg in vote_submission, f"Failed to check confirm that vote has been pre-block rejected"
+    # Create a random transaction ID and calculate nonce to reuse
+    tx_id = utils.get_new_transaction_identifier()
+    logging.info(f"Transaction ID is {tx_id}")
+    pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
+    # Perform proof of work calculations to get the nonce value
+    nonce, _ = walletsMod.proof_of_work(
+        blockHash=block_hash,
+        txID=tx_id,
+        difficulty=pow_difficulty,
+        hashFunction="sha3_24_rounds",
+    )
 
+    # Log in to wallet ready to sign transactions
+    wallet_name = voter.wallet_name
+    pub_key = voter.public_key
+    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
+    r = wcli.login(wallet_name, good_wallet_pass())
+    assert r.status_code == 200
+
+    input_data, input_data_serialised = walletsMod.prepare_transaction_to_submit(
+        proposal_id=proposal_id,
+        block_height=block_height,
+        chain_id=chain_id,
+    )
+
+    # Generate the signature for the input data
+    base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
+    r = wcli.signtx(base64_input_data, pub_key)
+    hex_signature = json.loads(r.text)["hexSignature"]
+
+    resp = walletsMod.submit_transaction(
+        input_data=input_data,
+        signature=hex_signature,
+        pub_key=pub_key,
+        tx_id=tx_id,
+        nonce=nonce,
+    )
+
+    return resp
 
 def submit_and_confirm_votes(num_of_votes, proposal_id, voter, vote_yn):
     start_epoch = networkMod.getEpochData().epoch.seq
