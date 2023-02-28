@@ -428,11 +428,12 @@ def __get_acs(docstring):
     Parses AC codes mentioned in a test case docstring. R
     """
     acs = []
-    ac_regex = "([0-9]{4}(-NP)?-[A-Z]{4})-([0-9]{3})"
-    matches = re.findall(ac_regex, docstring)
-    for match in matches:
-        # Groups 0 and 2 contain the information we want, plus a "-" which has been stripped
-        acs.append(f"{match[0]}-{match[2]}")
+    if docstring is not None:
+        ac_regex = "([0-9]{4}(-NP)?-[A-Z]{4})-([0-9]{3})"
+        matches = re.findall(ac_regex, docstring)
+        for match in matches:
+            # Groups 0 and 2 contain the information we want, plus a "-" which has been stripped
+            acs.append(f"{match[0]}-{match[2]}")
     return acs
 
 
