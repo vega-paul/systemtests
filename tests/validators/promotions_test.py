@@ -1145,7 +1145,7 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
         global_reward_bal=reward_bal,
     )
 
-    #reset the network param to the initial value
+    # reset the network param to the initial value
     governMod.param_change(
         context=context,
         keyChange="network.validators.ersatz.rewardFactor",
