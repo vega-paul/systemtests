@@ -1144,3 +1144,11 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
         transfer_asset=vega_asset_id,
         global_reward_bal=reward_bal,
     )
+
+    #reset the network param to the initial value
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.rewardFactor",
+        valChange="0.5",
+    )
+    utils.pause_until_new_epoch()
