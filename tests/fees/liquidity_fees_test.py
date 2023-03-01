@@ -10,6 +10,7 @@ from modules.govMod import governMod
 from modules.networkMod import networkMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
+from decimal import Decimal
 
 
 def lp_order_is_active(liq_provider_order=dict) -> bool:
@@ -273,7 +274,7 @@ def test_LP_fee(context, proposer):
     this scenario contains 4 steps:
     1. setup market, make LP commitment, and move the market to condinous trading mode
     2. setup tau.scaling to 1, place a trade, check LP fees which is split between lp1 and lp2 (fee_lp1_1, fee_lp2_1)
-    3. setup tau.scaling to 100, place the same trade, check LP fees which is split between lp1 and lp2 (fee_lp1_2, fee_lp2_2)
+    3. setup tau.scaling to 10, place the same trade, check LP fees which is split between lp1 and lp2 (fee_lp1_2, fee_lp2_2)
     4. compare fee_lp1_1 and fee_lp1_2, they should be different
     """
     market = governMod.Market(
@@ -282,7 +283,7 @@ def test_LP_fee(context, proposer):
         rmod_ravp=0.000001,
         rmodp_mu=0,
         rmodp_sgm=1.0,
-        rmod_tau=0.001,
+        rmod_tau=0.0001,
         rmodp_r=0,
         lp_price_range="1",
         price_mon_triggers={
@@ -431,7 +432,7 @@ def test_LP_fee(context, proposer):
     marketsTrading.GetTradesForMarket(market.id, wait=10, expected_count=1)
     accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=40)
     accountsMod.wait_for_balance_not(balance_lp2_upd1, lp2, wait=40)
-    governMod.param_change(context, "market.liquidity.probabilityOfTrading.tau.scaling", "500")
+    governMod.param_change(context, "market.liquidity.probabilityOfTrading.tau.scaling", "20")
     balance_lp1_upd2 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd2 = accountsMod.get_balances(traders=[lp2])[0]
     # place the same orders(to keep the mark price the same) again to generate more LP fees
@@ -486,10 +487,24 @@ def test_LP_fee(context, proposer):
         f"LP fee split 2nd trade is {(balance_lp1_upd3-balance_lp1_upd2) / (balance_lp2_upd3-balance_lp2_upd2)}"
     )
 
-    assert (
-        abs(
+    # now we check the way to split LP fee under the 2 Tau.Scaling parameters
+
+    if Decimal(
+        (
             (balance_lp1_upd2 - balance_lp1_upd1) / (balance_lp2_upd2 - balance_lp2_upd1)
             - (balance_lp1_upd3 - balance_lp1_upd2) / (balance_lp2_upd3 - balance_lp2_upd2)
         )
-        > 1e-16
-    )
+    ) < Decimal(-1e-16):
+        assert Decimal(
+            (
+                (balance_lp1_upd2 - balance_lp1_upd1) / (balance_lp2_upd2 - balance_lp2_upd1)
+                - (balance_lp1_upd3 - balance_lp1_upd2) / (balance_lp2_upd3 - balance_lp2_upd2)
+            )
+        ) < Decimal(-1e-16)
+    else:
+        assert Decimal(
+            (
+                (balance_lp1_upd2 - balance_lp1_upd1) / (balance_lp2_upd2 - balance_lp2_upd1)
+                - (balance_lp1_upd3 - balance_lp1_upd2) / (balance_lp2_upd3 - balance_lp2_upd2)
+            )
+        ) > Decimal(1e-16)
