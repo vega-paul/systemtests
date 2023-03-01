@@ -2058,12 +2058,8 @@ def issues_signatures_submission(context, node_id, kind, ethereum_address, node_
     ruser = utils.inverse_trader_lookup(context, pubkey=node_wallet_pk)
     submission = cmd.IssueSignatures(validator_node_id=node_id, submitter=ethereum_address, kind=kind)
     req = {"issueSignatures": MessageToDict(submission, including_default_value_fields=True)}
-    logging.info("IssueSignatures %s" % req)
     resp = walletsMod.wallet_sign_submit_txn_v2(context, ruser, req)
-    logging.info("Wallet signing %s" % resp)
-    logging.info("IssueSignatures transaction signed" % req)
 
-    # check for tx_error
     try:
         txHash = resp["txHash"]
     except KeyError:
@@ -2073,6 +2069,7 @@ def issues_signatures_submission(context, node_id, kind, ethereum_address, node_
     else:
         txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
         logging.info(f"Post TX found tx_error---->{txerr_event}")
+
     return resp
 
 
