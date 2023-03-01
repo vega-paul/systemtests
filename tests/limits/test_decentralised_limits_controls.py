@@ -304,6 +304,7 @@ def test_adjusting_withdrawal_delay_threshold(context):
     assert isinstance(withdrawal_logs["txn_hash"], str)
 
 
+@pytest.mark.full
 def test_validators_burn_nonce(context):
     """
     A withdrawal that is subject to delay can be cancelled by a validator (0003-NP-LIMI-006)
@@ -356,7 +357,7 @@ def test_validators_burn_nonce(context):
     # submit withdrawal
     # ensure large delay where amount > delay threshold causing process to wait for 5 days
 
-    withdrawal_id = networkMod.submit_vega_withdraw_asset(
+    withdrawal_id, _ = networkMod.submit_vega_withdraw_asset(
         context,
         trader,
         bridge.get_vega_asset_id(token.address).strip("0x"),

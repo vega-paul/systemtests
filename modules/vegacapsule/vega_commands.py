@@ -37,7 +37,7 @@ def vega_datanode_last_block(node_home):
     return json.loads(output.stdout)
 
 
-def vega_bridge_erc20_burn_nonce(node_home, nonce, submitter, private_key, clef_address, node_wallet_pass):
+def vega_bridge_erc20_burn_nonce(node_home, nonce, submitter, node_wallet_pass):
     """
     This function returns the hash of the trx bundle to
     Burn an nonce before it gets used by a user. Useful in case the
