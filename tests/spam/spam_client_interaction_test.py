@@ -12,10 +12,17 @@ from modules.walletMod import walletsMod
 
 max_block_retries = 10
 spam_break_rules_msg = "the transaction per block limit has been reached"
+network_params = "app_state.network_parameters"
 
 
 @pytest.fixture(autouse=True)
 def client_interaction_setup(market, traders):
+    # Create a new stakeholder for spam client interaction tests
+    networkMod.stakeholders(
+        settings.context,
+        ("clie_spam_proposer", 1, governMod.token_threshold(type="Asset")),
+        deposit=True,
+    )
     # start the tx per block at default
     reset_spam_pow_numberofTxPerBlock()
     yield
@@ -360,6 +367,233 @@ def test_spam_pow_decrease_difficulty_set_to_zero():
     assert len(wallet_warnings) == 1, "Expected 1 trx rejected warning msg"
     assert all("the transaction per block limit has been reached" in ww for ww in wallet_warnings)
     assert len(height_register) == 3, "Expected 3 accepted trxs"
+
+
+@pytest.mark.full
+@pytest.mark.spam_wallet
+def test_submit_more_votes_than_spam_protection_max_votes(context, market):
+    """
+    Submit significantly (ten times) more votes than allowed (SpamProtectionMaxVotes = 3)
+    for the same proposal at the same time, and verify that the wallet does not allow more than
+    (SpamProtectionMaxVotes = 3) to be submitted simultaneously,
+    i.e., does not cause the account to get blocked.(0011-NP-CLIE-012)
+    """
+    # Set the epoch length to something manageable
+    utils.reset_epoch(context, "15s")
+    no_of_txnx_to_pump_in = 10
+    # First set the param value
+    governMod.param_change(settings.context, keyChange="spam.protection.max.votes", valChange=3)
+
+    max_votes = int(networkMod.return_network_param("spam.protection.max.votes"))
+    proposer = settings.context["clie_spam_proposer"][0][0]
+    voter = proposer
+    _asset = governMod.Asset(closeTimeOffSec=58, enactTimeOffSec=60)  # needs to exceed epoch
+    _asset.propose(proposer=proposer, no_vote=True, state="Open", ref="CLIE-tests")
+    assert _asset.current_proposal.id is not None and _asset.current_proposal.event is not None
+
+    utils.pause_until_new_epoch()  # submit votes all in one epoch
+    # utils.pause_for_n_blocks()
+    start_epoch = networkMod.getEpochData().epoch.seq
+
+    # Submit 10 votes simultaneously
+    vote_results_1 = networkMod.submit_multiple_vote_transactions_to_pool(
+        number_of_txns=no_of_txnx_to_pump_in, proposal_id=_asset.current_proposal.id, voter=voter, vote_yn="Yes"
+    )
+    logging.info(f"Parallel Vote submission results {vote_results_1}")
+    exception_count = sum(
+        "party has already submitted the maximum number of transactions of this type per epoch" in v
+        for v in vote_results_1
+    )
+    logging.info(f"Parallel Vote submission Exception count is {exception_count}")
+    assert (
+        exception_count == no_of_txnx_to_pump_in - max_votes
+    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_votes}, actual {exception_count}"
+    # Assert that we are still in the same epoch
+    assert start_epoch == networkMod.getEpochData().epoch.seq, f"Epoch has rolled over"
+
+    # Submit 10 votes serially in a new epoch
+    utils.pause_until_new_epoch()  # submit votes all in one epoch
+    # utils.pause_for_n_blocks()
+    start_epoch = networkMod.getEpochData().epoch.seq
+    # Submit 10 votes serially - one after another
+    vote_results_2 = networkMod.submit_multiple_vote_transactions(
+        number_of_txns=no_of_txnx_to_pump_in, proposal_id=_asset.current_proposal.id, voter=voter, vote_yn="Yes"
+    )
+    logging.info(f"Serial Vote submission results {vote_results_2}")
+    exception_count = sum(
+        "party has already submitted the maximum number of transactions of this type per epoch" in v
+        for v in vote_results_2
+    )
+    logging.info(f"Serial Vote submission Exception count is {exception_count}")
+    assert (
+        exception_count == no_of_txnx_to_pump_in - max_votes
+    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_votes}, actual {exception_count}"
+
+    # Check and make sure the party is not banned by the above actions by placing an order
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=7,
+        price=1000,
+        side="Sell",
+        trader=voter,
+        tforce="GTC",
+        confirm_order=True,
+        ord_ref="Spam Tests",
+    )
+    # Assert that we are still in the same epoch
+    assert start_epoch == networkMod.getEpochData().epoch.seq, f"Epoch has rolled over"
+
+
+@pytest.mark.full
+@pytest.mark.spam_wallet
+def test_submit_more_proposals_than_spam_protection_max_proposals(context, market):
+    """
+    Submit significantly (ten times) more proposals than allowed (SpamProtectionMaxProposals = 3)
+    at the same time (from an account that has more than SpamProtectionMinTokensForProposal tokens),
+    and verify that the wallet does not allow more than (SpamProtectionMaxProposals = 3)
+    to be submitted simultaneously, i.e.,
+    does not cause the account to get blocked.(0011-NP-CLIE-013)
+    """
+    # Set the epoch length to something manageable
+    utils.reset_epoch(context, "15s")
+    no_of_txnx_to_pump_in = 10
+    # First set the param value
+    governMod.param_change(settings.context, keyChange="spam.protection.max.proposals", valChange=3)
+
+    max_proposals = int(networkMod.return_network_param("spam.protection.max.proposals"))
+    proposer = settings.context["clie_spam_proposer"][0][0]
+
+    # Submit 10 proposals simultaneously
+    utils.pause_until_new_epoch()
+    # utils.pause_for_n_blocks()
+    start_epoch = networkMod.getEpochData().epoch.seq
+    proposal_results_1 = networkMod.submit_multiple_proposal_transactions_to_pool(
+        number_of_txns=no_of_txnx_to_pump_in, proposer=proposer, state="Open"
+    )
+    logging.info(f"Parallel Proposal submission result is{proposal_results_1}")
+    exception_count = sum(
+        "party has already submitted the maximum number of transactions of this type per epoch" in p
+        for p in proposal_results_1
+    )
+    logging.info(f"Parallel Proposal submission Exception count is {exception_count}")
+    assert (
+        exception_count == no_of_txnx_to_pump_in - max_proposals
+    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_proposals}, actual {exception_count}"
+    # Assert that we are still in the same epoch
+    assert start_epoch == networkMod.getEpochData().epoch.seq, f"Epoch has rolled over"
+
+    # Submit 10 proposals serially
+    utils.pause_until_new_epoch()
+    # utils.pause_for_n_blocks()
+    start_epoch = networkMod.getEpochData().epoch.seq
+    proposal_results_2 = networkMod.submit_multiple_proposal_transactions(
+        number_of_txns=no_of_txnx_to_pump_in, proposer=proposer, state="Open"
+    )
+    logging.info(f"Serial Proposal submission result is {proposal_results_2}")
+    exception_count = sum(
+        "party has already submitted the maximum number of transactions of this type per epoch" in p
+        for p in proposal_results_2
+    )
+    logging.info(f"Serial Proposal submission Exception count is {exception_count}")
+    assert (
+        exception_count == no_of_txnx_to_pump_in - max_proposals
+    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_proposals}, actual {exception_count}"
+
+    # Check and make sure the party is not banned by the above actions by placing an order
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=7,
+        price=1000,
+        side="Sell",
+        trader=proposer,
+        tforce="GTC",
+        confirm_order=True,
+        ord_ref="Spam Tests",
+    )
+    # Assert that we are still in the same epoch
+    assert start_epoch == networkMod.getEpochData().epoch.seq, f"Epoch has rolled over"
+
+
+@pytest.mark.full
+@pytest.mark.spam_wallet
+def test_submit_more_delegations_than_spam_protection_max_delegations(context, market):
+    """
+    Submit significantly (ten times) more delegation changes than allowed (SpamProtectionMaxDelegations = 390)
+    at the same time (from an account that has more than SpamProtectionMinTokensForDelegation tokens),
+    and verify that the wallet does not allow more than (SpamProtectionMaxProposals = 390)
+    to be submitted simultaneously, i.e., does not cause the account to get blocked.(0011-NP-CLIE-014)
+    """
+    # Set the epoch length to something manageable
+    utils.reset_epoch(context, "15s")
+    no_of_txnx_to_pump_in = 10
+    # First set the param value
+    governMod.param_change(settings.context, keyChange="spam.protection.max.delegations", valChange=3)
+
+    tokens_to_delegate = settings.context[network_params]["spam.protection.delegation.min.tokens"]
+    max_delegations = int(networkMod.return_network_param("spam.protection.max.delegations"))
+    delegator = settings.context["clie_spam_proposer"][0][0]
+
+    node_details = networkMod.get_node_details()
+    node_id = node_details[0]["id"]
+
+    # Submit 10 proposals simultaneously
+    utils.pause_until_new_epoch()
+    # utils.pause_for_n_blocks()
+    start_epoch = networkMod.getEpochData().epoch.seq
+    delegation_results_1 = networkMod.submit_multiple_delegation_transactions_to_pool(
+        number_of_txns=no_of_txnx_to_pump_in,
+        node_id=node_id,
+        delegator=delegator,
+        tokens_to_delegate=tokens_to_delegate,
+    )
+    logging.info(f"Parallel Proposal submission result is{delegation_results_1}")
+    exception_count = sum(
+        "party has already submitted the maximum number of transactions of this type per epoch" in d
+        for d in delegation_results_1
+    )
+    logging.info(f"Parallel Proposal submission Exception count is {exception_count}")
+    assert (
+        exception_count == no_of_txnx_to_pump_in - max_delegations
+    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_delegations}, actual {exception_count}"
+    # Assert that we are still in the same epoch
+    assert start_epoch == networkMod.getEpochData().epoch.seq, f"Epoch has rolled over"
+
+    # Submit 10 proposals serially
+    utils.pause_until_new_epoch()
+    # utils.pause_for_n_blocks()
+    start_epoch = networkMod.getEpochData().epoch.seq
+    delegation_results_2 = networkMod.submit_multiple_delegation_transactions(
+        number_of_txns=no_of_txnx_to_pump_in,
+        node_id=node_id,
+        delegator=delegator,
+        tokens_to_delegate=tokens_to_delegate,
+    )
+    logging.info(f"Serial Proposal submission result is {delegation_results_2}")
+    exception_count = sum(
+        "party has already submitted the maximum number of transactions of this type per epoch" in d
+        for d in delegation_results_2
+    )
+    logging.info(f"Serial Proposal submission Exception count is {exception_count}")
+    assert (
+        exception_count == no_of_txnx_to_pump_in - max_delegations
+    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_delegations}, actual {exception_count}"
+
+    # Check and make sure the party is not banned by the above actions by placing an order
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=7,
+        price=1000,
+        side="Sell",
+        trader=delegator,
+        tforce="GTC",
+        confirm_order=True,
+        ord_ref="Spam Tests",
+    )
+    # Assert that we are still in the same epoch
+    assert start_epoch == networkMod.getEpochData().epoch.seq, f"Epoch has rolled over"
 
 
 def submit_trxs(number_trxs_to_send, max_trx=None, multi_block=None, async_trx=True):
