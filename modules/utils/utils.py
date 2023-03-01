@@ -1203,7 +1203,7 @@ def submit_transfers(transfers: List[Transfers], reward_market_lists: List[List[
 
 def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, send_context=True, **kwargs):
     profile_dict = profile_dict * duplicate
-    logging.info(f"Start - {profile_dict}")
+    logging.info(f"Start - {duplicate=} x {profile_dict}")
     _now = time.time()
     if kwargs.get("pool", None) is not None:
         _pool_instance = kwargs.get("pool")

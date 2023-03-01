@@ -499,7 +499,9 @@ class Proposal:
         else:
             self.event = json.loads(event_thread.result[0])  # found proposal event at reqd state
             if event_type == "Proposal":
-                self.state = self.event["proposal"]["state"]  # store final proposal state from event
+                self.state = self.event["proposal"]["state"]
+                self.state_block = self.event["id"].split("-")[0]
+                # store final proposal state from event
         if event_type == "Proposal" and self.event is not None:
             self.grab_error_event_details(
                 self.event
