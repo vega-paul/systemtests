@@ -473,14 +473,14 @@ def test_position_resolution_happens_immediately_if_trader_distressed_during_bat
     #     try to amend order1
     # check that order1 is canceled and no amendment happened
     trader_to_distress = marketsTrading.traders(
-        context, count=1, deposit=True, deposit_amount=1300, new_trader_set=True
+        context, count=1, deposit=True, deposit_amount=1390, new_trader_set=True
     )[0]
     trader1, trader2 = marketsTrading.traders(context, 2, deposit=True, new_trader_set=True)
 
     # Get the party balances before starting the test and assert
     party_gen_acc_bal, party_margin_acc_bal = get_party_balance(context, trader=trader_to_distress)
     # Assert that the acc balance of party is equal to the initial deposit
-    assert party_gen_acc_bal == astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1300)
+    assert party_gen_acc_bal == astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1390)
     # Assert that the party's margin account balance is 0
     assert party_margin_acc_bal == 0
 

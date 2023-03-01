@@ -1,4 +1,5 @@
 import pytest
+import secrets
 
 from modules.networkMod import networkMod
 from modules.utils import utils
@@ -7,6 +8,195 @@ from modules.vegacapsule import network
 from modules.vegacapsule.network import Network
 from settings import *
 from .validator_utils import get_previous_epoch, get_epoch
+
+
+@pytest.fixture(autouse=True, scope="module")
+def setup_signature_issuers(context):
+    min_tokens = int(networkMod.return_network_param("spam.protection.minMultisigUpdates"))
+
+    # 7 stakeholders one for each original node + 1 for a pretend node + 1 for a announced node
+    networkMod.stakeholders(context, ("signature_issuers", 7, min_tokens), force_new=False)
+
+
+@pytest.mark.validators
+@pytest.mark.network_infra
+def test_issue_signatures_no_topology_change(context, require_five_nodes):
+    """
+    0069-VCBS-068
+    Part1
+    Test that with no changes to the network topology, no one can request any add/remove signatures
+    for any node id, including a fake node-id for a node that doesn't exist
+    """
+    proposers = [s[1] for s in context["signature_issuers"]]
+
+    # generate a fake node ID and add that to the list to check we can't ask for a signature
+    # for a node that doesn't at all exist
+    nodeids = [n["id"] for n in networkMod.get_node_details()] + [secrets.token_hex(32)]
+
+    # nothing has changed on the network, everyone is on the contract, we should not be able to issue signatures
+    # note we pause for an epoch because of spam protection stopping us from asking too many times
+    assert_no_signatures_available(context, nodeids, "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED", proposers)
+    utils.pause_until_new_epoch()
+    assert_no_signatures_available(context, nodeids, "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED", proposers)
+
+
+@pytest.mark.validators
+@pytest.mark.network_infra
+def test_issue_signatures(context, require_five_nodes, new_node_generator):
+    """
+    0069-VCBS-068
+    Part 2
+    Test that when a node is promoted and another is demoted, that signatures can be issues to update the
+    contract *only* for those nodes who swapped. Once the contract has been resolved also check that new signatures
+    cannot be issued.
+    """
+    node_generator = new_node_generator
+    proposers = [s[1] for s in context["signature_issuers"]]
+
+    # now announce a new node an make a promotion/demotion happen
+    new_node = node_generator()
+    new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
+    networkMod.self_delegate(context, new_node["id"], 10000, already_scaled=False)
+    utils.pause_until_new_epoch()
+
+    tm, ez, _ = utils.wait_for_node_types(5, 1, 0)
+    assert new_node["id"] in [n["id"] for n in tm], f"expected {new_node['id']} to be promoted, it was not"
+    demoted_node = ez[0]
+    demoted_epoch = get_demotion_epoch(demoted_node["id"])
+
+    # all nodes plus a fake nodeid
+    node_ids = [n["id"] for n in networkMod.get_node_details()] + [secrets.token_hex(32)]
+
+    logging.info(f"checking that no remove signatures can be issued for any other node other than {demoted_node['id']}")
+    to_check = node_ids.copy()
+    to_check.remove(demoted_node["id"])
+    assert_no_signatures_available(context, to_check, "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED", proposers)
+    utils.pause_until_new_epoch()
+
+    # check that we cannot get signatures for nodes that haven't been added
+    logging.info(f"checking that no add signatures can be issued for any other node other than {new_node['id']}")
+    to_check = node_ids.copy()
+    to_check.remove(new_node["id"])
+    assert_no_signatures_available(context, to_check, "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED", proposers)
+    utils.pause_until_new_epoch()
+
+    logging.info("asking for add and remove signatures for the correct node ids...")
+    nonces = set()
+    for p in proposers:
+        eth_private_key, eth_address = networkMod.eth_generate_keypair()
+        networkMod.issues_signatures_submission(
+            context, demoted_node["id"], "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED", eth_address, p
+        )
+        resp = networkMod.get_erc20_multisig_signer_removed_bundles(ez[0]["id"], eth_address, demoted_epoch)
+        bundle = resp["bundles"]["edges"][0]["node"]
+        remove_nonce = bundle["nonce"]
+        nonces.add(remove_nonce)
+        to_remove = Network.get_node(ez[0]["id"])
+    assert len(nonces) == 1, f"all remove-signer bundles should have the same nonce, got {nonces}"
+    remove_with_datanode_bundle(to_remove, eth_address, eth_private_key, bundle["signatures"], bundle["nonce"])
+
+    utils.pause_until_new_epoch()
+
+    nonces = set()
+    for p in proposers:
+        eth_private_key, eth_address = networkMod.eth_generate_keypair()
+        networkMod.issues_signatures_submission(
+            context, new_node["id"], "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED", eth_address, p
+        )
+        resp = networkMod.get_erc20_multisig_signer_added_bundles(new_node["id"], eth_address, demoted_epoch)
+        bundle = resp["bundles"]["edges"][0]["node"]
+        add_nonce = bundle["nonce"]
+        nonces.add(add_nonce)
+    assert len(nonces) == 1, f"all add-signer bundles should have the same nonce, got {nonces}"
+    add_with_datanode_bundle(
+        new_node["network_node"], eth_address, eth_private_key, bundle["signatures"], bundle["nonce"]
+    )
+
+    logging.info("waiting for the network to see the changes to the signers on the contact...")
+    utils.wait_for_signer_event(to_remove.get_ethereum_address(), "TYPE_REMOVED", remove_nonce)
+    utils.wait_for_signer_event(new_node["network_node"].get_ethereum_address(), "TYPE_ADDED", bundle["nonce"])
+
+    logging.info("checking we can no longer get any new signatures now resolved...")
+    assert_no_signatures_available(context, node_ids, "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED", proposers)
+    utils.pause_until_new_epoch()
+    assert_no_signatures_available(context, node_ids, "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED", proposers)
+
+
+@pytest.mark.validators
+@pytest.mark.network_infra
+def test_issue_signatures_complex_change(context, require_five_nodes, new_node_generator):
+    """
+    0069-VCBS-068
+    Part3
+    Test that when multiple nodes are promoted/demoted over multiple epochs without issuing signatures inbetween
+    that we we come to ask for signatures we can only get ones for the end results of all the movements
+    The nodesets change as follows:
+    [0,1,2,3,4]
+    [0,1,2,3,4] [5]
+    [0,1,2,3,5] [4] # 4 demoted, 5 promoted
+    [0,1,2,4,5] [3] # 3 demoted, 4 promoted
+
+    So the overall view is that 5 needs adding to the contract, and 3 needs removing. We should *not* be able to
+    get signatures for the intermediate step where 4 was demoted because 4 no longer needs removing from the
+    contract
+    """
+    node_generator = new_node_generator
+    proposers = [s[1] for s in context["signature_issuers"]]
+
+    # now announce a new node an make a promotion/demotion happen
+    new_node = node_generator()
+    new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
+    networkMod.self_delegate(context, new_node["id"], 10000, already_scaled=False)
+    utils.pause_until_new_epoch()
+
+    tm, ez, _ = utils.wait_for_node_types(5, 1, 0)
+    assert new_node["id"] in [n["id"] for n in tm], f"expected {new_node['id']} to be promoted, it was not"
+    first_demoted_node = ez[0]
+    first_demoted_epoch = get_demotion_epoch(first_demoted_node["id"])
+    logging.info(f"node {new_node['id']} is promoted and node {first_demoted_node['id']}, epoch: {first_demoted_epoch}")
+
+    networkMod.self_delegate(context, first_demoted_node["id"], 5, already_scaled=False)
+    utils.pause_until_new_epoch()
+    tm, ez, _ = utils.wait_for_node_types(5, 1, 0)
+    assert new_node["id"] in [n["id"] for n in tm], f"expected {new_node['id']} to still be tendermint, it was not"
+    assert first_demoted_node["id"] in [
+        n["id"] for n in tm
+    ], f"expected {first_demoted_node['id']} to have been promoted, it was not"
+    second_demoted_node = ez[0]
+    second_demoted_epoch = get_demotion_epoch(second_demoted_node["id"])
+    logging.info(f"node {second_demoted_node['id']} has been demoted and {first_demoted_node['id']} is promoted again")
+
+    logging.info(f"checking that we can't get demotion signatures for nodes other than {second_demoted_node['id']}...")
+    node_ids = [n["id"] for n in networkMod.get_node_details()] + [secrets.token_hex(32)]
+    to_check = node_ids.copy()
+    to_check.remove(second_demoted_node["id"])
+    assert_no_signatures_available(context, to_check, "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED", proposers)
+    utils.pause_until_new_epoch()
+
+    logging.info(f"checking that we can't get promotion signatures for nodes other than {new_node['id']}...")
+    to_check = node_ids.copy()
+    to_check.remove(new_node["id"])
+    assert_no_signatures_available(context, to_check, "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED", proposers)
+    utils.pause_until_new_epoch()
+
+    logging.info(f"checking that we can get and submit the signatures for the resultant movements...")
+    eth_private_key, eth_address = networkMod.eth_generate_keypair()
+    networkMod.issues_signatures_submission(
+        context, ez[0]["id"], "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED", eth_address, proposers[0]
+    )
+    resp = networkMod.get_erc20_multisig_signer_removed_bundles(ez[0]["id"], eth_address, second_demoted_epoch)
+    bundle = resp["bundles"]["edges"][0]["node"]
+    to_remove = Network.get_node(ez[0]["id"])
+    remove_with_datanode_bundle(to_remove, eth_address, eth_private_key, bundle["signatures"], bundle["nonce"])
+
+    networkMod.issues_signatures_submission(
+        context, new_node["id"], "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED", eth_address, proposers[1]
+    )
+    resp = networkMod.get_erc20_multisig_signer_added_bundles(new_node["id"], eth_address, first_demoted_epoch)
+    bundle = resp["bundles"]["edges"][0]["node"]
+    add_with_datanode_bundle(
+        new_node["network_node"], eth_address, eth_private_key, bundle["signatures"], bundle["nonce"]
+    )
 
 
 @pytest.mark.validators
@@ -167,7 +357,7 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
             validator["rewardScore"]["multisigScore"] == "0"
         ), f"multisig score for {validator['id']} {validator['rewardScore']['multisigScore']}, expected 0"
 
-    # all existing tendermint validators should be able to remove the demoted node so check that they can request signatures
+    # all existing tendermint validators should be to get add/remove signatures
     to_remove = Network.get_node(node_to_demote["id"])
     for node_details in tm_nodes:
         submitter = Network.get_node(node_details["id"])
@@ -283,3 +473,28 @@ def add_with_datanode_bundle(to_add, submitter_address, submitter_key, signature
     contract.add_signer(signer_to_add, nonce, signatures)
     assert contract.is_valid_signer(signer_to_add)
     logging.info(f"eth-address {signer_to_add} successfully added to the multisig control contract, nonce: {nonce}")
+
+
+def assert_no_signatures_available(context, node_ids, kind, proposers):
+    """
+    Assert that for the given signature kind, no signatures are availble for the list of node ids
+    """
+    # just check we have enough proposers, we need at least one per node since you can only ask for a signature
+    # once per epoch
+    assert len(proposers) >= len(node_ids), f"need {len(node_ids)} proposers, have {len(proposers)}"
+
+    for i, n in enumerate(node_ids):
+        _, eth_address = networkMod.eth_generate_keypair()
+        logging.info(f"trying to issue signature for {n}, kind: {kind}, proposer: {proposers[i]}")
+        resp = networkMod.issues_signatures_submission(
+            context,
+            n,
+            kind,
+            eth_address,
+            proposers[i],
+        )
+        assert "transactionHash" in resp
+        txerr_event = utils.find_tx_error_event_by_hash(resp["transactionHash"], timeout=3)
+        assert (
+            "there are no pending signatures for the given nodeID" in txerr_event
+        ), f"expected issue signatures to fail, it did not"
