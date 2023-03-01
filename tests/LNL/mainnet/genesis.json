@@ -400,7 +400,7 @@
       "spam.pow.numberOfPastBlocks": "100",
       "spam.pow.increaseDifficulty": "0",
       "spam.pow.numberOfTxPerBlock": "2",
-      "spam.pow.difficulty": "15",
+      "spam.pow.difficulty": "4",
       "transfer.minTransferQuantumMultiple": "0.1",
       "transfer.fee.factor": "0.001",
       "limits.markets.proposeEnabledFrom": "2100-12-30T00:00:00Z",
