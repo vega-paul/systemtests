@@ -242,3 +242,4 @@
 - [1854](https://github.com/vegaprotocol/system-tests/pull/1854) - Test for `0069-VCBS-059`
 - [1877](https://github.com/vegaprotocol/system-tests/pull/1877) - Add scan event check after liquidity provision submitted
 - [1887](https://github.com/vegaprotocol/system-tests/pull/1887) - Test for `0069-VCBS-057`
+- [1902](https://github.com/vegaprotocol/system-tests/issues/1902) - Include height check for client interaction test

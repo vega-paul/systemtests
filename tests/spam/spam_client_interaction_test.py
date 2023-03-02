@@ -9,7 +9,10 @@ from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils, tendermint
 from modules.walletMod import walletsMod
+from modules.acctsMod import accountsMod
+from modules.apiMod.apiMod import get_api
 
+api = get_api()
 max_block_retries = 10
 spam_break_rules_msg = "the transaction per block limit has been reached"
 network_params = "app_state.network_parameters"
@@ -90,7 +93,6 @@ def test_spam_pow_decreased_max_trx_not_sent():
 
 @pytest.mark.full
 @pytest.mark.spam_wallet
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/7716")
 def test_spam_pow_wallet_submits_excess_with_higher_pow_difficulty():
     """
     The parameter spam.pow.numberofTxPerBlock is decreased.
@@ -101,11 +103,13 @@ def test_spam_pow_wallet_submits_excess_with_higher_pow_difficulty():
     set_spam_pow_difficulty(4)
     base_pow_diff = get_spam_pow_difficulty()
     set_spam_pow_increase_difficulty(1)
-    set_spam_pow_numberofTxPerBlock(2)
+    np_block_height = set_spam_pow_numberofTxPerBlock(2)
+
     to_send = 4
     max_trxs = 2
+
     height_register, hash_responses, wallet_warnings, _ = submit_trxs(
-        number_trxs_to_send=to_send, max_trx=max_trxs, async_trx=False
+        number_trxs_to_send=to_send, max_trx=max_trxs, async_trx=False, np_block=np_block_height
     )
     assert len(wallet_warnings) == 0
     assert len(hash_responses) == to_send
@@ -969,7 +973,7 @@ def test_submit_one_less_delegation_than_spam_protection_max_delegations(context
     ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_delegations}, actual {exception_count}"
 
 
-def submit_trxs(number_trxs_to_send, max_trx=None, multi_block=None, async_trx=True):
+def submit_trxs(number_trxs_to_send, max_trx=None, multi_block=None, async_trx=True, np_block=None):
     logging.info(f"Submitting trxs {number_trxs_to_send=}")
     market = settings.context["MarketID"]
     tr1 = settings.context["traders"][1]
@@ -988,30 +992,41 @@ def submit_trxs(number_trxs_to_send, max_trx=None, multi_block=None, async_trx=T
     ]
 
     while try_count <= max_block_retries and not met_block_reqs:
-        logging.info(f"retry submit trx {get_spam_pow_numberOfTxPerBlock()}")
-        try_count += 1
-        if async_trx:
-            logging.info(f"Submitting a batch of orders in via a work pool #{try_count}")
-            trx_wallet_responses = ordersMod.submit_limit_orders_to_pool(order_profile, duplicate=number_trxs_to_send)
-        else:
-            trx_wallet_responses = []
-            logging.info(f"Submitting a batch of orders serially #{try_count}")
-            for t in range(number_trxs_to_send):
-                trx_wallet_responses.append(
-                    ordersMod.limit_order_submit(
-                        settings.context,
-                        market=market,
-                        price=1000,
-                        side="Buy",
-                        trader=tr1,
-                        tforce="GTC",
-                        confirm_order=False,
-                    )
+        spam_statistics = networkMod.get_api_spam_statistics(party_id=settings.context["traders"][1][0], as_json=True)
+
+        """
+        We se spam statistics to establish the parties block height before submitting the trxs
+        to ensure its > block height returned from changing the network parameter values. This gaurantees the
+        wallet has picked uo the latest NP values.
+        """
+        party_height = int(spam_statistics["statistics"]["pow"]["blockStates"][-1]["blockHeight"])
+        if party_height > np_block or np_block is None:
+            logging.info(f"retry submit trx {get_spam_pow_numberOfTxPerBlock()}")
+            try_count += 1
+            if async_trx:
+                logging.info(f"Submitting a batch of orders in via a work pool #{try_count}")
+                trx_wallet_responses = ordersMod.submit_limit_orders_to_pool(
+                    order_profile, duplicate=number_trxs_to_send
                 )
-        return_args = parse_wallet_responses(trx_wallet_responses, max_trx, multi_block)
-        if return_args["success"]:
-            break
-        logging.info(f"Pausing for 2 blocks... #{try_count}")
+            else:
+                trx_wallet_responses = []
+                logging.info(f"Submitting a batch of orders serially #{try_count}")
+                for t in range(number_trxs_to_send):
+                    trx_wallet_responses.append(
+                        ordersMod.limit_order_submit(
+                            settings.context,
+                            market=market,
+                            price=1000,
+                            side="Buy",
+                            trader=tr1,
+                            tforce="GTC",
+                            confirm_order=False,
+                        )
+                    )
+            return_args = parse_wallet_responses(trx_wallet_responses, max_trx, multi_block)
+            if return_args["success"]:
+                break
+        logging.info(f"Pausing for 2 blocks... {party_height=} {np_block=} #{try_count}")
         utils.pause_for_n_blocks(2)
     assert return_args["success"]
     heights_register = return_args["heights_register"]
