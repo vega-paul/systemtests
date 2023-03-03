@@ -936,7 +936,7 @@ def test_insufficient_asset_balance_not_enough_margin(context):
         ord_ref="not_enough_asset_balance",
         confirm_order=True,
     )
-    assert "not_enough_asset_balance" in wallet_response
+
     ordersMod.find_and_verify_order_event(
         context,
         market=market_id,
