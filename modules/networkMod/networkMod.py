@@ -1892,6 +1892,8 @@ def submit_delegation_trx(
             logging.info(f"tx_error---->{txerr_event}")
             if tx_err:
                 assert tx_err in txerr_event, f"Did not find expected tx error {tx_err} in {txerr_event}"
+            if tx_err is None:
+                assert False, f"Delgation has failed failed {txerr_event}"
         else:
             epoch_seq = json.loads(delegation_event[0])["delegationBalance"]["epochSeq"]
             pubkey = context["pubkeys"][trader]

@@ -1244,8 +1244,8 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
     tendermint_3_delegation_amount = 1500
     networkMod.submit_delegation_trx(context, tendermint_2, trader=context["promotions_trader"][2][0], amount=tendermint_2_delegation_amount)
     networkMod.submit_delegation_trx(context, tendermint_3, trader=context["promotions_trader"][3][0], amount=tendermint_3_delegation_amount)
-    networkMod.self_undelegate(context, tendermint_2, 2000)
-    networkMod.self_undelegate(context, tendermint_3, 2000)
+    networkMod.self_undelegate(context, tendermint_2, 1000)
+    networkMod.self_undelegate(context, tendermint_3, 1000)
     logging.info(f'Delegating for node {tendermint_2=} amount {tendermint_2_delegation_amount}')
     logging.info(f'Delegating for node {tendermint_3=} amount {tendermint_3_delegation_amount}')
 
@@ -1291,8 +1291,6 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
             pending_1_status == "VALIDATOR_NODE_STATUS_TENDERMINT"
     ), f" {pending_1=} status is not VALIDATOR_NODE_STATUS_TENDERMINT"
 
-    # node_to_start = Network.get_node(tendermint_2["id"])
-    # node_to_start.start()
 
 
 
