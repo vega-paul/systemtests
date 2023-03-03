@@ -934,6 +934,8 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     logging.info(f'epoch at utils.wait_for_node_types(4, 2, 0): {get_epoch()["seq"]}')
     utils.pause_until_new_epoch()
 
+    tendermint, ersatz, pending = utils.wait_for_node_types(3, 2, 1)
+
     networkMod.log_nodes_scores("node details before delegating - all_nodes_self_delegate")
     networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
 
@@ -956,15 +958,15 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     traders = [
         r[0]
         for r in networkMod.stakeholders(
-            context, force_new=True, stakeholder_type=("promotions_trader", 5, 70000000000000000000000)
+            context, force_new=True, stakeholder_type=("promotions_trader", 5, 70000 * 10**18)
         )
     ]
 
-    networkMod.submit_delegation_trx(context, ersatz_1, trader=context["promotions_trader"][0][0], amount=10000)
+    networkMod.submit_delegation_trx(context, ersatz_1, trader=context["promotions_trader"][0][0], amount=10000* 10**18)
     utils.pause_until_new_epoch()
     networkMod.log_nodes_scores("node details after 10000 epoch")
 
-    networkMod.self_undelegate(context, ersatz_1, 999)
+    networkMod.self_undelegate(context, ersatz_1, 999* 10**18)
     utils.pause_until_new_epoch()
     networkMod.log_nodes_scores("node details after 999 undelegate epoch")
 
@@ -983,12 +985,12 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
         ersatz_1_status == "VALIDATOR_NODE_STATUS_PENDING"
     ), f"ersatz_1 node with id: {ersatz_1} status is not VALIDATOR_NODE_STATUS_PENDING"
 
-    networkMod.submit_delegation_trx(context, tendermint_1, trader=context["promotions_trader"][1][0], amount=7000)
-    networkMod.self_undelegate(context, tendermint_1, 500)
-    networkMod.submit_delegation_trx(context, tendermint_2, trader=context["promotions_trader"][2][0], amount=7000)
-    networkMod.self_undelegate(context, tendermint_2, 500)
-    networkMod.submit_delegation_trx(context, tendermint_3, trader=context["promotions_trader"][3][0], amount=1000)
-    networkMod.self_undelegate(context, tendermint_3, 900)
+    networkMod.submit_delegation_trx(context, tendermint_1, trader=context["promotions_trader"][1][0], amount=7000 * 10**18)
+    networkMod.self_undelegate(context, tendermint_1, 500 * 10**18)
+    networkMod.submit_delegation_trx(context, tendermint_2, trader=context["promotions_trader"][2][0], amount=7000 * 10**18)
+    networkMod.self_undelegate(context, tendermint_2, 500 * 10**18)
+    networkMod.submit_delegation_trx(context, tendermint_3, trader=context["promotions_trader"][3][0], amount=1000 * 10**18)
+    networkMod.self_undelegate(context, tendermint_3, 900 * 10**18)
 
     networkMod.log_nodes_scores("node details after tendermint_1, tendermint_2, tendermint_3, ersatz_2 actions")
     utils.pause_until_new_epoch()
@@ -1165,7 +1167,10 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
         2 validators drop to the lowest delegated stake (1000 and 1500, respectively)
         2 ersatz validators have 6000 stake and sufficient ownstake
         the pending validator has sufficient ownstake
-        Verify that at the epoch change, the validator with insufficient ownstake is replaced; in the next epoch, the second validator with the lowest score is replaced, and the validator that was demoted to ersatz validator due to insufficient ownstake is removed (stops being listed as an ersatz validator).
+        Verify that at the epoch change, the validator with insufficient ownstake is replaced;
+        in the next epoch, the second validator with the lowest score is replaced,
+        and the validator that was demoted to ersatz validator due to insufficient ownstake is removed
+        (stops being listed as an ersatz validator).
         Verify that the validator that dropped below ownstake is not demoted and removed at the same epoch change.
     """
     logging.info(f' epoch at the beginning of the test: {get_epoch()["seq"]}')
@@ -1229,19 +1234,19 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
     traders = [
         r[0]
         for r in networkMod.stakeholders(
-            context, force_new=True, stakeholder_type=("promotions_trader", 5, 70000000000000000000000)
+            context, force_new=True, stakeholder_type=("promotions_trader", 5, 70000 * 10**18)
         )
     ]
 
-    tendermint_1_delegation_amount = 7000
+    tendermint_1_delegation_amount = str(7000 * 10**18)
     tendermint_1_self_undelegate_amount = 500
     logging.info(f'Delegating for node {tendermint_1=} amount {tendermint_1_delegation_amount}')
     networkMod.submit_delegation_trx(context, tendermint_1, trader=context["promotions_trader"][1][0], amount=tendermint_1_delegation_amount)
     logging.info(f'Self undelegate for node: {tendermint_1=} amount: {tendermint_1_self_undelegate_amount}')
     networkMod.self_undelegate(context, tendermint_1, tendermint_1_self_undelegate_amount)
 
-    tendermint_2_delegation_amount = 1000
-    tendermint_3_delegation_amount = 1500
+    tendermint_2_delegation_amount = str(1000 * 10**18)
+    tendermint_3_delegation_amount = str(1500 * 10**18)
     networkMod.submit_delegation_trx(context, tendermint_2, trader=context["promotions_trader"][2][0], amount=tendermint_2_delegation_amount)
     networkMod.submit_delegation_trx(context, tendermint_3, trader=context["promotions_trader"][3][0], amount=tendermint_3_delegation_amount)
     networkMod.self_undelegate(context, tendermint_2, 1000)
@@ -1249,8 +1254,8 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
     logging.info(f'Delegating for node {tendermint_2=} amount {tendermint_2_delegation_amount}')
     logging.info(f'Delegating for node {tendermint_3=} amount {tendermint_3_delegation_amount}')
 
-    ersatz_1_delegation_amount = 6000
-    ersatz_2_delegation_amount = 6000
+    ersatz_1_delegation_amount = str(6000 * 10**18)
+    ersatz_2_delegation_amount = str(6000 * 10**18)
     networkMod.submit_delegation_trx(context, ersatz_1, trader=context["promotions_trader"][1][0], amount=ersatz_1_delegation_amount)
     networkMod.submit_delegation_trx(context, ersatz_2, trader=context["promotions_trader"][1][0], amount=ersatz_2_delegation_amount)
     logging.info(f'Delegating for node {ersatz_1=} amount {ersatz_1_delegation_amount}')
@@ -1259,6 +1264,8 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
     networkMod.log_nodes_scores("node details after delegating ")
 
     utils.pause_until_new_epoch()
+
+    utils.wait_for_node_types(3, 2, 1)
 
     node_details_after_epoch = networkMod.get_node_details(timeout=20)
     networkMod.log_nodes_scores("node details epoch change after delegating")
@@ -1275,13 +1282,15 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
     node_details_next_epoch = networkMod.get_node_details(timeout=20)
     networkMod.log_nodes_scores("node details next epoch after delegating")
 
+    utils.wait_for_node_types(3, 2, 1)
+
     # get the status of the tendermint_1 validator
     tendermint_1_status = [
         x.get("rankingScore").get("status") for x in node_details_next_epoch if x.get("id") == tendermint_1
     ][0]
     assert (
-            tendermint_1_status == "VALIDATOR_NODE_STATUS_PENDING"
-    ), f" {tendermint_1=} status is not VALIDATOR_NODE_STATUS_PENDING"
+            tendermint_1_status == "VALIDATOR_NODE_STATUS_ERSATZ"
+    ), f" {tendermint_1=} status is not VALIDATOR_NODE_STATUS_ERSATZ"
 
     # get the status of the pending_1 validator
     pending_1_status = [
@@ -1290,8 +1299,3 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
     assert (
             pending_1_status == "VALIDATOR_NODE_STATUS_TENDERMINT"
     ), f" {pending_1=} status is not VALIDATOR_NODE_STATUS_TENDERMINT"
-
-
-
-
-
