@@ -9,7 +9,6 @@ from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils, tendermint
 from modules.walletMod import walletsMod
-from modules.acctsMod import accountsMod
 from modules.apiMod.apiMod import get_api
 
 api = get_api()
@@ -977,6 +976,7 @@ def submit_trxs(number_trxs_to_send, max_trx=None, multi_block=None, async_trx=T
     logging.info(f"Submitting trxs {number_trxs_to_send=}")
     market = settings.context["MarketID"]
     tr1 = settings.context["traders"][1]
+    return_args = {"success": False}
     met_block_reqs = False
     try_count = 0
     order_profile = [
@@ -990,7 +990,7 @@ def submit_trxs(number_trxs_to_send, max_trx=None, multi_block=None, async_trx=T
             "confirm_order": False,
         }
     ]
-
+    now = time.time()
     while try_count <= max_block_retries and not met_block_reqs:
         spam_statistics = networkMod.get_api_spam_statistics(party_id=settings.context["traders"][1][0], as_json=True)
 
@@ -1000,13 +1000,16 @@ def submit_trxs(number_trxs_to_send, max_trx=None, multi_block=None, async_trx=T
         wallet has picked uo the latest NP values.
         """
 
-        logging.info(f"retry submit trx {get_spam_pow_numberOfTxPerBlock()}")
-        try_count += 1
-
         if np_block is not None:
             party_height = int(spam_statistics["statistics"]["pow"]["blockStates"][-1]["blockHeight"])
             if party_height <= np_block:
+                if time.time() > now + 60:
+                    logging.info(f"Failed to find party height {party_height} > NP block height {np_block}")
+                    return return_args
                 continue
+
+        logging.info(f"retry submit trx {get_spam_pow_numberOfTxPerBlock()}")
+        try_count += 1
 
         if async_trx:
             logging.info(f"Submitting a batch of orders in via a work pool #{try_count}")
