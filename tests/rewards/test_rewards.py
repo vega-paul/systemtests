@@ -119,7 +119,7 @@ def test_rewards_from_trading_fees_calculated_and_distributed(context, new_node_
             "side": "Buy",
             "trader": context["rewards_trader"][1][0],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
         {
             "market": market,
@@ -128,7 +128,7 @@ def test_rewards_from_trading_fees_calculated_and_distributed(context, new_node_
             "side": "Sell",
             "trader": context["rewards_trader"][0][0],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
     ]
     order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
