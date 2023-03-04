@@ -932,7 +932,7 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     new_nodes.append(new_node_details)
 
     logging.info(f'epoch at utils.wait_for_node_types(4, 2, 0): {get_epoch()["seq"]}')
-    utils.pause_until_new_epoch()
+    utils.wait_for_node_types(4, 2, 0)
 
     networkMod.log_nodes_scores("node details before delegating - all_nodes_self_delegate")
     networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
