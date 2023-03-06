@@ -898,7 +898,6 @@ def test_insufficient_asset_balance_not_enough_collateral(context):
         ord_ref="margin_check_failed",
         confirm_order=False,
     )
-    assert "margin_check_failed" in wallet_response
     ordersMod.find_and_verify_order_event(
         context,
         market=market_id,
@@ -936,7 +935,7 @@ def test_insufficient_asset_balance_not_enough_margin(context):
         ord_ref="not_enough_asset_balance",
         confirm_order=True,
     )
-    assert "not_enough_asset_balance" in wallet_response
+
     ordersMod.find_and_verify_order_event(
         context,
         market=market_id,

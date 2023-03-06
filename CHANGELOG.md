@@ -136,6 +136,7 @@
 - [1137](https://github.com/vegaprotocol/system-tests/pull/1137) - fix: additional tests for validator weights `0066-VALW-006, 0066-VALW-007, 0066-VALW-008, 0066-VALW-009` 
 - [1554](https://github.com/vegaprotocol/system-tests/pull/1554) - fix: Support for new market submission field `lp_price-range`
 - [1554](https://github.com/vegaprotocol/system-tests/pull/1679) - fix: Rename decentralised history  to network history
+- [1895](https://github.com/vegaprotocol/system-tests/pull/1895) - fix: `test_network_proposals_maxClose_maxEnact_param_change_impact`
 
 ### Tests
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
@@ -243,3 +244,5 @@
 - [1854](https://github.com/vegaprotocol/system-tests/pull/1854) - Test for `0069-VCBS-059`
 - [1877](https://github.com/vegaprotocol/system-tests/pull/1877) - Add scan event check after liquidity provision submitted
 - [1887](https://github.com/vegaprotocol/system-tests/pull/1887) - Test for `0069-VCBS-057`
+- [1902](https://github.com/vegaprotocol/system-tests/issues/1902) - Include height check for client interaction test
+- [1917](https://github.com/vegaprotocol/system-tests/issues/1917) - Fix for `test_ersatz_validators_ownstake`
