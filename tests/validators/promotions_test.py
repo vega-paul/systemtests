@@ -1002,16 +1002,6 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
 
     networkMod.log_nodes_scores("node details second epoch")
 
-    # networkMod.wait_for_node_status(node_id=tendermint_1, status='VALIDATOR_NODE_STATUS_ERSATZ')
-
-    # get the status of the tendermint_1 validator
-    # tendermint_1_status = [
-    #     x.get("rankingScore").get("status") for x in node_details_after_additional_epoch if x.get("id") == tendermint_1
-    # ][0]
-    # assert (
-    #     tendermint_1_status == "VALIDATOR_NODE_STATUS_ERSATZ"
-    # ), f"tendermint_1 node with id: {tendermint_1} status is not VALIDATOR_NODE_STATUS_ERSATZ"
-
 
 @pytest.mark.network_infra
 @pytest.mark.validators
