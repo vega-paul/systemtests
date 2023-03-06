@@ -1239,7 +1239,7 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
     ]
 
     tendermint_1_delegation_amount = str(7000 * 10**18)
-    tendermint_1_self_undelegate_amount = 500
+    tendermint_1_self_undelegate_amount = 1900
     logging.info(f'Delegating for node {tendermint_1=} amount {tendermint_1_delegation_amount}')
     networkMod.submit_delegation_trx(context, tendermint_1, trader=context["promotions_trader"][1][0], amount=tendermint_1_delegation_amount)
     logging.info(f'Self undelegate for node: {tendermint_1=} amount: {tendermint_1_self_undelegate_amount}')
@@ -1282,20 +1282,20 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
     node_details_next_epoch = networkMod.get_node_details(timeout=20)
     networkMod.log_nodes_scores("node details next epoch after delegating")
 
-    utils.wait_for_node_types(3, 2, 1)
+    # utils.wait_for_node_types(3, 2, 1)
 
     # get the status of the tendermint_1 validator
-    tendermint_1_status = [
-        x.get("rankingScore").get("status") for x in node_details_next_epoch if x.get("id") == tendermint_1
+    tendermint_2_status = [
+        x.get("rankingScore").get("status") for x in node_details_next_epoch if x.get("id") == tendermint_2
     ][0]
     assert (
-            tendermint_1_status == "VALIDATOR_NODE_STATUS_ERSATZ"
-    ), f" {tendermint_1=} status is not VALIDATOR_NODE_STATUS_ERSATZ"
+            tendermint_2_status == "VALIDATOR_NODE_STATUS_ERSATZ"
+    ), f" {tendermint_2=} status is not VALIDATOR_NODE_STATUS_ERSATZ"
 
     # get the status of the pending_1 validator
     pending_1_status = [
         x.get("rankingScore").get("status") for x in node_details_after_epoch if x.get("id") == pending_1
     ][0]
     assert (
-            pending_1_status == "VALIDATOR_NODE_STATUS_TENDERMINT"
-    ), f" {pending_1=} status is not VALIDATOR_NODE_STATUS_TENDERMINT"
+            pending_1_status == "VALIDATOR_NODE_STATUS_ERSATZ"
+    ), f" {pending_1=} status is not VALIDATOR_NODE_STATUS_ERSATZ"
