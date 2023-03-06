@@ -1155,17 +1155,17 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
 def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator):
     """Ownstake scenario3 (0069-VCBS-074)
 
-        Setup a network with 6 nodes (3 validators, 2 ersatz validators, 1 pending validator).
-        In one epoch,
-        1 validator drops below ownstake, but has relative high delegated stake (7000)
-        2 validators drop to the lowest delegated stake (1000 and 1500, respectively)
-        2 ersatz validators have 6000 stake and sufficient ownstake
-        the pending validator has sufficient ownstake
-        Verify that at the epoch change, the validator with insufficient ownstake is replaced;
-        in the next epoch, the second validator with the lowest score is replaced,
-        and the validator that was demoted to ersatz validator due to insufficient ownstake is removed
-        (stops being listed as an ersatz validator).
-        Verify that the validator that dropped below ownstake is not demoted and removed at the same epoch change.
+    Setup a network with 6 nodes (3 validators, 2 ersatz validators, 1 pending validator).
+    In one epoch,
+    1 validator drops below ownstake, but has relative high delegated stake (7000)
+    2 validators drop to the lowest delegated stake (1000 and 1500, respectively)
+    2 ersatz validators have 6000 stake and sufficient ownstake
+    the pending validator has sufficient ownstake
+    Verify that at the epoch change, the validator with insufficient ownstake is replaced;
+    in the next epoch, the second validator with the lowest score is replaced,
+    and the validator that was demoted to ersatz validator due to insufficient ownstake is removed
+    (stops being listed as an ersatz validator).
+    Verify that the validator that dropped below ownstake is not demoted and removed at the same epoch change.
     """
     logging.info(f' epoch at the beginning of the test: {get_epoch()["seq"]}')
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
@@ -1234,26 +1234,36 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
 
     tendermint_1_delegation_amount = str(7000 * 10**18)
     tendermint_1_self_undelegate_amount = 1900
-    logging.info(f'Delegating for node {tendermint_1=} amount {tendermint_1_delegation_amount}')
-    networkMod.submit_delegation_trx(context, tendermint_1, trader=context["promotions_trader"][1][0], amount=tendermint_1_delegation_amount)
-    logging.info(f'Self undelegate for node: {tendermint_1=} amount: {tendermint_1_self_undelegate_amount}')
+    logging.info(f"Delegating for node {tendermint_1=} amount {tendermint_1_delegation_amount}")
+    networkMod.submit_delegation_trx(
+        context, tendermint_1, trader=context["promotions_trader"][1][0], amount=tendermint_1_delegation_amount
+    )
+    logging.info(f"Self undelegate for node: {tendermint_1=} amount: {tendermint_1_self_undelegate_amount}")
     networkMod.self_undelegate(context, tendermint_1, tendermint_1_self_undelegate_amount)
 
     tendermint_2_delegation_amount = str(1000 * 10**18)
     tendermint_3_delegation_amount = str(1500 * 10**18)
-    networkMod.submit_delegation_trx(context, tendermint_2, trader=context["promotions_trader"][2][0], amount=tendermint_2_delegation_amount)
-    networkMod.submit_delegation_trx(context, tendermint_3, trader=context["promotions_trader"][3][0], amount=tendermint_3_delegation_amount)
+    networkMod.submit_delegation_trx(
+        context, tendermint_2, trader=context["promotions_trader"][2][0], amount=tendermint_2_delegation_amount
+    )
+    networkMod.submit_delegation_trx(
+        context, tendermint_3, trader=context["promotions_trader"][3][0], amount=tendermint_3_delegation_amount
+    )
     networkMod.self_undelegate(context, tendermint_2, 1000)
     networkMod.self_undelegate(context, tendermint_3, 1000)
-    logging.info(f'Delegating for node {tendermint_2=} amount {tendermint_2_delegation_amount}')
-    logging.info(f'Delegating for node {tendermint_3=} amount {tendermint_3_delegation_amount}')
+    logging.info(f"Delegating for node {tendermint_2=} amount {tendermint_2_delegation_amount}")
+    logging.info(f"Delegating for node {tendermint_3=} amount {tendermint_3_delegation_amount}")
 
     ersatz_1_delegation_amount = str(6000 * 10**18)
     ersatz_2_delegation_amount = str(6000 * 10**18)
-    networkMod.submit_delegation_trx(context, ersatz_1, trader=context["promotions_trader"][1][0], amount=ersatz_1_delegation_amount)
-    networkMod.submit_delegation_trx(context, ersatz_2, trader=context["promotions_trader"][1][0], amount=ersatz_2_delegation_amount)
-    logging.info(f'Delegating for node {ersatz_1=} amount {ersatz_1_delegation_amount}')
-    logging.info(f'Delegating for node {ersatz_2=} amount {ersatz_2_delegation_amount}')
+    networkMod.submit_delegation_trx(
+        context, ersatz_1, trader=context["promotions_trader"][1][0], amount=ersatz_1_delegation_amount
+    )
+    networkMod.submit_delegation_trx(
+        context, ersatz_2, trader=context["promotions_trader"][1][0], amount=ersatz_2_delegation_amount
+    )
+    logging.info(f"Delegating for node {ersatz_1=} amount {ersatz_1_delegation_amount}")
+    logging.info(f"Delegating for node {ersatz_2=} amount {ersatz_2_delegation_amount}")
 
     networkMod.log_nodes_scores("node details after delegating ")
 
@@ -1268,7 +1278,7 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
         x.get("rankingScore").get("status") for x in node_details_after_epoch if x.get("id") == tendermint_1
     ][0]
     assert (
-            tendermint_1_status == "VALIDATOR_NODE_STATUS_PENDING"
+        tendermint_1_status == "VALIDATOR_NODE_STATUS_PENDING"
     ), f" {tendermint_1=} status is not VALIDATOR_NODE_STATUS_PENDING"
 
     utils.pause_until_new_epoch()
@@ -1283,7 +1293,7 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
         x.get("rankingScore").get("status") for x in node_details_next_epoch if x.get("id") == tendermint_2
     ][0]
     assert (
-            tendermint_2_status == "VALIDATOR_NODE_STATUS_ERSATZ"
+        tendermint_2_status == "VALIDATOR_NODE_STATUS_ERSATZ"
     ), f" {tendermint_2=} status is not VALIDATOR_NODE_STATUS_ERSATZ"
 
     # get the status of the pending_1 validator
@@ -1291,5 +1301,5 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
         x.get("rankingScore").get("status") for x in node_details_after_epoch if x.get("id") == pending_1
     ][0]
     assert (
-            pending_1_status == "VALIDATOR_NODE_STATUS_ERSATZ"
+        pending_1_status == "VALIDATOR_NODE_STATUS_ERSATZ"
     ), f" {pending_1=} status is not VALIDATOR_NODE_STATUS_ERSATZ"
