@@ -885,7 +885,7 @@ def test_increase_ersatz_validators(context, require_five_nodes, new_node_genera
 @pytest.mark.network_infra
 @pytest.mark.validators
 def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_generator):
-    """0069-VCBS-059
+    """0069-VCBS-073
     Setup a network with 6 nodes (3 validators, 2 ersatz validators, 1 pending validator).
     In one epoch, one ersatz validator gets the highest delegated stake, but insufficient ownstake (delegates: 10000)
     2 validators drop below ownstake, but have relative high delegated stake (7000)
@@ -915,7 +915,7 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
 
     # only one can be removed without updating the contract
     tm, ez, pnodes = utils.wait_for_node_types(4, 1, 0)
-    networkMod.log_nodes_scores("node details after new node and wait for 4,1,0")
+    networkMod.log_nodes_scores("node details after new node and wait for 4, 1, 0")
     networkMod.remove_node_from_multisig_contract(Network.get_node(ez[0]["id"]))
     utils.wait_for_node_types(3, 2, 0)
 
@@ -931,14 +931,11 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     )
     new_nodes.append(new_node_details)
 
-    logging.info(f'epoch at utils.wait_for_node_types(4, 2, 0): {get_epoch()["seq"]}')
-    utils.pause_until_new_epoch()
-
-    networkMod.log_nodes_scores("node details before delegating - all_nodes_self_delegate")
-    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
+    networkMod.log_nodes_scores("after adding the pending node")
 
     tendermint, ersatz, pending = utils.wait_for_node_types(3, 2, 1)
 
+    # get initial node ids to be able to check the status of each node afterwards
     tendermint_1 = tendermint[0].get("id")
     logging.info(f"id: {tendermint_1=}")
     tendermint_2 = tendermint[1].get("id")
@@ -947,64 +944,63 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     logging.info(f"id: {tendermint_3=}")
     ersatz_1 = ersatz[0].get("id")
     logging.info(f"id: {ersatz_1=}")
+    ersatz_2 = ersatz[1].get("id")
+    logging.info(f"id: {ersatz_2=}")
+    pending_1 = pending[0].get("id")
+    logging.info(f"id: {pending_1=}")
 
-    logging.info(f'epoch after all nodes self delegate: {get_epoch()["seq"]}')
-    utils.pause_until_new_epoch()
-
-    networkMod.log_nodes_scores("node details before delegating different sums to nodes as per the AC")
+    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
+    networkMod.log_nodes_scores("node details after delegating 2000 each")
 
     traders = [
         r[0]
         for r in networkMod.stakeholders(
-            context, force_new=True, stakeholder_type=("promotions_trader", 5, 70000000000000000000000)
+            context, force_new=True, stakeholder_type=("promotions_trader", 5, 70000 * 10**18)
         )
     ]
 
-    networkMod.submit_delegation_trx(context, ersatz_1, trader=context["promotions_trader"][0][0], amount=10000)
-    utils.pause_until_new_epoch()
-    networkMod.log_nodes_scores("node details after 10000 epoch")
+    networkMod.submit_delegation_trx(
+        context, ersatz_1, trader=context["promotions_trader"][0][0], amount=10000 * 10**18
+    )
+    networkMod.self_undelegate(context, ersatz_1, 1500)
+    networkMod.submit_delegation_trx(
+        context, tendermint_1, trader=context["promotions_trader"][1][0], amount=7000 * 10**18
+    )
+    networkMod.self_undelegate(context, tendermint_1, 500)
+    networkMod.submit_delegation_trx(
+        context, tendermint_2, trader=context["promotions_trader"][2][0], amount=7000 * 10**18
+    )
+    networkMod.self_undelegate(context, tendermint_2, 500)
+    networkMod.submit_delegation_trx(
+        context, tendermint_3, trader=context["promotions_trader"][3][0], amount=1000 * 10**18
+    )
+    networkMod.submit_delegation_trx(
+        context, ersatz_2, trader=context["promotions_trader"][0][0], amount=6000 * 10**18
+    )
 
-    networkMod.self_undelegate(context, ersatz_1, 999)
-    utils.pause_until_new_epoch()
-    networkMod.log_nodes_scores("node details after 999 undelegate epoch")
+    networkMod.log_nodes_scores("node details after bulk delegations")
 
-    node_details_after_delegations = networkMod.get_node_details(timeout=20)
-    networkMod.log_nodes_scores("node details after delegating and epoch")
+    utils.pause_until_new_epoch()
 
     networkMod.wait_for_node_status(node_id=ersatz_1, status="VALIDATOR_NODE_STATUS_PENDING")
 
-    networkMod.log_nodes_scores("node details after waiting for pending")
-
     # get the status of the ersatz_1 validator
+    node_details_second_epoch = networkMod.get_node_details()
     ersatz_1_status = [
-        x.get("rankingScore").get("status") for x in node_details_after_delegations if x.get("id") == ersatz_1
+        x.get("rankingScore").get("status") for x in node_details_second_epoch if x.get("id") == ersatz_1
     ][0]
     assert (
         ersatz_1_status == "VALIDATOR_NODE_STATUS_PENDING"
     ), f"ersatz_1 node with id: {ersatz_1} status is not VALIDATOR_NODE_STATUS_PENDING"
 
-    networkMod.submit_delegation_trx(context, tendermint_1, trader=context["promotions_trader"][1][0], amount=7000)
-    networkMod.self_undelegate(context, tendermint_1, 500)
-    networkMod.submit_delegation_trx(context, tendermint_2, trader=context["promotions_trader"][2][0], amount=7000)
-    networkMod.self_undelegate(context, tendermint_2, 500)
-    networkMod.submit_delegation_trx(context, tendermint_3, trader=context["promotions_trader"][3][0], amount=1000)
-    networkMod.self_undelegate(context, tendermint_3, 900)
-
-    networkMod.log_nodes_scores("node details after tendermint_1, tendermint_2, tendermint_3, ersatz_2 actions")
-    utils.pause_until_new_epoch()
-
-    node_details_after_additional_epoch = networkMod.get_node_details(timeout=20)
-    networkMod.log_nodes_scores("node details after additional epoch")
-
-    # get the status of the tendermint_1 validator
-    tendermint_1_status = [
-        x.get("rankingScore").get("status") for x in node_details_after_additional_epoch if x.get("id") == tendermint_1
+    ersatz_2_status = [
+        x.get("rankingScore").get("status") for x in node_details_second_epoch if x.get("id") == ersatz_2
     ][0]
     assert (
-        tendermint_1_status == "VALIDATOR_NODE_STATUS_ERSATZ"
-    ), f"tendermint_1 node with id: {tendermint_1} status is not VALIDATOR_NODE_STATUS_ERSATZ"
+        ersatz_2_status == "VALIDATOR_NODE_STATUS_TENDERMINT"
+    ), f"ersatz_1 node with id: {ersatz_2} status is not VALIDATOR_NODE_STATUS_TENDERMINT"
 
-    utils.wait_for_node_types(3, 2, 1)
+    networkMod.log_nodes_scores("node details second epoch")
 
 
 @pytest.mark.network_infra
