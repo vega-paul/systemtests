@@ -46,6 +46,7 @@ from vega.events.v1 import events_pb2
 from vega.commands.v1 import commands_pb2 as cmd
 from vega.commands.v1 import validator_commands_pb2 as validator_cmd
 import vega.commands.v1.signature_pb2 as signature_proto
+import vega.api.v1.core_pb2 as core_proto
 
 api = get_api()
 
@@ -737,6 +738,14 @@ def get_parties_stake_linkings(partyId=None):
 
 def get_api_statistics(as_json=False):
     response = api.grpc_stub_trd_core.Statistics(Empty())
+    if as_json:
+        response = json.loads(MessageToJson(response))
+    return response
+
+
+def get_api_spam_statistics(party_id: str, as_json=False):
+    req = core_proto.GetSpamStatisticsRequest(party_id=party_id)
+    response = api.grpc_stub_trd_core.GetSpamStatistics(req)
     if as_json:
         response = json.loads(MessageToJson(response))
     return response
