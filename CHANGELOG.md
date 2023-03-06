@@ -242,6 +242,7 @@
 - [1856](https://github.com/vegaprotocol/system-tests/pull/1856) - Fix test `test_margins_after_scaling_factors_updated`
 - [1854](https://github.com/vegaprotocol/system-tests/pull/1854) - Test for `0069-VCBS-059`
 - [1877](https://github.com/vegaprotocol/system-tests/pull/1877) - Add scan event check after liquidity provision submitted
-- [1887](https://github.com/vegaprotocol/system-tests/pull/1887) - Test for `0069-VCBS-057`
+- [1887](https://github.com/vegaprotocol/system-tests/pull/1887) - Test for `0069-VCBS-073`
 - [1902](https://github.com/vegaprotocol/system-tests/issues/1902) - Include height check for client interaction test
 - [1917](https://github.com/vegaprotocol/system-tests/issues/1917) - Fix for `test_ersatz_validators_ownstake`
+- [1906](https://github.com/vegaprotocol/system-tests/issues/1906) - Test for `0069-VCBS-074`
