@@ -310,8 +310,9 @@ def test_attempt_demoting_validators(context, require_five_nodes, new_node_gener
 
 @pytest.mark.network_infra
 @pytest.mark.validators
-def test_validator_demotion_attempt_from_3_to_2_with_threshold_666(context, new_node_generator, require_five_nodes,
-                                                                   reset_threshold):
+def test_validator_demotion_attempt_from_3_to_2_with_threshold_666(
+    context, new_node_generator, require_five_nodes, reset_threshold
+):
     """
     0069-VCBS-064
     Demote a number of consensus forming (Tendermint) validators due to lack of slots:
@@ -323,7 +324,9 @@ def test_validator_demotion_attempt_from_3_to_2_with_threshold_666(context, new_
     consensus (Tendermint) validators.
     """
     # Setup a network with 3 consensus forming (Tendermint) validators
-    governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0")
+    governMod.param_change(
+        context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0"
+    )
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
     utils.pause_until_new_epoch()
