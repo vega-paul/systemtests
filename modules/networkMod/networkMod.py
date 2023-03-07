@@ -1521,7 +1521,7 @@ def self_undelegate(context, node_id, tokens, already_scaled=False):
         str_tokens = str(network.Token().erc20_token_formatter(tokens))
     else:
         str_tokens = str(tokens)
-    logging.info(f'Scaled tokens being undelegated {str_tokens=}')
+    logging.info(f"Scaled tokens being undelegated {str_tokens=}")
     node_wallet_pk = get_node_details(node=node_id)["pubKey"]
     ruser = utils.inverse_trader_lookup(context, node_wallet_pk)
 

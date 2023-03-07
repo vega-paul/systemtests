@@ -1290,9 +1290,11 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
     max_ranking_score_ersatz = max([Decimal(str(tupl[1])) for tupl in ranking_score_ersatz_validators])
 
     # get the id of the validator with the max ranking score
-    max_ranking_score_ersatz_node_id = [v[0] for v in ranking_score_ersatz_validators if Decimal(v[1]) == Decimal(max_ranking_score_ersatz)][0]
+    max_ranking_score_ersatz_node_id = [
+        v[0] for v in ranking_score_ersatz_validators if Decimal(v[1]) == Decimal(max_ranking_score_ersatz)
+    ][0]
 
-    logging.info(f'{max_ranking_score_ersatz=}')
+    logging.info(f"{max_ranking_score_ersatz=}")
 
     utils.pause_until_new_epoch()
 
@@ -1300,7 +1302,9 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
 
     # Verify that at the epoch change, the validator with insufficient ownstake is replaced
     networkMod.wait_for_node_status(node_id=tendermint_1, status="VALIDATOR_NODE_STATUS_PENDING", timeout=40)
-    networkMod.wait_for_node_status(node_id=max_ranking_score_ersatz_node_id, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
+    networkMod.wait_for_node_status(
+        node_id=max_ranking_score_ersatz_node_id, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40
+    )
     networkMod.log_nodes_scores("node details epoch change after delegating - after waiting for node status")
 
     utils.pause_until_new_epoch()
@@ -1309,7 +1313,9 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
     # the validator that was demoted to ersatz validator due to insufficient ownstake is removed
     # (stops being listed as an ersatz validator)
     networkMod.wait_for_node_status(node_id=tendermint_1, status="VALIDATOR_NODE_STATUS_PENDING", timeout=40)
-    networkMod.wait_for_node_status(node_id=max_ranking_score_ersatz_node_id, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
+    networkMod.wait_for_node_status(
+        node_id=max_ranking_score_ersatz_node_id, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40
+    )
 
     # the second validator with the lowest score is replaced
     networkMod.wait_for_node_status(node_id=tendermint_2, status="VALIDATOR_NODE_STATUS_ERSATZ", timeout=40)
