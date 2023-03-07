@@ -323,11 +323,12 @@ def test_validator_demotion_attempt_from_3_to_2_with_threshold_666(context, new_
     consensus (Tendermint) validators.
     """
     # Setup a network with 3 consensus forming (Tendermint) validators
+    governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0")
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
     utils.pause_until_new_epoch()
 
-    tendermint_nodes, ez_nodes, pending_nodes = utils.wait_for_node_types(4, 1, 0)
+    tendermint_nodes, ez_nodes, pending_nodes = utils.wait_for_node_types(4, 0, 1)
     for n in ez_nodes:
         networkMod.remove_node_from_multisig_contract(Network.get_node(n["id"]))
     for n in pending_nodes:
@@ -337,7 +338,7 @@ def test_validator_demotion_attempt_from_3_to_2_with_threshold_666(context, new_
 
     utils.pause_until_new_epoch()
 
-    tendermint_nodes, _, pending_nodes = utils.wait_for_node_types(3, 1, 1)
+    tendermint_nodes, _, pending_nodes = utils.wait_for_node_types(3, 0, 2)
 
     for n in ez_nodes:
         networkMod.remove_node_from_multisig_contract(Network.get_node(n["id"]))
