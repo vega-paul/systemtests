@@ -2997,3 +2997,39 @@ def submit_multiple_delegation_transactions(number_of_txns=None, node_id=None, d
         )
         delegation_results.append(delegation_result)
     return delegation_results
+
+
+def check_norm_score_perf_score(scores):
+    """
+    if performance score are both 1 and the normalisedScore split still isn’t 50/50 thats a bug
+    """
+    er_perf_scores = [
+        val_score[1]["performanceScore"]
+        for val_score in scores.items()
+        if val_score[1]["validatorStatus"] == "VALIDATOR_NODE_STATUS_ERSATZ"
+    ]
+    tm_perf_scores = [
+        val_score[1]["performanceScore"]
+        for val_score in scores.items()
+        if val_score[1]["validatorStatus"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+    ]
+
+    er_norm_scores = [
+        val_score[1]["normalisedScore"]
+        for val_score in scores.items()
+        if val_score[1]["validatorStatus"] == "VALIDATOR_NODE_STATUS_ERSATZ"
+    ]
+
+    tm_norm_scores = [
+        val_score[1]["normalisedScore"]
+        for val_score in scores.items()
+        if val_score[1]["validatorStatus"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+    ]
+
+    # if tm perf scores are elements identical - expect norm scores same
+    if tm_perf_scores.count(tm_perf_scores[0]) == len(tm_perf_scores):
+        assert tm_norm_scores.count(tm_norm_scores[0]) == len(tm_norm_scores)
+
+    # if ersatz perf scores are elements identical - expect norm scores same
+    if er_perf_scores.count(er_perf_scores[0]) == len(er_perf_scores):
+        assert er_norm_scores.count(er_norm_scores[0]) == len(er_norm_scores)

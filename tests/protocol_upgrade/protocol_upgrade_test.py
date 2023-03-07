@@ -1503,7 +1503,7 @@ def test_proposals_can_span_upgrade(context, proposer, traders, order_profile_di
     m_prop.vote()
     # And asset. Use a proper ERC20 asset, to make sure we can list later.
     erc20_asset = astsMod.create_unlisted_asset()
-    erc20_asset.propose(proposer, state="Open", closeTimeOffSec=30, enactTimeOffSec=31)
+    erc20_asset.propose(proposer, state="Open", closeTimeOffSec=90, enactTimeOffSec=91)
     a_prop = erc20_asset.current_proposal
     a_prop.vote()
 

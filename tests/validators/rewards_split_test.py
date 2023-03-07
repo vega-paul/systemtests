@@ -79,14 +79,20 @@ def test_ersatz_reward_split(context, require_five_nodes):
     epoch = old_epoch
     utils.pause_until_new_epoch()
 
-    # iterate over epochs until we exceed an expoch with expected scores
+    # iterate over epochs until we exceed an epoch with expected scores
     # to allow rewards to be calculated cleanly by first principles
+
+    # We assume that after startup and change node states, the network should always been stabilised within ~50 blocks
+    # (plus a little flex for "staggering" apparently, so 12 epochs ought to basically always be enough, since it
+    # should be > 5 blocks per 5s epoch, and 10 epochs should already mostly be > 50 blocks. 12 should be allowing >10
+    # blocks of safety - and this is why that magic number is there.
     now = time.time()
-    while old_epoch + 10 > epoch:
+    while old_epoch + 12 > epoch:
         epoch = networkMod.getEpochData().epoch.seq
         utils.pause_until_new_epoch()
         logging.info(f"Checking for expected normalisedScore for {epoch=}")
         scores = rewardMod.get_scores(epoch)
+        networkMod.check_norm_score_perf_score(scores)
         assert scores
         if (
             len(
