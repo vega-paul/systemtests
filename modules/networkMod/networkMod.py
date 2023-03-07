@@ -19,7 +19,7 @@ import conftest
 from decorators import timefunc
 from modules.acctsMod import accountsMod
 from modules.apiMod.apiMod import get_api
-from modules import exceptionHandler, networkMod
+from modules import exceptionHandler
 from google.protobuf.json_format import MessageToJson, MessageToDict
 from google.protobuf.empty_pb2 import Empty
 from timeit import default_timer as get_time
@@ -1521,6 +1521,7 @@ def self_undelegate(context, node_id, tokens, already_scaled=False):
         str_tokens = str(network.Token().erc20_token_formatter(tokens))
     else:
         str_tokens = str(tokens)
+    logging.info(f'Scaled tokens being undelegated {str_tokens=}')
     node_wallet_pk = get_node_details(node=node_id)["pubKey"]
     ruser = utils.inverse_trader_lookup(context, node_wallet_pk)
 
@@ -1899,10 +1900,10 @@ def submit_delegation_trx(
         if len(delegation_event) == 0:
             txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=5)
             logging.info(f"tx_error---->{txerr_event}")
-            if tx_err:
+            if tx_err is not None:
                 assert tx_err in txerr_event, f"Did not find expected tx error {tx_err} in {txerr_event}"
-            if tx_err is None:
-                assert False, f"Delgation has failed failed {txerr_event}"
+            else:
+                assert len(txerr_event) == 0, f"Didn't expect a tx_err but we got {txerr_event=}"
         else:
             epoch_seq = json.loads(delegation_event[0])["delegationBalance"]["epochSeq"]
             pubkey = context["pubkeys"][trader]
@@ -2843,7 +2844,7 @@ def wait_for_datanode_history_to_sync(datanode=None, wait=60):
     raise AssertionError(f"Network history NOT in sync - hasn't caught up after {wait} seconds, failing test")
 
 
-def log_nodes_scores(label, final=False):
+def log_nodes_scores(label):
     node_details = get_node_details()
     [
         logging.info(
@@ -2852,26 +2853,10 @@ def log_nodes_scores(label, final=False):
         for idx, node in enumerate(node_details)
     ]
 
-    log_message = [
-        f"{label}: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}\n"
-        for idx, node in enumerate(node_details)
-    ]
-    with open("test.log", "a") as log_file:
-        # get the current timestamp
-        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        length = None
-        for x in log_message:
-            log_file.write(f"{timestamp} - {x}")
-            length = len(x)
 
-        if final:
-            log_file.write(f"=" * length)
-        log_file.write(f"\n")
-
-
-def wait_for_node_status(node_id, status):
+def wait_for_node_status(node_id, status, timeout=30):
     now = time.time()
-    while time.time() <= now + 30:
+    while time.time() <= now + timeout:
         all_nodes = get_node_details()
         node_details = next((item for item in all_nodes if item["id"] == node_id), None)
 
