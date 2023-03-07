@@ -308,10 +308,10 @@ def test_attempt_demoting_validators(context, require_five_nodes, new_node_gener
     utils.wait_for_node_types(6, 0, 0)
 
 
-@pytest.mark.fd
 @pytest.mark.network_infra
 @pytest.mark.validators
-def test_validator_demotion_attempt_from_3_to_2_with_threshold_666(context, new_node_generator, reset_threshold):
+def test_validator_demotion_attempt_from_3_to_2_with_threshold_666(context, new_node_generator, require_five_nodes,
+                                                                   reset_threshold):
     """
     0069-VCBS-064
     Demote a number of consensus forming (Tendermint) validators due to lack of slots:
@@ -323,26 +323,43 @@ def test_validator_demotion_attempt_from_3_to_2_with_threshold_666(context, new_
     consensus (Tendermint) validators.
     """
     # Setup a network with 3 consensus forming (Tendermint) validators
-    governMod.param_change(
-        context=context, keyChange="network.validators.minimumEthereumEventsForNewValidator", valChange="0"
-    )
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
-    # add a 3rd node
-    node_generator = new_node_generator
-    new_node = node_generator()
-    new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
-    networkMod.self_delegate(context, new_node["id"], 1)
-    # Ensure that the multisig is updated to those 3 validators.
-    node_to_add = Network.get_node(new_node["id"])
-    networkMod.add_node_to_multisig_contract(node_to_add)
+    utils.pause_until_new_epoch()
+
+    tendermint_nodes, ez_nodes, pending_nodes = utils.wait_for_node_types(4, 1, 0)
+    for n in ez_nodes:
+        networkMod.remove_node_from_multisig_contract(Network.get_node(n["id"]))
+    for n in pending_nodes:
+        networkMod.remove_node_from_multisig_contract(Network.get_node(n["id"]))
+    for n in tendermint_nodes:
+        networkMod.add_node_to_multisig_contract(Network.get_node(n["id"]))
+
+    utils.pause_until_new_epoch()
+
+    tendermint_nodes, _, pending_nodes = utils.wait_for_node_types(3, 1, 1)
+
+    for n in ez_nodes:
+        networkMod.remove_node_from_multisig_contract(Network.get_node(n["id"]))
+    for n in pending_nodes:
+        networkMod.remove_node_from_multisig_contract(Network.get_node(n["id"]))
+    for n in tendermint_nodes:
+        networkMod.add_node_to_multisig_contract(Network.get_node(n["id"]))
+
+    for node in pending_nodes:
+        capsule_node = Network.get_node(node["id"])
+        networkMod.remove_node_from_multisig_contract(capsule_node)
+
+    utils.pause_until_new_epoch()
+    val, ez, _ = utils.wait_for_node_types(3, 0, 2)
+
     # Ensure that the threshold on the multisig is set to 666
     networkMod.set_multisig_threshold(666)
     utils.pause_until_new_epoch()
-    utils.wait_for_node_types(3, 0, 0)
+    utils.wait_for_node_types(3, 0, 2)
     # Change the network parameters for tendermint and signers number to 2
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="2")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="2")
     # check that no validator node is removed in the new epoch
     utils.pause_until_new_epoch()
-    utils.wait_for_node_types(3, 0, 0)
+    utils.wait_for_node_types(3, 0, 2)
