@@ -797,6 +797,60 @@ def test_GFACancelledExitAuction(
     )
 
 
+@pytest.mark.full
+@pytest.mark.matching_engine
+@pytest.mark.parametrize(
+    "tif, timeout",
+    [
+        ("GTC", None),
+        ("GFA", None),
+        ("GTT", 300),
+    ],
+)
+def test_self_trade_uncrosses_auction(context, tif, timeout, traders, marketId):
+    """
+    It is possible to self trade to uncross an auction. (0068-MATC-038)
+    """
+    tr1, tr2 = traders[-2:]
+    ordersMod.reset_market(context, market=marketId, state_reqd="TRADING_MODE_MONITORING_AUCTION")
+
+    # these two will self trade for trader tr1 and uncross the market
+    ref1, id1 = ordersMod.limit_order_submit(
+        context,
+        market=marketId,
+        size=10,
+        price=1050,
+        side="Buy",
+        trader=tr1,
+        tforce=tif,
+        expireInSecs=timeout,
+    )
+
+    ref2, id2 = ordersMod.limit_order_submit(
+        context,
+        market=marketId,
+        size=10,
+        price=950,
+        side="Sell",
+        trader=tr1,
+        tforce=tif,
+        expireInSecs=timeout,
+    )
+
+    order_profile_dict = [
+        # these will stay on the order book so the market doesn't go into auction again
+        {"market": marketId, "size": 10, "price": 111, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": marketId, "size": 10, "price": 100_111, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+        {"market": marketId, "size": 5, "price": 911, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": marketId, "size": 5, "price": 1211, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+    ]
+    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    # market should uncross and go continuous at this point
+    ordersMod.wait_for_order_status(order_ref=ref1, status="STATUS_FILLED")
+    ordersMod.wait_for_order_status(order_ref=ref2, status="STATUS_FILLED")
+    marketsTrading.market_check(marketId)
+
+
 @pytest.mark.pegged
 @pytest.mark.smoke
 @pytest.mark.full
@@ -1376,6 +1430,26 @@ def test_update_cancelled_orders_rejected_trading(context, marketId):
         },
     ]
     utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
+
+
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_FOK_order_is_stopped_if_not_completely_filled(context, traders):
+    """
+    If a complete fill is not possible the order is stopped without trading at all. (0068-MATC-010)
+    """
+    tr1, tr2 = traders[-2:]
+    market = governMod.market(context, create_new=True, reset=True)
+
+    order_profile_dict = [
+        {"market": market, "size": 5, "price": 1000, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": market, "size": 10, "price": 1000, "side": "Sell", "trader": tr2, "tforce": "FOK"},
+    ]
+
+    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_ACTIVE")
+    ordersMod.wait_for_order_status(order_ref=results[1][0], status="STATUS_STOPPED")
 
 
 def add_mprec(price, market=None, ovr=None):

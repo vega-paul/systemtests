@@ -2,6 +2,7 @@ import inspect
 import json
 import time
 import pytest
+from typing import Union
 
 import settings
 from modules.govMod import governMod
@@ -10,6 +11,7 @@ from modules.orderMod import ordersMod
 from modules.walletMod import walletsMod as Wallet
 from modules.utils import utils, tendermint
 from modules.vegacapsule import network
+from modules.marketTrad import marketsTrading
 from settings import *
 import logging
 from decorators import timefunc
@@ -167,7 +169,7 @@ def test_reject_max_delegation(delegator_more_than_spam):
     )
     assert "txHash" not in response, f"Delegation trx in new block within same epoch has hash - this is unexpected"
     assert (
-        "the transaction will break the network's spam rules" in response
+        "party has already submitted the maximum number of transactions of this type per epoch" in response
     ), f"Did not find expected wallet error in {response}"
 
 
@@ -395,7 +397,6 @@ def test_spam_voting_exceeds_max_votes():
         found_failure = False
         vote_not_spam_same_block = 0
         spam_vote = None
-        trx_hash_found = None
 
         for trx in vote_results:
             if "Application error" not in trx:
@@ -411,7 +412,9 @@ def test_spam_voting_exceeds_max_votes():
                 trx_found = []
             if len(trx_found) == 0:
                 if not found_failure:
-                    assert "the transaction will break the network's spam rules" in trx
+                    assert (
+                        "party has already submitted the maximum number of transactions of this type per epoch" in trx
+                    )
                     found_failure = True
                     spam_vote = trx
                 else:
@@ -850,3 +853,229 @@ def scenario_achieved(pool_wallet_response):
         )
         time.sleep(0.2)
     return False
+
+
+@pytest.mark.spam_pre
+@pytest.mark.spam
+@pytest.mark.full
+def test_spam_party_pre_block_banned_for_exceeding_max_votes_can_trade(context, traders):
+    """
+    If a party is banned for too many voting-rejections, it still can send trading related transactions which are not banned.
+    (0062-SPAM-025)
+    """
+
+    if not governMod.network_param_equals("spam.protection.max.votes", "3"):
+        governMod.param_change(context, "spam.protection.max.votes", "3")
+
+    if not utils.reset_epoch(context, "40s"):
+        utils.pause_until_new_epoch()  # propose and submit votes all in one epoch
+
+    max_votes = 3
+    proposer = context["spam_np_proposer"][0]
+
+    _market = governMod.propose_market_open_state(context, proposer, closeTimeOffset=35, enactTimeOffset=40)
+    _market_for_trade = governMod.propose_market_open_state(context, proposer)
+
+    voter = governMod.Voter(context["spam_np_proposer"][0], context["spam_np_proposer"][1])
+
+    # vote on proposal and ban voter on _market_for_trade
+    governMod.submit_and_confirm_votes(max_votes, _market_for_trade.id, voter.wallet_name, "Yes")
+    governMod.submit_vote_and_check_rejected(context, _market_for_trade.id, voter)
+
+    # vote on proposal and ban voter on _market
+    governMod.submit_and_confirm_votes(max_votes, _market.id, voter.wallet_name, "Yes")
+    governMod.submit_vote_and_check_rejected(context, _market.id, voter)
+
+    governMod.wait_for_proposal_state(_market_for_trade.id, state="STATE_ENACTED", wait=30)
+
+    # Additional orders needed on top of the default ones from submit_orders_to_add_price_liquidity
+    # in order to reach multiple orders with best bid price and best offer price
+    order_profile_dict = [
+        {
+            "market": _market_for_trade.id,
+            "size": 5,
+            "price": 900,
+            "side": "Buy",
+            "trader": voter.wallet_name,
+            "tforce": "GTC",
+        },
+        {
+            "market": _market_for_trade.id,
+            "size": 5,
+            "price": 1200,
+            "side": "Sell",
+            "trader": traders[0],
+            "tforce": "GTC",
+        },
+        {
+            "market": _market_for_trade.id,
+            "size": 5,
+            "price": 1001,
+            "side": "Buy",
+            "trader": voter.wallet_name,
+            "tforce": "GTC",
+        },
+        {
+            "market": _market_for_trade.id,
+            "size": 5,
+            "price": 1001,
+            "side": "Sell",
+            "trader": traders[0],
+            "tforce": "GTC",
+        },
+    ]
+    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    # wait for market orders to be filled
+    ordersMod.wait_for_order_status(order_ref=results[2][0], status="STATUS_FILLED")
+
+    # check that voter is still banned
+    governMod.submit_vote_and_check_rejected(context, _market.id, voter)
+
+
+@pytest.mark.spam_pre
+@pytest.mark.spam
+@pytest.mark.full
+def test_spam_party_pre_block_banned_not_rejected_after_ban_lifted(context):
+    """
+    If the ban of a party ends because the epoch ends, transactions from that party are no longer rejected.
+    (0062-SPAM-015, 0062-SPAM-016)
+
+    Also check that the ban lasts the whole epoch.
+
+    If a party gets banned, the ban ends due to the epoch ending, and it gets banned again at the beginning of the new epoch,
+    the ban still lasts the entire time (until the next epoch end), i.e., the ban-expiration timer is reset.
+    (0062-SPAM-017)
+    """
+
+    if not governMod.network_param_equals("spam.protection.max.votes", "3"):
+        governMod.param_change(context, "spam.protection.max.votes", "3")
+
+    if not utils.reset_epoch(context, "45s"):
+        utils.pause_until_new_epoch()  # propose and submit votes all in one epoch
+
+    max_votes = 3
+    proposer = context["spam_np_proposer"][0]
+
+    # market proposal should be open over 2 epochs
+    _market = governMod.propose_market_open_state(context, proposer, closeTimeOffset=80, enactTimeOffset=85)
+
+    voter = governMod.Voter(context["spam_np_proposer"][0], context["spam_np_proposer"][1])
+
+    # first ban a voter
+    governMod.submit_and_confirm_votes(max_votes, _market.id, voter.wallet_name, "Yes")
+    governMod.check_voter_banned(context, _market.id, voter, ban_duration_seconds=30)
+
+    utils.pause_until_new_epoch()
+
+    # first check that voter is no longer banned in this epoch
+    governMod.submit_and_confirm_votes(max_votes, _market.id, voter.wallet_name, "Yes")
+    # then get voter banned again and check that the ban last at least for the specifed duration
+    governMod.check_voter_banned(context, _market.id, voter, ban_duration_seconds=30)
+
+
+from timeit import default_timer as timer
+
+
+@pytest.mark.spam_pre
+@pytest.mark.spam
+@pytest.mark.full
+def test_spam_party_pre_block_banned_multiple_times_not_rejected_after_ban_lifted_due_end_of_epoch(context):
+    """
+    If a party gets banned several times during an epoch, all banns last for the defined time or until the epoch ends
+    (try with at least three banns).
+    (0062-SPAM-018)
+    """
+
+    if not governMod.network_param_equals("spam.protection.max.votes", "3"):
+        governMod.param_change(context, "spam.protection.max.votes", "3")
+
+    if not utils.reset_epoch(context, "40s"):
+        utils.pause_until_new_epoch()  # propose and submit votes all in one epoch
+
+    max_votes = 3
+    proposer = context["spam_np_proposer"][0]
+
+    start_time = timer()
+
+    market_proposals = [
+        governMod.propose_market_open_state(context, proposer, closeTimeOffset=95, enactTimeOffset=100),
+        governMod.propose_market_open_state(context, proposer, closeTimeOffset=95, enactTimeOffset=100),
+        governMod.propose_market_open_state(context, proposer, closeTimeOffset=95, enactTimeOffset=100),
+    ]
+
+    voter = governMod.Voter(context["spam_np_proposer"][0], context["spam_np_proposer"][1])
+
+    def create_market_proposal_ban_voter_check_voter_banned(_market):
+        governMod.submit_and_confirm_votes(max_votes, _market.id, voter.wallet_name, "Yes")
+        # this will help to reduce the flakiness of the test with timing
+        elapsed_time = timer() - start_time
+        governMod.check_voter_banned(context, _market.id, voter, ban_duration_seconds=29 - elapsed_time)
+
+    threads = []
+    for market in market_proposals:
+        t = utils.ThreadWithResult(target=create_market_proposal_ban_voter_check_voter_banned, args=(market,))
+        threads.append(t)
+        t.start()
+
+    for t in threads:
+        t.join()
+
+    utils.pause_until_new_epoch()
+
+    # check that voter can vote again - ban was lifted in new epoch
+    for market in market_proposals:
+        governMod.submit_and_confirm_votes(1, market.id, voter.wallet_name, "Yes")
+
+
+@pytest.mark.spam_pre
+@pytest.mark.spam
+@pytest.mark.full
+def test_spam_party_pre_block_banned_only_on_same_transaction_type(context):
+    """
+    A ban only affects transactions of the type that caused the ban, i.e., a voting ban only affects further votes.
+    (0062-SPAM-019)
+    """
+    if not governMod.network_param_equals("spam.protection.max.votes", "3"):
+        governMod.param_change(context, "spam.protection.max.votes", "3")
+
+    if not governMod.network_param_equals("spam.protection.max.proposals", "3"):
+        governMod.param_change(settings.context, "spam.protection.max.proposals", "3", reset_param=True)
+
+    max_votes = 3
+
+    proposer_voter_wallet_name = context["spam_np_proposer"][0]
+
+    if not utils.reset_epoch(context, "20s"):
+        utils.pause_until_new_epoch()  # propose and submit votes all in one epoch
+
+    _market = governMod.propose_market_open_state(context, proposer_voter_wallet_name)
+
+    voter = governMod.Voter(context["spam_np_proposer"][0], context["spam_np_proposer"][1])
+
+    # get banned fot voting too much
+    governMod.submit_and_confirm_votes(max_votes, _market.id, proposer_voter_wallet_name, "Yes")
+    governMod.submit_vote_and_check_rejected(context, _market.id, voter)
+
+    # still able to propose a new market
+    governMod.propose_market_open_state(context, proposer_voter_wallet_name)
+
+    utils.pause_until_new_epoch()
+
+    # propose 3 markets
+    governMod.propose_market_open_state(context, proposer_voter_wallet_name)
+    governMod.propose_market_open_state(context, proposer_voter_wallet_name)
+    _market = governMod.propose_market_open_state(context, proposer_voter_wallet_name)
+
+    # this proposal should get user banned
+    _proposal = governMod.Market(context, proposer=proposer_voter_wallet_name)
+    _proposal.propose(
+        proposer=proposer_voter_wallet_name,
+        state="Open",
+        ref=utils.stringRand(10),
+        no_vote=True,
+        wallet_exception_expected=True,
+    )
+
+    # user can still vote on other proposal
+    governMod.submit_and_confirm_votes(2, _market.id, proposer_voter_wallet_name, "Yes")

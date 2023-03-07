@@ -10,6 +10,7 @@ from modules.govMod import governMod
 from modules.networkMod import networkMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
+from decimal import Decimal
 
 
 def lp_order_is_active(liq_provider_order=dict) -> bool:
@@ -69,7 +70,11 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     market = governMod.Market(context, proposer)
     market.propose(proposer)
     ordersMod.reset_market(
-        context, market.id, state_reqd="TRADING_MODE_MONITORING_AUCTION", submit_liquidity=False, keep_orders=True
+        context,
+        market.id,
+        state_reqd="TRADING_MODE_MONITORING_AUCTION",
+        submit_liquidity=False,
+        keep_orders=True,
     )
 
     # create two liquidity providers
@@ -255,3 +260,251 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     diff1 = balance_lp1_upd2 - balance_lp1_upd1
     diff2 = balance_lp1_upd3 - balance_lp1_upd2
     assert diff2 / diff1 < 2.5
+    logging.info(f"LP1 trading fee after 1st trade is {diff1}")
+    logging.info(f"LP1 trading fee after 2nd trade is {diff2}")
+
+
+@pytest.mark.full
+@pytest.mark.fees
+@pytest.mark.feebalances
+def test_LP_fee(context, proposer):
+    """
+    change of tau.scaling should change probability of trading, hence change LP score and how the LP fees are split between LPs.
+    once tau.scaling is changed, with the same amount of cumulated LP fee should be split differently (0034-PROB-006)
+    this scenario contains 4 steps:
+    1. setup market, make LP commitment, and move the market to condinous trading mode
+    2. setup tau.scaling to 1, place a trade, check LP fees which is split between lp1 and lp2 (fee_lp1_1, fee_lp2_1)
+    3. setup tau.scaling to 10, place the same trade, check LP fees which is split between lp1 and lp2 (fee_lp1_2, fee_lp2_2)
+    4. compare fee_lp1_1 and fee_lp1_2, they should be different
+    """
+    market = governMod.Market(
+        context,
+        proposer,
+        rmod_ravp=0.000001,
+        rmodp_mu=0,
+        rmodp_sgm=1.0,
+        rmod_tau=0.0001,
+        rmodp_r=0,
+        lp_price_range="1",
+        price_mon_triggers={
+            "horizon": 360000,
+            "auctionExtension": 1,
+            "probability": "0.99",
+        },
+    )
+
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+
+    # create two traders and two liquidity providers
+    trd1, trd2, lp1, lp2 = marketsTrading.traders(
+        context,
+        count=4,
+        deposit=True,
+        new_trader_set=True,
+        trader_type="traders_and_LPs",
+    )
+
+    # set the distribution time step
+    logging.info("changing timestep...")
+    governMod.param_change(
+        context,
+        keyChange="market.liquidity.providers.fee.distributionTimeStep",
+        valChange="0s",
+    )
+
+    ordersMod.ProvideLiquidity(
+        context,
+        market.id,
+        lp1,
+        commitment=2_000_000,
+        fee=0.005,
+        already_scaled=False,
+        buyshape=[[5, "bestBidPrice", 50]],
+        sellshape=[[5, "bestOfferPrice", 50]],
+    )
+
+    ordersMod.ProvideLiquidity(
+        context,
+        market.id,
+        lp2,
+        commitment=2_000_000,
+        fee=0.005,
+        already_scaled=False,
+        buyshape=[[5, "bestBidPrice", 3]],
+        sellshape=[[5, "bestOfferPrice", 3]],
+    )
+    balance_lp1_upd0 = accountsMod.get_balances(traders=[lp1])[0]
+    balance_lp2_upd0 = accountsMod.get_balances(traders=[lp2])[0]
+
+    # submit some limit orders from LP
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "size": 10,
+            "price": 900,
+            "side": "Buy",
+            "trader": lp1,
+            "tforce": "GTC",
+            "confirm_order": False,
+        },
+        {
+            "market": market.id,
+            "size": 10,
+            "price": 1200,
+            "side": "Sell",
+            "trader": lp1,
+            "tforce": "GTC",
+            "confirm_order": False,
+        },
+        {
+            "market": market.id,
+            "size": 10,
+            "price": 950,
+            "side": "Buy",
+            "trader": lp2,
+            "tforce": "GTC",
+            "confirm_order": False,
+        },
+        {
+            "market": market.id,
+            "size": 10,
+            "price": 1050,
+            "side": "Sell",
+            "trader": lp2,
+            "tforce": "GTC",
+            "confirm_order": False,
+        },
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    # make a trade to initialise a mark price
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "size": 1,
+            "price": 976,
+            "side": "Buy",
+            "trader": trd1,
+            "tforce": "GTC",
+            "confirm_order": False,
+        },
+        {
+            "market": market.id,
+            "size": 1,
+            "price": 976,
+            "side": "Sell",
+            "trader": trd2,
+            "tforce": "GTC",
+            "confirm_order": False,
+        },
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    marketsTrading.GetTradesForMarket(market.id, wait=10, expected_count=1)
+    accountsMod.wait_for_balance_not(balance_lp1_upd0, lp1, wait=40)
+    accountsMod.wait_for_balance_not(balance_lp2_upd0, lp2, wait=40)
+    balance_lp1_upd1 = accountsMod.get_balances(traders=[lp1])[0]
+    balance_lp2_upd1 = accountsMod.get_balances(traders=[lp2])[0]
+
+    governMod.param_change(context, "market.liquidity.probabilityOfTrading.tau.scaling", "1")
+    # place the same orders(to keep the mark price the same) again to generate more LP fees
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "size": 1,
+            "price": 976,
+            "side": "Buy",
+            "trader": trd1,
+            "tforce": "GTC",
+            "confirm_order": False,
+        },
+        {
+            "market": market.id,
+            "size": 1,
+            "price": 976,
+            "side": "Sell",
+            "trader": trd2,
+            "tforce": "GTC",
+            "confirm_order": False,
+        },
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    marketsTrading.GetTradesForMarket(market.id, wait=10, expected_count=1)
+    accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=40)
+    accountsMod.wait_for_balance_not(balance_lp2_upd1, lp2, wait=40)
+    governMod.param_change(context, "market.liquidity.probabilityOfTrading.tau.scaling", "20")
+    balance_lp1_upd2 = accountsMod.get_balances(traders=[lp1])[0]
+    balance_lp2_upd2 = accountsMod.get_balances(traders=[lp2])[0]
+    # place the same orders(to keep the mark price the same) again to generate more LP fees
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "size": 1,
+            "price": 976,
+            "side": "Buy",
+            "trader": trd1,
+            "tforce": "GTC",
+            "confirm_order": False,
+        },
+        {
+            "market": market.id,
+            "size": 1,
+            "price": 976,
+            "side": "Sell",
+            "trader": trd2,
+            "tforce": "GTC",
+            "confirm_order": False,
+        },
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    marketsTrading.GetTradesForMarket(market.id, wait=10, expected_count=1)
+    # wait one more timestep and check balances
+    accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=40)
+    accountsMod.wait_for_balance_not(balance_lp2_upd2, lp2, wait=40)
+    balance_lp1_upd3 = accountsMod.get_balances(traders=[lp1])[0]
+    balance_lp2_upd3 = accountsMod.get_balances(traders=[lp2])[0]
+
+    # calculate differences and measure the how the LP fees are split
+
+    logging.info(f"LP1 account before 0st trade is {balance_lp1_upd0}")
+    logging.info(f"LP1 account before 1st trade is {balance_lp1_upd1}")
+    logging.info(f"LP1 account before 2nd trade is {balance_lp1_upd2}")
+    logging.info(f"LP1 account before 3rd trade is {balance_lp1_upd3}")
+    logging.info(f"LP2 account before 0st trade is {balance_lp2_upd0}")
+    logging.info(f"LP2 account before 1st trade is {balance_lp2_upd1}")
+    logging.info(f"LP2 account before 2nd trade is {balance_lp2_upd2}")
+    logging.info(f"LP2 account before 3rd trade is {balance_lp2_upd3}")
+
+    logging.info(f"LP1 trading fee after 1st trade is {balance_lp1_upd2-balance_lp1_upd1}")
+    logging.info(f"LP1 trading fee after 2nd trade is {balance_lp1_upd3-balance_lp1_upd2}")
+    logging.info(f"LP2 trading fee after 1st trade is {balance_lp2_upd2-balance_lp2_upd1}")
+    logging.info(f"LP2 trading fee after 2nd trade is {balance_lp2_upd3-balance_lp2_upd2}")
+
+    logging.info(
+        f"LP fee split 1st trade is {(balance_lp1_upd2-balance_lp1_upd1) / (balance_lp2_upd2-balance_lp2_upd1)}"
+    )
+    logging.info(
+        f"LP fee split 2nd trade is {(balance_lp1_upd3-balance_lp1_upd2) / (balance_lp2_upd3-balance_lp2_upd2)}"
+    )
+
+    # now we check the way to split LP fee under the 2 Tau.Scaling parameters
+
+    if Decimal(
+        (
+            (balance_lp1_upd2 - balance_lp1_upd1) / (balance_lp2_upd2 - balance_lp2_upd1)
+            - (balance_lp1_upd3 - balance_lp1_upd2) / (balance_lp2_upd3 - balance_lp2_upd2)
+        )
+    ) < Decimal(-1e-16):
+        assert Decimal(
+            (
+                (balance_lp1_upd2 - balance_lp1_upd1) / (balance_lp2_upd2 - balance_lp2_upd1)
+                - (balance_lp1_upd3 - balance_lp1_upd2) / (balance_lp2_upd3 - balance_lp2_upd2)
+            )
+        ) < Decimal(-1e-16)
+    else:
+        assert Decimal(
+            (
+                (balance_lp1_upd2 - balance_lp1_upd1) / (balance_lp2_upd2 - balance_lp2_upd1)
+                - (balance_lp1_upd3 - balance_lp1_upd2) / (balance_lp2_upd3 - balance_lp2_upd2)
+            )
+        ) > Decimal(1e-16)

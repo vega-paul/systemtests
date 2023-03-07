@@ -30,6 +30,7 @@ from modules.utils import utils
 from modules.vegacapsule import network, vega_commands
 from modules.vegacapsule.network import Network
 from modules.walletMod import walletsMod
+from modules.govMod import governMod
 from settings import (
     get_context,
     get_base_url,
@@ -45,6 +46,7 @@ from vega.events.v1 import events_pb2
 from vega.commands.v1 import commands_pb2 as cmd
 from vega.commands.v1 import validator_commands_pb2 as validator_cmd
 import vega.commands.v1.signature_pb2 as signature_proto
+import vega.api.v1.core_pb2 as core_proto
 
 api = get_api()
 
@@ -412,6 +414,31 @@ def add_node_to_multisig_contract(to_add, alt_address=None):
     return nonce
 
 
+def set_multisig_threshold(new_threshold):
+    """
+    Set bridge threshold to a new value
+    """
+    # generate a key pair that can submit this transaction
+    priv_key, submitter = eth_generate_keypair()
+    contract = network.MultiSigControlContract(priv_key, submitter)
+    if contract.get_current_threshold() == new_threshold:
+        logging.info("threshold value up to date, nothing to do")
+        return
+
+    signature_bundle = "0x"
+    logging.info(f"building signature bundle from all validators")
+    nonce = make_nonce()
+    for n in Network.list_nodes(mode="validator"):
+        node_home = n.get_vega_home()
+        node_wallet_pass = n.get_vega_passphrase_file()
+        signature = vega_commands.vega_bridge_set_threshold(
+            node_home, new_threshold, submitter, str(nonce), node_wallet_pass
+        )
+        signature_bundle += signature[2:].strip("\n")
+    contract.set_threshold(new_threshold, nonce, signature_bundle)
+    return nonce
+
+
 def pool_erc20_deposit_workflows(context, profile, traders, traders_eth, a_sync=False):
     logging.info(f"Depositing assets to vega - submitting - {profile}")
     _now = time.time()
@@ -716,6 +743,14 @@ def get_api_statistics(as_json=False):
     return response
 
 
+def get_api_spam_statistics(party_id: str, as_json=False):
+    req = core_proto.GetSpamStatisticsRequest(party_id=party_id)
+    response = api.grpc_stub_trd_core.GetSpamStatistics(req)
+    if as_json:
+        response = json.loads(MessageToJson(response))
+    return response
+
+
 def get_node(node_id):
     request = api.trd_v2.GetNodeRequest(id=node_id)
     response = api.grpc_stub_trd_data_v2.GetNode(request)
@@ -723,10 +758,10 @@ def get_node(node_id):
     return response
 
 
-def get_node_details(node=None, epoch=None):
+def get_node_details(node=None, epoch=None, timeout=10):
     now = time.time()
     response = None
-    while now + 10 > time.time():
+    while now + timeout > time.time():
         try:
             if not epoch:
                 response = api.grpc_stub_trd_data_v2.ListNodes(Empty())
@@ -2032,12 +2067,8 @@ def issues_signatures_submission(context, node_id, kind, ethereum_address, node_
     ruser = utils.inverse_trader_lookup(context, pubkey=node_wallet_pk)
     submission = cmd.IssueSignatures(validator_node_id=node_id, submitter=ethereum_address, kind=kind)
     req = {"issueSignatures": MessageToDict(submission, including_default_value_fields=True)}
-    logging.info("IssueSignatures %s" % req)
     resp = walletsMod.wallet_sign_submit_txn_v2(context, ruser, req)
-    logging.info("Wallet signing %s" % resp)
-    logging.info("IssueSignatures transaction signed" % req)
 
-    # check for tx_error
     try:
         txHash = resp["txHash"]
     except KeyError:
@@ -2047,6 +2078,7 @@ def issues_signatures_submission(context, node_id, kind, ethereum_address, node_
     else:
         txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
         logging.info(f"Post TX found tx_error---->{txerr_event}")
+
     return resp
 
 
@@ -2634,6 +2666,19 @@ def wait_for_restored_datanode_block_height_to_catchup(datanode_home=None, wait=
     raise AssertionError(f"Restored datanode {datanode_home} hasn't caught up after {wait} seconds, failing test")
 
 
+def restart_and_wait_for_datanode(datanode=None):
+    for i in range(5):
+        datanode.start(snapshot="local")
+        # Wait for the datanode to start up properly
+        status = wait_for_datanode(datanode=datanode)
+        if status:
+            return
+        else:
+            datanode.stop()
+            utils.pause_for_n_blocks(n_blocks=10)
+    raise AssertionError(f"Unable to restart the datanode from local snapshot after 5 retries, failing test")
+
+
 def wait_for_datanode(datanode=None):
     # Wait for the datanode to start properly before proceeding with the test
     result_hist_segments = wait_for_datanode_to_start(datanode_home=datanode.get_datanode_home())
@@ -2842,3 +2887,146 @@ def wait_until_performance_score_non_zero(chosen_node, custom_value):
     ), f"restarted node {chosen_node['id']} should have a positive performance score by now"
     if custom_value:
         assert float(ranking_score) == custom_value
+
+
+def submit_multiple_vote_transactions_to_pool(number_of_txns=None, proposal_id=None, voter=None, vote_yn="Yes"):
+    pool = utils.return_pool(workers=number_of_txns)
+    retry_count = 10
+    for i in range(retry_count):
+        results = [
+            pool.apply_async(
+                governMod.just_submit_vote,
+                (settings.context, proposal_id, voter, vote_yn),
+            )
+            for v in range(number_of_txns)
+        ]
+        vote_results = [p.get() for p in results]
+        exception_count = sum("a request is already being processed" in v for v in vote_results)
+        if exception_count == 0:
+            pool.close()
+            pool.join()
+            return vote_results
+
+    pool.close()
+    pool.join()
+    raise AssertionError(
+        f"Unable to submit {number_of_txns} without wallet exception - a request is already being processed"
+    )
+
+
+def submit_multiple_vote_transactions(number_of_txns=None, proposal_id=None, voter=None, vote_yn="Yes"):
+    vote_results = []
+    for i in range(number_of_txns):
+        vote_result = governMod.just_submit_vote(context=settings.context, id=proposal_id, voter=voter, vote_yn=vote_yn)
+        vote_results.append(vote_result)
+    return vote_results
+
+
+def submit_multiple_proposal_transactions_to_pool(number_of_txns=None, proposer=None, state="Open"):
+    pool = utils.return_pool(workers=number_of_txns)
+    retry_count = 10
+    for i in range(retry_count):
+        results = [
+            pool.apply_async(
+                governMod.just_propose_market,
+                (settings.context, proposer, state),
+            )
+            for v in range(number_of_txns)
+        ]
+        proposal_results = [p.get() for p in results]
+        exception_count = sum("a request is already being processed" in p for p in proposal_results)
+        if exception_count == 0:
+            pool.close()
+            pool.join()
+            return proposal_results
+
+    pool.close()
+    pool.join()
+    raise AssertionError(
+        f"Unable to submit {number_of_txns} without wallet exception - a request is already being processed"
+    )
+
+
+def submit_multiple_proposal_transactions(number_of_txns=None, proposer=None, state="Open"):
+    proposal_results = []
+    for i in range(number_of_txns):
+        proposal_result = governMod.just_propose_market(context=settings.context, proposer=proposer, state=state)
+        proposal_results.append(proposal_result)
+    return proposal_results
+
+
+def submit_multiple_delegation_transactions_to_pool(
+    number_of_txns=None, node_id=None, delegator=None, tokens_to_delegate=None
+):
+    pool = utils.return_pool(workers=number_of_txns)
+    retry_count = 10
+    for i in range(retry_count):
+        results = [
+            pool.apply_async(
+                submit_delegation_trx,
+                (settings.context, node_id, delegator, tokens_to_delegate, None, None, False),
+            )
+            for v in range(number_of_txns)
+        ]
+        delegation_results = [p.get() for p in results]
+        exception_count = sum("a request is already being processed" in d for d in delegation_results)
+        if exception_count == 0:
+            pool.close()
+            pool.join()
+            return delegation_results
+
+    pool.close()
+    pool.join()
+    raise AssertionError(
+        f"Unable to submit {number_of_txns} without wallet exception - a request is already being processed"
+    )
+
+
+def submit_multiple_delegation_transactions(number_of_txns=None, node_id=None, delegator=None, tokens_to_delegate=None):
+    delegation_results = []
+    for i in range(number_of_txns):
+        delegation_result = submit_delegation_trx(
+            context=settings.context,
+            node_id=node_id,
+            trader=delegator,
+            amount=tokens_to_delegate,
+            confirm_delegation=False,
+        )
+        delegation_results.append(delegation_result)
+    return delegation_results
+
+
+def check_norm_score_perf_score(scores):
+    """
+    if performance score are both 1 and the normalisedScore split still isn’t 50/50 thats a bug
+    """
+    er_perf_scores = [
+        val_score[1]["performanceScore"]
+        for val_score in scores.items()
+        if val_score[1]["validatorStatus"] == "VALIDATOR_NODE_STATUS_ERSATZ"
+    ]
+    tm_perf_scores = [
+        val_score[1]["performanceScore"]
+        for val_score in scores.items()
+        if val_score[1]["validatorStatus"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+    ]
+
+    er_norm_scores = [
+        val_score[1]["normalisedScore"]
+        for val_score in scores.items()
+        if val_score[1]["validatorStatus"] == "VALIDATOR_NODE_STATUS_ERSATZ"
+    ]
+
+    tm_norm_scores = [
+        val_score[1]["normalisedScore"]
+        for val_score in scores.items()
+        if val_score[1]["validatorStatus"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+    ]
+
+    # if tm perf scores are elements identical - expect norm scores same
+    if tm_perf_scores.count(tm_perf_scores[0]) == len(tm_perf_scores):
+        assert tm_norm_scores.count(tm_norm_scores[0]) == len(tm_norm_scores)
+
+    # if ersatz perf scores are elements identical - expect norm scores same
+    if er_perf_scores.count(er_perf_scores[0]) == len(er_perf_scores):
+        assert er_norm_scores.count(er_norm_scores[0]) == len(er_norm_scores)

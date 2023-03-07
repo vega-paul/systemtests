@@ -6,8 +6,10 @@ import json
 import logging
 import sys
 import time
+import random
 from decimal import Decimal
 from types import SimpleNamespace
+import base64
 
 import grpc
 import pytest
@@ -39,6 +41,8 @@ from modules.vegacapsule.network import Token, ERC20Bridge, StakingBridge
 from modules.walletMod import walletsMod
 from settings import (
     get_context,
+    get_base_url,
+    good_wallet_pass,
     network_params,
     busEventTypeDict,
     proposalVoteDict,
@@ -499,7 +503,9 @@ class Proposal:
         else:
             self.event = json.loads(event_thread.result[0])  # found proposal event at reqd state
             if event_type == "Proposal":
-                self.state = self.event["proposal"]["state"]  # store final proposal state from event
+                self.state = self.event["proposal"]["state"]
+                self.state_block = self.event["id"].split("-")[0]
+                # store final proposal state from event
         if event_type == "Proposal" and self.event is not None:
             self.grab_error_event_details(
                 self.event
@@ -1065,7 +1071,7 @@ class Market(Proposal):
         lp_provider = self.lp_provider if self.lp_provider is not None else self.proposer
         networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
 
-        return ordersMod.ProvideLiquidity(
+        liq_prov = ordersMod.ProvideLiquidity(
             context=self.context,
             marketId=self.id,
             trader=lp_provider,
@@ -1075,6 +1081,17 @@ class Market(Proposal):
             sellshape=self.lp_sells,
             ref=utils.stringRand(10),
             already_scaled=True,
+        )
+        assert (
+            len(
+                utils.scan_events(
+                    "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
+                    marketId=self.id,
+                    tx_hash=liq_prov["transactionHash"],
+                    rows_reqd=1,
+                )
+            )
+            == 1
         )
 
 
@@ -2754,3 +2771,157 @@ def pool_np_proposals(context, profile, a_sync=False):
         return props
     logging.info(f"Create NP Proposals - submitted - {(time.time() - _now)}s")
     return props
+
+
+def propose_market_open_state(context, proposer, closeTimeOffset=15, enactTimeOffset=20):
+    _market = Market(context, proposer=proposer, closeTimeOffset=closeTimeOffset, enactTimeOffset=enactTimeOffset)
+    ref = utils.stringRand(10)
+
+    expected_state = "Open"
+    _market.propose(
+        proposer=proposer,
+        state=expected_state,
+        ref=ref,
+        no_vote=True,
+    )
+    assert _market.success == True and _market.state == settings.proposalStateDict.get(expected_state)["Name"]
+    return _market
+
+
+class Voter:
+    def __init__(self, wallet_name, public_key) -> None:
+        self.wallet_name = wallet_name
+        self.public_key = public_key
+
+
+def submit_vote_and_check_rejected(context: dict, proposal_id: str, voter: Voter):
+    vote_submission = just_submit_vote_without_wallet(context, proposal_id, voter)
+    assert (
+        voted_max_times_err_msg in vote_submission.data
+    ), f"Failed to check confirm that vote has been pre-block rejected"
+
+
+# check_voter_banned submits a vote every second for ban_duration time and expects the tx to be rejected
+def check_voter_banned(context: dict, proposal_id: str, voter: Voter, ban_duration_seconds=25):
+    check_until = time.time() + ban_duration_seconds
+
+    while time.time() < check_until:
+        submit_vote_and_check_rejected(context, proposal_id, voter)
+        time.sleep(1)
+
+
+voted_max_times_err_msg = "party has already voted the maximum number of times per proposal per epoch"
+
+
+def just_submit_vote_without_wallet(context: dict, proposal_id: str, voter: Voter):
+    # Retrieve and store key data that's required for the proof of work calculation
+    block_height, block_hash, chain_id = networkMod.get_key_node_details()
+
+    # Create a random transaction ID and calculate nonce to reuse
+    tx_id = utils.get_new_transaction_identifier()
+    logging.info(f"Transaction ID is {tx_id}")
+    pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
+    # Perform proof of work calculations to get the nonce value
+    nonce, _ = walletsMod.proof_of_work(
+        blockHash=block_hash,
+        txID=tx_id,
+        difficulty=pow_difficulty,
+        hashFunction="sha3_24_rounds",
+    )
+
+    # Log in to wallet ready to sign transactions
+    wallet_name = voter.wallet_name
+    pub_key = voter.public_key
+    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
+    r = wcli.login(wallet_name, good_wallet_pass())
+    assert r.status_code == 200
+
+    input_data, input_data_serialised = walletsMod.prepare_transaction_to_submit(
+        proposal_id=proposal_id,
+        block_height=block_height,
+        chain_id=chain_id,
+    )
+
+    # Generate the signature for the input data
+    base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
+    r = wcli.signtx(base64_input_data, pub_key)
+    hex_signature = json.loads(r.text)["hexSignature"]
+
+    resp = walletsMod.submit_transaction(
+        input_data=input_data,
+        signature=hex_signature,
+        pub_key=pub_key,
+        tx_id=tx_id,
+        nonce=nonce,
+    )
+
+    return resp
+
+
+def submit_and_confirm_votes(num_of_votes, proposal_id, voter, vote_yn):
+    start_epoch = networkMod.getEpochData().epoch.seq
+    start_block = networkMod.get_api_statistics().statistics.block_height
+    logging.info(f"Submitting {num_of_votes} votes in epoch {start_epoch} block {start_block}")
+
+    votes = [{"id": proposal_id, "voter": voter, "vote_yn": vote_yn} for _ in range(num_of_votes)]
+
+    pool = utils.return_pool(workers=num_of_votes)
+    votes_submissions = [
+        pool.apply_async(
+            just_submit_vote,
+            (settings.context, v["id"], v["voter"], v["vote_yn"]),
+        )
+        for v in votes
+    ]
+
+    # wait for the next block so there is a chance of finding the transaction results
+    utils.wait_next_block(start_block=start_block)
+    submitted_votes = [sub.get() for sub in votes_submissions]
+    logging.info(
+        f"Submitted {num_of_votes} async vote submit complete in block {networkMod.get_api_statistics().statistics.block_height}"
+    )
+
+    num_of_retries = 0
+    while submitted_votes and num_of_retries < 3:
+        tx = submitted_votes.pop(0)
+        if not is_vote_submitted(tx, proposal_id):
+            submitted_votes.append(tx)
+            num_of_retries += 1
+
+    assert len(submitted_votes) == 0, f"Failed to submit and confirm {len(submitted_votes)} votes"
+
+
+# scan for the event produced by transaction
+# raise an error in case an error event associated with transaction has been found
+def is_vote_submitted(tx, proposal_id) -> bool:
+    if type(tx) != dict:
+        raise TypeError(f"Expected tx to be dictionary but got {tx}")
+
+    tx_hash = tx["txHash"]
+
+    found_txs = utils.scan_events(
+        busEventTypeDict.get("Vote")["Name"],
+        search_list=[tx_hash],
+        tmout=time.time() + 5,
+        prop=proposal_id,
+        rows_reqd=1,
+    )
+
+    # expected transaction has been found
+    if len(found_txs) > 0:
+        return True
+
+    # check if there was an error associated with the transaction
+    found_errs = utils.scan_events(
+        busEventTypeDict.get("TxErrEvent")["Name"],
+        search_list=[tx_hash],
+        tmout=time.time() + 3,
+        prop=proposal_id,
+        rows_reqd=1,
+    )
+
+    # no error found just return
+    if len(found_errs) == 0:
+        return False
+
+    raise AssertionError(f"Found unexpected transaction error {found_errs[0]}")

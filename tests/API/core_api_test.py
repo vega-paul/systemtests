@@ -1,4 +1,5 @@
 import logging
+import time
 from concurrent.futures import thread
 import pytest
 import json
@@ -14,6 +15,7 @@ from modules.govMod.governMod import Asset
 from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.apiMod import apiMod
+from modules.utils import tendermint
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson, MessageToDict
 from settings import *
@@ -644,6 +646,12 @@ def test_get_statistics(context, traders, proposer):
     """
     0020-APIS-013 - Retrieve statistics about the network via REST & GRPC
     """
+    # Wait for new epoch and a couple of blocks before starting the test
+    # Else the epoch start / expiry times will not align with the test start time
+    utils.pause_until_new_epoch()
+    utils.pause_for_n_blocks(n_blocks=2)
+
+    curr_timestamp_before_test_start = time.time()
     # get network statistics via rest
     core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["statistics"])
     core_rest_network_statistics = core_rest_response.json()["statistics"]
@@ -652,13 +660,117 @@ def test_get_statistics(context, traders, proposer):
     core_grpc_response = api.grpc_stub_trd_core.Statistics(Empty())
     core_grpc_network_statistics = MessageToDict(core_grpc_response, including_default_value_fields=True)["statistics"]
 
-    # for each key in the core_rest_network_statistics the value should be the same as the core_grpc_network_statistics and the value of each key should be the same
+    curr_timestamp = time.time()
+    # Check and ensure some sensible values are returned for the various data elements
     for key in core_rest_network_statistics:
         if key == "currentTime":
-            # skipping currentTime because it changes between rest and grpc calls
-            continue
-        logging.info(f"{core_rest_network_statistics[key]=} versus {core_grpc_network_statistics[key]=}")
-        assert core_rest_network_statistics[key] == core_grpc_network_statistics[key], f"{key} mismatch"
+            assert (
+                utils.convert_normal_timestamp_to_unix_timestamp(core_rest_network_statistics[key]) < curr_timestamp
+            ), f"{key} value greater than current time"
+            assert (
+                utils.convert_normal_timestamp_to_unix_timestamp(core_grpc_network_statistics[key]) < curr_timestamp
+            ), f"{key} value greater than current time"
+        elif key in ["blockHeight", "totalPeers"]:
+            assert int(core_rest_network_statistics[key]) > 0, f"{key} value should be greater than 0"
+            assert int(core_grpc_network_statistics[key]) > 0, f"{key} value should be greater than 0"
+        elif key in ["backlogLength"]:
+            assert int(core_rest_network_statistics[key]) >= 0, f"{key} can not be less than 0"
+            assert int(core_grpc_network_statistics[key]) >= 0, f"{key} can not be less than 0"
+        elif key == "genesisTime":
+            assert (
+                utils.convert_normal_timestamp_to_unix_timestamp(core_rest_network_statistics[key]) < curr_timestamp
+            ), f"{key} can not be greater than {curr_timestamp}"
+            assert (
+                utils.convert_normal_timestamp_to_unix_timestamp(core_grpc_network_statistics[key]) < curr_timestamp
+            ), f"{key} can not be greater than {curr_timestamp}"
+        elif key == "currentTime":
+            assert (
+                utils.convert_normal_timestamp_to_unix_timestamp(core_rest_network_statistics[key])
+                > curr_timestamp_before_test_start
+            ), f"{key} can not be less than {curr_timestamp_before_test_start}"
+            assert (
+                utils.convert_normal_timestamp_to_unix_timestamp(core_grpc_network_statistics[key])
+                > curr_timestamp_before_test_start
+            ), f"{key} can not be less than {curr_timestamp_before_test_start}"
+        elif key == "vegaTime":
+            assert (
+                utils.convert_normal_timestamp_to_unix_timestamp(core_rest_network_statistics[key]) < curr_timestamp
+            ), f"{key} can not be greater than {curr_timestamp}"
+            assert (
+                utils.convert_normal_timestamp_to_unix_timestamp(core_grpc_network_statistics[key]) < curr_timestamp
+            ), f"{key} can not be greater than {curr_timestamp}"
+        elif key == "status":
+            assert (
+                core_rest_network_statistics[key] == "CHAIN_STATUS_CONNECTED"
+            ), f"{key} does not match expected value of CHAIN_STATUS_CONNECTED"
+            assert (
+                core_grpc_network_statistics[key] == "CHAIN_STATUS_CONNECTED"
+            ), f"{key} does not match expected value of CHAIN_STATUS_CONNECTED"
+        elif key in ["txPerBlock", "averageTxBytes", "averageOrdersPerBlock", "tradesPerSecond", "ordersPerSecond"]:
+            assert int(core_rest_network_statistics[key]) >= 0, f"{key} can not be less than 0"
+            assert int(core_grpc_network_statistics[key]) >= 0, f"{key} can not be less than 0"
+        elif key in [
+            "totalMarkets",
+            "totalAmendOrder",
+            "totalCancelOrder",
+            "totalCreateOrder",
+            "totalOrders",
+            "totalTrades",
+        ]:
+            assert int(core_rest_network_statistics[key]) >= 0, f"{key} can not be less than 0"
+            assert int(core_grpc_network_statistics[key]) >= 0, f"{key} can not be less than 0"
+        elif key in [
+            "orderSubscriptions",
+            "tradeSubscriptions",
+            "candleSubscriptions",
+            "marketDepthSubscriptions",
+            "positionsSubscriptions",
+            "accountSubscriptions",
+            "marketDataSubscriptions",
+            "marketDepthUpdatesSubscriptions",
+        ]:
+            assert int(core_rest_network_statistics[key]) >= 0, f"{key} can not be less than 0"
+            assert int(core_grpc_network_statistics[key]) >= 0, f"{key} can not be less than 0"
+        elif key in ["appVersionHash", "appVersion", "chainVersion", "chainId"]:
+            assert core_rest_network_statistics[key] != "", f"{key} can not be empty"
+            assert core_grpc_network_statistics[key] != "", f"{key} can not be empty"
+        elif key in ["blockDuration"]:
+            assert int(core_rest_network_statistics[key]) > 0, f"{key} can not be less than 0"
+            assert int(core_grpc_network_statistics[key]) > 0, f"{key} can not be less than 0"
+        elif key in ["uptime"]:
+            assert (
+                utils.convert_normal_timestamp_to_unix_timestamp(core_rest_network_statistics[key]) < curr_timestamp
+            ), f"{key} can not be less than 0"
+            assert (
+                utils.convert_normal_timestamp_to_unix_timestamp(core_grpc_network_statistics[key]) < curr_timestamp
+            ), f"{key} can not be less than 0"
+        elif key in ["blockHash"]:
+            # Retrieve the block hash from tendermint and compare
+            _, block_hash = tendermint.trusted_block_hash(block_height=int(core_rest_network_statistics["blockHeight"]))
+            assert core_rest_network_statistics[key] == block_hash.lower(), f"{key} value incorrect"
+            _, block_hash = tendermint.trusted_block_hash(block_height=int(core_grpc_network_statistics["blockHeight"]))
+            assert core_grpc_network_statistics[key] == block_hash.lower(), f"{key} value incorrect"
+        elif key in ["epochStartTime"]:
+            assert (
+                utils.convert_normal_timestamp_to_unix_timestamp(core_rest_network_statistics[key]) < curr_timestamp
+            ), f"{key} can not be greater than {curr_timestamp}"
+            assert (
+                utils.convert_normal_timestamp_to_unix_timestamp(core_grpc_network_statistics[key]) < curr_timestamp
+            ), f"{key} can not be greater than {curr_timestamp}"
+        elif key in ["epochExpiryTime"]:
+            assert (
+                utils.convert_normal_timestamp_to_unix_timestamp(core_rest_network_statistics[key])
+                > curr_timestamp_before_test_start
+            ), f"{key} can not be less than {curr_timestamp_before_test_start}"
+            assert (
+                utils.convert_normal_timestamp_to_unix_timestamp(core_grpc_network_statistics[key])
+                > curr_timestamp_before_test_start
+            ), f"{key} can not be less than {curr_timestamp_before_test_start}"
+        elif key in ["epochSeq", "eventCount", "eventsPerSecond"]:
+            assert int(core_rest_network_statistics[key]) > 0, f"{key} can not be less than 0"
+            assert int(core_grpc_network_statistics[key]) > 0, f"{key} can not be less than 0"
+        else:
+            assert False, f"Unknown field {key}, maybe a new fields recently added - Please Check !!!"
 
 
 @pytest.mark.full

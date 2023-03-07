@@ -3,6 +3,7 @@ import string
 from typing import Any, Dict, List
 
 from modules.utils import utils
+from modules.utils import tendermint
 from modules.vegacapsule import vega_commands
 from modules.networkMod import networkMod
 from modules.vegacapsule import network
@@ -907,3 +908,38 @@ def create_transaction(input_data=None, signature=None, pub_key=None, tx_id=None
         pow=transaction_proto.ProofOfWork(tid=tx_id.decode(), nonce=nonce),
     )
     return trans
+
+
+def get_difficulty_level_used_in_transaction(input_data=None, tx_ix=None, nonce=None):
+    # First get the block height from the input data
+    block_height = get_block_height_from_input_data(input_data=input_data)
+
+    # Now from the block height , get the block hash by calling tendermint
+    block_height, block_hash = tendermint.trusted_block_hash(block_height=block_height)
+    block_hash = block_hash.lower()
+
+    # Now perform the PoW calculations and return the leading zeros for this nonce
+    # The number of leading zeros is the difficulty level used for this transaction
+    leading_zeros = get_leading_zeros_for_nonce(block_hash=block_hash, tx_id=tx_ix, nonce=nonce)
+    return block_height, leading_zeros
+
+
+def get_block_height_from_input_data(input_data=None):
+    input_data_bytes = base64.b64decode(input_data)
+    logging.info(f"Input data Bytes is {input_data_bytes}")
+    input_data_deserialised = transaction_proto.InputData()
+    input_data_deserialised.ParseFromString(input_data_bytes)
+    logging.info(
+        f"Deserialised Result using transaction_proto.InputData().ParseFromString(input_data_bytes) is {input_data_deserialised}"
+    )
+    return input_data_deserialised.block_height
+
+
+def get_leading_zeros_for_nonce(block_hash=None, tx_id=None, nonce=None):
+    nonce = nonce.to_bytes(8, byteorder="big")
+    new_key = b"Vega_SPAM_PoW" + bytes(block_hash, "utf-8") + bytes(tx_id, "utf-8") + nonce
+    hashed = hashlib.sha3_256()
+    hashed.update(new_key)
+    hash_data = hashed.digest()
+    leading_zeros = count_zeros(hash_data)
+    return leading_zeros
