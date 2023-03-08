@@ -356,3 +356,72 @@ def assert_reward_received(party_id, epoch_seq, expected_amount=None):
         assert int(reward) == int(expected_amount), f"expected reward of {expected_amount} got {reward}"
 
     return int(reward)
+
+
+@pytest.mark.network_infra
+@pytest.mark.validators
+def test_rewards_paid_after_validator_added_to_multisig(context, require_five_nodes):
+    """
+    0069-VCBS-066
+    Can update multisig for new validator, and expect rewards
+    Arrange a network with N validators and 1 ersatz validator.
+    Set network.validators.multisig.numberOfSigners = N.
+    Arrange for one of the validators to be demoted and the ersatz validator to be promoted.
+    Update the multisig contract by removing the demoted validator, and adding the new tendermint validator.
+    Verify that rewards are paid out at the end of the epoch.
+    """
+    # start network with 5 validators
+    assert networkMod.get_network_param(key="network.validators.tendermint.number").network_parameter.value == "5"
+    logging.info(
+        f'minstake {networkMod.get_network_param(key="reward.staking.delegation.minimumValidatorStake").network_parameter.value}'
+    )
+
+    # create a trader who will fund the reward account and add 1000 tokens to it
+    networkMod.stakeholders(
+        context, force_new=True, deposit=True, stakeholder_type=("rewards_trader", 1, 1000000000000000000000)
+    )
+    network.ERC20Bridge().erc20_deposits(
+        context, network.Token(), context["rewards_trader"][0][0], networkMod.get_eth_accounts()[8], 1000, True, True
+    )
+
+    # Change the network parameters for tendermint and signers number to 4, to move one validator to ersatz
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
+
+    # check that one node is moved to ersatz
+    utils.pause_until_new_epoch()
+
+    validators, ersatz, _ = utils.wait_for_node_types(4, 1, 0)
+    ersatz_node = ersatz[0]
+    validator_to_demote = validators[-1]
+
+    # down the stake for one of the 4 remaining validators and remove it from multisig
+    networkMod.self_undelegate(context, validator_to_demote["id"], tokens=500000000000000000, already_scaled=True)
+    to_remove = Network.get_node(validator_to_demote["id"])
+    networkMod.remove_node_from_multisig_contract(to_remove)
+
+    # add the new node to multisig, this will be the new validator
+    node_to_add = Network.get_node(ersatz_node["id"])
+    networkMod.add_node_to_multisig_contract(node_to_add)
+
+    # wait for node set we need before funding reward pool
+    utils.wait_for_node_types(4, 1, 0)
+    utils.reset_epoch(context, "20s")
+    utils.pause_until_new_epoch()
+
+    # Next check if the ersatz validator has been upgraded to TM
+    node_details = networkMod.get_node_details(node=ersatz_node["id"])
+    assert node_details["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+    # Next check if the TM validator has been downgraded to ersatz
+    node_details = networkMod.get_node_details(node=validator_to_demote["id"])
+    assert node_details["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_ERSATZ"
+    # now fund the pool which will generate payments end of current epoch
+    # for current network
+    reward_pool = 500
+    rewardMod.fund_global_reward_account(context, reward_pool)
+    epoch_funded_rewards = networkMod.getEpochData().epoch.seq
+    utils.pause_until_new_epoch()
+    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
+    rewardMod.verify_validator_staking_pos_rewards(
+        epoch_funded_rewards, transfer_asset=vega_asset_id, global_reward_bal=reward_pool, already_scaled=False
+    )
