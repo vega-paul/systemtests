@@ -349,7 +349,7 @@ def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_par
     else:
         transfer_resp = transfers.transfer_oneoff(different_traders=True)
         assert (
-            "the public key is not allowed to be used" in transfer_resp
+            "this public key is not allowed to be used" in transfer_resp
         ), f"Expected error in transfer response but received {transfer_resp}"
         expected_bal = 0
 
