@@ -1242,7 +1242,7 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
 
     # 1 validator drops below ownstake, but has relative high delegated stake (7000)
     tendermint_1_delegation_amount = str(7000 * 10**18)
-    tendermint_1_self_undelegate_amount = 1000
+    tendermint_1_self_undelegate_amount = 500
 
     logging.info(f"Delegating for node {tendermint_1=} amount {tendermint_1_delegation_amount}")
     networkMod.submit_delegation_trx(
@@ -1296,12 +1296,14 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
 
     logging.info(f"{max_ranking_score_ersatz=}")
 
+    networkMod.log_nodes_scores("node details before epoch change after delegating")
+
     utils.pause_until_new_epoch()
 
     networkMod.log_nodes_scores("node details epoch change after delegating - before waiting for node status")
 
     # Verify that at the epoch change, the validator with insufficient ownstake is replaced
-    networkMod.wait_for_node_status(node_id=tendermint_1, status="VALIDATOR_NODE_STATUS_PENDING", timeout=40)
+    networkMod.wait_for_node_status(node_id=tendermint_1, status="VALIDATOR_NODE_STATUS_ERSATZ", timeout=40)
     networkMod.wait_for_node_status(
         node_id=max_ranking_score_ersatz_node_id, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40
     )
@@ -1312,7 +1314,7 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
     networkMod.log_nodes_scores("node details next epoch after delegating - before waiting for node status 2")
     # the validator that was demoted to ersatz validator due to insufficient ownstake is removed
     # (stops being listed as an ersatz validator)
-    networkMod.wait_for_node_status(node_id=tendermint_1, status="VALIDATOR_NODE_STATUS_PENDING", timeout=40)
+    networkMod.wait_for_node_status(node_id=tendermint_1, status="VALIDATOR_NODE_STATUS_ERSATZ", timeout=40)
     networkMod.wait_for_node_status(
         node_id=max_ranking_score_ersatz_node_id, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40
     )
