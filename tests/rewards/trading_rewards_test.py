@@ -3226,7 +3226,7 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
 @pytest.mark.full
 @pytest.mark.graphql_frontend_queries
 @pytest.mark.dehistory
-def test_graphql_queries(context, market, traders):
+def test_graphql_queries(context, market, traders, proposer):
     # Create a new data node from dehistory using latest segment and let it begin processing new blocks
     new_dehistory_datanode = networkMod.add_datanode(
         context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
@@ -3261,6 +3261,13 @@ def test_graphql_queries(context, market, traders):
     context["oracle_spec_id"] = marketsTrading.get_market(marketId=context["MarketID"])["tradableInstrument"][
         "instrument"
     ]["future"]["dataSourceSpecForSettlementData"]["id"]
+
+    # Create a new erc20 asset for the erc20ListAssetBundle and ExplorerUpdateAssetSignatureBundle graphql to return meaningful data
+    erc20_asset = astsMod.create_listed_asset(proposer=proposer)
+    erc20_updated_asset = astsMod.create_listed_updated_asset(proposer=proposer)
+    context["erc20_asset_id"] = erc20_asset.id
+    context["erc20_update_asset_id"] = erc20_updated_asset.id
+    context["erc20_update_proposal_id"] = erc20_updated_asset.current_proposal.id
 
     input_params = apiMod.get_graphlql_input_parameters(context=context)
 
