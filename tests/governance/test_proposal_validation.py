@@ -237,7 +237,7 @@ def test_vote_y_tainted_key(context):
     proposal.propose(
         proposer, voter_profile=[trader], vote_profile=["Y"], state="Declined", vote_wallet_exception={"0": True}
     )
-    assert "the public key is not allowed to be used" in proposal.vote_wallet_exception
+    assert "this public key is not allowed to be used" in proposal.vote_wallet_exception
     wait_for_proposal_state(prop_id=proposal.id, state="STATE_DECLINED")
 
 
