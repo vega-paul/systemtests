@@ -402,3 +402,52 @@ def create_unlisted_asset(name="Test Asset", sym="TEST", contract_address=None, 
 
     logging.info(f"Created unlisted {erc20_asset=}")
     return erc20_asset
+
+
+def create_listed_asset(proposer, name="Test Asset", sym="TEST", contract_address=None, decimals=18):
+    as_withdraw_thresh = scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
+    erc20_asset = governMod.ERC20Asset(
+        name=name,
+        sym=sym,
+        contract_address=contract_address,
+        withdraw_threshold=as_withdraw_thresh,
+        lifetime_limit=as_life_limit,
+        decimals=decimals,
+    )
+    # Create the token in ganache
+    erc20_asset.deploy_contract()
+
+    # Create the proposal in vega. Vote.
+    erc20_asset.propose(proposer)
+    erc20_asset.list_asset()
+
+    logging.info(f"Created listed erc20 asset {erc20_asset=}")
+    return erc20_asset
+
+
+def create_listed_updated_asset(proposer, name="Test Asset", sym="TEST", contract_address=None, decimals=18):
+    as_withdraw_thresh = scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
+    erc20_asset = governMod.ERC20Asset(
+        name=name,
+        sym=sym,
+        contract_address=contract_address,
+        withdraw_threshold=as_withdraw_thresh,
+        lifetime_limit=as_life_limit,
+        decimals=decimals,
+    )
+    # Create the token in ganache
+    erc20_asset.deploy_contract()
+
+    # Create the proposal in vega. Vote.
+    erc20_asset.propose(proposer)
+    erc20_asset.list_asset()
+
+    new_life_limit = scale_to_asset_decimal_places(amount=500000000, override_asset_precision=18)
+    erc20_asset.lifetime_limit = new_life_limit
+    erc20_asset.update_propose(proposer)
+    erc20_asset.set_asset_limits()
+
+    logging.info(f"Created listed and erc20 updated asset  {erc20_asset=}")
+    return erc20_asset
