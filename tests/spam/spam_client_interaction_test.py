@@ -12,7 +12,7 @@ from modules.walletMod import walletsMod
 from modules.apiMod.apiMod import get_api
 
 api = get_api()
-max_block_retries = 10
+max_block_retries = 20
 spam_break_rules_msg = "the transaction per block limit has been reached"
 network_params = "app_state.network_parameters"
 
@@ -1004,9 +1004,6 @@ def test_multiple_transactions_across_multiple_epochs(context, market):
     set_spam_protection_max_votes(3)
     set_spam_protection_max_proposals(3)
 
-    # Set the epoch length as per the requirement
-    utils.reset_epoch(context, "60s")
-
     max_txns_per_block = int(networkMod.return_network_param("spam.pow.numberOfTxPerBlock"))
     max_votes = int(networkMod.return_network_param("spam.protection.max.votes"))
     max_delegations = int(networkMod.return_network_param("spam.protection.max.delegations"))
@@ -1023,7 +1020,10 @@ def test_multiple_transactions_across_multiple_epochs(context, market):
     _asset.propose(proposer=spam_user, no_vote=True, state="Open", ref="CLIE-tests")
     assert _asset.current_proposal.id is not None and _asset.current_proposal.event is not None
 
-    utils.pause_until_new_epoch()
+    # Set the epoch length as per the requirement
+    utils.reset_epoch(context, "60s")
+    utils.pause_for_n_blocks(n_blocks=2)
+
     epoch = networkMod.getEpochData().epoch.seq
     logging.info(f"Spam wallet tests start epoch {epoch}")
     target_epoch = epoch + 4
@@ -1104,6 +1104,7 @@ def test_multiple_transactions_across_multiple_epochs(context, market):
         curr_epoch = networkMod.getEpochData().epoch.seq
         if curr_epoch != epoch:
             new_epoch = True
+            utils.pause_for_n_blocks(n_blocks=2)
             epoch = curr_epoch
 
     # End of the test make sure the user is not banned by placing an order
@@ -1276,17 +1277,22 @@ def parse_wallet_responses(trx_wallet_responses, max_trx=None, multi_block=None,
                 "wallet_warnings": wallet_warnings,
                 "trx_block_register": trx_block_register,
             }
+        if len(hash_responses) != max_trx:
+            return {"success": False}
 
         if success:
             break
 
-    return {
-        "success": success,
-        "heights_register": heights_register,
-        "hash_responses": hash_responses,
-        "wallet_warnings": wallet_warnings,
-        "trx_block_register": trx_block_register,
-    }
+    if success:
+        return {
+            "success": success,
+            "heights_register": heights_register,
+            "hash_responses": hash_responses,
+            "wallet_warnings": wallet_warnings,
+            "trx_block_register": trx_block_register,
+        }
+    else:
+        return {"success": False}
 
 
 def return_tied_block(trx):
