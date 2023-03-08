@@ -1189,7 +1189,7 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
     # only one can be removed without updating the contract
     tm, ez, pnodes = utils.wait_for_node_types(4, 1, 0)
     networkMod.log_nodes_scores("node details after new node and wait for 4,1,0")
-    networkMod.remove_node_from_multisig_contract(Network.get_node(ez[0]["id"]))
+    networkMod.remove_node_from_multisig_contract(Network.get_node(tm[2]["id"]))
     utils.wait_for_node_types(3, 2, 0)
 
     utils.pause_until_new_epoch()
