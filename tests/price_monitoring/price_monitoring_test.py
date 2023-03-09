@@ -9,8 +9,10 @@ from modules.marketTrad import marketsTrading
 
 
 triggers1 = {"horizon": 1, "probability": "0.99", "auctionExtension": 10}
-triggers1_amended = {"horizon": 1, "probability": "0.40", "auctionExtension": 10}
-triggers1_converted = [{"horizon": "1", "probability": "0.99", "auctionExtension": "10"}]
+triggers1_amended = {"horizon": 1, "probability": "0.91", "auctionExtension": 10}
+triggers1_converted = [
+    {"horizon": "1", "probability": "0.99", "auctionExtension": "10"}
+]
 triggers2 = [
     {"horizon": 5, "probability": "0.92", "auctionExtension": 5},
     {"horizon": 7, "probability": "0.91", "auctionExtension": 7},
@@ -34,9 +36,13 @@ triggers_too_many = [
     {"horizon": 6, "probability": "0.96", "auctionExtension": 6},
 ]
 triggers3 = {"horizon": 1000, "probability": "0.999", "auctionExtension": 10}
-triggers3_converted = [{"horizon": "1000", "probability": "0.999", "auctionExtension": "10"}]
+triggers3_converted = [
+    {"horizon": "1000", "probability": "0.999", "auctionExtension": "10"}
+]
 triggers4 = {"horizon": -1000, "probability": "0.999", "auctionExtension": 10}
-triggers4_converted = [{"horizon": "-1000", "probability": "0.999", "auctionExtension": "10"}]
+triggers4_converted = [
+    {"horizon": "-1000", "probability": "0.999", "auctionExtension": "10"}
+]
 triggers5 = {"horizon": 100, "probability": "0.95", "auctionExtension": 10}
 triggers6 = {"horizon": 100, "probability": "0.99", "auctionExtension": -10}
 
@@ -65,7 +71,9 @@ triggers_medium_extension = {
 
 @pytest.mark.full
 @pytest.mark.price_monitoring
-def test_triggers_available_via_api_and_max_triggers_allowed_is_five(context, proposer, asset):
+def test_triggers_available_via_api_and_max_triggers_allowed_is_five(
+    context, proposer, asset
+):
     """
     0032-PRIM-001 - Market's price monitoring parameters and triggers (horizon, confidence level, auction extension triplet) can be queried via APIs.
     0032-PRIM-007 - A maximum of 5 price monitoring triggers can be added per market
@@ -77,19 +85,29 @@ def test_triggers_available_via_api_and_max_triggers_allowed_is_five(context, pr
     marketsTrading.check_price_mon_bounds_state(_market.id, has_bounds=False)
 
     # update market and check new trigger is added
-    updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers1)
+    updated_market = governMod.UpdateMarket(
+        context, _market.id, proposer, price_mon_triggers=triggers1
+    )
     updated_market.propose(proposer)
-    market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"]["parameters"]["triggers"]
+    market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"][
+        "parameters"
+    ]["triggers"]
     assert market_triggers == triggers1_converted
 
     # update market and replace previous trigger with two new ones
-    updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers2)
+    updated_market = governMod.UpdateMarket(
+        context, _market.id, proposer, price_mon_triggers=triggers2
+    )
     updated_market.propose(proposer)
-    market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"]["parameters"]["triggers"]
+    market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"][
+        "parameters"
+    ]["triggers"]
     assert market_triggers == triggers2_converted
 
     # try to add more than 5 triggers and get the relevant error
-    updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers_too_many)
+    updated_market = governMod.UpdateMarket(
+        context, _market.id, proposer, price_mon_triggers=triggers_too_many
+    )
     with pytest.raises(AssertionError, match=r".*maximum 5 triggers allowed.*"):
         updated_market.propose(proposer)
 
@@ -105,7 +123,9 @@ two_triggers = [
 @pytest.mark.price_monitoring
 @pytest.mark.parametrize("triggers", [one_trigger, two_triggers])
 @pytest.mark.parametrize("persistent_order, timeout", [("GTC", None), ("GTT", 120)])
-def test_trigger_behavior_for_persistent_orders(context, proposer, asset, traders, persistent_order, timeout, triggers):
+def test_trigger_behavior_for_persistent_orders(
+    context, proposer, asset, traders, persistent_order, timeout, triggers
+):
     """
     0032-PRIM-002 (two triggers)
     0032-PRIM-006 (one trigger)
@@ -118,7 +138,9 @@ def test_trigger_behavior_for_persistent_orders(context, proposer, asset, trader
     traders = traders
     proposer = proposer
 
-    _market = governMod.Market(context, proposer=proposer, assetId=asset, price_mon_triggers=triggers)
+    _market = governMod.Market(
+        context, proposer=proposer, assetId=asset, price_mon_triggers=triggers
+    )
     _market.propose(proposer)
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
@@ -146,20 +168,26 @@ def test_trigger_behavior_for_persistent_orders(context, proposer, asset, trader
     marketsTrading.check_price_mon_bounds_state(_market.id, has_bounds=True)
     mdata = marketsTrading.get_market_data(_market.id)
     logging.info(f"MARKET DATA END\n{mdata}")
-    assert int(mdata["priceMonitoringBounds"][0]["minValidPrice"]) > 300000000, mdata["priceMonitoringBounds"]
+    assert int(mdata["priceMonitoringBounds"][0]["minValidPrice"]) > 300000000, mdata[
+        "priceMonitoringBounds"
+    ]
 
 
 @pytest.mark.full
 @pytest.mark.price_monitoring
 @pytest.mark.parametrize("non_persistent_order", ["FOK", "IOC"])
-def test_trigger_behavior_for_non_persistent_orders(context, asset, proposer, traders, non_persistent_order):
+def test_trigger_behavior_for_non_persistent_orders(
+    context, asset, proposer, traders, non_persistent_order
+):
     """
     0032-PRIM-003
     Non-persistent order do not result in an auction (one trigger breached), order gets cancelled (never makes it to the order book)
     """
     traders = traders
     proposer = proposer
-    _market = governMod.Market(context, proposer=proposer, assetId=asset, price_mon_triggers=one_trigger)
+    _market = governMod.Market(
+        context, proposer=proposer, assetId=asset, price_mon_triggers=one_trigger
+    )
     _market.propose(proposer)
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
@@ -189,16 +217,25 @@ def test_config_from_network_params(context, proposer, asset):
     when a new market is proposed and market parameters don't get explicitly specified.
     """
     proposer = proposer
-    network_trigger = '{"triggers": [{"horizon": 6, "probability": "0.96", "auction_extension": 66}]}'
-    converted_network_trigger = {"triggers": [{"horizon": "6", "probability": "0.96", "auctionExtension": "66"}]}
-    governMod.param_change(context, "market.monitor.price.defaultParameters", network_trigger)
+    network_trigger = (
+        '{"triggers": [{"horizon": 6, "probability": "0.96", "auction_extension": 66}]}'
+    )
+    converted_network_trigger = {
+        "triggers": [{"horizon": "6", "probability": "0.96", "auctionExtension": "66"}]
+    }
+    governMod.param_change(
+        context, "market.monitor.price.defaultParameters", network_trigger
+    )
     _market = governMod.Market(context, proposer=proposer, assetId=asset)
     _market.propose(proposer)
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     pricemon_config = marketsTrading.get_market(_market.id)
     logging.info(f"\nPrice monitoring params:\n{pricemon_config}")
-    assert pricemon_config["priceMonitoringSettings"]["parameters"] == converted_network_trigger
+    assert (
+        pricemon_config["priceMonitoringSettings"]["parameters"]
+        == converted_network_trigger
+    )
 
 
 @pytest.mark.full
@@ -216,7 +253,9 @@ def test_config_from_network_params(context, proposer, asset):
         ),
     ],
 )
-def test_change_of_priceMonitoringParameters(context, proposer, asset, lambda_val, tau, mu, r, sigma):
+def test_change_of_priceMonitoringParameters(
+    context, proposer, asset, lambda_val, tau, mu, r, sigma
+):
     """
     0032-PRIM-011 - When market is in its default trading mode, change of `priceMonitoringParameters` results in price monitoring bounds being reset immediately.
     0032-PRIM-015 - Specifying a non-positive horizon results in an error.
@@ -230,15 +269,23 @@ def test_change_of_priceMonitoringParameters(context, proposer, asset, lambda_va
     marketsTrading.check_price_mon_bounds_state(_market.id, has_bounds=False)
 
     # update market and check new trigger is added
-    updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers1)
+    updated_market = governMod.UpdateMarket(
+        context, _market.id, proposer, price_mon_triggers=triggers1
+    )
     updated_market.propose(proposer)
-    market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"]["parameters"]["triggers"]
+    market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"][
+        "parameters"
+    ]["triggers"]
     assert market_triggers == triggers1_converted
 
     # update market and replace previous trigger with trigger3, 0032-PRIM-011
-    updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers3)
+    updated_market = governMod.UpdateMarket(
+        context, _market.id, proposer, price_mon_triggers=triggers3
+    )
     updated_market.propose(proposer)
-    market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"]["parameters"]["triggers"]
+    market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"][
+        "parameters"
+    ]["triggers"]
     assert market_triggers == triggers3_converted
 
     proposer = proposer
@@ -257,13 +304,17 @@ def test_change_of_priceMonitoringParameters(context, proposer, asset, lambda_va
 
     # update market with negative horizon, 0032-PRIM-015
     logging.info(f"Market to be updated is {_market.id}")
-    updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers4)
+    updated_market = governMod.UpdateMarket(
+        context, _market.id, proposer, price_mon_triggers=triggers4
+    )
     updated_market.propose(proposer, wallet_exception_expected=True)
     assert "must be positive" in updated_market.wallet_response
 
     # update market with non-positive auction extension results in an error. 0032-PRIM-017
     logging.info(f"Market to be updated is {_market.id}")
-    updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers6)
+    updated_market = governMod.UpdateMarket(
+        context, _market.id, proposer, price_mon_triggers=triggers6
+    )
     updated_market.propose(proposer, wallet_exception_expected=True)
     assert "must be positive" in updated_market.wallet_response
 
@@ -279,7 +330,9 @@ def test_change_of_priceMonitoringParameters(context, proposer, asset, lambda_va
 @pytest.mark.full
 @pytest.mark.price_monitoring
 @pytest.mark.parametrize("persistent_order, timeout", [("GTC", None), ("GTT", 120)])
-def test_auction_behavior_for_persistent_orders(context, proposer, traders, persistent_order, timeout, asset):
+def test_auction_behavior_for_persistent_orders(
+    context, proposer, traders, persistent_order, timeout, asset
+):
     """
     0032-PRIM-004 - Persistent order results in an auction (2 out of 2 triggers breached), more orders placed during auction,
     auction concludes after the combined trigger time elapses.
@@ -424,9 +477,13 @@ def test_auction_extends_if_trades_during_it_are_priced_outside_monitoring_bound
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     # update market and replace previous trigger with trigger3
-    updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers3)
+    updated_market = governMod.UpdateMarket(
+        context, _market.id, proposer, price_mon_triggers=triggers3
+    )
     updated_market.propose(proposer)
-    market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"]["parameters"]["triggers"]
+    market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"][
+        "parameters"
+    ]["triggers"]
     assert market_triggers == triggers3_converted
 
     # When market is in price monitoring auction, change of `priceMonitoringParameters` does not affect the previously calculated auction end time, 0032-PRIM-013
@@ -448,9 +505,14 @@ def test_auction_extends_if_trades_during_it_are_priced_outside_monitoring_bound
     marketsTrading.wait_for_market_state(_market.id, "STATE_ACTIVE", timeout=80)
 
 
-@pytest.mark.skip("dropping a trigger when market’s been in auction longer than its horizon is not" " implemented yet")
+@pytest.mark.skip(
+    "dropping a trigger when market’s been in auction longer than its horizon is not"
+    " implemented yet"
+)
 @pytest.mark.price_monitoring
-def test_trigger_ignored_if_horizon_time_shorter_than_auction_time(context, proposer, traders, asset):
+def test_trigger_ignored_if_horizon_time_shorter_than_auction_time(
+    context, proposer, traders, asset
+):
     """
     PRIM-009
     If the cumulative extensions period of various chained auctions is more than the "time horizon" in a given triplet
@@ -559,7 +621,9 @@ def test_monitoring_bounds_immediately_reset(context, proposer, traders, asset):
 
     price_bounds = marketsTrading.return_price_bounds(_market.id)
 
-    updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers1_amended)
+    updated_market = governMod.UpdateMarket(
+        context, _market.id, proposer, price_mon_triggers=triggers1_amended
+    )
     updated_market.propose(proposer)
 
     price_bounds_after = marketsTrading.return_price_bounds(_market.id)
@@ -659,7 +723,9 @@ def test_amended_bounds_in_auction_cant_lengthen(context, proposer, traders, ass
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     marketsTrading.wait_for_market_state(_market.id, "STATE_SUSPENDED")
 
-    updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers_long_extension)
+    updated_market = governMod.UpdateMarket(
+        context, _market.id, proposer, price_mon_triggers=triggers_long_extension
+    )
     updated_market.propose(proposer)
     marketsTrading.CheckMarketData(_market.id, state="MonitorAuction")
 
