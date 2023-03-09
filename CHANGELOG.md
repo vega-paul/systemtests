@@ -10,6 +10,7 @@
 
 ### 🛠  Improvements
 - [1872](https://github.com/vegaprotocol/system-tests/pull/1872) - Coverage for VCBS 064
+- [1873](https://github.com/vegaprotocol/system-tests/pull/1873) - Coverage for VCBS 065, 066
 - [1884](https://github.com/vegaprotocol/system-tests/pull/1884) - Output coverage data for any pytest run.
 - [1869](https://github.com/vegaprotocol/system-tests/pull/1869) - Coverage for VCBS 063
 - [1853](https://github.com/vegaprotocol/system-tests/pull/1853) - Coverage for VCBS 062
