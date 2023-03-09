@@ -510,6 +510,7 @@ def test_rewards_after_rotation(context):
             asset_id=vega_asset_id,
         )
     # if theres something left in
+    utils.pause_until_new_epoch()  # roll epoch to ensure crumbs form reward pool are paid out
     assert (
         rewardMod.get_api_asset_reward_pool(asset=vega_asset_id) == 0
     ), f"cannot complete test reward pool is not empty, need static account balances over rotation"

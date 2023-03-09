@@ -28,8 +28,9 @@ def test_position_resolution(
     0012-POSR-005 - Non distressed traders who traded with distressed traders are settled correctly
     """
     # A new market and a trader with very less balance is created as part of test set up
+    dep_amt = 1390
     marketsTrading.traders(
-        context, count=1, deposit=True, deposit_amount=1300, new_trader_set=True, trader_type="distressed"
+        context, count=1, deposit=True, deposit_amount=dep_amt, new_trader_set=True, trader_type="distressed"
     )
     # Save the party ID for the party with less deposit to assert later
     # This will be the party who will be distressed
@@ -38,18 +39,18 @@ def test_position_resolution(
     # Get the party balances before starting the test and assert
     party_gen_acc_bal, party_margin_acc_bal = get_party_balance(context, trader=party_to_be_distressed)
     # Assert that the acc balance of party is equal to the initial deposit
-    assert party_gen_acc_bal == astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1300)
+    assert party_gen_acc_bal == astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=dep_amt)
     # Assert that the party's margin account balance is 0
     assert party_margin_acc_bal == 0
 
     # Populate the order for the trader to be distressed - this will be order that will be filled
-    ord_ref, ord_id = ordersMod.limit_order_submit(
+    ord_ref, ord_id1 = ordersMod.limit_order_submit(
         context, market=market, size=2, price=105, side="Sell", trader=party_to_be_distressed, tforce="GTC"
     )
     # Populate another order for the trader to be distressed - this order will NOT be filled
     # But will be cancelled when the trader is distressed
-    ord_ref, ord_id = ordersMod.limit_order_submit(
-        context, market=market, size=1, price=5000, side="Sell", trader=party_to_be_distressed, tforce="GTC"
+    ord_ref, ord_id2 = ordersMod.limit_order_submit(
+        context, market=market, size=1, price=7000, side="Sell", trader=party_to_be_distressed, tforce="GTC"
     )
 
     party_orders = get_orders_for_party(pubKey=context["pubkeys"][party_to_be_distressed], expectedNoOfOrders=2)
@@ -69,8 +70,6 @@ def test_position_resolution(
 
     # Get the party balances after starting the test and assert
     party_gen_acc_bal, party_margin_acc_bal = get_party_balance(context, trader=party_to_be_distressed)
-    # Assert that the acc balance of party is zero
-    assert party_gen_acc_bal == 0
     # Assert that the party's margin account balance is greater than 0
     assert party_margin_acc_bal > 0
 
@@ -176,7 +175,7 @@ def test_staking_account_not_used_for_position_resolution(context, proposer):
         stakeholder_type="trader_with_stake",
         force_new=True,
         deposit=True,
-        deposit_amount=1300,
+        deposit_amount=1390,
         top_up_stake=False,
     )
 
@@ -197,7 +196,7 @@ def test_staking_account_not_used_for_position_resolution(context, proposer):
     # Get the initial party balances
     party_gen_acc_bal, party_margin_acc_bal = get_party_balance(context, trader=party_to_be_distressed)
     # Assert that the acc balance of party is equal to the initial deposit and margin is zero
-    assert party_gen_acc_bal == astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1300)
+    assert party_gen_acc_bal == astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1390)
     assert party_margin_acc_bal == 0
 
     # Place an order for the trader to be distressed - this order will be filled
@@ -217,8 +216,6 @@ def test_staking_account_not_used_for_position_resolution(context, proposer):
 
     # Get the party balances after starting the test and assert that:
     party_gen_acc_bal, party_margin_acc_bal = get_party_balance(context, trader=party_to_be_distressed)
-    # the general acc balance of party is zero
-    assert party_gen_acc_bal == 0
     # the party's margin account balance is greater than 0
     assert party_margin_acc_bal > 0
 

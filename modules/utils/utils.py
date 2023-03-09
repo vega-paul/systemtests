@@ -40,6 +40,7 @@ from data_node.api.v2 import trading_data_pb2 as trd_v2
 
 import random
 import datetime
+import dateutil.parser
 
 logger = logging.getLogger()
 queue_listener = None
@@ -811,6 +812,23 @@ def pause_until_scanner_ready(event_type, max_wait=10):
         time.sleep(0.2)
 
 
+def get_node_types():
+    found_tendermint = []
+    found_ersatz = []
+    found_pending = []
+    nodes = networkMod.get_node_details()
+
+    for n in nodes:
+        if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_PENDING":
+            found_pending.append(n)
+        elif n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_ERSATZ":
+            found_ersatz.append(n)
+        elif n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT":
+            found_tendermint.append(n)
+
+    return found_tendermint, found_ersatz, found_pending
+
+
 def wait_for_node_types(n_tendermint, n_ersatz, n_pending, do_assert=True):
     """
     Wait until the data-node reports the given number of each validator type
@@ -819,19 +837,7 @@ def wait_for_node_types(n_tendermint, n_ersatz, n_pending, do_assert=True):
 
     now = time.time()
     while time.time() <= now + 90:
-        found_tendermint = []
-        found_ersatz = []
-        found_pending = []
-        nodes = networkMod.get_node_details()
-
-        for n in nodes:
-            if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_PENDING":
-                found_pending.append(n)
-            elif n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_ERSATZ":
-                found_ersatz.append(n)
-            elif n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT":
-                found_tendermint.append(n)
-
+        found_tendermint, found_ersatz, found_pending = get_node_types()
         if n_tendermint == len(found_tendermint) and n_ersatz == len(found_ersatz) and n_pending == len(found_pending):
             logging.info("node types as expected")
             return found_tendermint, found_ersatz, found_pending
@@ -1202,7 +1208,7 @@ def submit_transfers(transfers: List[Transfers], reward_market_lists: List[List[
 
 def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, send_context=True, **kwargs):
     profile_dict = profile_dict * duplicate
-    logging.info(f"Start - {profile_dict}")
+    logging.info(f"Start - {duplicate=} x {profile_dict}")
     _now = time.time()
     if kwargs.get("pool", None) is not None:
         _pool_instance = kwargs.get("pool")
@@ -1678,3 +1684,8 @@ def check_datanode_history_tables_row_count(golden_dn_index=None, restored_dn_in
 
     golden_db_connection.close()
     restored_db_connection.close()
+
+
+def convert_normal_timestamp_to_unix_timestamp(timestamp=None):
+    timestamp = dateutil.parser.parse(timestamp)
+    return datetime.datetime.timestamp(timestamp)

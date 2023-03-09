@@ -2603,7 +2603,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
             "side": "Buy",
             "trader": context["usdt_trader"][0],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
         {
             "market": _market1.id,
@@ -2612,7 +2612,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
             "side": "Sell",
             "trader": context["usdt_trader"][1],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
     ]
 
@@ -2656,7 +2656,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
             "side": "Buy",
             "trader": context["usdt_trader"][0],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
         {
             "market": _market1.id,
@@ -2665,7 +2665,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
             "side": "Sell",
             "trader": context["usdt_trader"][1],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
         {
             "market": _market2.id,
@@ -2674,7 +2674,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
             "side": "Buy",
             "trader": context["dai_trader"][0],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
         {
             "market": _market2.id,
@@ -2683,7 +2683,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
             "side": "Sell",
             "trader": context["dai_trader"][1],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
     ]
     # During epoch 2 let the traded value on ETHUSDT and BTCDAI be greater than 10^6
@@ -2905,7 +2905,7 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
             "side": "Buy",
             "trader": context["usdt_trader"][0],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
         {
             "market": _market1.id,
@@ -2914,7 +2914,7 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
             "side": "Sell",
             "trader": context["usdt_trader"][1],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
     ]
     order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
@@ -2963,7 +2963,7 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
             "side": "Buy",
             "trader": context["usdt_trader"][0],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
         {
             "market": _market2.id,
@@ -2972,7 +2972,7 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
             "side": "Buy",
             "trader": context["dai_trader"][0],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
         {
             "market": _market1.id,
@@ -2981,7 +2981,7 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
             "side": "Sell",
             "trader": context["usdt_trader"][1],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
         {
             "market": _market2.id,
@@ -2990,7 +2990,7 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
             "side": "Sell",
             "trader": context["dai_trader"][1],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
     ]
     order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
@@ -3139,7 +3139,7 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
             "side": "Buy",
             "trader": context["usdt_trader"][0],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
         {
             "market": _market1.id,
@@ -3148,7 +3148,7 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
             "side": "Sell",
             "trader": context["usdt_trader"][1],
             "tforce": "GTC",
-            "confirm_order": False,
+            "confirm_order": True,
         },
     ]
     order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
@@ -3226,7 +3226,7 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
 @pytest.mark.full
 @pytest.mark.graphql_frontend_queries
 @pytest.mark.dehistory
-def test_graphql_queries(context, market, traders):
+def test_graphql_queries(context, market, traders, proposer):
     # Create a new data node from dehistory using latest segment and let it begin processing new blocks
     new_dehistory_datanode = networkMod.add_datanode(
         context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
@@ -3261,6 +3261,13 @@ def test_graphql_queries(context, market, traders):
     context["oracle_spec_id"] = marketsTrading.get_market(marketId=context["MarketID"])["tradableInstrument"][
         "instrument"
     ]["future"]["dataSourceSpecForSettlementData"]["id"]
+
+    # Create a new erc20 asset for the erc20ListAssetBundle and ExplorerUpdateAssetSignatureBundle graphql to return meaningful data
+    erc20_asset = astsMod.create_listed_asset(proposer=proposer)
+    erc20_updated_asset = astsMod.create_listed_updated_asset(proposer=proposer)
+    context["erc20_asset_id"] = erc20_asset.id
+    context["erc20_update_asset_id"] = erc20_updated_asset.id
+    context["erc20_update_proposal_id"] = erc20_updated_asset.current_proposal.id
 
     input_params = apiMod.get_graphlql_input_parameters(context=context)
 

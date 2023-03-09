@@ -273,7 +273,7 @@ def get_graphql_queries_from_file():
     graphql_queries = ""
     f = open(graphql_file, "r")
     for x in f:
-        if "# Query:" not in x and "# File:" not in x and "@client" not in x:
+        if "# Query:" not in x and "# File:" not in x and "@client" not in x and "#" not in x:
             graphql_queries = graphql_queries + x
     # print(graphql_queries)
     f.close()
@@ -323,6 +323,22 @@ def get_graphql_queries_from_file():
     graphql_queries = graphql_queries.replace(
         "query ExplorerOracleSpecById($id: ID!) { oracleSpec(oracleSpecId: $id)",
         "query ExplorerOracleSpecById($oracleSpecId: ID!) { oracleSpec(oracleSpecId: $oracleSpecId)",
+    )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerEpoch($id: ID!) { epoch(id: $id)",
+        "query ExplorerEpoch($epochId: ID!) { epoch(id: $epochId)",
+    )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerProposalStatus($id: ID!) { proposal(id: $id)",
+        "query ExplorerProposalStatus($proposalId: ID!) { proposal(id: $proposalId)",
+    )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerNewAssetSignatureBundle($id: ID!) { erc20ListAssetBundle(assetId: $id) { signatures nonce } asset(id: $id)",
+        "query ExplorerNewAssetSignatureBundle($erc20AssetId: ID!) { erc20ListAssetBundle(assetId: $erc20AssetId) { signatures nonce } asset(id: $erc20AssetId)",
+    )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerUpdateAssetSignatureBundle($id: ID!) { erc20SetAssetLimitsBundle(proposalId: $id) { signatures nonce } asset(id: $id)",
+        "query ExplorerUpdateAssetSignatureBundle($erc20UpdateProposalId: ID!, $erc20UpdateAssetId: ID!) { erc20SetAssetLimitsBundle(proposalId: $erc20UpdateProposalId) { signatures nonce } asset(id: $erc20UpdateAssetId)",
     )
     # Now split the string to produce the individual queries
     graphql_queries = graphql_queries.split("query ")
@@ -386,6 +402,9 @@ def get_graphlql_input_parameters(context=None):
         "proposalId": context["MarketID"],
         "orderId": context["order_id"],
         "oracleSpecId": context["oracle_spec_id"],
+        "erc20AssetId": context["erc20_asset_id"],
+        "erc20UpdateAssetId": context["erc20_update_asset_id"],
+        "erc20UpdateProposalId": context["erc20_update_proposal_id"],
     }
 
     input_params = get_graphql_input_param_values(param_dict=input_params)
@@ -415,6 +434,7 @@ def get_graphql_input_param_values(input_param_values=None, param_key=None, para
             "orderId": "SomeOrderID",
             "proposalType": "TYPE_NEW_MARKET",
             "oracleSpecId": "SomeOracleSpecId",
+            "epochId": 10,
         }
 
     if param_dict is not None:

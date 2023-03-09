@@ -492,7 +492,7 @@ def poll_until_ban_expires(context, ban_duration, epoch_length, ban_timestamp, p
             ord_ref="spam_final",
         )
         logging.info(f"wallet exception is {wallet_exception=}")
-        if "the transaction will break the network's spam rules" not in wallet_exception:
+        if "party is banned from submitting all transactions until" not in wallet_exception:
             exit_timestamp = time.time()
             logging.info(f"Exited while at elapsed {elapsed_since_ban} - with expired ban at {formatted_expire_time}.")
             break

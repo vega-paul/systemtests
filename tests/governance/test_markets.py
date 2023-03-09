@@ -89,7 +89,7 @@ def test_product_no_settlement_asset(context):
 
 @pytest.mark.markets
 @pytest.mark.full
-def test_product_invalid_settlement_asset(context):
+def test_product_invalid_settlement_asset(context, roll_epoch):
     """
     The settlement asset or assets must exist at the time when the product is created (0051-PROD-002)
     """
@@ -111,7 +111,7 @@ def test_product_invalid_settlement_asset(context):
 
 @pytest.mark.full
 @pytest.mark.markets
-def test_mkt_asset_diff_precision(context):
+def test_mkt_asset_diff_precision(context, roll_epoch):
     """
      As a user, I can propose a market with a different precision than its settlement asset
     This proposal is valid if the precision is NOT greater than the settlement asset (0070-MKTD-001)

@@ -1828,6 +1828,33 @@ class MultiSigControlContract:
         logging.info(f"{nonce} burned on multisig contract receipt {receipt}")
         return receipt, txn_hash
 
+    @staticmethod
+    def get_current_threshold():
+        """
+        Returns current threshold value
+        """
+        instance, _ = networkMod.web3_instance(
+            networkMod.get_ethereum_addresses("MultisigControl"), "MultisigControl_ABI"
+        )
+        return instance.functions.get_current_threshold().call()
+
+    def set_threshold(self, new_threshold: int, nonce, signature_bundle: str):
+        """Updates current threshold"""
+        signatures = signature_bundle[2:] if signature_bundle.startswith("0x") else signature_bundle
+        # make sure the submitter's account exists and has some balance
+        account = networkMod.ensure_eth_account_is_imported(self._priv_key, self._eth_address)
+        transaction = self._multisig.functions.set_threshold(
+            new_threshold, int(nonce), bytes.fromhex(signatures)
+        ).buildTransaction(
+            {
+                "gas": 1000000,
+                "gasPrice": 0,
+                "from": account.address,
+                "nonce": get_w3().eth.getTransactionCount(account.address),
+            }
+        )
+        self._send_raw_transaction(account, transaction)
+
 
 class Singleton(type):
     _instances = {}

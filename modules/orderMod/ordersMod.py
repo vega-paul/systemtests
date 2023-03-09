@@ -94,6 +94,7 @@ def limit_order_submit(
         assert tx_err in utils.find_tx_error_event_by_hash(wallet_response["txHash"])
         return
     txHash = wallet_response["txHash"]
+
     if confirm_order:
         logging.info(f"Confirming limit order {ord_ref}")
         try:
@@ -117,8 +118,6 @@ def limit_order_submit(
             raise
         if ord_id in [None, False]:
             trace_missing_order(ord_ref, pubkey, txHash)
-    if confirm_order:
-        if ord_id in [None, False]:
             logging.info(f"Could not find order in event stream. Checking to see if it can be found via API:")
             order = Get_Order_ByRef(ord_ref)
             raise AssertionError(
@@ -129,10 +128,7 @@ def limit_order_submit(
         else:
             return_params = ord_ref, ord_id
     else:
-        if return_epoch:
-            return_params = ord_ref, None, epoch_seq
-        else:
-            return_params = ord_ref, None
+        return_params = wallet_response
     if confirm_datanode:
         Get_Order_ByRef(ord_ref)
     else:
@@ -1614,9 +1610,9 @@ def ensure_order_submit_id(payload):
     return payload["submitId"]
 
 
-def submit_limit_orders_to_pool(order_profile_dict):
+def submit_limit_orders_to_pool(order_profile_dict, duplicate=1):
     """Submits limit orders to a pool."""
-    return utils.submit_to_pool(settings.get_context(), limit_order_submit, order_profile_dict)
+    return utils.submit_to_pool(settings.get_context(), limit_order_submit, order_profile_dict, duplicate=duplicate)
 
 
 def leave_price_mon_auction(context, marketId):
