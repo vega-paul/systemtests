@@ -397,6 +397,7 @@ def test_rewards_paid_after_validator_added_to_multisig(context, require_five_no
 
     # down the stake for one of the 4 remaining validators and remove it from multisig
     networkMod.self_undelegate(context, validator_to_demote["id"], tokens=500000000000000000, already_scaled=True)
+    networkMod.self_delegate(context, ersatz_node["id"], tokens_to_stake=500)
     to_remove = Network.get_node(validator_to_demote["id"])
     networkMod.remove_node_from_multisig_contract(to_remove)
 
