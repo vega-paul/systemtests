@@ -9,33 +9,34 @@ from modules.marketTrad import marketsTrading
 
 
 triggers1 = {"horizon": 1, "probability": "0.99", "auctionExtension": 10}
+triggers1_converted = [{"horizon": "1", "probability": "0.99", "auctionExtension": "10"}]
 triggers2 = [
-    {"horizon": 5, "probability": "0.55", "auctionExtension": 5},
-    {"horizon": 7, "probability": "0.77", "auctionExtension": 7},
+    {"horizon": 5, "probability": "0.92", "auctionExtension": 5},
+    {"horizon": 7, "probability": "0.91", "auctionExtension": 7},
 ]
 # API data contains strings for values, so we need to convert
-triggers1_converted = [{"horizon": "1", "probability": "0.99", "auctionExtension": "10"}]
+
 triggers2_converted = [
-    {"horizon": "5", "probability": "0.55", "auctionExtension": "5"},
-    {"horizon": "7", "probability": "0.77", "auctionExtension": "7"},
+    {"horizon": "5", "probability": "0.92", "auctionExtension": "5"},
+    {"horizon": "7", "probability": "0.91", "auctionExtension": "7"},
 ]
 two_triggers_extended = [
     {"horizon": 1, "probability": "0.99", "auctionExtension": 15},
-    {"horizon": 5, "probability": "0.29", "auctionExtension": 15},
+    {"horizon": 5, "probability": "0.99", "auctionExtension": 15},
 ]
 triggers_too_many = [
-    {"horizon": 1, "probability": "0.11", "auctionExtension": 1},
-    {"horizon": 2, "probability": "0.22", "auctionExtension": 2},
-    {"horizon": 3, "probability": "0.33", "auctionExtension": 3},
-    {"horizon": 8, "probability": "0.8", "auctionExtension": 8},
-    {"horizon": 4, "probability": "0.44", "auctionExtension": 4},
-    {"horizon": 6, "probability": "0.66", "auctionExtension": 6},
+    {"horizon": 1, "probability": "0.91", "auctionExtension": 1},
+    {"horizon": 2, "probability": "0.92", "auctionExtension": 2},
+    {"horizon": 3, "probability": "0.93", "auctionExtension": 3},
+    {"horizon": 8, "probability": "0.92", "auctionExtension": 8},
+    {"horizon": 4, "probability": "0.95", "auctionExtension": 4},
+    {"horizon": 6, "probability": "0.96", "auctionExtension": 6},
 ]
 triggers3 = {"horizon": 1000, "probability": "0.999", "auctionExtension": 10}
 triggers3_converted = [{"horizon": "1000", "probability": "0.999", "auctionExtension": "10"}]
 triggers4 = {"horizon": -1000, "probability": "0.999", "auctionExtension": 10}
 triggers4_converted = [{"horizon": "-1000", "probability": "0.999", "auctionExtension": "10"}]
-triggers5 = {"horizon": 100, "probability": "0.5", "auctionExtension": 10}
+triggers5 = {"horizon": 100, "probability": "0.95", "auctionExtension": 10}
 triggers6 = {"horizon": 100, "probability": "0.99", "auctionExtension": -10}
 
 
@@ -73,7 +74,7 @@ def test_triggers_available_via_api_and_max_triggers_allowed_is_five(context, pr
 one_trigger = {"horizon": 1, "probability": "0.99", "auctionExtension": 10}
 two_triggers = [
     {"horizon": 1, "probability": "0.99", "auctionExtension": 10},
-    {"horizon": 5, "probability": "0.29", "auctionExtension": 5},
+    {"horizon": 5, "probability": "0.99", "auctionExtension": 5},
 ]
 
 
@@ -311,7 +312,7 @@ def test_auction_behavior_for_persistent_orders(context, proposer, traders, pers
 
 
 triggers_breached_separately = [
-    {"horizon": 5, "probability": "0.0001", "auctionExtension": 60},
+    {"horizon": 5, "probability": "0.98", "auctionExtension": 60},
     {"horizon": 30, "probability": "0.99", "auctionExtension": 20},
 ]
 
