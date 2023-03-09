@@ -53,7 +53,7 @@ triggers_long_extension = {
 }
 triggers_long_extension_altered = {
     "horizon": 1,
-    "probability": "0.4",
+    "probability": "0.91",
     "auctionExtension": 1000000,
 }
 triggers_short_extension = {"horizon": 1, "probability": "0.99", "auctionExtension": 10}
