@@ -1277,7 +1277,7 @@ def parse_wallet_responses(trx_wallet_responses, max_trx=None, multi_block=None,
                 "wallet_warnings": wallet_warnings,
                 "trx_block_register": trx_block_register,
             }
-        if len(hash_responses) != max_trx:
+        if len(hash_responses) < max_trx:
             return {"success": False}
 
         if success:
