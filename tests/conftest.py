@@ -225,6 +225,11 @@ def with_delegation_restore(context):
 
 
 @pytest.fixture
+def roll_epoch(context):
+    utils.pause_until_new_epoch()
+
+
+@pytest.fixture
 def require_five_nodes(context):
     nodes = networkMod.get_node_details()
     assert (

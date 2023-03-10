@@ -183,7 +183,7 @@ def test_datanode_fetch_invalid_history_segments_into_datanode(context):
 
 @pytest.mark.full
 @pytest.mark.network_history
-def test_datanode_restore_from_dehistory(context, market):
+def test_datanode_restore_from_dehistory(context, market, proposer):
     """
     A datanode restored from decentralised history for a given block span must match exactly the state of a datanode
     that has the same block span of data created by consuming events. (0076-DANO-012)
@@ -242,6 +242,13 @@ def test_datanode_restore_from_dehistory(context, market):
     context["oracle_spec_id"] = marketsTrading.get_market(marketId=context["MarketID"])["tradableInstrument"][
         "instrument"
     ]["future"]["dataSourceSpecForSettlementData"]["id"]
+
+    # Create a new erc20 asset for the erc20ListAssetBundle and ExplorerUpdateAssetSignatureBundle graphql to return meaningful data
+    erc20_asset = astsMod.create_listed_asset(proposer=proposer)
+    erc20_updated_asset = astsMod.create_listed_updated_asset(proposer=proposer)
+    context["erc20_asset_id"] = erc20_asset.id
+    context["erc20_update_asset_id"] = erc20_updated_asset.id
+    context["erc20_update_proposal_id"] = erc20_updated_asset.current_proposal.id
 
     input_params = apiMod.get_graphlql_input_parameters(context=context)
 
