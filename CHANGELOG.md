@@ -137,6 +137,7 @@
 - [1554](https://github.com/vegaprotocol/system-tests/pull/1554) - fix: Support for new market submission field `lp_price-range`
 - [1554](https://github.com/vegaprotocol/system-tests/pull/1679) - fix: Rename decentralised history  to network history
 - [1895](https://github.com/vegaprotocol/system-tests/pull/1895) - fix: `test_network_proposals_maxClose_maxEnact_param_change_impact`
+- [1924](https://github.com/vegaprotocol/system-tests/pull/1924) - fix: test coverage for `0027-ASSP-019` not marked correctly
 
 ### Tests
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
