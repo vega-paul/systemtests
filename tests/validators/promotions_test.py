@@ -1311,4 +1311,3 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
     networkMod.wait_for_node_status(
         node_id=max_ranking_score_ersatz_node_id, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40
     )
-
