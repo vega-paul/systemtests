@@ -209,6 +209,7 @@ def test_quantum_is_a_required_parameter(context, proposer, quantum, message):
     """
     quantum is a required parameter (0027-ASSP-004)
     Every asset must specify quantum and this must be an integer strictly greater than 0 (0040-ASSF-008)
+    ERC20 Validation: quantum must be an integer strictly greater than 0 (0027-ASSP-019)
     """
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
