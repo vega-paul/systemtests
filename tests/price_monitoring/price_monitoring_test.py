@@ -438,7 +438,7 @@ def test_auction_extends_if_trades_during_it_are_priced_outside_monitoring_bound
         {
             "market": _market.id,
             "size": 1,
-            "price": 977,
+            "price": 978,
             "side": "Buy",
             "trader": traders[3],
             "tforce": "GTC",
@@ -446,12 +446,13 @@ def test_auction_extends_if_trades_during_it_are_priced_outside_monitoring_bound
         {
             "market": _market.id,
             "size": 1,
-            "price": 977,
+            "price": 978,
             "side": "Sell",
             "trader": traders[4],
             "tforce": "GTC",
         },
     ]
+
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     marketsTrading.wait_for_market_state(_market.id, "STATE_SUSPENDED")
 
