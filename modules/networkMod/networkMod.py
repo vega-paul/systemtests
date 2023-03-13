@@ -1521,6 +1521,7 @@ def self_undelegate(context, node_id, tokens, already_scaled=False):
         str_tokens = str(network.Token().erc20_token_formatter(tokens))
     else:
         str_tokens = str(tokens)
+    logging.info(f"Scaled tokens being undelegated {str_tokens=}")
     node_wallet_pk = get_node_details(node=node_id)["pubKey"]
     ruser = utils.inverse_trader_lookup(context, node_wallet_pk)
 
@@ -1899,8 +1900,10 @@ def submit_delegation_trx(
         if len(delegation_event) == 0:
             txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=5)
             logging.info(f"tx_error---->{txerr_event}")
-            if tx_err:
+            if tx_err is not None:
                 assert tx_err in txerr_event, f"Did not find expected tx error {tx_err} in {txerr_event}"
+            else:
+                assert len(txerr_event) == 0, f"Didn't expect a tx_err but we got {txerr_event=}"
         else:
             epoch_seq = json.loads(delegation_event[0])["delegationBalance"]["epochSeq"]
             pubkey = context["pubkeys"][trader]
@@ -2851,9 +2854,9 @@ def log_nodes_scores(label):
     ]
 
 
-def wait_for_node_status(node_id, status):
+def wait_for_node_status(node_id, status, timeout=30):
     now = time.time()
-    while time.time() <= now + 30:
+    while time.time() <= now + timeout:
         all_nodes = get_node_details()
         node_details = next((item for item in all_nodes if item["id"] == node_id), None)
 
