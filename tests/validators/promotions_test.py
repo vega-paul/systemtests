@@ -1182,11 +1182,6 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
         keyChange="reward.staking.delegation.minimumValidatorStake",
         valChange=str(2000 * 10**18),
     )
-    governMod.param_change(context, keyChange="validators.epoch.length", valChange="60s")
-
-    networkMod.log_nodes_scores("epoch changed after setting network param")
-
-    utils.pause_until_new_epoch()
 
     networkMod.all_nodes_undelegate()
     networkMod.all_nodes_remove_self_stake()
@@ -1201,7 +1196,6 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
 
     networkMod.log_nodes_scores("before new node")
 
-    new_nodes = []
     node_generator = new_node_generator
     new_node_details = node_generator()
     new_node_details["id"] = utils.announce_node_to_pending(
@@ -1209,7 +1203,6 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
         new_node_details["pubKey"],
         new_node_details["index"],
     )
-    new_nodes.append(new_node_details)
 
     # Setup a network with 6 nodes (3 validators, 2 ersatz validators, 1 pending validator).
     logging.info(f'epoch at utils.wait_for_node_types(3, 2, 1): {get_epoch()["seq"]}')
@@ -1254,7 +1247,7 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
 
     # 2 validators drop to the lowest delegated stake (1000 and 1500, respectively)
     tendermint_2_delegation_amount = str(1000 * 10**18)
-    tendermint_3_delegation_amount = str(1500 * 10**18)
+    tendermint_3_delegation_amount = str(500 * 10**18)
     networkMod.submit_delegation_trx(
         context, tendermint_2, trader=context["promotions_trader"][1][0], amount=tendermint_2_delegation_amount
     )
@@ -1295,15 +1288,11 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
 
     logging.info(f"{max_ranking_score_ersatz=}")
 
-    networkMod.log_nodes_scores("before epoch change after delegating")
-    utils.pause_until_new_epoch()
-    networkMod.log_nodes_scores("epoch change after delegating - before waiting for node status")
-
     # Verify that at the epoch change, the validator with insufficient ownstake is replaced
     networkMod.wait_for_node_status(node_id=tendermint_1, status="VALIDATOR_NODE_STATUS_PENDING", timeout=40)
     networkMod.log_nodes_scores("epoch change after delegating - before waiting for node status")
 
-    utils.pause_until_new_epoch()
+    # utils.pause_until_new_epoch()
     # networkMod.log_nodes_scores("node details next epoch after delegating - before waiting for node status")
     # # the validator that was demoted to ersatz validator due to insufficient ownstake is removed
     # # (stops being listed as an ersatz validator)
