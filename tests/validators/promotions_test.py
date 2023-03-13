@@ -1292,8 +1292,6 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
     networkMod.wait_for_node_status(node_id=tendermint_1, status="VALIDATOR_NODE_STATUS_PENDING", timeout=40)
     networkMod.log_nodes_scores("epoch change after delegating - before waiting for node status")
 
-    # utils.pause_until_new_epoch()
-    # networkMod.log_nodes_scores("node details next epoch after delegating - before waiting for node status")
     # # the validator that was demoted to ersatz validator due to insufficient ownstake is removed
     # # (stops being listed as an ersatz validator)
     networkMod.wait_for_node_status(node_id=tendermint_1, status="VALIDATOR_NODE_STATUS_PENDING", timeout=40)
