@@ -9,34 +9,58 @@ from modules.marketTrad import marketsTrading
 
 
 triggers1 = {"horizon": 1, "probability": "0.99", "auctionExtension": 10}
+triggers1_amended = {"horizon": 1, "probability": "0.91", "auctionExtension": 10}
+triggers1_converted = [{"horizon": "1", "probability": "0.99", "auctionExtension": "10"}]
 triggers2 = [
-    {"horizon": 5, "probability": "0.55", "auctionExtension": 5},
-    {"horizon": 7, "probability": "0.77", "auctionExtension": 7},
+    {"horizon": 5, "probability": "0.92", "auctionExtension": 5},
+    {"horizon": 7, "probability": "0.91", "auctionExtension": 7},
 ]
 # API data contains strings for values, so we need to convert
-triggers1_converted = [{"horizon": "1", "probability": "0.99", "auctionExtension": "10"}]
+
 triggers2_converted = [
-    {"horizon": "5", "probability": "0.55", "auctionExtension": "5"},
-    {"horizon": "7", "probability": "0.77", "auctionExtension": "7"},
+    {"horizon": "5", "probability": "0.92", "auctionExtension": "5"},
+    {"horizon": "7", "probability": "0.91", "auctionExtension": "7"},
 ]
 two_triggers_extended = [
     {"horizon": 1, "probability": "0.99", "auctionExtension": 15},
-    {"horizon": 5, "probability": "0.29", "auctionExtension": 15},
+    {"horizon": 5, "probability": "0.99", "auctionExtension": 15},
 ]
 triggers_too_many = [
-    {"horizon": 1, "probability": "0.11", "auctionExtension": 1},
-    {"horizon": 2, "probability": "0.22", "auctionExtension": 2},
-    {"horizon": 3, "probability": "0.33", "auctionExtension": 3},
-    {"horizon": 8, "probability": "0.8", "auctionExtension": 8},
-    {"horizon": 4, "probability": "0.44", "auctionExtension": 4},
-    {"horizon": 6, "probability": "0.66", "auctionExtension": 6},
+    {"horizon": 1, "probability": "0.91", "auctionExtension": 1},
+    {"horizon": 2, "probability": "0.92", "auctionExtension": 2},
+    {"horizon": 3, "probability": "0.93", "auctionExtension": 3},
+    {"horizon": 8, "probability": "0.92", "auctionExtension": 8},
+    {"horizon": 4, "probability": "0.95", "auctionExtension": 4},
+    {"horizon": 6, "probability": "0.96", "auctionExtension": 6},
 ]
 triggers3 = {"horizon": 1000, "probability": "0.999", "auctionExtension": 10}
 triggers3_converted = [{"horizon": "1000", "probability": "0.999", "auctionExtension": "10"}]
 triggers4 = {"horizon": -1000, "probability": "0.999", "auctionExtension": 10}
 triggers4_converted = [{"horizon": "-1000", "probability": "0.999", "auctionExtension": "10"}]
-triggers5 = {"horizon": 100, "probability": "0.5", "auctionExtension": 10}
+triggers5 = {"horizon": 100, "probability": "0.95", "auctionExtension": 10}
 triggers6 = {"horizon": 100, "probability": "0.99", "auctionExtension": -10}
+
+triggers_long_extension = {
+    "horizon": 1,
+    "probability": "0.99",
+    "auctionExtension": 1000000,
+}
+triggers_long_extension_altered = {
+    "horizon": 1,
+    "probability": "0.91",
+    "auctionExtension": 1000000,
+}
+triggers_short_extension = {"horizon": 1, "probability": "0.99", "auctionExtension": 20}
+triggers_very_short_extension = {
+    "horizon": 1,
+    "probability": "0.99",
+    "auctionExtension": 1,
+}
+triggers_medium_extension = {
+    "horizon": 1,
+    "probability": "0.99",
+    "auctionExtension": 20,
+}
 
 
 @pytest.mark.full
@@ -73,7 +97,7 @@ def test_triggers_available_via_api_and_max_triggers_allowed_is_five(context, pr
 one_trigger = {"horizon": 1, "probability": "0.99", "auctionExtension": 10}
 two_triggers = [
     {"horizon": 1, "probability": "0.99", "auctionExtension": 10},
-    {"horizon": 5, "probability": "0.29", "auctionExtension": 5},
+    {"horizon": 5, "probability": "0.99", "auctionExtension": 5},
 ]
 
 
@@ -127,7 +151,7 @@ def test_trigger_behavior_for_persistent_orders(context, proposer, asset, trader
 
 @pytest.mark.full
 @pytest.mark.price_monitoring
-@pytest.mark.parametrize("non_persistent_order", [("FOK"), ("IOC")])
+@pytest.mark.parametrize("non_persistent_order", ["FOK", "IOC"])
 def test_trigger_behavior_for_non_persistent_orders(context, asset, proposer, traders, non_persistent_order):
     """
     0032-PRIM-003
@@ -311,7 +335,7 @@ def test_auction_behavior_for_persistent_orders(context, proposer, traders, pers
 
 
 triggers_breached_separately = [
-    {"horizon": 5, "probability": "0.0001", "auctionExtension": 60},
+    {"horizon": 5, "probability": "0.98", "auctionExtension": 60},
     {"horizon": 30, "probability": "0.99", "auctionExtension": 20},
 ]
 
@@ -361,7 +385,7 @@ def test_auction_extends_if_trades_during_it_are_priced_outside_monitoring_bound
         {
             "market": _market.id,
             "size": 1,
-            "price": 977,
+            "price": 978,
             "side": "Buy",
             "trader": traders[3],
             "tforce": "GTC",
@@ -369,12 +393,13 @@ def test_auction_extends_if_trades_during_it_are_priced_outside_monitoring_bound
         {
             "market": _market.id,
             "size": 1,
-            "price": 977,
+            "price": 978,
             "side": "Sell",
             "trader": traders[4],
             "tforce": "GTC",
         },
     ]
+
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     marketsTrading.wait_for_market_state(_market.id, "STATE_SUSPENDED")
 
@@ -424,7 +449,7 @@ def test_auction_extends_if_trades_during_it_are_priced_outside_monitoring_bound
     marketsTrading.wait_for_market_state(_market.id, "STATE_ACTIVE", timeout=80)
 
 
-@pytest.mark.skip("dropping a trigger when market’s been in auction longer than its horizon is not implemented yet")
+@pytest.mark.skip("dropping a trigger when market’s been in auction longer than its horizon is not" " implemented yet")
 @pytest.mark.price_monitoring
 def test_trigger_ignored_if_horizon_time_shorter_than_auction_time(context, proposer, traders, asset):
     """
@@ -513,3 +538,250 @@ def test_trigger_ignored_if_horizon_time_shorter_than_auction_time(context, prop
 
     # market should remain in active state after above order is placed
     marketsTrading.wait_for_market_state(_market.id, "STATE_ACTIVE")
+
+
+@pytest.mark.full
+@pytest.mark.price_monitoring
+def test_monitoring_bounds_immediately_reset(context, proposer, traders, asset):
+    """
+    0032-PRIM-012 - When market is in its default trading mode, change of a risk
+    model or any of its parameters results in price monitoring bounds being reset immediately.
+    """
+    traders = traders
+    proposer = proposer
+    _market = governMod.Market(
+        context,
+        proposer=proposer,
+        assetId=asset,
+        price_mon_triggers=triggers1,
+    )
+    _market.propose(proposer)
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+
+    price_bounds = marketsTrading.return_price_bounds(_market.id)
+
+    updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers1_amended)
+    updated_market.propose(proposer)
+
+    price_bounds_after = marketsTrading.return_price_bounds(_market.id)
+
+    assert price_bounds != price_bounds_after
+
+
+@pytest.mark.full
+@pytest.mark.price_monitoring
+def test_amended_bounds_in_auction_cant_shorten(context, proposer, traders, asset):
+    """
+    0032-PRIM-013 - When market is in price monitoring auction, change of priceMonitoringParameters doesn't
+    affect the previously calculated auction end time, any remaining price monitoring bounds cannot
+    extend the auction further. Upon uncrossing price monitoring bounds get reset using the updated parameter values.
+    """
+    traders = traders
+    proposer = proposer
+    _market = governMod.Market(
+        context,
+        proposer=proposer,
+        assetId=asset,
+        price_mon_triggers=triggers_long_extension,
+    )
+    _market.propose(proposer)
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+
+    # go into price monitoring auction by placing a pair of orders which will trade at a price outside monitored boundaries
+    order_profile_dict = [
+        {
+            "market": _market.id,
+            "size": 1,
+            "price": 977,
+            "side": "Buy",
+            "trader": traders[3],
+            "tforce": "GTC",
+        },
+        {
+            "market": _market.id,
+            "size": 1,
+            "price": 977,
+            "side": "Sell",
+            "trader": traders[4],
+            "tforce": "GTC",
+        },
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    marketsTrading.wait_for_market_state(_market.id, "STATE_SUSPENDED")
+
+    updated_market = governMod.UpdateMarket(
+        context, _market.id, proposer, price_mon_triggers=triggers_very_short_extension
+    )
+    updated_market.propose(proposer)
+
+    marketsTrading.CheckMarketData(_market.id, state="MonitorAuction")
+    with pytest.raises(AssertionError):
+        marketsTrading.wait_for_market_state(_market.id, "STATE_ACTIVE", timeout=3)
+
+
+@pytest.mark.full
+@pytest.mark.price_monitoring
+def test_amended_bounds_in_auction_cant_lengthen(context, proposer, traders, asset):
+    """
+    0032-PRIM-013 - When market is in price monitoring auction, change of priceMonitoringParameters doesn't
+    affect the previously calculated auction end time, any remaining price monitoring bounds cannot
+    extend the auction further. Upon uncrossing price monitoring bounds get reset using the updated parameter values.
+    """
+    traders = traders
+    proposer = proposer
+    _market = governMod.Market(
+        context,
+        proposer=proposer,
+        assetId=asset,
+        price_mon_triggers=triggers_short_extension,
+    )
+    _market.propose(proposer)
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+
+    # go into price monitoring auction by placing a pair of orders which will trade at a price outside monitored boundaries
+    order_profile_dict = [
+        {
+            "market": _market.id,
+            "size": 1,
+            "price": 977,
+            "side": "Buy",
+            "trader": traders[3],
+            "tforce": "GTC",
+        },
+        {
+            "market": _market.id,
+            "size": 1,
+            "price": 977,
+            "side": "Sell",
+            "trader": traders[4],
+            "tforce": "GTC",
+        },
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    marketsTrading.wait_for_market_state(_market.id, "STATE_SUSPENDED")
+
+    updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers_long_extension)
+    updated_market.propose(proposer)
+    marketsTrading.CheckMarketData(_market.id, state="MonitorAuction")
+
+    # now we wait for auction extension triggers + liquidity monitoring timeWindow(10)
+    marketsTrading.wait_for_market_state(_market.id, "STATE_ACTIVE", timeout=20)
+
+
+@pytest.mark.full
+@pytest.mark.price_monitoring
+def test_changed_bounds_in_auction_update_after(context, proposer, traders, asset):
+    """
+    0032-PRIM-013 - When market is in price monitoring auction, change of priceMonitoringParameters doesn't
+    affect the previously calculated auction end time, any remaining price monitoring bounds cannot
+    extend the auction further. Upon uncrossing price monitoring bounds get reset using the updated parameter values.
+    """
+    traders = traders
+    proposer = proposer
+    _market = governMod.Market(
+        context,
+        proposer=proposer,
+        assetId=asset,
+        price_mon_triggers=triggers_short_extension,
+    )
+    _market.propose(proposer)
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+
+    assert marketsTrading.return_price_bounds(_market.id) == ("97532892", "97667147")
+    # go into price monitoring auction by placing a pair of orders which will trade at a price outside monitored boundaries
+    order_profile_dict = [
+        {
+            "market": _market.id,
+            "size": 1,
+            "price": 997,
+            "side": "Buy",
+            "trader": traders[3],
+            "tforce": "GTC",
+        },
+        {
+            "market": _market.id,
+            "size": 1,
+            "price": 997,
+            "side": "Sell",
+            "trader": traders[4],
+            "tforce": "GTC",
+        },
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    marketsTrading.wait_for_market_state(_market.id, "STATE_SUSPENDED")
+
+    updated_market = governMod.UpdateMarket(
+        context,
+        _market.id,
+        proposer,
+        price_mon_triggers=triggers_long_extension_altered,
+    )
+    updated_market.propose(proposer)
+
+    marketsTrading.wait_for_market_state(_market.id, "STATE_ACTIVE", timeout=20)
+
+    assert marketsTrading.return_price_bounds(_market.id) == ("89730001", "109670000")
+
+
+@pytest.mark.full
+@pytest.mark.price_monitoring
+def test_amended_risk_model_in_auction_cant_change(context, proposer, traders, asset):
+    """
+    0032-PRIM-014 - When market is in price monitoring auction, change of a risk model
+     or any of its parameters doesn't affect the previously calculated auction end time,
+     any remaining price monitoring bounds cannot extend the auction further.
+     Upon uncrossing price monitoring bounds get reset using the updated parameter values.
+    """
+    traders = traders
+    proposer = proposer
+    _market = governMod.Market(
+        context,
+        proposer=proposer,
+        assetId=asset,
+        price_mon_triggers=triggers_medium_extension,
+    )
+    _market.propose(proposer)
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+
+    pre = marketsTrading.return_price_bounds(_market.id)
+
+    # Trade at a price which is outside the bounds of current price monitoring but would be
+    # inside bounds of our risk model after adjustment
+    order_profile_dict = [
+        {
+            "market": _market.id,
+            "size": 1,
+            "price": 977,
+            "side": "Buy",
+            "trader": traders[3],
+            "tforce": "GTC",
+        },
+        {
+            "market": _market.id,
+            "size": 1,
+            "price": 977,
+            "side": "Sell",
+            "trader": traders[4],
+            "tforce": "GTC",
+        },
+    ]
+
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    marketsTrading.wait_for_market_state(_market.id, "STATE_SUSPENDED")
+    updated_market = governMod.UpdateMarket(
+        context,
+        _market.id,
+        proposer,
+        rmodp_sgm=5,
+        price_mon_triggers=triggers_medium_extension,
+    )
+    updated_market.propose(proposer)
+
+    # And ensure that didn't make us leave auction
+    marketsTrading.CheckMarketData(_market.id, state="MonitorAuction")
+
+    marketsTrading.wait_for_market_state(_market.id, "STATE_ACTIVE", timeout=20)
+
+    post = marketsTrading.return_price_bounds(_market.id)
+
+    assert post == ("87930001", "107470000")

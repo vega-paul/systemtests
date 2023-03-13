@@ -12,7 +12,7 @@ from modules.walletMod import walletsMod
 from modules.apiMod.apiMod import get_api
 
 api = get_api()
-max_block_retries = 10
+max_block_retries = 20
 spam_break_rules_msg = "the transaction per block limit has been reached"
 network_params = "app_state.network_parameters"
 
@@ -984,9 +984,10 @@ def test_submit_one_less_delegation_than_spam_protection_max_delegations(context
     ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_delegations}, actual {exception_count}"
 
 
+@pytest.mark.parametrize("party_count", ["Single", "Multiple"])
 @pytest.mark.full
 @pytest.mark.spam_wallet
-def test_multiple_transactions_across_multiple_epochs(context, market):
+def test_multiple_transactions_across_multiple_epochs(context, party_count, market):
     """
     Create a key with sufficient tokens to be allowed to submit proposals and delegations
     (i.e., more than SpamProtectionMinTokensForDelegation and SpamProtectionMinTokensForProposal.
@@ -994,7 +995,19 @@ def test_multiple_transactions_across_multiple_epochs(context, market):
     same time, at a rate of one set per second. Let that run for 4 epochs, with an epoch length of at least 100 blocks.
     Verify that the wallet returns an error for the excess transactions OR reprocesses the transactions.
     Verify the account never gets banned, and that the client never crashed. (0011-NP-CLIE-018)
+
+    Create 20 keys with sufficient tokens to be allowed proposals and delegations
+    (i.e., more than SpamProtectionMinTokensForDelegation and SpamProtectionMinTokensForProposal.
+    For all keys (within their respective wallets), submit random (but valid) votes, delegation changes, transactions
+    and proposals in sets of at least 13 each at the same time, at a rate of one set per second.
+    Let that run for 4 epochs, with an epoch length of at least 100 blocks.
+    Verify that the wallet returns an error for the excess transactions OR reprocesses the transactions.
+    Verify that no account ever gets banned, and that the clients never crash. (0011-NP-CLIE-019)
     """
+    if party_count == "Single":
+        spam_trader_count = 1
+    else:
+        spam_trader_count = 5
     no_of_txnx_to_pump_in = 4
     # First set the param value
     set_spam_pow_numberofTxPerBlock(3)
@@ -1003,9 +1016,6 @@ def test_multiple_transactions_across_multiple_epochs(context, market):
     set_spam_protection_max_delegations(3)
     set_spam_protection_max_votes(3)
     set_spam_protection_max_proposals(3)
-
-    # Set the epoch length as per the requirement
-    utils.reset_epoch(context, "60s")
 
     max_txns_per_block = int(networkMod.return_network_param("spam.pow.numberOfTxPerBlock"))
     max_votes = int(networkMod.return_network_param("spam.protection.max.votes"))
@@ -1016,108 +1026,128 @@ def test_multiple_transactions_across_multiple_epochs(context, market):
     node_details = networkMod.get_node_details()
     node_id = node_details[0]["id"]
 
-    spam_user = settings.context["clie_spam_proposer"][0][0]
+    spam_user = []
+    spam_traders = networkMod.stakeholders(
+        settings.context,
+        ("clie_spam_proposer", spam_trader_count, governMod.token_threshold(type="Asset")),
+        deposit=True,
+        force_new=True,
+    )
+    for i in range(len(spam_traders)):
+        spam_user.append(spam_traders[i][0])
 
     # Create a proposal for the voter to vote
     _asset = governMod.Asset(closeTimeOffSec=58, enactTimeOffSec=60)  # needs to exceed epoch
-    _asset.propose(proposer=spam_user, no_vote=True, state="Open", ref="CLIE-tests")
+    _asset.propose(proposer=spam_user[0], no_vote=True, state="Open", ref="CLIE-tests")
     assert _asset.current_proposal.id is not None and _asset.current_proposal.event is not None
 
-    utils.pause_until_new_epoch()
+    # Set the epoch length as per the requirement
+    utils.reset_epoch(context, "60s")
+    utils.pause_for_n_blocks(n_blocks=2)
+
     epoch = networkMod.getEpochData().epoch.seq
     logging.info(f"Spam wallet tests start epoch {epoch}")
     target_epoch = epoch + 4
     new_epoch = True
     # Now , start pumping in the transactions
     while epoch <= target_epoch:
-        vote_results = networkMod.submit_multiple_vote_transactions(
-            number_of_txns=no_of_txnx_to_pump_in, proposal_id=_asset.current_proposal.id, voter=spam_user, vote_yn="Yes"
-        )
-        exception_count = sum(
-            "party has already submitted the maximum number of transactions of this type per epoch" in v
-            for v in vote_results
-        )
-        if new_epoch:
-            assert (
-                exception_count == no_of_txnx_to_pump_in - max_votes
-            ), f"Exception count does not match - expected {no_of_txnx_to_pump_in-max_votes}, actual {exception_count}"
-        else:
-            assert (
-                exception_count == no_of_txnx_to_pump_in
-            ), f"Exception count does not match - expected {no_of_txnx_to_pump_in}, actual {exception_count}"
+        for i in range(len(spam_user)):
+            vote_results = networkMod.submit_multiple_vote_transactions(
+                number_of_txns=no_of_txnx_to_pump_in,
+                proposal_id=_asset.current_proposal.id,
+                voter=spam_user[i],
+                vote_yn="Yes",
+            )
+            exception_count = sum(
+                "party has already submitted the maximum number of transactions of this type per epoch" in v
+                for v in vote_results
+            )
+            if new_epoch:
+                assert (
+                    exception_count == no_of_txnx_to_pump_in - max_votes
+                ), f"Exception count does not match - expected {no_of_txnx_to_pump_in-max_votes}, actual {exception_count}"
+            else:
+                assert (
+                    exception_count == no_of_txnx_to_pump_in
+                ), f"Exception count does not match - expected {no_of_txnx_to_pump_in}, actual {exception_count}"
 
-        proposal_results = networkMod.submit_multiple_proposal_transactions(
-            number_of_txns=no_of_txnx_to_pump_in, proposer=spam_user, state="Open"
-        )
-        exception_count = sum(
-            "party has already submitted the maximum number of transactions of this type per epoch" in p
-            for p in proposal_results
-        )
-        if new_epoch:
-            assert (
-                exception_count == no_of_txnx_to_pump_in - max_proposals
-            ), f"Exception count does not match - expected {no_of_txnx_to_pump_in-max_proposals}, actual {exception_count}"
-        else:
-            assert (
-                exception_count == no_of_txnx_to_pump_in
-            ), f"Exception count does not match - expected {no_of_txnx_to_pump_in}, actual {exception_count}"
+            proposal_results = networkMod.submit_multiple_proposal_transactions(
+                number_of_txns=no_of_txnx_to_pump_in, proposer=spam_user[i], state="Open"
+            )
+            exception_count = sum(
+                "party has already submitted the maximum number of transactions of this type per epoch" in p
+                for p in proposal_results
+            )
+            if new_epoch:
+                assert (
+                    exception_count == no_of_txnx_to_pump_in - max_proposals
+                ), f"Exception count does not match - expected {no_of_txnx_to_pump_in-max_proposals}, actual {exception_count}"
+            else:
+                assert (
+                    exception_count == no_of_txnx_to_pump_in
+                ), f"Exception count does not match - expected {no_of_txnx_to_pump_in}, actual {exception_count}"
 
-        delegation_results = networkMod.submit_multiple_delegation_transactions(
-            number_of_txns=no_of_txnx_to_pump_in,
-            node_id=node_id,
-            delegator=spam_user,
-            tokens_to_delegate=tokens_to_delegate,
-        )
-        exception_count = sum(
-            "party has already submitted the maximum number of transactions of this type per epoch" in d
-            for d in delegation_results
-        )
-        if new_epoch:
-            assert (
-                exception_count == no_of_txnx_to_pump_in - max_delegations
-            ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_delegations}, actual {exception_count}"
-        else:
-            assert (
-                exception_count == no_of_txnx_to_pump_in
-            ), f"Exception count does not match - expected {no_of_txnx_to_pump_in}, actual {exception_count}"
+            delegation_results = networkMod.submit_multiple_delegation_transactions(
+                number_of_txns=no_of_txnx_to_pump_in,
+                node_id=node_id,
+                delegator=spam_user[i],
+                tokens_to_delegate=tokens_to_delegate,
+            )
+            exception_count = sum(
+                "party has already submitted the maximum number of transactions of this type per epoch" in d
+                for d in delegation_results
+            )
+            if new_epoch:
+                assert (
+                    exception_count == no_of_txnx_to_pump_in - max_delegations
+                ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_delegations}, actual {exception_count}"
+            else:
+                assert (
+                    exception_count == no_of_txnx_to_pump_in
+                ), f"Exception count does not match - expected {no_of_txnx_to_pump_in}, actual {exception_count}"
 
-        height_register, hash_responses, wallet_warnings, trx_block_register = submit_trxs(
-            number_trxs_to_send=no_of_txnx_to_pump_in, max_trx=max_txns_per_block, async_trx=False, trader=spam_user
-        )
-        assert len(wallet_warnings) == no_of_txnx_to_pump_in - max_txns_per_block
-        assert all("the transaction per block limit has been reached" in ww for ww in wallet_warnings)
-        assert len(hash_responses) == max_txns_per_block
+            height_register, hash_responses, wallet_warnings, trx_block_register = submit_trxs(
+                number_trxs_to_send=no_of_txnx_to_pump_in,
+                max_trx=max_txns_per_block,
+                async_trx=False,
+                trader=spam_user[i],
+            )
+            assert len(wallet_warnings) == no_of_txnx_to_pump_in - max_txns_per_block
+            assert all("the transaction per block limit has been reached" in ww for ww in wallet_warnings)
+            assert len(hash_responses) == max_txns_per_block
 
-        # Check and make sure the party is not banned by the above actions by placing an order
+            # Check and make sure the party is not banned by the above actions by placing an order
+            ordersMod.limit_order_submit(
+                context,
+                market=context["MarketID"],
+                size=7,
+                price=1000,
+                side="Sell",
+                trader=spam_user[i],
+                tforce="GTC",
+                confirm_order=True,
+                ord_ref="Spam Tests",
+            )
+            new_epoch = False
+            curr_epoch = networkMod.getEpochData().epoch.seq
+            if curr_epoch != epoch:
+                new_epoch = True
+                utils.pause_for_n_blocks(n_blocks=2)
+                epoch = curr_epoch
+
+    # End of the test make sure the user is not banned by placing an order
+    for i in range(len(spam_user)):
         ordersMod.limit_order_submit(
             context,
             market=context["MarketID"],
             size=7,
             price=1000,
             side="Sell",
-            trader=spam_user,
+            trader=spam_user[i],
             tforce="GTC",
             confirm_order=True,
             ord_ref="Spam Tests",
         )
-        new_epoch = False
-        curr_epoch = networkMod.getEpochData().epoch.seq
-        if curr_epoch != epoch:
-            new_epoch = True
-            epoch = curr_epoch
-
-    # End of the test make sure the user is not banned by placing an order
-    ordersMod.limit_order_submit(
-        context,
-        market=context["MarketID"],
-        size=7,
-        price=1000,
-        side="Sell",
-        trader=spam_user,
-        tforce="GTC",
-        confirm_order=True,
-        ord_ref="Spam Tests",
-    )
     epoch = networkMod.getEpochData().epoch.seq
     logging.info(f"Spam wallet tests end epoch {epoch}")
     assert epoch >= target_epoch, "Tests did not run to the required epoch!!!"
@@ -1276,17 +1306,22 @@ def parse_wallet_responses(trx_wallet_responses, max_trx=None, multi_block=None,
                 "wallet_warnings": wallet_warnings,
                 "trx_block_register": trx_block_register,
             }
+        if len(hash_responses) < max_trx:
+            return {"success": False}
 
         if success:
             break
 
-    return {
-        "success": success,
-        "heights_register": heights_register,
-        "hash_responses": hash_responses,
-        "wallet_warnings": wallet_warnings,
-        "trx_block_register": trx_block_register,
-    }
+    if success:
+        return {
+            "success": success,
+            "heights_register": heights_register,
+            "hash_responses": hash_responses,
+            "wallet_warnings": wallet_warnings,
+            "trx_block_register": trx_block_register,
+        }
+    else:
+        return {"success": False}
 
 
 def return_tied_block(trx):

@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1873](https://github.com/vegaprotocol/system-tests/pull/1873) - Coverage for VCBS 065, 066
 - [1884](https://github.com/vegaprotocol/system-tests/pull/1884) - Output coverage data for any pytest run.
 - [1869](https://github.com/vegaprotocol/system-tests/pull/1869) - Coverage for VCBS 063
 - [1853](https://github.com/vegaprotocol/system-tests/pull/1853) - Coverage for VCBS 062
@@ -136,6 +137,7 @@
 - [1554](https://github.com/vegaprotocol/system-tests/pull/1554) - fix: Support for new market submission field `lp_price-range`
 - [1554](https://github.com/vegaprotocol/system-tests/pull/1679) - fix: Rename decentralised history  to network history
 - [1895](https://github.com/vegaprotocol/system-tests/pull/1895) - fix: `test_network_proposals_maxClose_maxEnact_param_change_impact`
+- [1924](https://github.com/vegaprotocol/system-tests/pull/1924) - fix: test coverage for `0027-ASSP-019` not marked correctly
 
 ### Tests
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
@@ -246,3 +248,4 @@
 - [1887](https://github.com/vegaprotocol/system-tests/pull/1887) - Test for `0069-VCBS-057`
 - [1902](https://github.com/vegaprotocol/system-tests/issues/1902) - Include height check for client interaction test
 - [1917](https://github.com/vegaprotocol/system-tests/issues/1917) - Fix for `test_ersatz_validators_ownstake`
+- [1836](https://github.com/vegaprotocol/system-tests/pull/1836) - Add cover for `0032-PRIM-012` and `0032-PRIM-013` and `0032-PRIM-014`
