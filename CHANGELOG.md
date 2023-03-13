@@ -247,3 +247,4 @@
 - [1887](https://github.com/vegaprotocol/system-tests/pull/1887) - Test for `0069-VCBS-057`
 - [1902](https://github.com/vegaprotocol/system-tests/issues/1902) - Include height check for client interaction test
 - [1917](https://github.com/vegaprotocol/system-tests/issues/1917) - Fix for `test_ersatz_validators_ownstake`
+- [1836](https://github.com/vegaprotocol/system-tests/pull/1836) - Add cover for `0032-PRIM-012` and `0032-PRIM-013` and `0032-PRIM-014`
