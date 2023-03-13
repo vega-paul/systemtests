@@ -1128,7 +1128,8 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
                 confirm_order=True,
                 ord_ref="Spam Tests",
             )
-            new_epoch = False
+            if i == len(spam_user) - 1:
+                new_epoch = False
             curr_epoch = networkMod.getEpochData().epoch.seq
             if curr_epoch != epoch:
                 new_epoch = True
