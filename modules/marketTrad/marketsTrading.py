@@ -1690,17 +1690,18 @@ def party_positions_sub(pubKey):  # not used anywhere
 
 
 def mdepth_sub(marketId, timeout=30):
-    # mdepth_sub_req = trd.MarketDepthSubscribeRequest(market_id=marketId)
-    # return api.grpc_stub_trd_data_v2.MarketDepthSubscribe(mdepth_sub_req, timeout=timeout)
     mdepth_sub_req = trd_v2.ObserveMarketsDepthRequest(market_ids=[marketId])
     return api.grpc_stub_trd_data_v2.ObserveMarketsDepth(mdepth_sub_req, timeout=timeout)
 
 
 def mdepth_update_sub(marketId, timeout=30):
-    # mdepth_upd_req = trd.MarketDepthUpdatesSubscribeRequest(market_id=marketId)
-    # return api.grpc_stub_trd_data_v2.MarketDepthUpdatesSubscribe(mdepth_upd_req, timeout=timeout)
     mdepth_upd_req = trd_v2.ObserveMarketsDepthUpdatesRequest(market_ids=[marketId])
     return api.grpc_stub_trd_data_v2.ObserveMarketsDepthUpdates(mdepth_upd_req, timeout=timeout)
+
+
+def market_data_stream(market_id, timeout=30):
+    mdata_req = trd_v2.ObserveMarketsDataRequest(market_ids=[market_id])
+    return api.grpc_stub_trd_data_v2.ObserveMarketsData(mdata_req, timeout=timeout)
 
 
 def transfers_subscribe_req():  # not used anywhere
