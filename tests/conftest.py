@@ -247,8 +247,23 @@ def require_five_nodes(context):
     yield
 
     # make sure 5 nodes exist and are started
+    # we currently can't restore the case where a node has been removed from the vega network AND remove entirely
+    # from vegacapsule. This bug stops us:
+    # https://github.com/vegaprotocol/vegacapsule/issues/382
     network_nodes = Network.list_nodes("validator")
     assert len(network_nodes) == 5, f"network has not been cleaned up, a node has been completely removed"
+
+    node_ids = [n["id"] for n in networkMod.get_node_details()]
+    for node in network_nodes:
+        if node.get_node_id() in node_ids:
+            continue
+
+        # reannounce it
+        utils.announce_node_to_pending(node, node.get_vega_pub_key(), node.get_index())
+
+        tokens = str(context[network_params]["spam.protection.delegation.min.tokens"])
+        networkMod.self_delegate(context, node.get_node_id(), tokens, already_scaled=True)
+        networkMod.get_node_details(node=node.get_node_id())
 
     # make sure everyone has at least some self-delegations
     networkMod.all_nodes_self_delegate(context, True)
