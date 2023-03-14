@@ -25,13 +25,14 @@ async def test_market_data_stream(context, proposer):
     market_id = market.id
 
     _executor = ThreadPoolExecutor()
-    mdata_stream = await asyncio.get_event_loop().run_in_executor(_executor, Stream.market_data, market_id)
+    stream = await asyncio.get_event_loop().run_in_executor(_executor, Stream.orders, market_id)
+    # stream2 = await asyncio.get_event_loop().run_in_executor(_executor, Stream.orders, True)
     ordersMod.reset_market(context, market_id)
     a = 0
     try:
-        for i in mdata_stream:
+        for i in stream:
             mdata_out = json.loads(MessageToJson(i))
-            logging.info(f'STREAM MARKET DATA {a} {mdata_out}')
+            logging.info(f'STREAM ORDERS DATA {a} {mdata_out}')
             a+=1
 
     except grpc.RpcError as e:
