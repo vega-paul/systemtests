@@ -1699,11 +1699,6 @@ def mdepth_update_sub(marketId, timeout=30):
     return api.grpc_stub_trd_data_v2.ObserveMarketsDepthUpdates(mdepth_upd_req, timeout=timeout)
 
 
-def market_data_stream(market_id, timeout=30):
-    mdata_req = trd_v2.ObserveMarketsDataRequest(market_ids=[market_id])
-    return api.grpc_stub_trd_data_v2.ObserveMarketsData(mdata_req, timeout=timeout)
-
-
 def transfers_subscribe_req():  # not used anywhere
     return api.grpc_stub_trd_data_v2.TransferResponsesSubscribe(Empty(), timeout=90)
 
