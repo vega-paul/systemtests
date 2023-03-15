@@ -1,0 +1,25 @@
+# content of this file is filled with python by the system-tests itself
+
+name = "genesis"
+
+[vega]
+  [vega.binary]
+    # Current vega binary is automatically copied to genesis folder by Vegacapsule
+    path = "$vega_binary_path"
+    args = ["node",
+      "--home", "{{ .NodeSet.Vega.HomeDir }}",
+      "--tendermint-home", "{{ .NodeSet.Tendermint.HomeDir }}",
+      "--nodewallet-passphrase-file", "{{ .NodeSet.Vega.NodeWalletPassFilePath }}",
+    ]
+  [vega.rpc]
+    socketPath = "{{ .NodeSet.Vega.GeneratedService.HomeDir }}/vega.sock"
+    httpPath = "/rpc"
+
+{{ if .NodeSet.DataNode }}
+[data_node]
+    [data_node.binary]
+    path = "$vega_binary_path"
+    args = ["datanode", "node",
+      "--home", "{{ .NodeSet.DataNode.HomeDir }}",
+    ]
+{{ end }}
