@@ -1,24 +1,14 @@
 import asyncio
-import json
-import logging
-from typing import List
 
-import grpc
 import pytest
 from concurrent.futures import ThreadPoolExecutor
 
-import settings
 from modules.govMod import governMod
-from modules.marketTrad import marketsTrading, streams
 from modules.networkMod import networkMod
+from modules.streamsMod import streams
 from modules.orderMod import ordersMod
-from modules.marketTrad.streams import Stream
-from modules.orderMod.ordersMod import get_order_by_id
+from modules.streamsMod.streams import Stream
 from modules.utils import utils
-from modules.utils.enums import OrderSide
-from google.protobuf.json_format import MessageToJson
-
-from modules.vegacapsule.network import Network
 
 executor = ThreadPoolExecutor()
 
@@ -116,13 +106,24 @@ async def test_margin_levels_stream(context, market_id_for_streams):
 
 @pytest.mark.full
 @pytest.mark.asyncio
-async def test_liquidity_provisions_stream(context, market_id_for_streams):
+async def test_liquidity_provisions_stream(context, market_id_for_streams, proposer):
     market_id = market_id_for_streams
     party_id = None
 
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.liquidity_provisions, market_id, party_id)
-
     ordersMod.reset_market(context, market_id)
+
+    ordersMod.ProvideLiquidity(
+        context,
+        market_id,
+        proposer,
+        commitment=1_000_000,
+        fee=0.005,
+        already_scaled=True,
+        buyshape=[[1, "bestBidPrice", 0]],
+        sellshape=[[1, "bestOfferPrice", 0]],
+    )
+
     assert len(streams.get_distinct_data(stream)) > 0
 
 
@@ -147,6 +148,7 @@ async def test_accounts_stream(context, market_id_for_streams):
     market_id = market_id_for_streams
     party_id = None
     asset = None
+    type = None
 
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.accounts, market_id, party_id, asset, type)
 
@@ -175,14 +177,14 @@ async def test_governance_stream(context):
 
 
 @pytest.mark.asyncio
-async def test_governance_stream(context):
+async def test_delegations_stream(context):
     party_id = None
-    node_id = None
-    # TODO register a validator node id
+    n, _, _ = utils.wait_for_node_types(2, 0, 0)
+    node_id = n[0]["id"]
 
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.delegations, party_id, node_id)
+    networkMod.self_delegate(context, node_id, tokens_to_stake=500, tokens_to_delegate=20)
 
-    # TODO self delegate here
     assert len(streams.get_distinct_data(stream)) > 0
 
 
@@ -198,7 +200,7 @@ async def test_votes_stream(context):
 
 
 @pytest.mark.asyncio
-async def test_governance_stream(context):
+async def test_rewards_stream(context):
     party_id = None  # TODO what kind of trader do we need here?
     asset_id = None
 

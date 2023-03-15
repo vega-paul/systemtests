@@ -27,22 +27,25 @@ api = apiMod.get_api()
 
 class Stream:
     """
-    This class contains all methods for available streams
+    GRPC available streams
     """
 
     @staticmethod
     def market_depth(market_id, timeout=30):
-        request = trd_v2.ObserveMarketsDepthRequest(market_ids=[market_id])
+        market_ids = [market_id] if not isinstance(market_id, list) else market_id
+        request = trd_v2.ObserveMarketsDepthRequest(market_ids=market_ids)
         return api.grpc_stub_trd_data_v2.ObserveMarketsDepth(request, timeout=timeout)
 
     @staticmethod
     def market_depth_updates(market_id, timeout=30):
-        request = trd_v2.ObserveMarketsDepthUpdatesRequest(market_ids=[market_id])
+        market_ids = [market_id] if not isinstance(market_id, list) else market_id
+        request = trd_v2.ObserveMarketsDepthUpdatesRequest(market_ids=market_ids)
         return api.grpc_stub_trd_data_v2.ObserveMarketsDepthUpdates(request, timeout=timeout)
 
     @staticmethod
     def market_data(market_id, timeout=30):
-        request = trd_v2.ObserveMarketsDataRequest(market_ids=[market_id])
+        market_ids = [market_id] if not isinstance(market_id, list) else market_id
+        request = trd_v2.ObserveMarketsDataRequest(market_ids=market_ids)
         return api.grpc_stub_trd_data_v2.ObserveMarketsData(request, timeout=timeout)
 
     @staticmethod
@@ -92,20 +95,6 @@ class Stream:
 
     @staticmethod
     def liquidity_provisions(market_id=None, party_id=None, timeout=30):
-        # todo this returns nothing. figure why
-        #     stream1 = await asyncio.get_event_loop().run_in_executor(_executor, Stream.liquidity_provisions, market_id, proposer)
-        #     ordersMod.reset_market(context, market_id)
-        #
-        #     ordersMod.ProvideLiquidity(
-        #         context,
-        #         market.id,
-        #         proposer,
-        #         commitment=1_000_000,
-        #         fee=0.005,
-        #         already_scaled=True,
-        #         buyshape=[[1, "bestBidPrice", 0]],
-        #         sellshape=[[1, "bestOfferPrice", 0]],
-        #     )
         request = trd_v2.ObserveLiquidityProvisionsRequest(market_id=market_id, party_id=party_id)
         return api.grpc_stub_trd_data_v2.ObserveLiquidityProvisions(request, timeout=timeout)
 
@@ -117,30 +106,6 @@ class Stream:
 
     @staticmethod
     def delegations(party_id=None, node_id=None, timeout=30):
-        # todo using node_id returns nothing.
-        # full test
-        #     _executor = ThreadPoolExecutor()
-        #     n, _, _ = utils.wait_for_node_types(2, 0, 0)
-        #     stream1 = await asyncio.get_event_loop().run_in_executor(_executor, Stream.delegations, None, n[0]["id"])
-        #
-        #     market = governMod.Market(context, proposer)
-        #     market.propose(proposer)
-        #     market_id = market.id
-        #     ordersMod.reset_market(context, market_id)
-        #
-        #     networkMod.self_delegate(context, n[0]["id"], tokens_to_stake=500, tokens_to_delegate=20)
-        #
-        #     counter = 0
-        #
-        #     try:
-        #         for i in stream1:
-        #             data1 = json.loads(MessageToJson(i))
-        #             logging.info(f'streaming message {counter} {data1}')
-        #             counter += 1
-        #
-        #     except grpc.RpcError as e:
-        #         if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-        #             return False
         request = trd_v2.ObserveDelegationsRequest(party_id=party_id, node_id=node_id)
         return api.grpc_stub_trd_data_v2.ObserveDelegations(request, timeout=timeout)
 
