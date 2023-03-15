@@ -14,6 +14,7 @@ executor = ThreadPoolExecutor()
 
 pytestmark = pytest.mark.streamz
 
+
 @pytest.fixture()
 def market_id_for_streams(context, proposer):
     market = governMod.Market(context, proposer)
