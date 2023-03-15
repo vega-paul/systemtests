@@ -3,7 +3,7 @@ import math
 import time
 from decimal import Decimal
 from functools import reduce
-from typing import Tuple
+from typing import Tuple, List
 
 import grpc
 import requests
@@ -24,10 +24,12 @@ from settings import *
 
 api = apiMod.get_api()
 
+
 class Stream:
     """
     This class contains all methods for available streams
     """
+
     @staticmethod
     def market_depth(market_id, timeout=30):
         request = trd_v2.ObserveMarketsDepthRequest(market_ids=[market_id])
@@ -43,15 +45,17 @@ class Stream:
         request = trd_v2.ObserveMarketsDataRequest(market_ids=[market_id])
         return api.grpc_stub_trd_data_v2.ObserveMarketsData(request, timeout=timeout)
 
-    # @staticmethod
-    # def accounts(market_id=None, party_id=None, asset=None, type=None, timeout=30):
-    #     request = trd_v2.ObserveAccountsRequest(market_id=market_id, party_id=party_id, asset=asset, type=type)
-    #     return api.grpc_stub_trd_data_v2.ObserveAccounts(request, timeout=timeout)
+    @staticmethod
+    def accounts(market_id=None, party_id=None, asset=None, type=None, timeout=30):
+        request = trd_v2.ObserveAccountsRequest(market_id=market_id, party_id=party_id, asset=asset, type=type)
+        return api.grpc_stub_trd_data_v2.ObserveAccounts(request, timeout=timeout)
 
     @staticmethod
     def orders(market_id=None, party_id=None, exclude_liquidity=None, timeout=30):
         # todo: exclude_liquidity switch doesn't seem to work
-        request = trd_v2.ObserveOrdersRequest(market_id=market_id, party_id=party_id, exclude_liquidity=exclude_liquidity)
+        request = trd_v2.ObserveOrdersRequest(
+            market_id=market_id, party_id=party_id, exclude_liquidity=exclude_liquidity
+        )
         return api.grpc_stub_trd_data_v2.ObserveOrders(request, timeout=timeout)
 
     @staticmethod
@@ -81,10 +85,10 @@ class Stream:
         request = trd_v2.ObserveMarginLevelsRequest(party_id=party_id, market_id=market_id)
         return api.grpc_stub_trd_data_v2.ObserveMarginLevels(request, timeout=timeout)
 
-    # @staticmethod
-    # def rewards(asset_id=None, party_id=None, timeout=30):
-    #     request = trd_v2.ObserveRewardsRequest(asset_id=asset_id, party_id=None)
-    #     return api.grpc_stub_trd_data_v2.ObserveRewards(request, timeout=timeout)
+    @staticmethod
+    def rewards(asset_id=None, party_id=None, timeout=30):
+        request = trd_v2.ObserveRewardsRequest(asset_id=asset_id, party_id=party_id)
+        return api.grpc_stub_trd_data_v2.ObserveRewards(request, timeout=timeout)
 
     @staticmethod
     def liquidity_provisions(market_id=None, party_id=None, timeout=30):
@@ -143,7 +147,9 @@ class Stream:
     @staticmethod
     def event_bus(type=None, market_id=None, party_id=None, batch_size=None, timeout=30):
         # todo market id returns nothing
-        request = trd_v2.ObserveEventBusRequest(type=type, market_id=market_id, party_id=party_id, batch_size=batch_size)
+        request = trd_v2.ObserveEventBusRequest(
+            type=type, market_id=market_id, party_id=party_id, batch_size=batch_size
+        )
         return api.grpc_stub_trd_data_v2.ObserveEventBus(request, timeout=timeout)
 
     @staticmethod
@@ -152,3 +158,22 @@ class Stream:
         return api.grpc_stub_trd_data_v2.ObserveLedgerMovements(request, timeout=timeout)
 
 
+def get_distinct_data(stream_run) -> List[dict]:
+    """
+    Convert stream data object to json and return all unique messages after the deadline is hit.
+
+    Usage:
+        executor = ThreadPoolExecutor()
+        stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.REQUIRED_STREAMING_ENDPOPINT, arguments)
+        stream_data = get_distinct_data(stream)
+    """
+    stream_data = []
+    try:
+        for i in stream_run:
+            data = json.loads(MessageToJson(i))
+            if data not in stream_data:
+                logging.info(f"New stream message received:{data}")
+                stream_data.append(data)
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+            return stream_data
