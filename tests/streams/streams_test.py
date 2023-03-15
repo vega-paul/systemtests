@@ -193,7 +193,7 @@ async def test_delegations_stream(context):
 async def test_votes_stream(context, proposer, market_id_for_streams):
     party_id = context["pubkeys"][proposer]  # is this party good for votes?
     market_id = market_id_for_streams
-    proposal_id = None  # TODO what kind of proposal could this be?
+    proposal_id = None
 
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.votes, party_id, proposal_id)
 
