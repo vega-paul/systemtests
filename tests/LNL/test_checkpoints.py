@@ -5,6 +5,8 @@ from modules.acctsMod import accountsMod
 from modules.genMod import genesis
 from modules.lnlMod.lnlMod import json_compare
 import logging
+import pytest
+
 
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
@@ -28,6 +30,7 @@ mnnt_genesis = genesis.Genesis(genesis_path=mainnet_genesis_path)
 # pytest test_checkpoints.py
 
 
+@pytest.mark.lnl_extended
 def test_checkpoint_loaded():
     logging.info("Running mainnet checkpoint test.")
     with open(mainnet_checkpoint_path, "r") as checkpoint_file:
@@ -79,9 +82,14 @@ def check_balances(balances):
             continue
         account = accountsMod.get_api_accounts(party_id)
         logging.info(account)
-        assert (
-            len(account["accounts"]) == 1
-        ), "Found party with multiple accounts. This might be fine, but this script is not coded to cope!"
+        if len(account["accounts"]) < 0:
+            assert False, f"No account for party: {party_id} found"
+        elif len(account["accounts"]) > 1:
+            assert (
+                False
+            ), f"Found party {party_id} with multiple accounts. This might be fine, but this script is not coded to cope!"
+
+        assert len(account["accounts"]) == 1
         account = account["accounts"][0]
         assert account["owner"] == party_id
         assert account["balance"] == balance

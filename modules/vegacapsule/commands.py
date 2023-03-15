@@ -235,6 +235,7 @@ def protocol_upgrade(run_config_path, release_tag):
         "1",  # TODO: Bug where --propose and block height must always be used.
         # Set to nonsense value until fixed.
     ]
+
     logging.info(" ".join(command))
     output = _subprocess_run(command)
 
