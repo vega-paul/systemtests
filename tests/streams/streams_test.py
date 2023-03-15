@@ -124,7 +124,7 @@ async def test_liquidity_provisions_stream(context, market_id_for_streams, propo
         sellshape=[[1, "bestOfferPrice", 0]],
     )
 
-    assert len(streams.get_distinct_data(stream)) > 0
+    assert len(streams.get_distinct_data(stream)) > 0, "No liquidity provisions on the stream"
 
 
 @pytest.mark.full
@@ -133,6 +133,7 @@ async def test_event_bus_stream(context, market_id_for_streams):
     market_id = market_id_for_streams
     party_id = None
     batch_size = None
+    type = None
 
     stream = await asyncio.get_event_loop().run_in_executor(
         executor, Stream.event_bus, type, market_id, party_id, batch_size
@@ -189,12 +190,15 @@ async def test_delegations_stream(context):
 
 
 @pytest.mark.asyncio
-async def test_votes_stream(context):
-    party_id = None  # TODO what kind of trader do we need here?
-    proposal_id = None  # TODO what kind of proposal should this be? UpdateMarket maybe?
+async def test_votes_stream(context, proposer, market_id_for_streams):
+    party_id = context["pubkeys"][proposer]  # is this party good for votes?
+    market_id = market_id_for_streams
+    proposal_id = None  # TODO what kind of proposal could this be?
 
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.votes, party_id, proposal_id)
-    # TODO what do we generate here?
+
+    upd = governMod.UpdateMarket(context, market_id, proposer, oracle_settlement_value="800")
+    upd.propose(proposer)
 
     assert len(streams.get_distinct_data(stream)) > 0
 
