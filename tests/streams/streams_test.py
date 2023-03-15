@@ -167,6 +167,7 @@ async def test_ledger_movements_stream(context, market_id_for_streams):
     assert len(streams.get_distinct_data(stream)) > 0
 
 
+@pytest.mark.full
 @pytest.mark.asyncio
 async def test_delegations_stream(context):
     party_id = None
@@ -179,6 +180,7 @@ async def test_delegations_stream(context):
     assert len(streams.get_distinct_data(stream)) > 0
 
 
+@pytest.mark.full
 @pytest.mark.asyncio
 async def test_votes_stream(context, proposer, market_id_for_streams):
     party_id = context["pubkeys"][proposer]  # is this party good for votes?
