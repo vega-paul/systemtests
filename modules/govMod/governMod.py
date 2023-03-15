@@ -612,9 +612,12 @@ class UpdateMarket(Proposal):
         valTimeOffset=0,
         proposal_title=None,
         lp_price_range=None,
+        quadratic_slippage_factor=None,
+        linear_slippage_factor=None,
     ):
         super().__init__()
 
+        self.linear_slippage_factor = None
         self.marketId = marketId
 
         # set all fields to current market data and check for updated from params
@@ -641,6 +644,16 @@ class UpdateMarket(Proposal):
             self.lp_price_range = lp_price_range
         else:
             self.lp_price_range = curr_market_details["lpPriceRange"]
+
+        if linear_slippage_factor is not None:
+            self.linear_slippage_factor = linear_slippage_factor
+        else:
+            self.linear_slippage_factor = curr_market_details["linearSlippageFactor"]
+
+        if quadratic_slippage_factor is not None:
+            self.quadratic_slippage_factor = quadratic_slippage_factor
+        else:
+            self.quadratic_slippage_factor = curr_market_details["quadraticSlippageFactor"]
 
         if rmod_ravp is not None:
             self.rmod_ravp = rmod_ravp
@@ -848,6 +861,8 @@ class UpdateMarket(Proposal):
                         liquidity_monitoring_parameters=self.lmParams,
                         price_monitoring_parameters=self.pmParams,
                         lp_price_range=str(self.lp_price_range),
+                        linear_slippage_factor=str(self.linear_slippage_factor),
+                        quadratic_slippage_factor=str(self.quadratic_slippage_factor),
                     ),
                 ),
             ),
@@ -925,8 +940,12 @@ class Market(Proposal):
         auction_extension=1,  # core default
         lp_price_range=1.0,
         lp_provider=None,
+        quadratic_slippage_factor=0.1,
+        linear_slippage_factor=0.1,
     ):
         super().__init__()
+        self.quadratic_slippage_factor = quadratic_slippage_factor
+        self.linear_slippage_factor = linear_slippage_factor
         self.lp_price_range = lp_price_range
         self.liqProv = liqProv
         self.context = context
@@ -1054,6 +1073,8 @@ class Market(Proposal):
                         metadata=self.tags,
                         price_monitoring_parameters=self.pmParams,
                         lp_price_range=str(self.lp_price_range),
+                        linear_slippage_factor=str(self.linear_slippage_factor),
+                        quadratic_slippage_factor=str(self.quadratic_slippage_factor),
                     ),
                 ),
             ),

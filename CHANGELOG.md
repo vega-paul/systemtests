@@ -99,6 +99,7 @@
 - [1580](https://github.com/vegaprotocol/system-tests/issues/1580) - Add cover for `0038-OLIQ-012` and `0038-OLIQ-013`
 - [1514](https://github.com/vegaprotocol/system-tests/issues/1514) - Add cover for `0010-MARG-018` margins after scaling factor update
 - [1584](https://github.com/vegaprotocol/system-tests/issues/1584) - Add cover for `0057-TRAN-060`, `0057-TRAN-061`, `0057-TRAN-062`
+- [1824](https://github.com/vegaprotocol/system-tests/pull/1824) - Add extended LNL pipeline with protocol upgrade
 
 ### 🔨 Chores
 - [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo

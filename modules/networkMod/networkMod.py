@@ -838,6 +838,26 @@ def get_api_epoch_data(id=0):
     return MessageToDict(response.epoch, including_default_value_fields=True)
 
 
+def get_api_proposals(proposer_pubkey=None):
+    """
+    Get the governance proposal from the GRPC core endpoint
+    """
+    request = api.crs.ListProposalsRequest(proposer=proposer_pubkey)
+    grpc_response = api.grpc_stub_trd_corestate.ListProposals(request)
+
+    return MessageToDict(grpc_response, including_default_value_fields=False)
+
+
+def get_api_markets():
+    """
+    Get all markets from the GRPC core endpoint
+    """
+    core_grpc_request = api.crs.ListMarketsRequest()
+    core_grpc_response = api.grpc_stub_trd_corestate.ListMarkets(core_grpc_request)
+
+    return MessageToDict(core_grpc_response, including_default_value_fields=True)
+
+
 def get_info():
     """
     Returns information about the data node.
@@ -2699,6 +2719,7 @@ def list_protocol_upgrade_proposals():
     proposals = [
         MessageToDict(edge.node, including_default_value_fields=True) for edge in resp.protocol_upgrade_proposals.edges
     ]
+
     return proposals
 
 

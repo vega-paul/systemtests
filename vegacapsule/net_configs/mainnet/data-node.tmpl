@@ -19,8 +19,12 @@
 # ipfs webui port: 8300 + $nodeIndex
 
 GatewayEnabled = true
+AutoInitialiseFromNetworkHistory = false
+
+
 [SQLStore]
   Enabled = true
+  WipeOnStartup = false
   [SQLStore.ConnectionConfig]
     Port = 5532 # todo: fix it later
     UseTransactions = true
@@ -70,7 +74,7 @@ GatewayEnabled = true
 [NetworkHistory]
   Level = "Debug"
   Enabled = true
-  WipeOnStartup = true
+  WipeOnStartup = false
   AddSnapshotsToStore = true
   AddSnapshotsInterval = "5s"
   [NetworkHistory.Initialise]
