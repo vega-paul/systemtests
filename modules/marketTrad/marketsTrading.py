@@ -1646,59 +1646,6 @@ def Get_Party_OpenVolume(context, trader):  # not used anywhere
         return int(vol)
 
 
-def party_proposals_sub(pubKey):  # not used anywhere
-    pprop_sub_req = trd_v2.ObserveGovernanceRequest(party_id=pubKey)
-    return api.grpc_stub_trd_data_v2.ObserveGovernance(pprop_sub_req, timeout=300)
-
-
-def mdata_sub(marketId):  # not used anywhere
-    mdata_sub_req = trd_v2.ObserveMarketsDataRequest(market_id=marketId)
-    return api.grpc_stub_trd_data_v2.ObserveMarketsData(mdata_sub_req, timeout=300)
-
-
-def acct_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):  # not used anywhere
-    accounts_sub_req = trd_v2.ObserveAccountsRequest(market_id=market, party_id=pubKey, asset_id=asset)
-    accounts_sub_req.type = accTypeDict.get(accttype)["Val"]
-    return api.grpc_stub_trd_data_v2.ObserveAccounts(accounts_sub_req, timeout=20)
-
-
-def marginlevs_sub(market, pubKey):  # not used anywhere
-    margins_sub_req = trd_v2.ObserveAccountsRequest(market_id=market, party_id=pubKey)
-
-    return api.grpc_stub_trd_data_v2.ObserveAccounts(margins_sub_req, timeout=15)
-
-
-def acc_sub(market, pubKey, asset, accttype):  # not used anywhere
-    accounts_sub_req = trd_v2.ObserveAccountsRequest(market_id=market, party_id=pubKey, asset_id=asset)
-    accounts_sub_req.type = accTypeDict.get(accttype)["Val"]
-    return api.grpc_stub_trd_data_v2.ObserveAccounts(accounts_sub_req, timeout=40)
-
-
-def trades_subscribe_req(marketId, pubKey):  # not used anywhere
-    trd_sub_req = trd_v2.ObserveTradesRequest(market_id=marketId, party_id=pubKey)
-    return api.grpc_stub_trd_data_v2.ObserveTrades(trd_sub_req, timeout=60)
-
-
-def party_votes_sub(pubKey):  # not used anywhere
-    votes_sub_req = trd_v2.ObserveVotesRequest(party_id=pubKey)
-    return api.grpc_stub_trd_data_v2.ObserveVotes(votes_sub_req, timeout=10)
-
-
-def party_positions_sub(pubKey):  # not used anywhere
-    ppos_req = trd_v2.ObservePositionsRequest(party_id=pubKey)
-    return api.grpc_stub_trd_data_v2.ObservePositions(ppos_req, timeout=20)
-
-
-def mdepth_sub(marketId, timeout=30):
-    mdepth_sub_req = trd_v2.ObserveMarketsDepthRequest(market_ids=[marketId])
-    return api.grpc_stub_trd_data_v2.ObserveMarketsDepth(mdepth_sub_req, timeout=timeout)
-
-
-def mdepth_update_sub(marketId, timeout=30):
-    mdepth_upd_req = trd_v2.ObserveMarketsDepthUpdatesRequest(market_ids=[marketId])
-    return api.grpc_stub_trd_data_v2.ObserveMarketsDepthUpdates(mdepth_upd_req, timeout=timeout)
-
-
 def transfers_subscribe_req():  # not used anywhere
     return api.grpc_stub_trd_data_v2.TransferResponsesSubscribe(Empty(), timeout=90)
 
