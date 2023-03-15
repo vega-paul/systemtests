@@ -33,10 +33,10 @@ def setup_BuiltIn_Asset_AuctionMarkets(context):
     # liqProvDict = dict()
     # liqProvDict["commitment"] = 16000000
     # liqProvDict["fee"] = "0.3"
-    # liqProvDict["bshape"] = [
+    # liqProvDict["buy_shape"] = [
     #     [2, "bestBidPrice", -10],
     # ]
-    # liqProvDict["shape"] = [
+    # liqProvDict["sell_shape"] = [
     #     [13, "bestOfferPrice", 10],
     # ]
     # auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]

@@ -1474,19 +1474,30 @@ def provide_default_liquidity(context, market, proposer):
     assetId = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"][
         "settlementAsset"
     ]
-    liqProv = marketsTrading.default_liq_profile(assetId)
+    ref = "default_liqprov"
+    liqProv = marketsTrading.build_liq_profile(assetId)
     result = ProvideLiquidity(
         context,
         marketId=market,
         trader=proposer,
         commitment=liqProv.get("commitment"),
         fee=liqProv.get("fee"),
-        buyshape=liqProv.get("bshape"),
-        sellshape=liqProv.get("shape"),
-        ref="default_liqprov",
+        buyshape=liqProv.get("buy_shape"),
+        sellshape=liqProv.get("sell_shape"),
+        ref=ref,
         already_scaled=True,
     )
-    utils.scan_events("BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, tx_hash=result["txHash"])
+    assert "transactionHash" in result, f"ProvideLiquidity trx failed {result}"
+    lp_event = utils.scan_events(
+        "BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, tx_hash=result["txHash"], rows_reqd=1
+    )
+    if len(lp_event) > 0:
+        assert "STATUS_PENDING" in lp_event[0]
+        return result
+    else:
+        tx_err = utils.find_tx_errors([market, ref])
+        if len(tx_err) > 0:
+            raise AssertionError(f"ProvideLiquidity produced tx_error {tx_err}")
     return result
 
 

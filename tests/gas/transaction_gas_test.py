@@ -31,11 +31,11 @@ def setup_transaction_gas_market(context, proposer):
     liquidity_provider = dict()
     liquidity_provider["commitment"] = astsMod.scale_to_asset_decimal_places(context["AssetID"], 3905000)
     liquidity_provider["fee"] = "0.3"
-    liquidity_provider["bshape"] = [
+    liquidity_provider["buy_shape"] = [
         [2, "bestBidPrice", 1],
         [3, "bestBidPrice", 1],
     ]
-    liquidity_provider["shape"] = [
+    liquidity_provider["sell_shape"] = [
         [13, "bestOfferPrice", 1],
         [14, "bestOfferPrice", 1],
     ]

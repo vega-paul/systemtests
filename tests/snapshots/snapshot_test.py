@@ -157,13 +157,13 @@ def assert_snapshots_kept(restored_node, expected_snapshot_interval, expected_sn
 
 @pytest.mark.full
 @pytest.mark.snapshot
-def test_snapshot_rejected_market(context, with_new_node, proposer, liq_prov):
+def test_snapshot_rejected_market(context, with_new_node, proposer):
     """
     Market is proposed, voting hasn't closed, market has no votes, not restored (0073-LIMN-010, 0073-LIMN-012)
     """
 
     # Create a market proposal which is rejected due to no votes
-    market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=20, enactTimeOffset=25)
+    market = governMod.Market(context, proposer=proposer, closeTimeOffset=20, enactTimeOffset=25)
     market.propose(proposer, state="Open")
     governMod.wait_for_proposal_state(market.id, state="STATE_DECLINED", wait=25)
 
@@ -246,7 +246,7 @@ def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node):
 
 @pytest.mark.full
 @pytest.mark.snapshot
-def test_snapshot_amend_when_in_auction(context, with_new_node, proposer, liq_prov):
+def test_snapshot_amend_when_in_auction(context, with_new_node, proposer):
     """
     This test a niche snapshot case. The setup requires a limit-order to be placed by a liquidity-provider for
     the market while the market is in continuous trading, and then the market needs to slip into an auction.
@@ -260,7 +260,7 @@ def test_snapshot_amend_when_in_auction(context, with_new_node, proposer, liq_pr
     new_node.wait_until_ready()
 
     # Create a market
-    market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=20, enactTimeOffset=25)
+    market = governMod.Market(context, proposer=proposer, closeTimeOffset=20, enactTimeOffset=25)
     market.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, market.id, keep_orders=True)
     mkt = marketsTrading.get_market(marketId=market.id)

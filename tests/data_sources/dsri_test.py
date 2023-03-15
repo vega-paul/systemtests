@@ -137,9 +137,7 @@ def test_update_term_future_trigger(context, dsri_proposer, dsri_traders):
         # pytest.param(-15, id='past_time', marks=pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/5972'))
     ],
 )
-def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(
-    context, dsri_proposer, liq_prov, dsri_traders, time_delta
-):
+def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context, dsri_proposer, dsri_traders, time_delta):
     """
     0045-DSRC-008
     Changes in data source references (e.g. via governance vote) must allow changing between any valid data source

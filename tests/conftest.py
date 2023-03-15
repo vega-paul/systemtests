@@ -198,11 +198,6 @@ def proposer(
 
 
 @pytest.fixture(scope="module")
-def liq_prov(proposer, asset):
-    return marketsTrading.default_liq_profile(assetId=asset)
-
-
-@pytest.fixture(scope="module")
 def voter(available_stakeholders):
     return available_stakeholders[1][0]
 

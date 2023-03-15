@@ -46,11 +46,6 @@ def o_proposer(
     return prop
 
 
-@pytest.fixture(scope="module")
-def liq_prov(oracle_asset):
-    return marketsTrading.default_liq_profile(oracle_asset)
-
-
 @pytest.fixture(scope="function")
 def o_traders(context):
     return marketsTrading.traders(
@@ -73,7 +68,7 @@ def o_traders(context):
     ],
 )
 def test_oracle_settlement_filters(
-    context, o_proposer, liq_prov, o_traders, oracle_asset, oracle_set_cond, oracle_set_val, wrong_price, right_price
+    context, o_proposer, o_traders, oracle_asset, oracle_set_cond, oracle_set_val, wrong_price, right_price
 ):
     """
     0045-DSRC-001
@@ -101,7 +96,9 @@ def test_oracle_settlement_filters(
         termination_value="True",
     )
     # propose market
-    _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
+    _market = governMod.Market(
+        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle
+    )
     _market.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
     ordersMod.reset_market(context, _market.id, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
@@ -157,7 +154,6 @@ def test_messages_are_received_by_active_oracle_references():
 def test_common_roots_with_different_filters(
     context,
     o_proposer,
-    liq_prov,
     o_traders,
     oracle_asset,
     AC,
@@ -186,7 +182,9 @@ def test_common_roots_with_different_filters(
         termination_value="True",
     )
 
-    _market1 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle1)
+    _market1 = governMod.Market(
+        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle1
+    )
     _market1.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
@@ -218,7 +216,9 @@ def test_common_roots_with_different_filters(
         termination_value="True",
     )
 
-    _market2 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle2)
+    _market2 = governMod.Market(
+        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle2
+    )
     _market2.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
     ordersMod.reset_market(context, _market2.id, keep_orders=True)
@@ -261,7 +261,7 @@ def test_common_roots_with_different_filters(
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_oracle_update(context, o_proposer, liq_prov, o_traders, oracle_asset):
+def test_oracle_update(context, o_proposer, o_traders, oracle_asset):
     """
     0045-DSRC-006
     0045-DSRC-007
@@ -281,7 +281,9 @@ def test_oracle_update(context, o_proposer, liq_prov, o_traders, oracle_asset):
         termination_value="True",
     )
 
-    _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
+    _market = governMod.Market(
+        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle
+    )
     _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
@@ -336,7 +338,7 @@ def test_oracle_update(context, o_proposer, liq_prov, o_traders, oracle_asset):
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_traders, oracle_asset, liq_prov):
+def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_traders, oracle_asset):
     """0045-DSRC-009 - if a previous historic data point or data transaction would have matched a newly created data
     source, it must not be identified and applied retrospectively to it
     """
@@ -354,7 +356,9 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
         termination_value="True",
     )
 
-    _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
+    _market = governMod.Market(
+        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle
+    )
     _market.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for two traders.
@@ -418,9 +422,7 @@ def test_order_of_oracle_message_reception():
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_oracles_available_through_api(
-    context, o_available_stakeholders, o_proposer, liq_prov, oracle_asset, o_traders
-):
+def test_oracles_available_through_api(context, o_available_stakeholders, o_proposer, oracle_asset, o_traders):
     """0045-DSRC-012 - Data sources are retrievable via API"""
     proposer = o_proposer
     datasource_trader = o_traders[2]
@@ -437,7 +439,9 @@ def test_oracles_available_through_api(
         termination_value="True",
     )
 
-    _market1 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
+    _market1 = governMod.Market(
+        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle
+    )
     _market1.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, _market1.id)
     termination_oracle, settlement_oracle = networkMod.get_data_sources(_market1.id)
@@ -465,7 +469,7 @@ def test_oracles_available_through_api(
     ],
 )
 def test_oracle_decimals_conversion(
-    context, o_proposer, o_traders, oracle_asset, liq_prov, oracle_precision, decimals, trade_price, settlement_data
+    context, o_proposer, o_traders, oracle_asset, oracle_precision, decimals, trade_price, settlement_data
 ):
     """
     0045-DSRC-017 - Conversion between market, asset and oracle implied decimals is performed correctly
@@ -485,7 +489,7 @@ def test_oracle_decimals_conversion(
         settlement_number_decimal_places=oracle_precision,
     )
     _market = governMod.Market(
-        context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle, dec=decimals
+        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle, dec=decimals
     )
     _market.propose(proposer)
 
@@ -523,7 +527,7 @@ def test_oracle_decimals_conversion(
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_reject_data_source_without_active_references(context, o_proposer, liq_prov, oracle_asset, o_traders):
+def test_reject_data_source_without_active_references(context, o_proposer, oracle_asset, o_traders):
     """
     0045-DSRC-002
     When no reference to a data source remains in any active part of the system (for instance a non-cancelled/settled
@@ -554,7 +558,9 @@ def test_reject_data_source_without_active_references(context, o_proposer, liq_p
         termination_value="True",
     )
 
-    _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
+    _market = governMod.Market(
+        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle
+    )
     _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
