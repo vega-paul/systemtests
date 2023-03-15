@@ -33,8 +33,7 @@ async def test_orders_stream(context, market_id_for_streams):
     ordersMod.reset_market(context, market_id)
     assert len(streams.get_distinct_data(stream)) > 0
 
-    # # todo: exclude_liquidity doesn't work
-    # assert False
+    # todo: exclude_liquidity doesn't work
 
 
 @pytest.mark.full
@@ -169,15 +168,6 @@ async def test_ledger_movements_stream(context, market_id_for_streams):
 
 
 @pytest.mark.asyncio
-async def test_governance_stream(context):
-    party_id = None  # TODO what kind of trader do we need here?
-
-    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.governance, party_id)
-    # TODO what do we generate here?
-    assert len(streams.get_distinct_data(stream)) > 0
-
-
-@pytest.mark.asyncio
 async def test_delegations_stream(context):
     party_id = None
     n, _, _ = utils.wait_for_node_types(2, 0, 0)
@@ -221,4 +211,13 @@ async def test_candle_data_stream(context):
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.candle_data, candle_id)
     # TODO what do we do here? creating trades and waiting for epochs or more?
 
+    assert len(streams.get_distinct_data(stream)) > 0
+
+
+@pytest.mark.asyncio
+async def test_governance_stream(context):
+    party_id = None  # TODO what kind of trader do we need here?
+
+    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.governance, party_id)
+    # TODO what do we generate here?
     assert len(streams.get_distinct_data(stream)) > 0
