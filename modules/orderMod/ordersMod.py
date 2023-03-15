@@ -54,7 +54,7 @@ def limit_order_submit(
     pubkey = context["pubkeys"][trader]
     ord_id = None
     if ord_ref is None:
-        ord_ref = f"{pubkey}-{uuid.uuid4()}"
+        ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
     expiresAt = 0
     if expireInSecs:
         if isinstance(expireInSecs, int):
@@ -155,7 +155,7 @@ def market_order_submit(
     context, market, side, trader, tforce, size=1, confirm_order=True, confirm_status=None, confirm_datanode=False
 ):
     pubkey = context["pubkeys"][trader]
-    ord_ref = f"{pubkey}-{uuid.uuid4()}"
+    ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
 
     precision_size = marketsTrading.apply_position_precision(market, size)
 
@@ -230,7 +230,7 @@ def pegged_order_submit(
     retry_order_count = 0
     while retry_order_count < 3:
         if ord_ref is None:
-            ord_ref = f"{pubkey}-{uuid.uuid4()}"
+            ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
         submission = cmd.OrderSubmission(market_id=market)
         submission.type = orderTypeDict.get(ordtype)["Val"]
         submission.time_in_force = tifDict.get(tforce)["Val"]
@@ -316,7 +316,7 @@ def Exception_Pegged_Order_Submit(
     errMsg=None,
 ):
     pubkey = context["pubkeys"][trader]
-    ord_ref = f"{pubkey}-{uuid.uuid4()}"
+    ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
     submission = cmd.OrderSubmission(market_id=market)
 
     if ordType:
@@ -502,7 +502,7 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
     else:
         expires_at = 0
     pubkey = context["pubkeys"][trader]
-    ord_ref = f"{pubkey}-{uuid.uuid4()}"
+    ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
     req = {
         "orderSubmission": {
             "marketId": market,
@@ -522,7 +522,7 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
 
 def Market_Order_Submit_Exception(context, market, size, side, tforce, trader, errMsg=None):
     pubkey = context["pubkeys"][trader]
-    ord_ref = f"{pubkey}-{uuid.uuid4()}"
+    ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
 
     submission = cmd.OrderSubmission(market_id=market)
     submission.type = orderTypeDict.get("Market")["Val"]
@@ -1510,6 +1510,10 @@ def ProvideLiquidity(
         commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
     else:
         commitment_prec = commitment
+    # Most places from where this function is called, the ref is set to some random 10 characters
+    # This now is being replaced by a more meaningful reference
+    if ref != "default_liqprov":
+        ref = f"LIQPROV-{context['current_test_name'][:82]}-{str(uuid.uuid4())[:8]}"
     return LiqProvisionSubmission(
         context,
         marketId=marketId,

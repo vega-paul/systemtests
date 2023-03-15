@@ -280,6 +280,7 @@ def set_up(request, channel_setup, context):
 
     # Use the same python binary we're using to run the tests.
     start_scanners()
+    context["current_test_name"] = request.node.name[:90]
 
     yield
     kill_scanners()
@@ -301,6 +302,7 @@ def all_module_setup_teardown(request, context):
     logging.info(st)
     logging.info("*" * len(st))
     module_start_time = time.time()
+    context["current_test_name"] = request.node.name[:90]
     yield
     # reset all network params to network startup values from context
     if not "LNL" in request.node.fspath.dirname:
@@ -328,6 +330,8 @@ def all_test_setup_teardown(request, context, report_acs):
         # put in the context that we want to use V1
         restore_wallet_version = True
         context["use_wallet_v1"] = True
+
+    context["current_test_name"] = request.node.name[:90]
 
     yield
     test_start_time = time.time()
