@@ -2069,6 +2069,7 @@ def wait_for_mtm_timestamp_to_be(market, value, timeout=5):
     assert mtm_timestamp >= value, "Expect MTM timestamp not found"
 
 
-def list_candle_data(candle_id=None, from_timestamp=None, to_timestamp=None, interval=None, pagination=None):
-    request = trd_v2.ListCandleDataRequest(candle_id=candle_id, from_timestamp=from_timestamp, to_timestamp=to_timestamp, interval=interval, pagination=pagination)
-    return api.grpc_stub_trd_data_v2.ListCandleData(request)
+def list_candle_intervals(market_id):
+    request = trd_v2.ListCandleIntervalsRequest(market_id=market_id)
+    response = api.grpc_stub_trd_data_v2.ListCandleIntervals(request)
+    return json.loads(MessageToJson(response, including_default_value_fields=True))

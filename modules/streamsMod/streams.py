@@ -2,6 +2,7 @@ import json
 import math
 import time
 from decimal import Decimal
+from enum import Enum
 from functools import reduce
 from typing import Tuple, List
 
@@ -68,13 +69,11 @@ class Stream:
 
     @staticmethod
     def candle_data(candle_id, timeout=30):
-        # todo find candle id
         request = trd_v2.ObserveCandleDataRequest(candle_id=candle_id)
         return api.grpc_stub_trd_data_v2.ObserveMarketsData(request, timeout=timeout)
 
     @staticmethod
     def votes(party_id=None, proposal_id=None, timeout=30):
-        # todo figure out how to get the proposal_id for this one
         request = trd_v2.ObserveVotesRequest(party_id=party_id, proposal_id=proposal_id)
         return api.grpc_stub_trd_data_v2.ObserveVotes(request, timeout=timeout)
 
@@ -100,7 +99,6 @@ class Stream:
 
     @staticmethod
     def governance(party_id=None, timeout=30):
-        # todo: figure what governance returns
         request = trd_v2.ObserveGovernanceRequest(party_id=party_id)
         return api.grpc_stub_trd_data_v2.ObserveGovernance(request, timeout=timeout)
 
@@ -142,3 +140,19 @@ def get_distinct_data(stream_run) -> List[dict]:
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
             return stream_data
+
+
+class CandleDuration:
+    MIN_1 = "1_minute"
+    MIN_5 = "5_minutes"
+    MIN_15 = "15_minutes"
+    HRS_1 = "1_hour"
+    HRS_6 = "6_hours"
+    ONE_BLOCK = "block"
+    ONE_DAY = "1_day"
+
+
+def get_candle_id(market_id, duration: CandleDuration):
+    prefix = "trades_candle"
+    return "_".join([prefix, duration, market_id])
+
