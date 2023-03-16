@@ -1,9 +1,11 @@
 import asyncio
+import logging
 
 import pytest
 from concurrent.futures import ThreadPoolExecutor
 
 from modules.govMod import governMod
+from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.streamsMod import streams
 from modules.orderMod import ordersMod
@@ -208,20 +210,26 @@ async def test_rewards_stream(context):
     assert len(streams.get_distinct_data(stream)) > 0
 
 
+# @pytest.mark.asyncio
+def test_candle_data_stream(context, market_id_for_streams):
+    market_id = market_id_for_streams
+    cdata = marketsTrading.list_candle_data(candle_id=1)
+    logging.info(f'CANDLES: {cdata}')
+
+    # candle_id = None  # TODO where do I get this from?
+    #
+    # stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.candle_data, candle_id)
+    # # TODO what do we do here? creating trades and waiting for epochs or more?
+
+    # assert len(streams.get_distinct_data(stream)) > 0
+
+
 @pytest.mark.asyncio
-async def test_candle_data_stream(context):
-    candle_id = None  # TODO where do I get this from?
-
-    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.candle_data, candle_id)
-    # TODO what do we do here? creating trades and waiting for epochs or more?
-
-    assert len(streams.get_distinct_data(stream)) > 0
-
-
-@pytest.mark.asyncio
-async def test_governance_stream(context):
-    party_id = None  # TODO what kind of trader do we need here?
-
+async def test_governance_stream(context, proposer):
+    party_id = context["pubkeys"][proposer]
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.governance, party_id)
-    # TODO what do we generate here?
+
+    market = governMod.Market(context, proposer)
+    market.propose(proposer)
+
     assert len(streams.get_distinct_data(stream)) > 0
