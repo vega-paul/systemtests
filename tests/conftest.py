@@ -224,6 +224,45 @@ def roll_epoch(context):
     utils.pause_until_new_epoch()
 
 
+def ensure_node_is_validator(network_node):
+    """
+    Given a network node and a map from node_ids -> node_details will ensure that the node
+    is a stable validator and will appear in get_node_details()
+    """
+    details = None
+    node_id = network_node.get_node_id()
+    for n in networkMod.get_node_details():
+        if n["id"] == node_id:
+            details = n
+            break
+    tokens = networkMod.return_network_param("spam.protection.delegation.min.tokens")
+    logging.info(f"considering: {node_id} {details}")
+    if details is not None:
+        # the node is currently a validator, check their delegations. If they have some
+        # there is nothing to do the node is stable
+        if details["stakedTotal"] != "0":
+            logging.info(f"{node_id} has delegations, nothing to do")
+            return
+
+        # if it is a tendermint validator node we can just self-delegate because it isn't going
+        # anywhere
+        if details["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT":
+            logging.info(f"{node_id} is tendermint node with no delegations")
+            networkMod.self_delegate(settings.get_context(), node_id, tokens, already_scaled=True)
+            return
+
+        # if it is an ersatz or a pending node without any delegations it could be kicked out
+        # at any moment, notably *while* trying to delegate to it. So the only safe thing we can do
+        # is wait for it to be removed and reannounce it
+        logging.info(f"{node_id}is non-tendermint without delegations, wait for removal and reannounce")
+        utils.wait_for_node_removal(node_id)
+
+    # node exists but is not a validator, reannounce it
+    utils.announce_node_to_pending(network_node, network_node.get_vega_pub_key(), network_node.get_index())
+    networkMod.self_delegate(settings.get_context(), node_id, tokens, already_scaled=True)
+    networkMod.get_node_details(node=node_id)
+
+
 @pytest.fixture
 def require_five_nodes(context):
     nodes = networkMod.get_node_details()
@@ -248,20 +287,8 @@ def require_five_nodes(context):
     network_nodes = Network.list_nodes("validator")
     assert len(network_nodes) == 5, f"network has not been cleaned up, a node has been completely removed"
 
-    node_ids = [n["id"] for n in networkMod.get_node_details()]
     for node in network_nodes:
-        if node.get_node_id() in node_ids:
-            continue
-
-        # reannounce it
-        utils.announce_node_to_pending(node, node.get_vega_pub_key(), node.get_index())
-
-        tokens = str(context[network_params]["spam.protection.delegation.min.tokens"])
-        networkMod.self_delegate(context, node.get_node_id(), tokens, already_scaled=True)
-        networkMod.get_node_details(node=node.get_node_id())
-
-    # make sure everyone has at least some self-delegations
-    networkMod.all_nodes_self_delegate(context, True)
+        ensure_node_is_validator(node)
 
     # Make sure all nodes are started
     for node in Network.list_nodes():
