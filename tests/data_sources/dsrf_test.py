@@ -55,11 +55,6 @@ def dsrf_proposer(
     return prop
 
 
-@pytest.fixture(scope="module")
-def liq_prov(dsrf_asset):
-    return marketsTrading.default_liq_profile(dsrf_asset)
-
-
 @pytest.fixture(scope="function")
 def dsrf_traders(context):
     return marketsTrading.traders(
@@ -69,7 +64,7 @@ def dsrf_traders(context):
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_mixed_oracles(context, dsrf_proposer, liq_prov, dsrf_traders, dsrf_asset):
+def test_mixed_oracles(context, dsrf_proposer, dsrf_traders, dsrf_asset):
     """
     Create two different oracles (external and internal) and propose two markets with the same filters
     0047-DSRF-001 - make sure both oracles filter out invalid data
@@ -87,7 +82,9 @@ def test_mixed_oracles(context, dsrf_proposer, liq_prov, dsrf_traders, dsrf_asse
         termination_value="True",
     )
 
-    _market1 = governMod.Market(context, proposer=proposer, assetId=dsrf_asset, liqProv=liq_prov, oracle=oracle1)
+    _market1 = governMod.Market(
+        context, proposer=proposer, assetId=dsrf_asset, liqProv={"assetId": dsrf_asset}, oracle=oracle1
+    )
     _market1.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
@@ -121,7 +118,9 @@ def test_mixed_oracles(context, dsrf_proposer, liq_prov, dsrf_traders, dsrf_asse
         settlement_value="130",
     )
 
-    _market2 = governMod.Market(context, proposer=proposer, assetId=dsrf_asset, liqProv=liq_prov, oracle=oracle2)
+    _market2 = governMod.Market(
+        context, proposer=proposer, assetId=dsrf_asset, liqProv={"assetId": dsrf_asset}, oracle=oracle2
+    )
     _market2.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for two traders.

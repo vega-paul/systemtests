@@ -962,10 +962,10 @@ def test_OpenAuction_ContTrade(context):
     liqProvDict["provider"] = traders[1]
     liqProvDict["commitment"] = 5000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "1"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "1"],
     ]
     newMarketId = governMod.propose_new_market(
@@ -1116,10 +1116,10 @@ def test_OpenAuction_SelfTrade(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "1"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "1"],
     ]
     newMarketId = governMod.propose_new_market(
@@ -1242,10 +1242,10 @@ def test_OpenAuction_MarginCheckFail(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "1"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "1"],
     ]
     newMarketId = governMod.propose_new_market(
@@ -1327,10 +1327,10 @@ def test_WithdrawAllFundsDuringAuction(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "1"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "1"],
     ]
     newAssetId = governMod.NewAsset(context, traders[0], traders[1])
@@ -1537,10 +1537,10 @@ def test_NoCloseOutInOpenAuction(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "1"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "1"],
     ]
     newMarketId = governMod.propose_new_market(
@@ -1650,10 +1650,10 @@ def test_MultipleOpenAuction(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "1"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "1"],
     ]
     marketId = governMod.propose_new_market(
@@ -2039,10 +2039,10 @@ def test_OpenAuction_CancelAllOrders(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "1"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "1"],
     ]
     marketId = governMod.propose_new_market(
@@ -2186,10 +2186,10 @@ def test_OpenAuction_PeggedOrders(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "1"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "1"],
     ]
     marketId = governMod.propose_new_market(
@@ -2282,10 +2282,10 @@ def test_OpenAuction_AmendOrders(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "1"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "1"],
     ]
     marketId = governMod.propose_new_market(
@@ -2487,10 +2487,10 @@ def test_NoFundsPeggedOrdersAuction(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "1"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "1"],
     ]
     newMarketId = governMod.propose_new_market(
@@ -2614,10 +2614,10 @@ def test_OpenAuction_MatchAll(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 1000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "5"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "5"],
     ]
     infrabal = accountsMod.GetInfraAccountBal(context["AssetID"])
@@ -2712,10 +2712,10 @@ def test_OpenAuct_WithdrawAllPeggedOrders(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "1"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "1"],
     ]
     marketId = governMod.propose_new_market(
@@ -2833,10 +2833,10 @@ def test_AuctPosCloseNoCollateral(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "1"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "1"],
     ]
     marketId = governMod.propose_new_market(
@@ -2943,10 +2943,10 @@ def test_LiqMonAuction_NoUncrossOnGFA(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "1"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "1"],
     ]
     marketId = governMod.propose_new_market(
@@ -3115,10 +3115,10 @@ def test_LiqMonAuction_SelfTrade(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "1"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "1"],
     ]
     newMarketId = governMod.propose_new_market(

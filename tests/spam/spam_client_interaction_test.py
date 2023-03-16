@@ -781,6 +781,7 @@ def test_submit_one_less_proposal_than_spam_protection_max_proposals(context, ma
 
     # Submit 2 proposals serially
     utils.pause_until_new_epoch()
+
     start_epoch = networkMod.getEpochData().epoch.seq
     proposal_results_2 = networkMod.submit_multiple_proposal_transactions(
         number_of_txns=no_of_txnx_to_pump_in, proposer=proposer, state="Open"
@@ -829,6 +830,7 @@ def test_submit_one_less_proposal_than_spam_protection_max_proposals(context, ma
 
     # Now wait for a fresh epoch and submit 2 proposals
     utils.pause_until_new_epoch()
+
     proposal_results_2 = networkMod.submit_multiple_proposal_transactions(
         number_of_txns=no_of_txnx_to_pump_in, proposer=proposer, state="Open"
     )
@@ -912,6 +914,7 @@ def test_submit_one_less_delegation_than_spam_protection_max_delegations(context
 
     # Submit 2 delegations serially
     utils.pause_until_new_epoch()
+
     start_epoch = networkMod.getEpochData().epoch.seq
     delegation_results_2 = networkMod.submit_multiple_delegation_transactions(
         number_of_txns=no_of_txnx_to_pump_in,
@@ -1071,6 +1074,7 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
                     exception_count == no_of_txnx_to_pump_in
                 ), f"Exception count does not match - expected {no_of_txnx_to_pump_in}, actual {exception_count}"
 
+            new_epoch, epoch = check_if_epoch_has_rolled(epoch=epoch, new_epoch=new_epoch)
             proposal_results = networkMod.submit_multiple_proposal_transactions(
                 number_of_txns=no_of_txnx_to_pump_in, proposer=spam_user[i], state="Open"
             )
@@ -1087,6 +1091,7 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
                     exception_count == no_of_txnx_to_pump_in
                 ), f"Exception count does not match - expected {no_of_txnx_to_pump_in}, actual {exception_count}"
 
+            new_epoch, epoch = check_if_epoch_has_rolled(epoch=epoch, new_epoch=new_epoch)
             delegation_results = networkMod.submit_multiple_delegation_transactions(
                 number_of_txns=no_of_txnx_to_pump_in,
                 node_id=node_id,
@@ -1130,11 +1135,7 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
             )
             if i == len(spam_user) - 1:
                 new_epoch = False
-            curr_epoch = networkMod.getEpochData().epoch.seq
-            if curr_epoch != epoch:
-                new_epoch = True
-                utils.pause_for_n_blocks(n_blocks=2)
-                epoch = curr_epoch
+            new_epoch, epoch = check_if_epoch_has_rolled(epoch=epoch, new_epoch=new_epoch)
 
     # End of the test make sure the user is not banned by placing an order
     for i in range(len(spam_user)):
@@ -1331,3 +1332,14 @@ def return_tied_block(trx):
     input_data = trx["transaction"]["input_data"]
     logging.info(f"getting trx difficulty level {tx_id=} {nonce=} {input_data=}")
     return walletsMod.get_difficulty_level_used_in_transaction(input_data, tx_id, nonce)
+
+
+def check_if_epoch_has_rolled(epoch=None, new_epoch=None):
+    curr_epoch = networkMod.getEpochData().epoch.seq
+    if curr_epoch != epoch and not new_epoch:
+        new_epoch = True
+        utils.pause_for_n_blocks(n_blocks=2)
+        logging.info(f"Epoch has rolled")
+        return new_epoch, curr_epoch
+
+    return new_epoch, epoch

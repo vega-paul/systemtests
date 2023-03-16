@@ -45,10 +45,10 @@ def setup_BuiltIn_Asset_AuctionMarkets(context):
     # liqProvDict = dict()
     # liqProvDict["commitment"] = 390500
     # liqProvDict["fee"] = "0.3"
-    # liqProvDict["bshape"] = [
+    # liqProvDict["buy_shape"] = [
     #     [2, "bestBidPrice", -1],
     # ]
-    # liqProvDict["shape"] = [
+    # liqProvDict["sell_shape"] = [
     #     [13, "bestOfferPrice", 1],
     # ]
     # context["MarketID"] = governMod.propose_new_market(context,
@@ -196,8 +196,8 @@ def test_OpenAuctionLP(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 200000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -50], [7, "midPrice", -50]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 50], [5, "midPrice", 50]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -50], [7, "midPrice", -50]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 50], [5, "midPrice", 50]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -244,8 +244,8 @@ def test_OpenAuctLPGFA(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 200000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [7, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [5, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [7, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [5, "midPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -332,8 +332,8 @@ def test_OpenAuctLPPegged(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 200000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -50], [7, "midPrice", -50]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 50], [5, "midPrice", 50]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -50], [7, "midPrice", -50]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 50], [5, "midPrice", 50]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -400,8 +400,8 @@ def test_ReplenishLPExpirePeggedGTT(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 200000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [7, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [5, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [7, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [5, "midPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -465,9 +465,9 @@ def test_ContLPPegged(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 200000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -3]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -3]]
     # [7, 'midPrice', -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5]]
     # [5, 'midPrice', 5]]
     newMarketId = governMod.propose_new_market(
         context,
@@ -526,8 +526,8 @@ def test_LPOpenAuctThenCont(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 44000
     liqProvDict["fee"] = "0.04"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -50]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 50]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -50]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 50]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -606,8 +606,8 @@ def test_CloseOutLPFromLPOrders(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 6000
     liqProvDict["fee"] = "0.02"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -2]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -2]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -686,8 +686,8 @@ def test_FailAmendCancelLPCont(context):
     liqProvDict["provider"] = traders[2]
     liqProvDict["commitment"] = 150000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=traders[2],
@@ -730,8 +730,8 @@ def test_ZeroCommitment(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 0
     liqProvDict["fee"] = "0.02"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5]]
     governMod.FailPreparepropose_new_market(
         context,
         proposer=ruser,
@@ -756,8 +756,8 @@ def test_CeaseLPOpenAuction(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 150000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -50], [2, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -50], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -805,8 +805,8 @@ def test_CeaseLPAboveTargetStake(context):
     liqProvDict["provider"] = ruser_1
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser_1,
@@ -867,8 +867,8 @@ def test_DecreaseCommitSuffFunds(context):
     liqProvDict["provider"] = ruser_1
     liqProvDict["commitment"] = 27000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser_1,
@@ -942,8 +942,8 @@ def test_DecreaseCommitInSuffFunds(context):
     liqProvDict["provider"] = ruser_1
     liqProvDict["commitment"] = 27000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser_1,
@@ -1016,8 +1016,8 @@ def test_IncreaseValidCommit(context):
     liqProvDict["provider"] = ruser_1
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser_1,
@@ -1086,8 +1086,8 @@ def test_IncreaseInvalidCommitRejected(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 150000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [7, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [7, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -1137,8 +1137,8 @@ def test_OverCommitment(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 110000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -1169,8 +1169,8 @@ def test_NegativeFee(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 150000
     liqProvDict["fee"] = "-0.05"
-    liqProvDict["bshape"] = [[82, "bestBidPrice", -5], [82, "midPrice", -5]]
-    liqProvDict["shape"] = [[73, "bestOfferPrice", 5], [53, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[82, "bestBidPrice", -5], [82, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[73, "bestOfferPrice", 5], [53, "midPrice", 5]]
     governMod.FailPreparepropose_new_market(
         context,
         proposer=traders[0],
@@ -1197,8 +1197,8 @@ def test_ZeroFee(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 150000
     liqProvDict["fee"] = "0"
-    liqProvDict["bshape"] = [[82, "bestBidPrice", -5], [82, "midPrice", -5]]
-    liqProvDict["shape"] = [[73, "bestOfferPrice", 5], [53, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[82, "bestBidPrice", -5], [82, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[73, "bestOfferPrice", 5], [53, "midPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -1233,8 +1233,8 @@ def test_GtThanMaxFee(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 150000
     liqProvDict["fee"] = "0.5"
-    liqProvDict["bshape"] = [[82, "bestBidPrice", -5], [82, "midPrice", -5]]
-    liqProvDict["shape"] = [[73, "bestOfferPrice", 5], [53, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[82, "bestBidPrice", -5], [82, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[73, "bestOfferPrice", 5], [53, "midPrice", 5]]
     governMod.FailPreparepropose_new_market(
         context,
         proposer=traders[0],
@@ -1266,8 +1266,8 @@ def test_MultiTraderLPSameFees(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 200000
     liqProvDict["fee"] = "0.02"
-    liqProvDict["bshape"] = [[10, "bestBidPrice", -10], [13, "midPrice", -15]]
-    liqProvDict["shape"] = [[10, "bestOfferPrice", 20], [13, "midPrice", 10]]
+    liqProvDict["buy_shape"] = [[10, "bestBidPrice", -10], [13, "midPrice", -15]]
+    liqProvDict["sell_shape"] = [[10, "bestOfferPrice", 20], [13, "midPrice", 10]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -1333,8 +1333,8 @@ def test_MultiTraderLPDiffFees(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 80000
     liqProvDict["fee"] = "0.05"
-    liqProvDict["bshape"] = [[10, "bestBidPrice", -5], [13, "midPrice", -5]]
-    liqProvDict["shape"] = [[10, "bestOfferPrice", 5], [13, "midPrice", 10]]
+    liqProvDict["buy_shape"] = [[10, "bestBidPrice", -5], [13, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[10, "bestOfferPrice", 5], [13, "midPrice", 10]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -1394,8 +1394,8 @@ def test_InvalidShape(context):
     liqProvDict["provider"] = traders[2]
     liqProvDict["commitment"] = 10000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", 5], [5, "bestBidPrice", 15]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", -5], [25, "bestOfferPrice", -15]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", 5], [5, "bestBidPrice", 15]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", -5], [25, "bestOfferPrice", -15]]
     governMod.FailPreparepropose_new_market(
         context,
         proposer=traders[2],
@@ -1419,7 +1419,7 @@ def test_LargeShapesProportions(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 30000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [7, "bestBidPrice", -5],
         [7, "midPrice", -3],
         [867, "midPrice", -4],
@@ -1429,7 +1429,7 @@ def test_LargeShapesProportions(context):
         [55, "bestBidPrice", -7],
         [35, "midPrice", -11],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [3, "bestOfferPrice", 5],
         [13, "midPrice", 7],
         [952, "bestOfferPrice", 8],
@@ -1466,7 +1466,7 @@ def test_OverMaxShapesAllowed(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 30000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [7, "bestBidPrice", -5],
         [7, "midPrice", -3],
         [867, "midPrice", -4],
@@ -1479,7 +1479,7 @@ def test_OverMaxShapesAllowed(context):
         [23, "bestBidPrice", -8],
         [24, "bestBidPrice", -6],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [3, "bestOfferPrice", 5],
         [13, "midPrice", 7],
         [952, "bestOfferPrice", 8],
@@ -1518,8 +1518,8 @@ def test_MidPriceOnlyShape(context):
     liqProvDict["provider"] = traders[2]
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[20, "midPrice", -500]]
-    liqProvDict["shape"] = [[35, "midPrice", 500]]
+    liqProvDict["buy_shape"] = [[20, "midPrice", -500]]
+    liqProvDict["sell_shape"] = [[35, "midPrice", 500]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=traders[2],
@@ -1565,8 +1565,8 @@ def test_ZeroProportion(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 10000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[1, "bestBidPrice", -5]]
-    liqProvDict["shape"] = [[0, "bestOfferPrice", 5]]
+    liqProvDict["buy_shape"] = [[1, "bestBidPrice", -5]]
+    liqProvDict["sell_shape"] = [[0, "bestOfferPrice", 5]]
     governMod.FailPreparepropose_new_market(
         context,
         proposer=traders[2],
@@ -1604,8 +1604,8 @@ def test_WithdrawGenAccTradeLps(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 150000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -50], [7, "midPrice", -50]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 50], [5, "midPrice", 50]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -50], [7, "midPrice", -50]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 50], [5, "midPrice", 50]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -1668,8 +1668,8 @@ def test_InsufficientCommitment(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 100000
     liqProvDict["fee"] = "0.05"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -1701,8 +1701,8 @@ def test_NoBuyShape(context):
     liqProvDict["provider"] = traders[2]
     liqProvDict["commitment"] = 10000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[]]
-    liqProvDict["shape"] = [[10, "bestOfferPrice", 500]]
+    liqProvDict["buy_shape"] = [[]]
+    liqProvDict["sell_shape"] = [[10, "bestOfferPrice", 500]]
     governMod.FailPreparepropose_new_market(
         context,
         proposer=traders[2],
@@ -1721,8 +1721,8 @@ def test_NoSellShape(context):
     liqProvDict["provider"] = traders[2]
     liqProvDict["commitment"] = 10000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -500]]
-    liqProvDict["shape"] = [[]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -500]]
+    liqProvDict["sell_shape"] = [[]]
     governMod.FailPreparepropose_new_market(
         context,
         proposer=traders[2],
@@ -1751,10 +1751,10 @@ def test_TradeReplenishLP(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 135000
     liqProvDict["fee"] = "0.000001"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", -2],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", 2],
     ]
     # ebus = utils.scan_events(
@@ -1774,8 +1774,8 @@ def test_TradeReplenishLP(context):
         trader=ruser_1,
         commitment=200000,
         fee="0.000001",
-        buyshape=liqProvDict["bshape"],
-        sellshape=liqProvDict["shape"],
+        buyshape=liqProvDict["buy_shape"],
+        sellshape=liqProvDict["sell_shape"],
     )
     ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
@@ -1838,8 +1838,8 @@ def test_LPValidThenInvalid(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 150000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -1926,8 +1926,8 @@ def test_CloseOutLPWithLimitTrades(context):
     liqProvDict["provider"] = ruser_2
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
-    liqProvDict["shape"] = [[2, "bestOfferPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5]]
+    liqProvDict["sell_shape"] = [[2, "bestOfferPrice", 5]]
     marketId = governMod.propose_new_market(
         context,
         proposer=ruser_2,
@@ -2040,8 +2040,8 @@ def test_CancelAllOrdersMarketLiqMon(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 150000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -2092,8 +2092,8 @@ def test_CancelAllOrdersPartyCont(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 150000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -2139,8 +2139,8 @@ def test_WashTradeTradeLP(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 150000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -2210,8 +2210,8 @@ def test_MarginCheckFailLPAfterUncross(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 150
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[52, "bestBidPrice", -5], [2, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    liqProvDict["buy_shape"] = [[52, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -2262,10 +2262,10 @@ def test_CloseOutWithLPOrder(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 36000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", -5],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", 5],
     ]
 
@@ -2355,8 +2355,8 @@ def test_InvalidAssetLP(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 11000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -50], [7, "midPrice", -50]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 50], [5, "midPrice", 50]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -50], [7, "midPrice", -50]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 50], [5, "midPrice", 50]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -2396,8 +2396,8 @@ def test_OnlyMidPriceProbTrad(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 200000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -100], [7, "midPrice", -2]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 100], [5, "midPrice", 2]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -100], [7, "midPrice", -2]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 100], [5, "midPrice", 2]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -2455,8 +2455,8 @@ def test_FullProbTradingShape(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 200000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -1], [7, "midPrice", -2]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 1], [5, "midPrice", 2]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -1], [7, "midPrice", -2]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 1], [5, "midPrice", 2]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -2559,8 +2559,8 @@ def test_NoTxferFeeToInactiveLP(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 200000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -100], [7, "midPrice", -200]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 1], [5, "midPrice", 2]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -100], [7, "midPrice", -200]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 1], [5, "midPrice", 2]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -2673,8 +2673,8 @@ def test_MultiMarketOneLP(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 200000
     liqProvDict["fee"] = "0.02"
-    liqProvDict["bshape"] = [[10, "bestBidPrice", -10], [13, "midPrice", -15]]
-    liqProvDict["shape"] = [[10, "bestOfferPrice", 20], [13, "midPrice", 10]]
+    liqProvDict["buy_shape"] = [[10, "bestBidPrice", -10], [13, "midPrice", -15]]
+    liqProvDict["sell_shape"] = [[10, "bestOfferPrice", 20], [13, "midPrice", 10]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -2724,8 +2724,8 @@ def test_DeclinedMarket(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 200000
     liqProvDict["fee"] = "0.02"
-    liqProvDict["bshape"] = [[10, "bestBidPrice", -10], [13, "midPrice", -15]]
-    liqProvDict["shape"] = [[10, "bestOfferPrice", 20], [13, "midPrice", 10]]
+    liqProvDict["buy_shape"] = [[10, "bestBidPrice", -10], [13, "midPrice", -15]]
+    liqProvDict["sell_shape"] = [[10, "bestOfferPrice", 20], [13, "midPrice", 10]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -2779,10 +2779,10 @@ def test_BondSlashParty(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 1000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", -5],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", 5],
     ]
     newMarketId = governMod.propose_new_market(
@@ -2931,10 +2931,10 @@ def test_MultiPartyBondSlash(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 1000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", -5],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", 5],
     ]
     newMarketId = governMod.propose_new_market(
@@ -3146,10 +3146,10 @@ def test_CeaseCommitKeepPegged(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 100000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", -3],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", 5],
     ]
     newMarketId = governMod.propose_new_market(
@@ -3190,8 +3190,8 @@ def test_CeaseCommitKeepPegged(context):
         trader=ruser_1,
         commitment=250000,
         fee="0.001",
-        buyshape=liqProvDict["bshape"],
-        sellshape=liqProvDict["shape"],
+        buyshape=liqProvDict["buy_shape"],
+        sellshape=liqProvDict["sell_shape"],
     )
     ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
     time.sleep(2)
@@ -3277,8 +3277,8 @@ def test_AmendCancelPeggedDeployLP(context, order_param):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 200000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -3], [5, "bestBidPrice", -4]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [16, "bestOfferPrice", 6]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -3], [5, "bestBidPrice", -4]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [16, "bestOfferPrice", 6]]
     newMarketId = governMod.propose_new_market(
         context,
         proposer=ruser,
@@ -3419,10 +3419,10 @@ def test_MarketOrderFromLP(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", -2],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", 2],
     ]
     newMarketId = governMod.propose_new_market(
@@ -3517,10 +3517,10 @@ def test_LPFeeFactorFromMany(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 20000
     liqProvDict["fee"] = "0.05"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [10, "bestBidPrice", -5],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [10, "bestOfferPrice", 5],
     ]
     newMarketId = governMod.propose_new_market(
@@ -3696,10 +3696,10 @@ def test_LowCollateralLP(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 700
     liqProvDict["fee"] = "0.000005"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [10, "bestBidPrice", -5],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [10, "bestOfferPrice", 5],
     ]
     newMarketId = governMod.propose_new_market(
@@ -3787,10 +3787,10 @@ def test_DeployMultiPartyLP(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 1000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", -5],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", 5],
     ]
     newMarketId = governMod.propose_new_market(

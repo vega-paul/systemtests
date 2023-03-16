@@ -3054,3 +3054,36 @@ def check_norm_score_perf_score(scores):
     # if ersatz perf scores are elements identical - expect norm scores same
     if er_perf_scores.count(er_perf_scores[0]) == len(er_perf_scores):
         assert er_norm_scores.count(er_norm_scores[0]) == len(er_norm_scores)
+
+
+def wait_for_voting_ban_to_be_applied(trader_pub_key=None, wait_time=15, raise_error=True):
+    start = time.time()
+    while time.time() <= start + wait_time:
+        spam_statistics = get_api_spam_statistics(party_id=trader_pub_key, as_json=True)
+        logging.info(f"Spam stats are {spam_statistics}")
+        if "bannedUntil" in spam_statistics["statistics"]["votes"]:
+            assert (
+                int(spam_statistics["statistics"]["votes"]["bannedUntil"]) > time.time()
+            ), f"Ban expiry time is invalid"
+            return True
+        else:
+            time.sleep(1)
+    if raise_error:
+        raise AssertionError(f"Voting ban not applied - investigate")
+    else:
+        return False
+
+
+def wait_for_voting_ban_to_be_lifted(trader_pub_key=None, wait_time=15, raise_error=True):
+    start = time.time()
+    while time.time() <= start + wait_time:
+        spam_statistics = get_api_spam_statistics(party_id=trader_pub_key, as_json=True)
+        logging.info(f"Spam stats are {spam_statistics}")
+        if "bannedUntil" not in spam_statistics["statistics"]["votes"]:
+            return True
+        else:
+            time.sleep(1)
+    if raise_error:
+        raise AssertionError(f"Voting ban not lifted - investigate")
+    else:
+        return False

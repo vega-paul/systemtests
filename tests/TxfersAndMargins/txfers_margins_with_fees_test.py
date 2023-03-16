@@ -47,10 +47,10 @@ def setup(context):
     liqProvDict["provider"] = traders[0]
     liqProvDict["commitment"] = 59000000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", "100"],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", "100"],
     ]
     context["MarketID"] = governMod.propose_new_market(

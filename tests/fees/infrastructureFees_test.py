@@ -83,10 +83,10 @@ def test_multiple_assets_infrastructure_fees(
         liqProvDict["provider"] = context["valid_proposer"][0]
         liqProvDict["commitment"] = 390500
         liqProvDict["fee"] = "0.3"
-        liqProvDict["bshape"] = [
+        liqProvDict["buy_shape"] = [
             [2, "bestBidPrice", 1],
         ]
-        liqProvDict["shape"] = [
+        liqProvDict["sell_shape"] = [
             [13, "bestOfferPrice", 1],
         ]
         logging.info(f"Context = {context}")

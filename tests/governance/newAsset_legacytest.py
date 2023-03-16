@@ -90,10 +90,10 @@ def setup_BuiltIn_Asset_Market_Proposal(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", -1],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", 1],
     ]
     # DECLINED
@@ -570,8 +570,8 @@ def test_ProposeMarket_InvalidAsset(context):
     liqProvDict = {}
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5]]
     ref = utils.stringRand(15)
     print(ref)
     for assetidState in ["Declined", "Passed", "Open"]:
@@ -598,8 +598,8 @@ def test_ProposeMarket_InvalidAsset(context):
             dec=5,
             cmt_amnt=liqProvDict.get("commitment"),
             lpfee=liqProvDict.get("fee"),
-            lp_sells=liqProvDict.get("shape"),
-            lp_buys=liqProvDict.get("bshape"),
+            lp_sells=liqProvDict.get("sell_shape"),
+            lp_buys=liqProvDict.get("buy_shape"),
         )
         assert (
             governMod.CheckFinalProposalState(
