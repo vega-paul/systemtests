@@ -967,3 +967,55 @@ def datanode_vegatools_database_compare(node_home, datanode_url=None):
     ), f"Error running vegatools difftool for node {output.stderr}"
     logging.info(f"Datanode data diff status for {node_home}: {output.stdout}")
     return output.stdout
+
+
+def get_sem_version(binary_path):
+    """
+    Call vega version and parse output to return semantic version
+    E.g. For `Vega CLI v99.99.0+dev.49edc3a4.modified (49edc3a42d925130759b7e93d0111ef67aa2a1e3-modified)`
+    we get:  v99.99.0+dev.49edc3a4.modified
+    """
+
+    assert pathlib.Path(binary_path).exists(), f"Need {binary_path} available to run these tests."
+    # However, the version might report a slightly different version number, due to compilation settings
+    # i.e: Appends a hash and/or .modified if different to checked-in code.
+    command = [str(binary_path), "version"]
+    logging.info(f"Running command to get future version version string: " + " ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+    out = output.stdout.strip()
+    logging.info(out)
+    logging.info(output.stderr)
+    assert output.stdout != "", f"Error adding node. Stderr is: \n{output.stderr}"
+    # Expecting format like:
+    # Vega CLI v99.99.0+dev.49edc3a4.modified (49edc3a42d925130759b7e93d0111ef67aa2a1e3-modified)
+    assert out.startswith("Vega CLI ")
+    assert out.count(" ") == 3
+    version_string = out.split(" ")[2]
+    return version_string
+
+
+def protocol_upgrade_proposal(node_home, passphrase_file, tag, height):
+    """
+    Call vega protocol_upgrade_proposal command on vega binary
+    """
+    command = [
+        VEGA_BIN,
+        "protocol_upgrade_proposal",
+        "--home",
+        node_home,
+        "--passphrase-file",
+        passphrase_file,
+        "--vega-release-tag",
+        tag,
+        "--height",
+        str(height),
+        "--output",
+        "json",
+    ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+
+    assert output.stderr == "", f"Error calling vega protocol_upgrade_proposal: {output.stderr}"
+    proposal_out = output.stdout
+    logging.info(f"Proposal response: {proposal_out}")
+    return proposal_out

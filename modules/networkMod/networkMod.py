@@ -838,6 +838,26 @@ def get_api_epoch_data(id=0):
     return MessageToDict(response.epoch, including_default_value_fields=True)
 
 
+def get_api_proposals(proposer_pubkey=None):
+    """
+    Get the governance proposal from the GRPC core endpoint
+    """
+    request = api.crs.ListProposalsRequest(proposer=proposer_pubkey)
+    grpc_response = api.grpc_stub_trd_corestate.ListProposals(request)
+
+    return MessageToDict(grpc_response, including_default_value_fields=False)
+
+
+def get_api_markets():
+    """
+    Get all markets from the GRPC core endpoint
+    """
+    core_grpc_request = api.crs.ListMarketsRequest()
+    core_grpc_response = api.grpc_stub_trd_corestate.ListMarkets(core_grpc_request)
+
+    return MessageToDict(core_grpc_response, including_default_value_fields=True)
+
+
 def get_info():
     """
     Returns information about the data node.
@@ -1521,6 +1541,7 @@ def self_undelegate(context, node_id, tokens, already_scaled=False):
         str_tokens = str(network.Token().erc20_token_formatter(tokens))
     else:
         str_tokens = str(tokens)
+    logging.info(f"Scaled tokens being undelegated {str_tokens=}")
     node_wallet_pk = get_node_details(node=node_id)["pubKey"]
     ruser = utils.inverse_trader_lookup(context, node_wallet_pk)
 
@@ -1899,8 +1920,10 @@ def submit_delegation_trx(
         if len(delegation_event) == 0:
             txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=5)
             logging.info(f"tx_error---->{txerr_event}")
-            if tx_err:
+            if tx_err is not None:
                 assert tx_err in txerr_event, f"Did not find expected tx error {tx_err} in {txerr_event}"
+            else:
+                assert len(txerr_event) == 0, f"Didn't expect a tx_err but we got {txerr_event=}"
         else:
             epoch_seq = json.loads(delegation_event[0])["delegationBalance"]["epochSeq"]
             pubkey = context["pubkeys"][trader]
@@ -2696,6 +2719,7 @@ def list_protocol_upgrade_proposals():
     proposals = [
         MessageToDict(edge.node, including_default_value_fields=True) for edge in resp.protocol_upgrade_proposals.edges
     ]
+
     return proposals
 
 
@@ -2851,9 +2875,9 @@ def log_nodes_scores(label):
     ]
 
 
-def wait_for_node_status(node_id, status):
+def wait_for_node_status(node_id, status, timeout=30):
     now = time.time()
-    while time.time() <= now + 30:
+    while time.time() <= now + timeout:
         all_nodes = get_node_details()
         node_details = next((item for item in all_nodes if item["id"] == node_id), None)
 
@@ -3030,3 +3054,36 @@ def check_norm_score_perf_score(scores):
     # if ersatz perf scores are elements identical - expect norm scores same
     if er_perf_scores.count(er_perf_scores[0]) == len(er_perf_scores):
         assert er_norm_scores.count(er_norm_scores[0]) == len(er_norm_scores)
+
+
+def wait_for_voting_ban_to_be_applied(trader_pub_key=None, wait_time=15, raise_error=True):
+    start = time.time()
+    while time.time() <= start + wait_time:
+        spam_statistics = get_api_spam_statistics(party_id=trader_pub_key, as_json=True)
+        logging.info(f"Spam stats are {spam_statistics}")
+        if "bannedUntil" in spam_statistics["statistics"]["votes"]:
+            assert (
+                int(spam_statistics["statistics"]["votes"]["bannedUntil"]) > time.time()
+            ), f"Ban expiry time is invalid"
+            return True
+        else:
+            time.sleep(1)
+    if raise_error:
+        raise AssertionError(f"Voting ban not applied - investigate")
+    else:
+        return False
+
+
+def wait_for_voting_ban_to_be_lifted(trader_pub_key=None, wait_time=15, raise_error=True):
+    start = time.time()
+    while time.time() <= start + wait_time:
+        spam_statistics = get_api_spam_statistics(party_id=trader_pub_key, as_json=True)
+        logging.info(f"Spam stats are {spam_statistics}")
+        if "bannedUntil" not in spam_statistics["statistics"]["votes"]:
+            return True
+        else:
+            time.sleep(1)
+    if raise_error:
+        raise AssertionError(f"Voting ban not lifted - investigate")
+    else:
+        return False

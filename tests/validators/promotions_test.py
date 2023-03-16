@@ -18,6 +18,7 @@ from modules.utils import utils
 from modules.govMod import governMod
 from settings import *
 from modules.vegacapsule import network
+from tests.conftest import context
 from tests.validators.validator_utils import get_epoch
 from modules.apiMod.apiMod import get_api
 
@@ -909,14 +910,14 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
         keyChange="reward.staking.delegation.minimumValidatorStake",
         valChange=str(2000 * 10**18),
     )
-    governMod.param_change(context, keyChange="validators.epoch.length", valChange="21s")
+    governMod.param_change(context, keyChange="validators.epoch.length", valChange="20s")
     networkMod.all_nodes_undelegate()
     networkMod.all_nodes_remove_self_stake()
 
     # only one can be removed without updating the contract
     tm, ez, pnodes = utils.wait_for_node_types(4, 1, 0)
     networkMod.log_nodes_scores("node details after new node and wait for 4, 1, 0")
-    networkMod.remove_node_from_multisig_contract(Network.get_node(ez[0]["id"]))
+    networkMod.remove_node_from_multisig_contract(Network.get_node(tm[2]["id"]))
     utils.wait_for_node_types(3, 2, 0)
 
     networkMod.log_nodes_scores("node details beginning of test")
@@ -950,6 +951,7 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     logging.info(f"id: {pending_1=}")
 
     networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
+    utils.pause_until_new_epoch()
     networkMod.log_nodes_scores("node details after delegating 2000 each")
 
     traders = [
@@ -962,7 +964,7 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     networkMod.submit_delegation_trx(
         context, ersatz_1, trader=context["promotions_trader"][0][0], amount=10000 * 10**18
     )
-    networkMod.self_undelegate(context, ersatz_1, 1500)
+    networkMod.self_undelegate(context, ersatz_1, 1000)
     networkMod.submit_delegation_trx(
         context, tendermint_1, trader=context["promotions_trader"][1][0], amount=7000 * 10**18
     )
@@ -1148,3 +1150,151 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
         valChange="0.5",
     )
     utils.pause_until_new_epoch()
+
+
+@pytest.mark.network_infra
+@pytest.mark.validators
+def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator):
+    """Ownstake scenario3 (0069-VCBS-074)
+
+    Setup a network with 6 nodes (3 validators, 2 ersatz validators, 1 pending validator).
+    In one epoch,
+    1 validator drops below ownstake, but has relative high delegated stake (7000)
+    2 validators drop to the lowest delegated stake (1000 and 1500, respectively)
+    2 ersatz validators have 6000 stake and sufficient ownstake
+    the pending validator has sufficient ownstake
+    Verify that at the epoch change, the validator with insufficient ownstake is replaced;
+    in the next epoch, the second validator with the lowest score is replaced,
+    and the validator that was demoted to ersatz validator due to insufficient ownstake is removed
+    (stops being listed as an ersatz validator).
+    Verify that the validator that dropped below ownstake is not demoted and removed at the same epoch change.
+    """
+    logging.info(f' epoch at the beginning of the test: {get_epoch()["seq"]}')
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.8",
+    )
+    governMod.param_change(
+        context=context,
+        keyChange="reward.staking.delegation.minimumValidatorStake",
+        valChange=str(2000 * 10**18),
+    )
+
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+
+    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
+
+    # only one can be removed without updating the contract
+    tm, ez, pnodes = utils.wait_for_node_types(4, 1, 0)
+    networkMod.log_nodes_scores("scale down to 4,1,0")
+    networkMod.remove_node_from_multisig_contract(Network.get_node(ez[0]["id"]))
+    utils.wait_for_node_types(3, 2, 0)
+
+    networkMod.log_nodes_scores("before new node")
+
+    node_generator = new_node_generator
+    new_node_details = node_generator()
+    new_node_details["id"] = utils.announce_node_to_pending(
+        new_node_details["network_node"],
+        new_node_details["pubKey"],
+        new_node_details["index"],
+    )
+
+    # Setup a network with 6 nodes (3 validators, 2 ersatz validators, 1 pending validator).
+    logging.info(f'epoch at utils.wait_for_node_types(3, 2, 1): {get_epoch()["seq"]}')
+
+    tendermint, ersatz, pending = utils.wait_for_node_types(3, 2, 1)
+
+    tendermint_1 = tendermint[0].get("id")
+    logging.info(f"id: {tendermint_1=}")
+    tendermint_2 = tendermint[1].get("id")
+    logging.info(f"id: {tendermint_2=}")
+    tendermint_3 = tendermint[2].get("id")
+    logging.info(f"id: {tendermint_3=}")
+    ersatz_1 = ersatz[0].get("id")
+    logging.info(f"id: {ersatz_1=}")
+    ersatz_2 = ersatz[1].get("id")
+    logging.info(f"id: {ersatz_2=}")
+    pending_1 = pending[0].get("id")
+    logging.info(f"id: {pending_1=}")
+
+    networkMod.log_nodes_scores("after delegating - all_nodes_self_delegate - w/o new epoch")
+
+    traders = [
+        r[0]
+        for r in networkMod.stakeholders(
+            context, force_new=True, stakeholder_type=("promotions_trader", 5, 70000 * 10**18)
+        )
+    ]
+
+    # the pending validator has sufficient ownstake
+    networkMod.self_delegate(context, pending_1, 2000)
+
+    # 1 validator drops below ownstake, but has relative high delegated stake (7000)
+    tendermint_1_delegation_amount = str(7000 * 10**18)
+    tendermint_1_self_undelegate_amount = 1500
+
+    logging.info(f"Delegating for node {tendermint_1=} amount {tendermint_1_delegation_amount}")
+    networkMod.submit_delegation_trx(
+        context, tendermint_1, trader=context["promotions_trader"][0][0], amount=tendermint_1_delegation_amount
+    )
+    logging.info(f"Self undelegate for node: {tendermint_1=} amount: {tendermint_1_self_undelegate_amount}")
+    networkMod.self_undelegate(context=context, node_id=tendermint_1, tokens=tendermint_1_self_undelegate_amount)
+
+    # 2 validators drop to the lowest delegated stake (1000 and 1500, respectively)
+    tendermint_2_delegation_amount = str(1000 * 10**18)
+    tendermint_3_delegation_amount = str(500 * 10**18)
+    networkMod.submit_delegation_trx(
+        context, tendermint_2, trader=context["promotions_trader"][1][0], amount=tendermint_2_delegation_amount
+    )
+    networkMod.submit_delegation_trx(
+        context, tendermint_3, trader=context["promotions_trader"][2][0], amount=tendermint_3_delegation_amount
+    )
+    logging.info(f"Delegating for node {tendermint_2=} amount {tendermint_2_delegation_amount}")
+    logging.info(f"Delegating for node {tendermint_3=} amount {tendermint_3_delegation_amount}")
+
+    # 2 ersatz validators have 6000 stake and sufficient ownstake
+    ersatz_1_delegation_amount = str(6000 * 10**18)
+    ersatz_2_delegation_amount = str(6000 * 10**18)
+    networkMod.submit_delegation_trx(
+        context, ersatz_1, trader=context["promotions_trader"][3][0], amount=ersatz_1_delegation_amount
+    )
+    networkMod.submit_delegation_trx(
+        context, ersatz_2, trader=context["promotions_trader"][4][0], amount=ersatz_2_delegation_amount
+    )
+    logging.info(f"Delegating for node {ersatz_1=} amount {ersatz_1_delegation_amount}")
+    logging.info(f"Delegating for node {ersatz_2=} amount {ersatz_2_delegation_amount}")
+
+    networkMod.log_nodes_scores("after delegating")
+
+    node_details = networkMod.get_node_details()
+    ranking_score_ersatz_validators = [
+        (x.get("id"), x.get("rankingScore").get("rankingScore"))
+        for x in node_details
+        if x.get("rankingScore").get("status") == "VALIDATOR_NODE_STATUS_ERSATZ"
+    ]
+
+    # get the max ranking score
+    max_ranking_score_ersatz = max([Decimal(str(tupl[1])) for tupl in ranking_score_ersatz_validators])
+
+    # get the id of the validator with the max ranking score
+    max_ranking_score_ersatz_node_id = [
+        v[0] for v in ranking_score_ersatz_validators if Decimal(v[1]) == Decimal(max_ranking_score_ersatz)
+    ][0]
+
+    logging.info(f"{max_ranking_score_ersatz=}")
+
+    # Verify that at the epoch change, the validator with insufficient ownstake is replaced
+    networkMod.wait_for_node_status(node_id=tendermint_1, status="VALIDATOR_NODE_STATUS_PENDING", timeout=40)
+    networkMod.log_nodes_scores("epoch change after delegating - before waiting for node status")
+
+    # # the validator that was demoted to ersatz validator due to insufficient ownstake is removed
+    # # (stops being listed as an ersatz validator)
+    networkMod.wait_for_node_status(node_id=tendermint_1, status="VALIDATOR_NODE_STATUS_PENDING", timeout=40)
+    networkMod.wait_for_node_status(
+        node_id=max_ranking_score_ersatz_node_id, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40
+    )

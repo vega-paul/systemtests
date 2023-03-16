@@ -269,10 +269,10 @@ def test_user_offsets_precision(context):
     ]
     # assert buy and sell shape offsets using market precision
     assert lp_orders[0]["node"]["sells"][0]["liquidityOrder"]["offset"] == str(
-        marketsTrading.apply_market_precision(market.id, price=market.liqProv["shape"][0][2])
+        marketsTrading.apply_market_precision(market.id, price=market.liqProv["sell_shape"][0][2])
     )
     assert lp_orders[0]["node"]["buys"][0]["liquidityOrder"]["offset"] == str(
-        marketsTrading.apply_market_precision(market.id, price=market.liqProv["bshape"][0][2])
+        marketsTrading.apply_market_precision(market.id, price=market.liqProv["buy_shape"][0][2])
     )
 
 
@@ -372,3 +372,56 @@ def test_price_monitoring_boundaries(context, price_bounds_precision_market_and_
         assert order_dataBuy["status"] == "STATUS_ACTIVE"
         assert order_dataSell["status"] == "STATUS_ACTIVE"
         assert marketsTrading.market_check(marketId=marketId, reqd_state="TRADING_MODE_MONITORING_AUCTION") is None
+
+
+@pytest.mark.markets
+@pytest.mark.full
+def test_custom_liqprov_profile(context):
+    """
+    Ensure market framework supports custom liq profile
+    """
+    proposer = context["valid_proposer_traders"][0]
+    liqProvDict = dict()
+    liqProvDict["provider"] = context["valid_proposer_traders"][0]
+    liqProvDict["commitment"] = 12345
+    liqProvDict["fee"] = "0.3"
+    liqProvDict["buy_shape"] = [
+        {"proportion": 3, "reference": "midPrice", "offset": 10},
+        {"proportion": 4, "reference": "bestBidPrice", "offset": 11},
+    ]
+    liqProvDict["sell_shape"] = [{"proportion": 12, "reference": "bestOfferPrice", "offset": 5}]
+
+    market = Market(context, proposer=proposer, liqProv=liqProvDict)
+    market.propose(proposer)
+
+    assert (
+        "STATUS_PENDING"
+        in utils.scan_events(
+            "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
+            marketId=market.id,
+            tx_hash=market.liq_prov_hash,
+            rows_reqd=1,
+        )[0]
+    )
+
+
+@pytest.mark.markets
+@pytest.mark.full
+def test_market_with_no_lp(context):
+    """
+    Ensure market framework supports no liq profile {}
+    """
+    proposer = context["valid_proposer_traders"][0]
+    market = Market(context, proposer=proposer, liqProv=dict())
+    market.propose(proposer)
+
+    assert (
+        len(
+            utils.scan_events(
+                "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
+                marketId=market.id,
+                rows_reqd=1,
+            )
+        )
+        == 0
+    )

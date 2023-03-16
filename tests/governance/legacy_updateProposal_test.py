@@ -43,8 +43,8 @@ from modules.utils import utils
 liqProvDict = {}
 liqProvDict["commitment"] = "26000"
 liqProvDict["fee"] = "0.01"
-liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
-liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
+liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5]]
+liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5]]
 
 
 voters = set()
@@ -86,10 +86,10 @@ def create_Test_Proposals(context):
     liqProvDict = dict()
     liqProvDict["commitment"] = 2500
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", -10],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", 10],
     ]
     # Enacted Market

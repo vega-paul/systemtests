@@ -69,10 +69,10 @@ def setup_AccountsMarketAsset(context):
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 20000000
     liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
+    liqProvDict["buy_shape"] = [
         [2, "bestBidPrice", -10],
     ]
-    liqProvDict["shape"] = [
+    liqProvDict["sell_shape"] = [
         [13, "bestOfferPrice", 10],
     ]
 
