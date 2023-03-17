@@ -1020,6 +1020,7 @@ def test_order_market_closed(context, proposer):
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
+    order_ref = f"market_closed-{utils.stringRand(10)}"
     ordersMod.limit_order_submit(
         context=context,
         market=_market.id,
@@ -1028,7 +1029,7 @@ def test_order_market_closed(context, proposer):
         trader=tr1,
         tforce="GTC",
         size=10,
-        ord_ref="market_closed",
+        ord_ref=order_ref,
         confirm_order=True,
     )
     ordersMod.find_and_verify_order_event(
@@ -1039,7 +1040,7 @@ def test_order_market_closed(context, proposer):
         price=1000,
         status="Rejected",
         reason="ORDER_ERROR_MARKET_CLOSED",
-        ordRef="market_closed",
+        ordRef=order_ref,
         tforce="GTC",
         ordtype="Limit",
     )
