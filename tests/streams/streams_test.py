@@ -12,10 +12,9 @@ from modules.streamsMod import streams
 from modules.orderMod import ordersMod
 from modules.streamsMod.streams import Stream, CandleDuration
 from modules.utils import utils
+from settings import busEventTypeDict
 
 executor = ThreadPoolExecutor()
-
-pytestmark = pytest.mark.streamz
 
 
 @pytest.fixture()
@@ -68,7 +67,9 @@ async def test_market_depth_stream(context, market_id_for_streams):
 @pytest.mark.full
 @pytest.mark.asyncio
 async def test_market_depth_updates_stream(context, market_id_for_streams):
-    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.market_depth_updates, market_id_for_streams)
+    stream = await asyncio.get_event_loop().run_in_executor(
+        executor, Stream.market_depth_updates, market_id_for_streams
+    )
     ordersMod.reset_market(context, market_id_for_streams)
     assert len(streams.get_distinct_data(stream)) > 0
 
@@ -86,39 +87,8 @@ async def test_trades_stream(context, market_id_for_streams):
 @pytest.mark.asyncio
 async def test_margin_levels_stream(context, market_id_for_streams):
     party_id = None
-    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.margin_levels, party_id, market_id_for_streams)
-    ordersMod.reset_market(context, market_id_for_streams)
-    assert len(streams.get_distinct_data(stream)) > 0
-
-
-@pytest.mark.full
-@pytest.mark.asyncio
-async def test_liquidity_provisions_stream(context, market_id_for_streams, proposer):
-    party_id = None
-    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.liquidity_provisions, market_id_for_streams, party_id)
-    ordersMod.reset_market(context, market_id_for_streams)
-    ordersMod.ProvideLiquidity(
-        context,
-        market_id_for_streams,
-        proposer,
-        commitment=1_000_000,
-        fee=0.005,
-        already_scaled=True,
-        buyshape=[[1, "bestBidPrice", 0]],
-        sellshape=[[1, "bestOfferPrice", 0]],
-    )
-
-    assert len(streams.get_distinct_data(stream)) > 0, "No liquidity provisions on the stream"
-
-
-@pytest.mark.full
-@pytest.mark.asyncio
-async def test_event_bus_stream(context, market_id_for_streams):
-    party_id = None
-    batch_size = None
-    type = None
     stream = await asyncio.get_event_loop().run_in_executor(
-        executor, Stream.event_bus, type, market_id_for_streams, party_id, batch_size
+        executor, Stream.margin_levels, party_id, market_id_for_streams
     )
     ordersMod.reset_market(context, market_id_for_streams)
     assert len(streams.get_distinct_data(stream)) > 0
@@ -130,7 +100,9 @@ async def test_accounts_stream(context, market_id_for_streams):
     party_id = None
     asset = None
     type = None
-    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.accounts, market_id_for_streams, party_id, asset, type)
+    stream = await asyncio.get_event_loop().run_in_executor(
+        executor, Stream.accounts, market_id_for_streams, party_id, asset, type
+    )
     ordersMod.reset_market(context, market_id_for_streams)
     assert len(streams.get_distinct_data(stream)) > 0
 
@@ -201,7 +173,9 @@ async def test_governance_stream(context, proposer):
     assert len(streams.get_distinct_data(stream)) > 0
 
 
+@pytest.mark.full
 @pytest.mark.asyncio
+@pytest.mark.streamz
 async def test_candle_data_stream(context, market_id_for_streams, traders):
     # prepare a couple of traders to generate some trades on the market
     tr1, tr2 = marketsTrading.traders(context, count=2)
@@ -229,3 +203,40 @@ async def test_candle_data_stream(context, market_id_for_streams, traders):
 
     # we should now have valid data for minimum one candle, through the stream
     assert len(streams.get_distinct_data(stream)) > 0
+
+
+@pytest.mark.full
+@pytest.mark.asyncio
+@pytest.mark.streamz
+async def test_event_bus_stream(context, market_id_for_streams):
+    party_id = None
+    batch_size = None
+    event_type = busEventTypeDict.get("All")["Name"]
+    stream = await asyncio.get_event_loop().run_in_executor(
+        executor, Stream.event_bus, event_type, market_id_for_streams, party_id, batch_size
+    )
+    ordersMod.reset_market(context, market_id_for_streams)
+    assert len(streams.get_distinct_data(stream)) > 0
+
+
+@pytest.mark.full
+@pytest.mark.asyncio
+@pytest.mark.streamz
+async def test_liquidity_provisions_stream(context, market_id_for_streams, proposer):
+    party_id = None
+    stream = await asyncio.get_event_loop().run_in_executor(
+        executor, Stream.liquidity_provisions, market_id_for_streams, party_id
+    )
+    ordersMod.reset_market(context, market_id_for_streams)
+    ordersMod.ProvideLiquidity(
+        context,
+        market_id_for_streams,
+        proposer,
+        commitment=1_000_000,
+        fee=0.005,
+        already_scaled=True,
+        buyshape=[[1, "bestBidPrice", 0]],
+        sellshape=[[1, "bestOfferPrice", 0]],
+    )
+
+    assert len(streams.get_distinct_data(stream)) > 0, "No liquidity provisions on the stream"

@@ -12,8 +12,6 @@ from modules.orderMod.ordersMod import get_order_by_id
 from modules.utils.enums import OrderSide
 
 
-pytestmark = pytest.mark.streamz
-
 @pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_depth

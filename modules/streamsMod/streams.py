@@ -108,7 +108,7 @@ class Stream:
         return api.grpc_stub_trd_data_v2.ObserveDelegations(request, timeout=timeout)
 
     @staticmethod
-    def event_bus(type=None, market_id=None, party_id=None, batch_size=None, timeout=30):
+    def event_bus(type, market_id=None, party_id=None, batch_size=None, timeout=30):
         # todo market id returns nothing
         request = trd_v2.ObserveEventBusRequest(
             type=type, market_id=market_id, party_id=party_id, batch_size=batch_size
@@ -155,4 +155,3 @@ class CandleDuration:
 def get_candle_id(market_id, duration: CandleDuration):
     prefix = "trades_candle"
     return "_".join([prefix, duration, market_id])
-
