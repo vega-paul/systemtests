@@ -327,7 +327,7 @@ class Network:
         vegacapsule.protocol_upgrade(run_config_path, release_tag)
 
     @staticmethod
-    def reset_network(config=VEGACAPSULE_CONFIG_FILENAME, reason=None):
+    def reset_network(config=RESET_NETWORK_CONFIG_FILENAME, reason=None):
         """Resets the network to the state originally specified in the HCL.
         reason:    Optionally specify the reason the scanners were reset, to include in the event logs to aid in
         traceability.

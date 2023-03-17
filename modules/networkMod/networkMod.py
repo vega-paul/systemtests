@@ -10,6 +10,8 @@ from typing import Tuple
 import grpc
 import json
 import hashlib
+
+import pytest
 from web3 import Web3
 
 from solcx import install_solc, compile_source, set_solc_version
@@ -3018,6 +3020,25 @@ def submit_multiple_delegation_transactions(number_of_txns=None, node_id=None, d
         )
         delegation_results.append(delegation_result)
     return delegation_results
+
+
+def set_self_delegation(context, node_details, target):
+    # scale it
+    target = target * 1000000000000000000
+    logging.info(f"aiming for {target}")
+    for node_detail in node_details:
+        to_stake = target - int(node_detail["stakedByOperator"])
+        logging.info(f"aiming for {target} {node_detail['id']} has {node_detail['stakedTotal']}")
+        if to_stake == 0:
+            continue
+
+        if to_stake > 0:
+            self_delegate(context, node_detail["id"], to_stake, already_scaled=True)
+            continue
+
+        if to_stake < 0:
+            self_undelegate(context, node_detail["id"], abs(to_stake), already_scaled=True)
+            continue
 
 
 def check_norm_score_perf_score(scores):

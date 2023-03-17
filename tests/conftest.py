@@ -264,6 +264,19 @@ def ensure_node_is_validator(network_node):
 
 
 @pytest.fixture
+def reset_network(request):
+    """
+    Reset the network at the end of the test
+    """
+    yield
+    network.Network.reset_network(
+        config=f"{RESET_NETWORK_CONFIG_FILENAME}",
+        reason=f"Resetting network as part of teardown for {request.node.name}",
+    )
+    networkMod.all_nodes_self_delegate(settings.context)
+
+
+@pytest.fixture
 def require_five_nodes(context):
     nodes = networkMod.get_node_details()
     assert (
@@ -490,3 +503,5 @@ def new_node_generator():
         for node in new_nodes:
             node["network_node"].stop()
             Network.remove_node(node["network_node"])
+
+    logging.info("_add_new_node teardown not required completed")

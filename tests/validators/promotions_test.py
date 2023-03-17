@@ -337,7 +337,7 @@ def test_validators_promotion_swap(context, require_five_nodes, new_node_generat
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
 
 
-def announce_nodes_in_preparation(nodes_to_annouce, to_stake, epoch_delay):
+def announce_nodes_in_preparation(nodes_to_announce, to_stake, epoch_delay):
     """
     Announce the given nodes and delegate to them `to_stake` but do not wait until we reach `from_epoch`
     """
@@ -348,7 +348,7 @@ def announce_nodes_in_preparation(nodes_to_annouce, to_stake, epoch_delay):
 
     # the staking and waiting until the nodes are ready take time so we do those first before announcing so that we do
     # not get to `from_epoch` too quickly
-    for node in nodes_to_annouce:
+    for node in nodes_to_announce:
         networkMod.set_stake_holder(
             context, int(scaled_stake), eth_account=node["index"], pub_wallet=node["pubKey"], already_scaled=True
         )
@@ -357,7 +357,7 @@ def announce_nodes_in_preparation(nodes_to_annouce, to_stake, epoch_delay):
     # +2 epochs to get us by the delegation submissions and then +epoch-delay for the caller chosen delay
     # to announing nodes
     from_epoch = int(networkMod.getEpochData().epoch.seq) + 2 + epoch_delay
-    for node in nodes_to_annouce:
+    for node in nodes_to_announce:
         utils.announce_node(node["network_node"], from_epoch)
         validator_update = utils.wait_for_validator_update(node["pubKey"], from_epoch)
         logging.info(f"found update event: {validator_update}")
@@ -799,6 +799,93 @@ def test_ersatz_validators_erratic(context, require_five_nodes, new_node_generat
         "Verify that in the last epoch, no demotions/promotions happen and the number of Ersatz validators stays at 2"
     )
     utils.wait_for_node_types(5, 2, 2)
+
+
+@pytest.mark.network_infra
+@pytest.mark.validators
+def test_number_of_ersatz_oddly_defined(context, new_node_generator, reset_network):
+    """
+    Number of Ersatz Validators oddly defined (0069-VCBS-056)
+
+    Set the factor to 0.00000000000000000000000000000000000000001
+    Verify that all Validators round it the same way, and that there are no Ersatz validators
+    Set the factor to 3.00000000000000000000000000000000000000001 and run the network with just one tendermint (consensus) validator.
+    Verify that all Validators round it the same way, and that there are three Ersatz validators
+    """
+
+    # ensure clean slate, no total delegations and nothing on the staking bridge
+    networkMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+
+    # get the nodes into a state where the tendermint ones have 100 delegated
+
+    tm_target_delegation = 100
+    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=tm_target_delegation, already_scaled=False)
+
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="1")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.5",
+    )
+
+    node_generator = new_node_generator
+    new_nodes = [node_generator()]
+    from_epoch = announce_nodes_in_preparation(new_nodes, "1", 1)
+
+    epoch_data = networkMod.get_api_epoch_data()
+    tendermint = [
+        x for x in epoch_data["validators"] if x["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+    ]
+    tendermint_node_id = tendermint[0]["id"]
+    networkMod.self_undelegate(context, tendermint_node_id, 1)
+    networkMod.remove_node_from_multisig_contract(Network.get_node(tendermint_node_id))
+
+    new_node_details = node_generator()
+    new_node_details["id"] = utils.announce_node_to_pending(
+        new_node_details["network_node"],
+        new_node_details["pubKey"],
+        new_node_details["index"],
+    )
+
+    utils.wait_for_node_types(3, 1, 2)
+
+    # Set the factor to 0.00000000000000000000000000000000000000001
+    # Verify that all Validators round it the same way, and that there are no Ersatz validators
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.00000000000000000000000000000000000000001",
+    )
+
+    # Verify that all Validators round it the same way, and that there are no Ersatz validators
+    _, _, _ = utils.wait_for_node_types(3, 0, 3)
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="1")
+
+    epoch_data = networkMod.get_api_epoch_data()
+    tendermint = [
+        x for x in epoch_data["validators"] if x["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+    ]
+
+    tendermint_node_id1 = tendermint[0]["id"]
+    tendermint_node_id2 = tendermint[1]["id"]
+    logging.info(f"TM nodes to demote to pending {tendermint_node_id1} {tendermint_node_id2}")
+    networkMod.self_undelegate(context, tendermint_node_id1, 1)
+    networkMod.self_undelegate(context, tendermint_node_id2, 1)
+    networkMod.remove_node_from_multisig_contract(Network.get_node(tendermint_node_id1))
+    networkMod.remove_node_from_multisig_contract(Network.get_node(tendermint_node_id2))
+    _, _, _ = utils.wait_for_node_types(1, 0, 5)
+
+    # Set the factor to 3.00000000000000000000000000000000000000001 and run the network with just one tendermint (consensus) validator.
+    # Verify that all Validators round it the same way, and that there are three Ersatz validators
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="3.00000000000000000000000000000000000000001",
+    )
+    _, _, _ = utils.wait_for_node_types(1, 3, 2)
 
 
 @pytest.mark.network_infra
