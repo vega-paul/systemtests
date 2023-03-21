@@ -8,7 +8,7 @@ from decimal import Decimal
 import pytest
 import math
 
-from modules import networkMod
+from modules import networkMod, utils
 from modules.rewardMod import rewardMod
 from modules.rewardMod.rewardMod import get_reward_amount_party_epoch, get_api_rewards, get_rewards
 from modules.vegacapsule.network import Network
@@ -1385,3 +1385,94 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
     networkMod.wait_for_node_status(
         node_id=max_ranking_score_ersatz_node_id, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40
     )
+
+
+@pytest.mark.network_infra
+@pytest.mark.validators
+def test_ownstake_scenario_six(context, require_five_nodes, new_node_generator):
+    """Ownstake scenario3 (0069-VCBS-077)
+    Setup a network with 5 nodes (3 validators, 2 ersatz validators). In one epoch,
+    All validators drop below ownstake
+    All ersatz validators have sufficient ownstake, but lower stake than the validators
+    Verify that one validator is replaced the following epoch, one in the epoch after
+    """
+
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.8",
+    )
+    governMod.param_change(
+        context=context,
+        keyChange="reward.staking.delegation.minimumValidatorStake",
+        valChange=str(2000 * 10 ** 18),
+    )
+
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+
+    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
+
+    # only one can be removed without updating the contract
+    tm, ez, pnodes = utils.wait_for_node_types(4, 1, 0)
+    networkMod.log_nodes_scores("scale down to 4,1,0")
+    networkMod.remove_node_from_multisig_contract(Network.get_node(ez[0]["id"]))
+    utils.wait_for_node_types(3, 2, 0)
+
+    tendermint, ersatz, pending = utils.wait_for_node_types(3, 2, 0)
+
+    networkMod.log_nodes_scores('3, 2, 0')
+
+    tendermint_1 = tendermint[0].get("id")
+    logging.info(f"id: {tendermint_1=}")
+    tendermint_2 = tendermint[1].get("id")
+    logging.info(f"id: {tendermint_2=}")
+    tendermint_3 = tendermint[2].get("id")
+    logging.info(f"id: {tendermint_3=}")
+    ersatz_1 = ersatz[0].get("id")
+    logging.info(f"id: {ersatz_1=}")
+    ersatz_2 = ersatz[1].get("id")
+    logging.info(f"id: {ersatz_2=}")
+
+    traders = [
+        r[0]
+        for r in networkMod.stakeholders(
+            context, force_new=True, stakeholder_type=("promotions_trader", 5, 70000 * 10 ** 18)
+        )
+    ]
+
+    tendermint_1_delegation_amount = str(7000 * 10 ** 18)
+    tendermint_2_delegation_amount = str(7000 * 10 ** 18)
+    tendermint_3_delegation_amount = str(7000 * 10 ** 18)
+    ersatz_1_delegation_amount = str(3000 * 10 ** 18)
+    ersatz_2_delegation_amount = str(3000 * 10 ** 18)
+
+    networkMod.submit_delegation_trx(
+        context, tendermint_1, trader=context["promotions_trader"][0][0], amount=tendermint_1_delegation_amount
+    )
+    networkMod.submit_delegation_trx(
+        context, tendermint_2, trader=context["promotions_trader"][0][0], amount=tendermint_2_delegation_amount
+    )
+    networkMod.submit_delegation_trx(
+        context, tendermint_3, trader=context["promotions_trader"][0][0], amount=tendermint_3_delegation_amount
+    )
+
+    networkMod.self_undelegate(context=context, node_id=tendermint_1, tokens=1900)
+    networkMod.self_undelegate(context=context, node_id=tendermint_2, tokens=1900)
+    networkMod.self_undelegate(context=context, node_id=tendermint_3, tokens=1900)
+
+    utils.pause_until_new_epoch()
+
+    networkMod.log_nodes_scores('first epoch')
+
+    networkMod.wait_for_node_status(node_id=ersatz_1, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
+    networkMod.wait_for_node_status(node_id=ersatz_2, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
+
+    utils.pause_until_new_epoch()
+
+    networkMod.log_nodes_scores('second epoch')
+
+    networkMod.wait_for_node_status(node_id=ersatz_1, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
+    networkMod.wait_for_node_status(node_id=ersatz_2, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
