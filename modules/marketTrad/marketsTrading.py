@@ -450,7 +450,7 @@ def GetPartyPosition(context, trader, posFld=None):
 
 
 def CheckNetworkOrder(context, partyId=None, side=None):  # used in obsolete tests
-    request = trd_v2.ListOrdersRequest(party_id=context["pubkeys"][partyId])
+    request = trd_v2.ListOrdersRequest(filter=trd_v2.OrderFilter(party_ids=[context["pubkeys"][partyId]]))
     response = api.grpc_stub_trd_data_v2.ListOrders(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     net_ords_cnt = 0
@@ -467,7 +467,7 @@ def CheckNetworkOrder(context, partyId=None, side=None):  # used in obsolete tes
 
 
 def GetActiveNetworkOrder():  # used in obsolete tests
-    request = trd_v2.ListOrdersRequest(party_id="network")
+    request = trd_v2.ListOrdersRequest(filter=trd_v2.OrderFilter(party_ids=["network"]))
     response = api.grpc_stub_trd_data_v2.ListOrders(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
 
@@ -626,7 +626,7 @@ def get_market_data(marketId=None, marketData=None):
 
 
 def GetOrdersByMarket(marketId):
-    request = trd_v2.ListOrdersRequest(market_id=marketId)
+    request = trd_v2.ListOrdersRequest(filter=trd_v2.OrderFilter(market_ids=[marketId]))
     response = None
     now = time.time()
     while time.time() <= now + 20:
