@@ -1390,7 +1390,7 @@ def test_ownstake_scenario_three(context, require_five_nodes, new_node_generator
 @pytest.mark.network_infra
 @pytest.mark.validators
 def test_ownstake_scenario_six(context, require_five_nodes, new_node_generator):
-    """Ownstake scenario3 (0069-VCBS-077)
+    """Ownstake scenario6 (0069-VCBS-077)
     Setup a network with 5 nodes (3 validators, 2 ersatz validators). In one epoch,
     All validators drop below ownstake
     All ersatz validators have sufficient ownstake, but lower stake than the validators
@@ -1446,8 +1446,6 @@ def test_ownstake_scenario_six(context, require_five_nodes, new_node_generator):
     tendermint_1_delegation_amount = str(7000 * 10 ** 18)
     tendermint_2_delegation_amount = str(7000 * 10 ** 18)
     tendermint_3_delegation_amount = str(7000 * 10 ** 18)
-    ersatz_1_delegation_amount = str(3000 * 10 ** 18)
-    ersatz_2_delegation_amount = str(3000 * 10 ** 18)
 
     networkMod.submit_delegation_trx(
         context, tendermint_1, trader=context["promotions_trader"][0][0], amount=tendermint_1_delegation_amount
