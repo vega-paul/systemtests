@@ -1407,7 +1407,7 @@ def test_ownstake_scenario_six(context, require_five_nodes, new_node_generator):
     governMod.param_change(
         context=context,
         keyChange="reward.staking.delegation.minimumValidatorStake",
-        valChange=str(2000 * 10 ** 18),
+        valChange=str(2000 * 10**18),
     )
 
     networkMod.all_nodes_undelegate()
@@ -1423,7 +1423,7 @@ def test_ownstake_scenario_six(context, require_five_nodes, new_node_generator):
 
     tendermint, ersatz, pending = utils.wait_for_node_types(3, 2, 0)
 
-    networkMod.log_nodes_scores('3, 2, 0')
+    networkMod.log_nodes_scores("3, 2, 0")
 
     tendermint_1 = tendermint[0].get("id")
     logging.info(f"id: {tendermint_1=}")
@@ -1439,13 +1439,13 @@ def test_ownstake_scenario_six(context, require_five_nodes, new_node_generator):
     traders = [
         r[0]
         for r in networkMod.stakeholders(
-            context, force_new=True, stakeholder_type=("promotions_trader", 5, 70000 * 10 ** 18)
+            context, force_new=True, stakeholder_type=("promotions_trader", 5, 70000 * 10**18)
         )
     ]
 
-    tendermint_1_delegation_amount = str(7000 * 10 ** 18)
-    tendermint_2_delegation_amount = str(7000 * 10 ** 18)
-    tendermint_3_delegation_amount = str(7000 * 10 ** 18)
+    tendermint_1_delegation_amount = str(7000 * 10**18)
+    tendermint_2_delegation_amount = str(7000 * 10**18)
+    tendermint_3_delegation_amount = str(7000 * 10**18)
 
     networkMod.submit_delegation_trx(
         context, tendermint_1, trader=context["promotions_trader"][0][0], amount=tendermint_1_delegation_amount
@@ -1463,14 +1463,14 @@ def test_ownstake_scenario_six(context, require_five_nodes, new_node_generator):
 
     utils.pause_until_new_epoch()
 
-    networkMod.log_nodes_scores('first epoch')
+    networkMod.log_nodes_scores("first epoch")
 
     networkMod.wait_for_node_status(node_id=ersatz_1, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
     networkMod.wait_for_node_status(node_id=ersatz_2, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
 
     utils.pause_until_new_epoch()
 
-    networkMod.log_nodes_scores('second epoch')
+    networkMod.log_nodes_scores("second epoch")
 
     networkMod.wait_for_node_status(node_id=ersatz_1, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
     networkMod.wait_for_node_status(node_id=ersatz_2, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
