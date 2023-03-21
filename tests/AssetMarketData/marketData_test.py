@@ -746,7 +746,8 @@ def test_OrdersByPartyId(context, order_param):
     # First, make sure we can retrieve the order at all. This proves data-node has received the event.
     ordersMod.get_order_by_id(orderId=oid)
     # Now retrieve by party.
-    request = trd_v2.ListOrdersRequest(filter=trd_v2.OrderFilter(party_ids=[context["pubkeys"][context["traders"][order_param[3]]]]))
+    request = trd_v2.ListOrdersRequest(
+        filter=trd_v2.OrderFilter(party_ids=[context["pubkeys"][context["traders"][order_param[3]]]]))
     response = api.grpc_stub_trd_data_v2.ListOrders(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     logging.info("Step3. Check data structure of the orders")
