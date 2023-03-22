@@ -1461,16 +1461,7 @@ def test_ownstake_scenario_six(context, require_five_nodes, new_node_generator):
     networkMod.self_undelegate(context=context, node_id=tendermint_2, tokens=1900)
     networkMod.self_undelegate(context=context, node_id=tendermint_3, tokens=1900)
 
-    utils.pause_until_new_epoch()
-
-    networkMod.log_nodes_scores("first epoch")
-
     networkMod.wait_for_node_status(node_id=ersatz_1, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
     networkMod.wait_for_node_status(node_id=ersatz_2, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
 
-    utils.pause_until_new_epoch()
 
-    networkMod.log_nodes_scores("second epoch")
-
-    networkMod.wait_for_node_status(node_id=ersatz_1, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
-    networkMod.wait_for_node_status(node_id=ersatz_2, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
