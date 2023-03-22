@@ -1463,5 +1463,3 @@ def test_ownstake_scenario_six(context, require_five_nodes, new_node_generator):
 
     networkMod.wait_for_node_status(node_id=ersatz_1, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
     networkMod.wait_for_node_status(node_id=ersatz_2, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
-
-
