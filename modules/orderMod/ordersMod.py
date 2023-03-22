@@ -1268,7 +1268,7 @@ def Get_Order_ByRef(ref_id, timeout=30, assert_response=True):
     now = time.time()
     while time.time() <= now + timeout:
         try:
-            request = api.trd_v2.ListOrdersRequest(filter=api.trd_v2.ListOrdersRequest.Filter(reference=str(ref_id)))
+            request = api.trd_v2.ListOrdersRequest(filter=api.trd_v2.OrderFilter(reference=str(ref_id)))
             response = api.grpc_stub_trd_data_v2.ListOrders(request)
             if len(response.orders.edges) == 0:
                 continue
