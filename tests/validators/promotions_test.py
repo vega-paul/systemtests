@@ -1527,8 +1527,8 @@ def test_ownstake_scenario_seven(context, require_five_nodes):
     tendermint_1_self_undelegation_amount = 1900
     tendermint_2_self_undelegation_amount = 1900
     tendermint_3_self_undelegation_amount = 1900
-    ersatz_1_delegation_amount = str(1000 * 10 ** 18)
-    ersatz_2_delegation_amount = str(1000 * 10 ** 18)
+    ersatz_1_delegation_amount = str(1000 * 10**18)
+    ersatz_2_delegation_amount = str(1000 * 10**18)
 
     networkMod.submit_delegation_trx(
         context, tendermint_1, trader=context["promotions_trader"][0][0], amount=tendermint_1_delegation_amount
