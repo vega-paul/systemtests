@@ -915,6 +915,10 @@ def test_datanode_rate_limiting(context):
     The ban denies all access to the API for a configurable length of time (0076-DANO-035)
     For that time, any requests will receive an API appropriate error response indicating that
     they are banned (0076-DANO-036)
+    The rate limit for the GraphQL API should be configurable separately from the gRPC API and it's REST wrapper
+    since a single GraphQL request can trigger many internal gRPC requests (0076-DANO-037)
+    Where one API makes use of another (e.g. GraphQL making use of gRPC), rate limits should be enforced only once,
+    on the side that faces the client (0076-DANO-038)
     """
     # First create a new datanode from latest dehistory
     datanode = networkMod.add_datanode(
@@ -1108,3 +1112,15 @@ def test_datanode_rate_limiting(context):
     # Assert that the ban duration is correct - subject to a tolerance of 2 secs
     grpc_actual_ban_duration = ban_end_timestamp - ban_start_timestamp
     assert abs(grpc_actual_ban_duration - grpc_requests_ban_duration_config) <= 2
+
+    # Now make graphql request that spawn multiple gRPC requests - any nested graphql query will spawn multiple requests
+    # In the below parties accounts graphql , first the system will issue a grpc request to get a list of parties
+    # then iterate over that party list and get accounts for each of them
+    # The code below proves that teh system allows the user to make the number of requests as per the burst config
+    # without banning the user
+    burst_rate = int(datanode_config["Gateway"]["RateLimit"]["Burst"])
+    for i in range(burst_rate):
+        _, gql_datanode_response = apiMod.execute_and_compare_graphql_query_results(
+            query=parties_accounts_query, restored_datanode_client=restored_datanode_client, assert_data_match=False
+        )
+        assert "Error Status Code - " not in gql_datanode_response
