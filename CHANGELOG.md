@@ -253,3 +253,4 @@
 - [1906](https://github.com/vegaprotocol/system-tests/issues/1906) - Test for `0069-VCBS-074`
 - [1836](https://github.com/vegaprotocol/system-tests/pull/1836) - Add cover for `0032-PRIM-012` and `0032-PRIM-013` and `0032-PRIM-014`
 - [1993](https://github.com/vegaprotocol/system-tests/pull/1993) - Test coverage for `0069-VCBS-077`
+- [1996](https://github.com/vegaprotocol/system-tests/pull/1996) - Test coverage for `0069-VCBS-078`
