@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1992](https://github.com/vegaprotocol/system-tests/pull/1992) - Update tests to work with the new orders filter
 - [1872](https://github.com/vegaprotocol/system-tests/pull/1872) - Coverage for VCBS 064
 - [1873](https://github.com/vegaprotocol/system-tests/pull/1873) - Coverage for VCBS 065, 066
 - [1884](https://github.com/vegaprotocol/system-tests/pull/1884) - Output coverage data for any pytest run.
