@@ -1476,6 +1476,10 @@ def test_ownstake_scenario_seven(context, require_five_nodes):
     Verify that one validator is replaced the following epoch, one in the epoch after
     """
 
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
+
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
     governMod.param_change(
@@ -1489,15 +1493,8 @@ def test_ownstake_scenario_seven(context, require_five_nodes):
         valChange=str(2000 * 10**18),
     )
 
-    utils.pause_until_new_epoch()
-
-    networkMod.all_nodes_undelegate()
-    networkMod.all_nodes_remove_self_stake()
-
     # only one can be removed without updating the contract
     tm, ez, pnodes = utils.wait_for_node_types(4, 1, 0)
-
-    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
 
     networkMod.log_nodes_scores("scale down to 4,1,0")
     networkMod.remove_node_from_multisig_contract(Network.get_node(ez[0]["id"]))
