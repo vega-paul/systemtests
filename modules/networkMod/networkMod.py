@@ -901,6 +901,12 @@ def get_vega_time():
     return float(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
 
 
+def get_grpc_response_headers(datanode=None):
+    stub = datanode.datanode_connection()
+    response, call = stub.grpc_stub_trd_data_v2.GetVegaTime.with_call(Empty())
+    return call.initial_metadata()
+
+
 def get_api_key_rotations_for_node(node_id=None):
     now = time.time()
     while time.time() <= now + 10:
@@ -2582,6 +2588,24 @@ def update_datanode_data_retention_config_value(datanode=None, retention_period=
     datanode.write_datanode_config(new_cfg=datanode_config)
 
 
+def update_datanode_rate_limiting_config_value(datanode=None):
+    datanode_config = datanode.read_datanode_config()
+    datanode_config["API"]["RateLimit"]["BanFor"] = "45s"
+    datanode_config["API"]["RateLimit"]["Burst"] = 45
+    datanode_config["API"]["RateLimit"]["Enabled"] = True
+    datanode_config["API"]["RateLimit"]["Rate"] = 15.0
+    datanode_config["API"]["RateLimit"]["TTL"] = "1h0m0s"
+
+    datanode_config["Gateway"]["RateLimit"]["BanFor"] = "60s"
+    datanode_config["Gateway"]["RateLimit"]["Burst"] = 50
+    datanode_config["Gateway"]["RateLimit"]["Enabled"] = True
+    datanode_config["Gateway"]["RateLimit"]["Rate"] = 25.0
+    datanode_config["Gateway"]["RateLimit"]["TTL"] = "1h0m0s"
+
+    # Save the config change
+    datanode.write_datanode_config(new_cfg=datanode_config)
+
+
 def wait_for_datanode_to_start(datanode_home=None, wait=180, expect_failure=False, failure_message=None):
     now = time.time()
     while time.time() <= now + wait:
@@ -2776,7 +2800,12 @@ def get_history_segments_of_all_datanodes():
 
 
 def add_datanode(
-    context, datanode_start_block=None, core_node_start_block=None, datanode_type=None, retention_period="1 day"
+    context,
+    datanode_start_block=None,
+    core_node_start_block=None,
+    datanode_type=None,
+    retention_period="1 day",
+    enable_rate_limiting=False,
 ):
     logging.info("Calling create datanode 5 times")
     datanode = add_and_wait_for_datanode(
@@ -2785,18 +2814,27 @@ def add_datanode(
         core_node_start_block=core_node_start_block,
         datanode_type=datanode_type,
         retention_period=retention_period,
+        enable_rate_limiting=enable_rate_limiting,
     )
     return datanode
 
 
 def add_and_wait_for_datanode(
-    context, datanode_start_block=None, core_node_start_block=None, datanode_type=None, retention_period="1 day"
+    context,
+    datanode_start_block=None,
+    core_node_start_block=None,
+    datanode_type=None,
+    retention_period="1 day",
+    enable_rate_limiting=False,
 ):
     for i in range(5):
         logging.info(f"Attempting adding and starting datanode - {i}")
         datanode = Network.add_node(mode="full")
         if datanode_type is not None:
             update_datanode_data_retention_config_value(datanode=datanode, retention_period=retention_period)
+
+        if enable_rate_limiting:
+            update_datanode_rate_limiting_config_value(datanode=datanode)
 
         # Set the dehistory configs
         if datanode_start_block == "FROM_LATEST":
@@ -3075,6 +3113,22 @@ def check_norm_score_perf_score(scores):
     # if ersatz perf scores are elements identical - expect norm scores same
     if er_perf_scores.count(er_perf_scores[0]) == len(er_perf_scores):
         assert er_norm_scores.count(er_norm_scores[0]) == len(er_norm_scores)
+
+
+def check_datanode_rate_limiting_config(datanode=None):
+    datanode_config = datanode.read_datanode_config()
+
+    assert datanode_config["API"]["RateLimit"]["BanFor"] is not None
+    assert datanode_config["API"]["RateLimit"]["Burst"] > 0
+    assert datanode_config["API"]["RateLimit"]["Enabled"] is True
+    assert datanode_config["API"]["RateLimit"]["Rate"] > 0
+    assert datanode_config["API"]["RateLimit"]["TTL"] is not None
+
+    assert datanode_config["Gateway"]["RateLimit"]["BanFor"] is not None
+    assert datanode_config["Gateway"]["RateLimit"]["Burst"] > 0
+    assert datanode_config["Gateway"]["RateLimit"]["Enabled"] is True
+    assert datanode_config["Gateway"]["RateLimit"]["Rate"] > 0
+    assert datanode_config["Gateway"]["RateLimit"]["TTL"] is not None
 
 
 def wait_for_voting_ban_to_be_applied(trader_pub_key=None, wait_time=15, raise_error=True):

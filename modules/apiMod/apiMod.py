@@ -157,6 +157,12 @@ class API:
         except gqlExceptions.TransportQueryError as error:
             logging.info(f"Error details {error}")
             result = "Error - " + str(error)
+        except gqlExceptions.TransportProtocolError as error:
+            logging.info(f"New Error details {error}")
+            result = "New Error - " + str(error)
+        except gqlExceptions.TransportServerError as error:
+            logging.info(f"New Error details {error}")
+            result = "Error Status Code - " + str(error)
 
         if restored_datanode is not None:
             logging.info(
@@ -701,3 +707,23 @@ def check_custom_response_headers(resonse_headers=None, block_height=None, vega_
     else:
         assert int(resonse_headers["X-Block-Height"]) < block_height
         assert int(resonse_headers["X-Block-Timestamp"]) < vega_time
+
+
+def check_rate_limiting_response_headers(
+    response_headers=None, rate_limit=None, rate_remaining=None, service_type="rest"
+):
+    if service_type == "grpc":
+        assert int([x[1] for x in response_headers if x[0] == "ratelimit-limit"][0]) == rate_limit
+        assert int([x[1] for x in response_headers if x[0] == "ratelimit-remaining"][0]) <= rate_remaining
+        assert int([x[1] for x in response_headers if x[0] == "ratelimit-reset"][0]) == 1
+    else:
+        assert int(response_headers["Ratelimit-Limit"]) == rate_limit
+        assert int(response_headers["Ratelimit-Remaining"]) <= rate_remaining
+        assert int(response_headers["Ratelimit-Reset"]) == 1
+
+
+def check_user_banned_response_headers(response_headers=None, ban_duration=None, service_type="rest"):
+    if service_type == "grpc":
+        assert int([x[1] for x in response_headers if x[0] == "ratelimit-retry-after"][0]) == ban_duration
+    else:
+        assert int(response_headers["Ratelimit-Retry-After"]) == ban_duration
