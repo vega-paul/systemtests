@@ -941,9 +941,9 @@ def test_increase_ersatz_validators(context, require_five_nodes, new_node_genera
     node_details_after = networkMod.get_node_details()
 
     # assert that the ersatz validator with the max performance score is now a tendermint
-    assert [x.get("rankingScore").get("status") for x in node_details_after if x.get("id") == max_score_validator_id[0][0]][
-        0
-    ] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+    assert [
+        x.get("rankingScore").get("status") for x in node_details_after if x.get("id") == max_score_validator_id[0][0]
+    ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
 
 
 @pytest.mark.network_infra
