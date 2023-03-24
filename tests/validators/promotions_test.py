@@ -917,16 +917,11 @@ def test_increase_ersatz_validators(context, require_five_nodes, new_node_genera
         new_node_details["index"],
     )
     networkMod.self_delegate(context, new_node_details["id"], 1000)
-    _, _, pnodes = utils.wait_for_node_types(4, 2, 0)
-
-    # get node details for the state in the test before changing multipleOfTendermintValidators and tendermint.number params
-    node_details_before = networkMod.get_node_details()
+    _, ez_nodes, _ = utils.wait_for_node_types(4, 2, 0)
 
     # get the id and performance score from the ersatz validators list
     performance_score_ersatz_validators = [
-        (x.get("id"), x.get("rankingScore").get("performanceScore"))
-        for x in node_details_before
-        if x.get("rankingScore").get("status") == "VALIDATOR_NODE_STATUS_ERSATZ"
+        (x.get("id"), x.get("rankingScore").get("performanceScore")) for x in ez_nodes
     ]
 
     # get the max performance score
