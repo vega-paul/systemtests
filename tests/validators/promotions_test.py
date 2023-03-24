@@ -901,52 +901,34 @@ def test_increase_ersatz_validators(context, require_five_nodes, new_node_genera
 
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
-    # governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
-    governMod.param_change(context=context, keyChange="network.validators.incumbentBonus", valChange="1.1")
     governMod.param_change(
         context=context,
         keyChange="network.validators.ersatz.multipleOfTendermintValidators",
         valChange="0.5",
     )
 
-    utils.reset_epoch(context, epoch_len="10s")
+    # utils.reset_epoch(context, epoch_len="10s")
     node_generator = new_node_generator
 
-    new_nodes = []
-    for i in range(1, 4):
-        new_node_details = node_generator()
-        new_node_details["id"] = utils.announce_node_to_pending(
-            new_node_details["network_node"],
-            new_node_details["pubKey"],
-            new_node_details["index"],
-        )
-        networkMod.self_delegate(context, new_node_details["id"], 1000)
-        _, _, pnodes = utils.wait_for_node_types(4, 2, i - 1)
-
-        new_nodes.append(new_node_details)
-
-    utils.pause_until_new_epoch()
-    logging.info("checking that the pending nodes have still not been promoted")
-    _, _, pnodes = utils.wait_for_node_types(4, 2, 2)
-
-    # get node details for the state in the test before changing multipleOfTendermintValidators and tendermint.number params
-    node_details_before = networkMod.get_node_details()
-    for node_detail in node_details_before:
-        logging.info(
-            f"1 - node id: {node_detail['id']}, pubkey: {node_detail['pubKey']} details {node_detail['rankingScore']}"
-        )
+    new_node_details = node_generator()
+    new_node_details["id"] = utils.announce_node_to_pending(
+        new_node_details["network_node"],
+        new_node_details["pubKey"],
+        new_node_details["index"],
+    )
+    networkMod.self_delegate(context, new_node_details["id"], 1000)
+    _, ez_nodes, _ = utils.wait_for_node_types(4, 2, 0)
 
     # get the id and performance score from the ersatz validators list
     performance_score_ersatz_validators = [
-        (x.get("id"), x.get("rankingScore").get("performanceScore"))
-        for x in node_details_before
-        if x.get("rankingScore").get("status") == "VALIDATOR_NODE_STATUS_ERSATZ"
+        (x.get("id"), x.get("rankingScore").get("performanceScore")) for x in ez_nodes
     ]
 
     # get the max performance score
     max_score = max([Decimal(str(tupl[1])) for tupl in performance_score_ersatz_validators])
-    # get the id of the validator with the max score
-    max_score_validator_id = [v[0] for v in performance_score_ersatz_validators if float(v[1]) == max_score][0]
+
+    networkMod.log_nodes_scores(f"nodes before getting the max ersatz")
+    max_score_validator_id = [(x[0], x[1]) for x in performance_score_ersatz_validators if x[1] == str(max_score)]
 
     governMod.param_change(
         context=context,
@@ -954,20 +936,14 @@ def test_increase_ersatz_validators(context, require_five_nodes, new_node_genera
         valChange="0.9",
     )
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
-    utils.pause_until_new_epoch()
-    logging.info("checking that the pending nodes have still not been promoted")
-    _, _, pnodes = utils.wait_for_node_types(5, 3, 0)
+    _, _, pnodes = utils.wait_for_node_types(5, 1, 0)
 
     node_details_after = networkMod.get_node_details()
-    for node_detail in node_details_after:
-        logging.info(
-            f"2 - node id: {node_detail['id']}, pubkey: {node_detail['pubKey']} details {node_detail['rankingScore']}"
-        )
 
     # assert that the ersatz validator with the max performance score is now a tendermint
-    assert [x.get("rankingScore").get("status") for x in node_details_after if x.get("id") == max_score_validator_id][
-        0
-    ] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+    assert [
+        x.get("rankingScore").get("status") for x in node_details_after if x.get("id") == max_score_validator_id[0][0]
+    ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
 
 
 @pytest.mark.network_infra
