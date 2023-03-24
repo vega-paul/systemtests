@@ -928,7 +928,7 @@ def test_increase_ersatz_validators(context, require_five_nodes, new_node_genera
     max_score = max([Decimal(str(tupl[1])) for tupl in performance_score_ersatz_validators])
 
     networkMod.log_nodes_scores(f"nodes before getting the max ersatz")
-    max_score_validator_id = [(x[0],x[1]) for x in performance_score_ersatz_validators if x[1]==str(max_score)]
+    max_score_validator_id = [(x[0], x[1]) for x in performance_score_ersatz_validators if x[1] == str(max_score)]
 
     governMod.param_change(
         context=context,
