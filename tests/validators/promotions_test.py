@@ -803,7 +803,7 @@ def test_ersatz_validators_erratic(context, require_five_nodes, new_node_generat
 
 @pytest.mark.network_infra
 @pytest.mark.validators
-def test_number_of_ersatz_oddly_defined(context, new_node_generator, reset_network):
+def test_number_of_ersatz_oddly_defined(context, reset_network, new_node_generator):
     """
     Number of Ersatz Validators oddly defined (0069-VCBS-056)
 
@@ -836,12 +836,10 @@ def test_number_of_ersatz_oddly_defined(context, new_node_generator, reset_netwo
     from_epoch = announce_nodes_in_preparation(new_nodes, "1", 1)
 
     epoch_data = networkMod.get_api_epoch_data()
-    tendermint = [
-        x for x in epoch_data["validators"] if x["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
-    ]
-    tendermint_node_id = tendermint[0]["id"]
-    networkMod.self_undelegate(context, tendermint_node_id, 1)
-    networkMod.remove_node_from_multisig_contract(Network.get_node(tendermint_node_id))
+    tm, ez, pnodes = utils.wait_for_node_types(4, 1, 1)
+    networkMod.log_nodes_scores("node details after new node and wait for 4, 1, 0")
+    networkMod.remove_node_from_multisig_contract(Network.get_node(ez[0]["id"]))
+    utils.wait_for_node_types(3, 1, 2)
 
     new_node_details = node_generator()
     new_node_details["id"] = utils.announce_node_to_pending(
