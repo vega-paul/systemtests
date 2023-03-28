@@ -847,7 +847,7 @@ def test_checkpoint_after_key_rotations(context):
     ethereum_rotator.confirm_rotation_events()
     ethereum_rotator.resolve_signatures()
 
-    lnlMod.sync_with_genesis(node_id)
+    lnlMod.sync_genesis_with_network()
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
     network.Network.start_network_from_checkpoint(checkpoint_file)
     utils.pause_until_new_epoch()

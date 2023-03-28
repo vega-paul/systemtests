@@ -7,7 +7,7 @@ from modules.govMod import governMod
 from modules.vegacapsule import network
 from modules.vegacapsule.network import Network
 from settings import *
-from .validator_utils import get_previous_epoch, get_epoch
+from .validator_utils import get_previous_epoch, get_epoch, get_set_change_epoch
 
 
 @pytest.fixture(autouse=True, scope="module")
@@ -62,7 +62,7 @@ def test_issue_signatures(context, require_five_nodes, new_node_generator):
     tm, ez, _ = utils.wait_for_node_types(5, 1, 0)
     assert new_node["id"] in [n["id"] for n in tm], f"expected {new_node['id']} to be promoted, it was not"
     demoted_node = ez[0]
-    demoted_epoch = get_demotion_epoch(demoted_node["id"])
+    demoted_epoch = get_set_change_epoch(demoted_node["id"])
 
     # all nodes plus a fake nodeid
     node_ids = [n["id"] for n in networkMod.get_node_details()] + [secrets.token_hex(32)]
@@ -152,7 +152,7 @@ def test_issue_signatures_complex_change(context, require_five_nodes, new_node_g
     tm, ez, _ = utils.wait_for_node_types(5, 1, 0)
     assert new_node["id"] in [n["id"] for n in tm], f"expected {new_node['id']} to be promoted, it was not"
     first_demoted_node = ez[0]
-    first_demoted_epoch = get_demotion_epoch(first_demoted_node["id"])
+    first_demoted_epoch = get_set_change_epoch(first_demoted_node["id"])
     logging.info(f"node {new_node['id']} is promoted and node {first_demoted_node['id']}, epoch: {first_demoted_epoch}")
 
     networkMod.self_delegate(context, first_demoted_node["id"], 5, already_scaled=False)
@@ -163,7 +163,7 @@ def test_issue_signatures_complex_change(context, require_five_nodes, new_node_g
         n["id"] for n in tm
     ], f"expected {first_demoted_node['id']} to have been promoted, it was not"
     second_demoted_node = ez[0]
-    second_demoted_epoch = get_demotion_epoch(second_demoted_node["id"])
+    second_demoted_epoch = get_set_change_epoch(second_demoted_node["id"])
     logging.info(f"node {second_demoted_node['id']} has been demoted and {first_demoted_node['id']} is promoted again")
 
     logging.info(f"checking that we can't get demotion signatures for nodes other than {second_demoted_node['id']}...")
@@ -342,7 +342,7 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
         ez_nodes[0]["id"] == node_to_demote["id"]
     ), f"expected {node_to_demote['id']} to be demoted but instead {ez_nodes[0]['id']} did"
 
-    demoted_epoch_seq = get_demotion_epoch(node_to_demote["id"])
+    demoted_epoch_seq = get_set_change_epoch(node_to_demote["id"])
     assert demoted_epoch_seq is not None, f"could not find epoch where {node_to_demote['id']} was demoted"
     utils.pause_until_new_epoch()
 
@@ -414,31 +414,6 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
     # submit the bundle to the contract
     bundle = edges[0]["node"]
     add_with_datanode_bundle(new_node["network_node"], eth_address, eth_priv_key, bundle["signatures"], bundle["nonce"])
-
-
-def get_demotion_epoch(node_id):
-    """
-    Find the epoch in which `node_id` was demoted to an ERSATZ validator, if it can not be found None is returned.
-    """
-    current_seq = int(get_epoch()["seq"])
-
-    # we look in the past 10 epochs
-    for i in range(0, 10):
-        epoch_data = get_epoch(current_seq - i)
-
-        demoted = [v for v in epoch_data["validators"] if v["id"] == node_id]
-
-        ranking_score = demoted[0]["rankingScore"]
-        logging.info(f"epoch {epoch_data['seq']}: found {ranking_score}")
-        if (
-            ranking_score["previousStatus"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
-            and ranking_score["status"] == "VALIDATOR_NODE_STATUS_ERSATZ"
-        ):
-            demoted_on = str(int(epoch_data["seq"]) - 1)
-            logging.info(f"node demoted at the end of epoch {demoted_on}")
-            return demoted_on
-
-    return None
 
 
 def remove_with_datanode_bundle(to_remove, submitter_address, submitter_key, signatures, nonce):

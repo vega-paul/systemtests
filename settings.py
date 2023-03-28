@@ -40,10 +40,12 @@ CHECKPOINT_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR)}/checkpoints")
 GENESIS_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR)}/genesis_files")
 RESUME_CP_DIR = pathlib.Path(f"{NETWORK_HOME_PATH}/checkpoint")
 USE_CACHE = os.getenv("USE_CACHE", "").lower() == "true"
-WALLET_SERVICE_HOME = pathlib.Path(NETWORK_HOME_PATH, "wallet")
 VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")
 VEGA_BIN = os.getenv("VEGA_BIN", f"{NETWORK_HOME_PATH}/../vega")
 VEGATOOLS_BIN = os.getenv("VEGATOOLS_BIN", f"{NETWORK_HOME_PATH}/../vegatools")
+# Details about the wallet-service
+WALLET_SERVICE_HOME = pathlib.Path(NETWORK_HOME_PATH, "wallet")
+CAPSULE_WALLET_SERVICE_NAME = "testnet-vegawallet"
 # Need to know where vega binary lives to be able to use VEGACAPSULE.
 sys.path.insert(0, str(pathlib.Path(VEGA_BIN).parent.resolve().absolute()))
 VEGACAPSULE_NET_ADDR = os.getenv("VEGACAPSULE_NET_ADDR", "")

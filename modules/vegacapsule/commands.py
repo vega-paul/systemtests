@@ -130,6 +130,35 @@ def stop_node(to_stop, keep_pre_generated=False):
     logging.info(output.stderr)
 
 
+def start_job(job_name):
+    """
+    Start the given vegacapsule job
+    parameters:
+        job_name(str): job to start
+    """
+
+    command = [VEGACAPSULE_BIN, "jobs", "start", "--name", job_name, "--home-path", str(NETWORK_HOME_PATH)]
+    output = _subprocess_run(command)
+
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+
+
+def stop_job(job_name):
+    """
+    Stop the given vegacapsule job
+    parameters:
+        job_name(str): job to stop
+    """
+    command = [VEGACAPSULE_BIN, "jobs", "stop", "--name", job_name, "--home-path", str(NETWORK_HOME_PATH)]
+
+    logging.info(" ".join(command))
+    output = _subprocess_run(command)
+
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+
+
 def start_network():
     """
     Starts a vegacapsule network

@@ -58,6 +58,13 @@ class Network:
         return None
 
     @staticmethod
+    def get_wallet_service():
+        """
+        Return a `WalletService` which can be used to control and manage the wallet-service running on the network
+        """
+        return WalletService(settings.CAPSULE_WALLET_SERVICE_NAME, settings.WALLET_SERVICE_HOME)
+
+    @staticmethod
     def list_nodes(mode=None, wallet_type=None):
         """
         Return a list of Nodes in the networkMod with the given Mode
@@ -318,7 +325,8 @@ class Network:
     @staticmethod
     def current_network_genesis_as_json():
         """Returns the default genesis file used by vegacapsule as json."""
-        current_network_genesis_path = pathlib.Path(f"{NETWORK_HOME_PATH}/tendermint/node0/config/genesis.json")
+        node = Network.list_nodes()[0]
+        current_network_genesis_path = pathlib.Path(node.get_tm_home(), "config/genesis.json")
         return Genesis(genesis_path=current_network_genesis_path).genesis
 
     @staticmethod
@@ -401,6 +409,47 @@ class Network:
         for node in Network.list_nodes(mode="validator"):
             ruser, node_wallet_pk = networkMod.wallet_return_token(node.get_node_id())
             c["pubkeys"][ruser] = node_wallet_pk
+
+
+class WalletService:
+    def __init__(self, job_name, home_path):
+        self.job_name = job_name
+        self.home_path = home_path
+
+    def stop(self):
+        """
+        Stop the wallet-service
+        """
+        vegacapsule.stop_job(self.job_name)
+
+    def start(self):
+        """
+        Start the wallet-service
+        """
+        vegacapsule.start_job(self.job_name)
+
+    def restart(self):
+        """
+        Restart the wallet-service
+        """
+        self.stop()
+        self.start()
+
+    def read_network_config(self):
+        """
+        Return the network config file that wallet-service is run with
+        """
+        network_cfg_path = os.path.join(self.home_path, "config", "wallet-service", "networks", "DV.toml")
+        logging.info(f"getting wallet-service config at: {network_cfg_path}")
+        return toml.load(network_cfg_path)
+
+    def write_network_config(self, new_cfg):
+        """
+        Write `new_cfg` into the network config file the wallet-service is run with
+        """
+        network_cfg_path = os.path.join(self.home_path, "config", "wallet-service", "networks", "DV.toml")
+        with open(network_cfg_path, "w") as f:
+            f.write(toml.dumps(new_cfg))
 
 
 class Node:
