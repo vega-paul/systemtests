@@ -327,7 +327,7 @@ class Network:
         vegacapsule.protocol_upgrade(run_config_path, release_tag)
 
     @staticmethod
-    def reset_network(config=VEGACAPSULE_CONFIG_FILENAME, reason=None):
+    def reset_network(config=RESET_NETWORK_CONFIG_FILENAME, reason=None):
         """Resets the network to the state originally specified in the HCL.
         reason:    Optionally specify the reason the scanners were reset, to include in the event logs to aid in
         traceability.
@@ -646,6 +646,18 @@ class Node:
         stub = self.datanode_connection()
         response = stub.GetMostRecentNetworkHistorySegment(Empty())
         return json.loads(MessageToJson(response, including_default_value_fields=True))
+
+    def get_datanode_grpc_response_headers(self):
+        stub = self.datanode_connection()
+        try:
+            response, call = stub.GetMostRecentNetworkHistorySegment.with_call(Empty())
+            return call.code, call.initial_metadata()
+        except grpc.RpcError as e:
+            return e.code, e.initial_metadata()
+            if e.code() == grpc.StatusCode.UNAVAILABLE:
+                logging.info(f"Waiting for network ready. Currently: Data node RPC 'UNAVAILABLE' error.")
+            else:
+                logging.exception(f"Datanode not yet ready - Data node RPC error.")
 
     def get_list_of_all_history_segments(self):
         stub = self.datanode_connection()

@@ -54,7 +54,21 @@ def CheckSubMarginLevels(
         return False
 
 
-def default_liq_profile(assetId=None, commitment=3905000, fee="0.3", already_scaled=False):
+def build_liq_profile(
+    assetId: str = None,
+    commitment: int = None,
+    fee: str = None,
+    already_scaled=False,
+    sell_shape=None,
+    buy_shape=None,
+):
+    # shape=proportion, reference, offset
+    assert assetId is not None
+    commitment = 3905000 if commitment is None else commitment
+    fee = "0.3" if fee is None else fee
+    sell_shape = [{"proportion": 13, "reference": "bestOfferPrice", "offset": 1}] if sell_shape is None else sell_shape
+    buy_shape = [{"proportion": 2, "reference": "bestBidPrice", "offset": 1}] if buy_shape is None else buy_shape
+
     liqProvDict = dict()
     if assetId == INVALID_TEST_ASSET_ID:
         already_scaled = True
@@ -63,12 +77,25 @@ def default_liq_profile(assetId=None, commitment=3905000, fee="0.3", already_sca
     else:
         liqProvDict["commitment"] = astsMod.scale_to_asset_decimal_places(assetId, commitment)
     liqProvDict["fee"] = fee
-    liqProvDict["bshape"] = [
-        [2, "bestBidPrice", 1],
-    ]
-    liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
-    ]
+
+    sell_shapes = []
+    buy_shapes = []
+
+    for ss_dict in sell_shape:
+        if type(ss_dict) == dict:
+            sell_shapes.append(list(ss_dict.values()))
+        if type(ss_dict) == list:
+            assert len(ss_dict) == 3
+            sell_shapes.append(ss_dict)
+    for bs_dict in buy_shape:
+        if type(bs_dict) == dict:
+            buy_shapes.append(list(bs_dict.values()))
+        if type(bs_dict) == list:
+            assert len(bs_dict) == 3
+            buy_shapes.append(bs_dict)
+
+    liqProvDict["buy_shape"] = buy_shapes
+    liqProvDict["sell_shape"] = sell_shapes
     return liqProvDict
 
 
@@ -423,7 +450,7 @@ def GetPartyPosition(context, trader, posFld=None):
 
 
 def CheckNetworkOrder(context, partyId=None, side=None):  # used in obsolete tests
-    request = trd_v2.ListOrdersRequest(party_id=context["pubkeys"][partyId])
+    request = trd_v2.ListOrdersRequest(filter=trd_v2.OrderFilter(party_ids=[context["pubkeys"][partyId]]))
     response = api.grpc_stub_trd_data_v2.ListOrders(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     net_ords_cnt = 0
@@ -440,7 +467,7 @@ def CheckNetworkOrder(context, partyId=None, side=None):  # used in obsolete tes
 
 
 def GetActiveNetworkOrder():  # used in obsolete tests
-    request = trd_v2.ListOrdersRequest(party_id="network")
+    request = trd_v2.ListOrdersRequest(filter=trd_v2.OrderFilter(party_ids=["network"]))
     response = api.grpc_stub_trd_data_v2.ListOrders(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
 
@@ -599,7 +626,7 @@ def get_market_data(marketId=None, marketData=None):
 
 
 def GetOrdersByMarket(marketId):
-    request = trd_v2.ListOrdersRequest(market_id=marketId)
+    request = trd_v2.ListOrdersRequest(filter=trd_v2.OrderFilter(market_ids=[marketId]))
     response = None
     now = time.time()
     while time.time() <= now + 20:

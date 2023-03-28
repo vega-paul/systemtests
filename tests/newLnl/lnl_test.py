@@ -234,7 +234,6 @@ def test_proposed_market_no_votes_not_restored(
     context,
     asset,
     proposer,
-    liq_prov,
 ):
     """
     Market is proposed, voting hasn't closed, market has no votes, not restored (0073-LIMN-010, 0073-LIMN-012)
@@ -245,7 +244,7 @@ def test_proposed_market_no_votes_not_restored(
         proposer, asset, types=["ACCOUNT_TYPE_GENERAL", "ACCOUNT_TYPE_MARGIN", "ACCOUNT_TYPE_BOND"]
     )
     market = governMod.Market(
-        context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60, enactTimeOffset=3 * 24 * 60 * 60
+        context, proposer=proposer, closeTimeOffset=24 * 60 * 60, enactTimeOffset=3 * 24 * 60 * 60
     )
     market.propose(proposer, state="Open")
     governMod.wait_for_proposal_votes(market.id, no=0)
@@ -263,7 +262,6 @@ def test_proposed_market_with_votes_not_restored(
     context,
     asset,
     proposer,
-    liq_prov,
 ):
     """
     Recovery from proposed Markets with votes, voting is open, proposal not restored (0073-LIMN-013)
@@ -272,7 +270,7 @@ def test_proposed_market_with_votes_not_restored(
     # Propose a market, voting closes in one year, enacted in 2 years.
     starting_balance = accountsMod.get_balances([proposer])[0]
     market = governMod.Market(
-        context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60, enactTimeOffset=3 * 24 * 60 * 60
+        context, proposer=proposer, closeTimeOffset=24 * 60 * 60, enactTimeOffset=3 * 24 * 60 * 60
     )
     market.propose(proposer, state="Open")
     market.vote(voter_profile=[proposer], vote_profile=["N"], confirm_vote=True)
@@ -291,7 +289,6 @@ def test_rejected_market_proposal_not_restored(
     context,
     asset,
     proposer,
-    liq_prov,
 ):
     """
     Market is proposed, voting has closed, market rejected, proposal not restored (0073-LIMN-011)
@@ -299,9 +296,7 @@ def test_rejected_market_proposal_not_restored(
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, voting closes in one year, enacted in 2 years.
     starting_balance = accountsMod.get_balances([proposer])[0]
-    market = governMod.Market(
-        context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=20, enactTimeOffset=3 * 24 * 60 * 60
-    )
+    market = governMod.Market(context, proposer=proposer, closeTimeOffset=20, enactTimeOffset=3 * 24 * 60 * 60)
     market.propose(proposer, state="Open")
     # new balance bond includes original deposit + LP commitment - this is what is returned to proposer
     # Wait for the proposal to be rejected.
@@ -532,7 +527,7 @@ def check_pending_delegation_in_checkpoint(cp_json, prop_pub_key, node, amount):
 
 
 @pytest.mark.network_infra_smoke
-def test_withdrawal_and_deposit(context, trader, proposer, liq_prov):
+def test_withdrawal_and_deposit(context, trader, proposer):
     """
     Market proposals ignored when restoring twice from same checkpoint (0073-LIMN-014)
     Case dictates that we propose a market after first restore, then restore again and check that there is no market,
@@ -571,7 +566,7 @@ def test_withdrawal_and_deposit(context, trader, proposer, liq_prov):
     post_cp = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
     assert post_cp == post_withdrawal
     market = governMod.Market(
-        context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60, enactTimeOffset=3 * 24 * 60 * 60
+        context, proposer=proposer, closeTimeOffset=24 * 60 * 60, enactTimeOffset=3 * 24 * 60 * 60
     )
     market.propose(proposer, state="Open")
     governMod.wait_for_proposal_votes(market.id, no=0)

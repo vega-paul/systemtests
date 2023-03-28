@@ -664,6 +664,7 @@ def test_submit_one_less_vote_than_spam_protection_max_votes(context, market):
 
     # Submit 2 votes serially in a new epoch
     utils.pause_until_new_epoch()  # submit votes all in one epoch
+    utils.pause_for_n_blocks(n_blocks=2)
     start_epoch = networkMod.getEpochData().epoch.seq
     # Submit 2 votes serially - one after another
     vote_results_2 = networkMod.submit_multiple_vote_transactions(
@@ -690,7 +691,7 @@ def test_submit_one_less_vote_than_spam_protection_max_votes(context, market):
         for v in vote_results_2
     )
     logging.info(f"Serial Vote submission Exception count is {exception_count}")
-    assert exception_count == 1, f"Exception count does not match - expected 0, actual {exception_count}"
+    assert exception_count == 1, f"Exception count does not match - expected 1, actual {exception_count}"
 
     # Check and make sure the party is not banned by the above actions by placing an order
     ordersMod.limit_order_submit(
@@ -709,6 +710,7 @@ def test_submit_one_less_vote_than_spam_protection_max_votes(context, market):
 
     # Wait for a fresh epoch to start
     utils.pause_until_new_epoch()
+    utils.pause_for_n_blocks(n_blocks=2)
 
     # Now submit 2 more votes - they should go through
     vote_results_1 = networkMod.submit_multiple_vote_transactions_to_pool(
@@ -755,9 +757,7 @@ def test_submit_one_less_proposal_than_spam_protection_max_proposals(context, ma
         for p in proposal_results_1
     )
     logging.info(f"Parallel Proposal submission Exception count is {exception_count}")
-    assert (
-        exception_count == 0
-    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_proposals}, actual {exception_count}"
+    assert exception_count == 0, f"Exception count does not match - expected 0, actual {exception_count}"
 
     # Wait for a couple of blocks before submitting the remaining proposals
     utils.pause_for_n_blocks(n_blocks=2)
@@ -772,15 +772,15 @@ def test_submit_one_less_proposal_than_spam_protection_max_proposals(context, ma
         for p in proposal_results_1
     )
     logging.info(f"Parallel Proposal submission Exception count is {exception_count}")
-    assert (
-        exception_count == 1
-    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_proposals}, actual {exception_count}"
+    assert exception_count == 1, f"Exception count does not match - expected 1, actual {exception_count}"
 
     # Assert that we are still in the same epoch
     assert start_epoch == networkMod.getEpochData().epoch.seq, f"Epoch has rolled over"
 
     # Submit 2 proposals serially
     utils.pause_until_new_epoch()
+    utils.pause_for_n_blocks(n_blocks=2)
+
     start_epoch = networkMod.getEpochData().epoch.seq
     proposal_results_2 = networkMod.submit_multiple_proposal_transactions(
         number_of_txns=no_of_txnx_to_pump_in, proposer=proposer, state="Open"
@@ -791,9 +791,7 @@ def test_submit_one_less_proposal_than_spam_protection_max_proposals(context, ma
         for p in proposal_results_2
     )
     logging.info(f"Serial Proposal submission Exception count is {exception_count}")
-    assert (
-        exception_count == 0
-    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_proposals}, actual {exception_count}"
+    assert exception_count == 0, f"Exception count does not match - expected 0, actual {exception_count}"
 
     # Wait for a couple of blocks before submitting the remaining proposals
     utils.pause_for_n_blocks(n_blocks=2)
@@ -808,9 +806,7 @@ def test_submit_one_less_proposal_than_spam_protection_max_proposals(context, ma
         for p in proposal_results_2
     )
     logging.info(f"Serial Proposal submission Exception count is {exception_count}")
-    assert (
-        exception_count == 1
-    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_proposals}, actual {exception_count}"
+    assert exception_count == 1, f"Exception count does not match - expected 1, actual {exception_count}"
 
     # Check and make sure the party is not banned by the above actions by placing an order
     ordersMod.limit_order_submit(
@@ -829,6 +825,8 @@ def test_submit_one_less_proposal_than_spam_protection_max_proposals(context, ma
 
     # Now wait for a fresh epoch and submit 2 proposals
     utils.pause_until_new_epoch()
+    utils.pause_for_n_blocks(n_blocks=2)
+
     proposal_results_2 = networkMod.submit_multiple_proposal_transactions(
         number_of_txns=no_of_txnx_to_pump_in, proposer=proposer, state="Open"
     )
@@ -838,9 +836,7 @@ def test_submit_one_less_proposal_than_spam_protection_max_proposals(context, ma
         for p in proposal_results_2
     )
     logging.info(f"Serial Proposal submission Exception count is {exception_count}")
-    assert (
-        exception_count == 0
-    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_proposals}, actual {exception_count}"
+    assert exception_count == 0, f"Exception count does not match - expected 0, actual {exception_count}"
 
 
 @pytest.mark.full
@@ -883,9 +879,7 @@ def test_submit_one_less_delegation_than_spam_protection_max_delegations(context
         for d in delegation_results_1
     )
     logging.info(f"Parallel Delegation submission Exception count is {exception_count}")
-    assert (
-        exception_count == 0
-    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_delegations}, actual {exception_count}"
+    assert exception_count == 0, f"Exception count does not match - expected 0, actual {exception_count}"
 
     # Wait for a couple of blocks before submitting the remaining delegations
     utils.pause_for_n_blocks(n_blocks=2)
@@ -903,15 +897,15 @@ def test_submit_one_less_delegation_than_spam_protection_max_delegations(context
         for d in delegation_results_1
     )
     logging.info(f"Parallel Delegation submission Exception count is {exception_count}")
-    assert (
-        exception_count == 1
-    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_delegations}, actual {exception_count}"
+    assert exception_count == 1, f"Exception count does not match - expected 1, actual {exception_count}"
 
     # Assert that we are still in the same epoch
     assert start_epoch == networkMod.getEpochData().epoch.seq, f"Epoch has rolled over"
 
     # Submit 2 delegations serially
     utils.pause_until_new_epoch()
+    utils.pause_for_n_blocks(n_blocks=2)
+
     start_epoch = networkMod.getEpochData().epoch.seq
     delegation_results_2 = networkMod.submit_multiple_delegation_transactions(
         number_of_txns=no_of_txnx_to_pump_in,
@@ -925,9 +919,7 @@ def test_submit_one_less_delegation_than_spam_protection_max_delegations(context
         for d in delegation_results_2
     )
     logging.info(f"Serial Delegation submission Exception count is {exception_count}")
-    assert (
-        exception_count == 0
-    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_delegations}, actual {exception_count}"
+    assert exception_count == 0, f"Exception count does not match - expected 0, actual {exception_count}"
 
     # Wait for a couple of blocks before submitting the remaining delegations
     utils.pause_for_n_blocks(n_blocks=2)
@@ -945,9 +937,7 @@ def test_submit_one_less_delegation_than_spam_protection_max_delegations(context
         for d in delegation_results_2
     )
     logging.info(f"Serial Delegation submission Exception count is {exception_count}")
-    assert (
-        exception_count == 1
-    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_delegations}, actual {exception_count}"
+    assert exception_count == 1, f"Exception count does not match - expected 1, actual {exception_count}"
 
     # Check and make sure the party is not banned by the above actions by placing an order
     ordersMod.limit_order_submit(
@@ -966,6 +956,7 @@ def test_submit_one_less_delegation_than_spam_protection_max_delegations(context
 
     # Now wait for a new epoch and submit 2 delegations
     utils.pause_until_new_epoch()
+    utils.pause_for_n_blocks(n_blocks=2)
 
     delegation_results_2 = networkMod.submit_multiple_delegation_transactions(
         number_of_txns=no_of_txnx_to_pump_in,
@@ -979,9 +970,7 @@ def test_submit_one_less_delegation_than_spam_protection_max_delegations(context
         for d in delegation_results_2
     )
     logging.info(f"Serial Delegation submission Exception count is {exception_count}")
-    assert (
-        exception_count == 0
-    ), f"Exception count does not match - expected {no_of_txnx_to_pump_in - max_delegations}, actual {exception_count}"
+    assert exception_count == 0, f"Exception count does not match - expected 0, actual {exception_count}"
 
 
 @pytest.mark.parametrize("party_count", ["Single", "Multiple"])
@@ -1071,6 +1060,7 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
                     exception_count == no_of_txnx_to_pump_in
                 ), f"Exception count does not match - expected {no_of_txnx_to_pump_in}, actual {exception_count}"
 
+            new_epoch, epoch = check_if_epoch_has_rolled(epoch=epoch, new_epoch=new_epoch)
             proposal_results = networkMod.submit_multiple_proposal_transactions(
                 number_of_txns=no_of_txnx_to_pump_in, proposer=spam_user[i], state="Open"
             )
@@ -1087,6 +1077,7 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
                     exception_count == no_of_txnx_to_pump_in
                 ), f"Exception count does not match - expected {no_of_txnx_to_pump_in}, actual {exception_count}"
 
+            new_epoch, epoch = check_if_epoch_has_rolled(epoch=epoch, new_epoch=new_epoch)
             delegation_results = networkMod.submit_multiple_delegation_transactions(
                 number_of_txns=no_of_txnx_to_pump_in,
                 node_id=node_id,
@@ -1128,12 +1119,9 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
                 confirm_order=True,
                 ord_ref="Spam Tests",
             )
-            new_epoch = False
-            curr_epoch = networkMod.getEpochData().epoch.seq
-            if curr_epoch != epoch:
-                new_epoch = True
-                utils.pause_for_n_blocks(n_blocks=2)
-                epoch = curr_epoch
+            if i == len(spam_user) - 1:
+                new_epoch = False
+            new_epoch, epoch = check_if_epoch_has_rolled(epoch=epoch, new_epoch=new_epoch)
 
     # End of the test make sure the user is not banned by placing an order
     for i in range(len(spam_user)):
@@ -1330,3 +1318,14 @@ def return_tied_block(trx):
     input_data = trx["transaction"]["input_data"]
     logging.info(f"getting trx difficulty level {tx_id=} {nonce=} {input_data=}")
     return walletsMod.get_difficulty_level_used_in_transaction(input_data, tx_id, nonce)
+
+
+def check_if_epoch_has_rolled(epoch=None, new_epoch=None):
+    curr_epoch = networkMod.getEpochData().epoch.seq
+    if curr_epoch != epoch and not new_epoch:
+        new_epoch = True
+        utils.pause_for_n_blocks(n_blocks=2)
+        logging.info(f"Epoch has rolled")
+        return new_epoch, curr_epoch
+
+    return new_epoch, epoch

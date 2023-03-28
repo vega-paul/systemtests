@@ -10,6 +10,8 @@ from typing import Tuple
 import grpc
 import json
 import hashlib
+
+import pytest
 from web3 import Web3
 
 from solcx import install_solc, compile_source, set_solc_version
@@ -838,6 +840,26 @@ def get_api_epoch_data(id=0):
     return MessageToDict(response.epoch, including_default_value_fields=True)
 
 
+def get_api_proposals(proposer_pubkey=None):
+    """
+    Get the governance proposal from the GRPC core endpoint
+    """
+    request = api.crs.ListProposalsRequest(proposer=proposer_pubkey)
+    grpc_response = api.grpc_stub_trd_corestate.ListProposals(request)
+
+    return MessageToDict(grpc_response, including_default_value_fields=False)
+
+
+def get_api_markets():
+    """
+    Get all markets from the GRPC core endpoint
+    """
+    core_grpc_request = api.crs.ListMarketsRequest()
+    core_grpc_response = api.grpc_stub_trd_corestate.ListMarkets(core_grpc_request)
+
+    return MessageToDict(core_grpc_response, including_default_value_fields=True)
+
+
 def get_info():
     """
     Returns information about the data node.
@@ -877,6 +899,12 @@ def get_api_voting_power(tm_pub_key=None, expected_value=None):
 
 def get_vega_time():
     return float(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
+
+
+def get_grpc_response_headers(datanode=None):
+    stub = datanode.datanode_connection()
+    response, call = stub.grpc_stub_trd_data_v2.GetVegaTime.with_call(Empty())
+    return call.initial_metadata()
 
 
 def get_api_key_rotations_for_node(node_id=None):
@@ -1521,6 +1549,7 @@ def self_undelegate(context, node_id, tokens, already_scaled=False):
         str_tokens = str(network.Token().erc20_token_formatter(tokens))
     else:
         str_tokens = str(tokens)
+    logging.info(f"Scaled tokens being undelegated {str_tokens=}")
     node_wallet_pk = get_node_details(node=node_id)["pubKey"]
     ruser = utils.inverse_trader_lookup(context, node_wallet_pk)
 
@@ -1899,8 +1928,10 @@ def submit_delegation_trx(
         if len(delegation_event) == 0:
             txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=5)
             logging.info(f"tx_error---->{txerr_event}")
-            if tx_err:
+            if tx_err is not None:
                 assert tx_err in txerr_event, f"Did not find expected tx error {tx_err} in {txerr_event}"
+            else:
+                assert len(txerr_event) == 0, f"Didn't expect a tx_err but we got {txerr_event=}"
         else:
             epoch_seq = json.loads(delegation_event[0])["delegationBalance"]["epochSeq"]
             pubkey = context["pubkeys"][trader]
@@ -2557,6 +2588,24 @@ def update_datanode_data_retention_config_value(datanode=None, retention_period=
     datanode.write_datanode_config(new_cfg=datanode_config)
 
 
+def update_datanode_rate_limiting_config_value(datanode=None):
+    datanode_config = datanode.read_datanode_config()
+    datanode_config["API"]["RateLimit"]["BanFor"] = "45s"
+    datanode_config["API"]["RateLimit"]["Burst"] = 45
+    datanode_config["API"]["RateLimit"]["Enabled"] = True
+    datanode_config["API"]["RateLimit"]["Rate"] = 15.0
+    datanode_config["API"]["RateLimit"]["TTL"] = "1h0m0s"
+
+    datanode_config["Gateway"]["RateLimit"]["BanFor"] = "60s"
+    datanode_config["Gateway"]["RateLimit"]["Burst"] = 50
+    datanode_config["Gateway"]["RateLimit"]["Enabled"] = True
+    datanode_config["Gateway"]["RateLimit"]["Rate"] = 25.0
+    datanode_config["Gateway"]["RateLimit"]["TTL"] = "1h0m0s"
+
+    # Save the config change
+    datanode.write_datanode_config(new_cfg=datanode_config)
+
+
 def wait_for_datanode_to_start(datanode_home=None, wait=180, expect_failure=False, failure_message=None):
     now = time.time()
     while time.time() <= now + wait:
@@ -2696,6 +2745,7 @@ def list_protocol_upgrade_proposals():
     proposals = [
         MessageToDict(edge.node, including_default_value_fields=True) for edge in resp.protocol_upgrade_proposals.edges
     ]
+
     return proposals
 
 
@@ -2750,7 +2800,12 @@ def get_history_segments_of_all_datanodes():
 
 
 def add_datanode(
-    context, datanode_start_block=None, core_node_start_block=None, datanode_type=None, retention_period="1 day"
+    context,
+    datanode_start_block=None,
+    core_node_start_block=None,
+    datanode_type=None,
+    retention_period="1 day",
+    enable_rate_limiting=False,
 ):
     logging.info("Calling create datanode 5 times")
     datanode = add_and_wait_for_datanode(
@@ -2759,18 +2814,27 @@ def add_datanode(
         core_node_start_block=core_node_start_block,
         datanode_type=datanode_type,
         retention_period=retention_period,
+        enable_rate_limiting=enable_rate_limiting,
     )
     return datanode
 
 
 def add_and_wait_for_datanode(
-    context, datanode_start_block=None, core_node_start_block=None, datanode_type=None, retention_period="1 day"
+    context,
+    datanode_start_block=None,
+    core_node_start_block=None,
+    datanode_type=None,
+    retention_period="1 day",
+    enable_rate_limiting=False,
 ):
     for i in range(5):
         logging.info(f"Attempting adding and starting datanode - {i}")
         datanode = Network.add_node(mode="full")
         if datanode_type is not None:
             update_datanode_data_retention_config_value(datanode=datanode, retention_period=retention_period)
+
+        if enable_rate_limiting:
+            update_datanode_rate_limiting_config_value(datanode=datanode)
 
         # Set the dehistory configs
         if datanode_start_block == "FROM_LATEST":
@@ -2851,9 +2915,9 @@ def log_nodes_scores(label):
     ]
 
 
-def wait_for_node_status(node_id, status):
+def wait_for_node_status(node_id, status, timeout=30):
     now = time.time()
-    while time.time() <= now + 30:
+    while time.time() <= now + timeout:
         all_nodes = get_node_details()
         node_details = next((item for item in all_nodes if item["id"] == node_id), None)
 
@@ -2996,6 +3060,25 @@ def submit_multiple_delegation_transactions(number_of_txns=None, node_id=None, d
     return delegation_results
 
 
+def set_self_delegation(context, node_details, target):
+    # scale it
+    target = target * 1000000000000000000
+    logging.info(f"aiming for {target}")
+    for node_detail in node_details:
+        to_stake = target - int(node_detail["stakedByOperator"])
+        logging.info(f"aiming for {target} {node_detail['id']} has {node_detail['stakedTotal']}")
+        if to_stake == 0:
+            continue
+
+        if to_stake > 0:
+            self_delegate(context, node_detail["id"], to_stake, already_scaled=True)
+            continue
+
+        if to_stake < 0:
+            self_undelegate(context, node_detail["id"], abs(to_stake), already_scaled=True)
+            continue
+
+
 def check_norm_score_perf_score(scores):
     """
     if performance score are both 1 and the normalisedScore split still isn’t 50/50 thats a bug
@@ -3030,3 +3113,52 @@ def check_norm_score_perf_score(scores):
     # if ersatz perf scores are elements identical - expect norm scores same
     if er_perf_scores.count(er_perf_scores[0]) == len(er_perf_scores):
         assert er_norm_scores.count(er_norm_scores[0]) == len(er_norm_scores)
+
+
+def check_datanode_rate_limiting_config(datanode=None):
+    datanode_config = datanode.read_datanode_config()
+
+    assert datanode_config["API"]["RateLimit"]["BanFor"] is not None
+    assert datanode_config["API"]["RateLimit"]["Burst"] > 0
+    assert datanode_config["API"]["RateLimit"]["Enabled"] is True
+    assert datanode_config["API"]["RateLimit"]["Rate"] > 0
+    assert datanode_config["API"]["RateLimit"]["TTL"] is not None
+
+    assert datanode_config["Gateway"]["RateLimit"]["BanFor"] is not None
+    assert datanode_config["Gateway"]["RateLimit"]["Burst"] > 0
+    assert datanode_config["Gateway"]["RateLimit"]["Enabled"] is True
+    assert datanode_config["Gateway"]["RateLimit"]["Rate"] > 0
+    assert datanode_config["Gateway"]["RateLimit"]["TTL"] is not None
+
+
+def wait_for_voting_ban_to_be_applied(trader_pub_key=None, wait_time=15, raise_error=True):
+    start = time.time()
+    while time.time() <= start + wait_time:
+        spam_statistics = get_api_spam_statistics(party_id=trader_pub_key, as_json=True)
+        logging.info(f"Spam stats are {spam_statistics}")
+        if "bannedUntil" in spam_statistics["statistics"]["votes"]:
+            assert (
+                int(spam_statistics["statistics"]["votes"]["bannedUntil"]) > time.time()
+            ), f"Ban expiry time is invalid"
+            return True
+        else:
+            time.sleep(1)
+    if raise_error:
+        raise AssertionError(f"Voting ban not applied - investigate")
+    else:
+        return False
+
+
+def wait_for_voting_ban_to_be_lifted(trader_pub_key=None, wait_time=15, raise_error=True):
+    start = time.time()
+    while time.time() <= start + wait_time:
+        spam_statistics = get_api_spam_statistics(party_id=trader_pub_key, as_json=True)
+        logging.info(f"Spam stats are {spam_statistics}")
+        if "bannedUntil" not in spam_statistics["statistics"]["votes"]:
+            return True
+        else:
+            time.sleep(1)
+    if raise_error:
+        raise AssertionError(f"Voting ban not lifted - investigate")
+    else:
+        return False

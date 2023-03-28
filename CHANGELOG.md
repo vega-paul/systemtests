@@ -9,6 +9,8 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1992](https://github.com/vegaprotocol/system-tests/pull/1992) - Update tests to work with the new orders filter
+- [1872](https://github.com/vegaprotocol/system-tests/pull/1872) - Coverage for VCBS 064
 - [1873](https://github.com/vegaprotocol/system-tests/pull/1873) - Coverage for VCBS 065, 066
 - [1884](https://github.com/vegaprotocol/system-tests/pull/1884) - Output coverage data for any pytest run.
 - [1869](https://github.com/vegaprotocol/system-tests/pull/1869) - Coverage for VCBS 063
@@ -99,6 +101,7 @@
 - [1580](https://github.com/vegaprotocol/system-tests/issues/1580) - Add cover for `0038-OLIQ-012` and `0038-OLIQ-013`
 - [1514](https://github.com/vegaprotocol/system-tests/issues/1514) - Add cover for `0010-MARG-018` margins after scaling factor update
 - [1584](https://github.com/vegaprotocol/system-tests/issues/1584) - Add cover for `0057-TRAN-060`, `0057-TRAN-061`, `0057-TRAN-062`
+- [1824](https://github.com/vegaprotocol/system-tests/pull/1824) - Add extended LNL pipeline with protocol upgrade
 
 ### 🔨 Chores
 - [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo
@@ -245,7 +248,11 @@
 - [1856](https://github.com/vegaprotocol/system-tests/pull/1856) - Fix test `test_margins_after_scaling_factors_updated`
 - [1854](https://github.com/vegaprotocol/system-tests/pull/1854) - Test for `0069-VCBS-059`
 - [1877](https://github.com/vegaprotocol/system-tests/pull/1877) - Add scan event check after liquidity provision submitted
-- [1887](https://github.com/vegaprotocol/system-tests/pull/1887) - Test for `0069-VCBS-057`
+- [1887](https://github.com/vegaprotocol/system-tests/pull/1887) - Test for `0069-VCBS-073`
 - [1902](https://github.com/vegaprotocol/system-tests/issues/1902) - Include height check for client interaction test
 - [1917](https://github.com/vegaprotocol/system-tests/issues/1917) - Fix for `test_ersatz_validators_ownstake`
+- [1906](https://github.com/vegaprotocol/system-tests/issues/1906) - Test for `0069-VCBS-074`
 - [1836](https://github.com/vegaprotocol/system-tests/pull/1836) - Add cover for `0032-PRIM-012` and `0032-PRIM-013` and `0032-PRIM-014`
+- [1993](https://github.com/vegaprotocol/system-tests/pull/1993) - Test coverage for `0069-VCBS-077`
+- [1996](https://github.com/vegaprotocol/system-tests/pull/1996) - Test coverage for `0069-VCBS-078`
+- [2000](https://github.com/vegaprotocol/system-tests/pull/2000) - Fix for `0069-VCBS-058`

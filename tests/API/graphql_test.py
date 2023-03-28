@@ -10,6 +10,9 @@ from gql import Client, gql
 from gql.transport.aiohttp import AIOHTTPTransport
 
 parties_query = "query Parties {partiesConnection {edges {node {id}}}}"
+parties_accounts_query = (
+    "query PartiesAccount {partiesConnection {edges {node {id accountsConnection {edges {node {type}}}}}}}"
+)
 assets_query = "query Assets {assetsConnection {edges {node {id}}}}"
 markets_query = "query Markets {marketsConnection {edges {node {id}}}}"
 

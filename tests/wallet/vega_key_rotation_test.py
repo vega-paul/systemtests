@@ -20,16 +20,6 @@ from modules.transferMod import transferMod
 api = get_api()
 
 
-@pytest.fixture
-def reset_network(request):
-    """
-    Reset the network at the end of the test
-    """
-    yield
-    network.Network.reset_network(reason=f"Resetting network as part of teardown for {request.node.name}")
-    networkMod.all_nodes_self_delegate(settings.context)
-
-
 @pytest.mark.network_infra
 @pytest.mark.key_rotation
 def test_vega_hot_key_rotation(context, reset_network):

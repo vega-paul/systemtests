@@ -51,11 +51,6 @@ def dsrm_proposer(
     return prop
 
 
-@pytest.fixture(scope="module")
-def liq_prov(dsrm_asset):
-    return marketsTrading.default_liq_profile(dsrm_asset)
-
-
 @pytest.fixture(scope="function")
 def dsrm_traders(context):
     return marketsTrading.traders(context, count=3, deposit=True, trader_type="traders", new_trader_set=True)
@@ -63,7 +58,7 @@ def dsrm_traders(context):
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_invalid_oracle_fails_proposal(context, dsrm_proposer, liq_prov, dsrm_traders, dsrm_asset):
+def test_invalid_oracle_fails_proposal(context, dsrm_proposer, dsrm_traders, dsrm_asset):
     """
     0046-DSRM-002
     0046-DSRM-003
@@ -84,7 +79,9 @@ def test_invalid_oracle_fails_proposal(context, dsrm_proposer, liq_prov, dsrm_tr
         termination_value=timestamp,
         termination_condition="LessThan",
     )
-    _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle)
+    _market = governMod.Market(
+        context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle
+    )
     # try to propose a market with above oracle and fail the attempt
     with pytest.raises(AssertionError, match="data source spec termination time before enactment"):
         _market.propose(proposer, state="Enacted")
@@ -92,7 +89,7 @@ def test_invalid_oracle_fails_proposal(context, dsrm_proposer, liq_prov, dsrm_tr
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_oracle_invalid_data(context, dsrm_proposer, liq_prov, dsrm_traders, dsrm_asset):
+def test_oracle_invalid_data(context, dsrm_proposer, dsrm_traders, dsrm_asset):
     """
     0046-DSRM-009
     0046-DSRM-010
@@ -111,7 +108,9 @@ def test_oracle_invalid_data(context, dsrm_proposer, liq_prov, dsrm_traders, dsr
         termination_value="True",
     )
 
-    _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle)
+    _market = governMod.Market(
+        context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle
+    )
     _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
@@ -137,7 +136,7 @@ def test_oracle_invalid_data(context, dsrm_proposer, liq_prov, dsrm_traders, dsr
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_oracle_from_settled_market(context, dsrm_proposer, liq_prov, dsrm_traders, dsrm_asset):
+def test_oracle_from_settled_market(context, dsrm_proposer, dsrm_traders, dsrm_asset):
     """
     0046-DSRM-015
     Fail to reuse the oracle from an already settled market to settle another market
@@ -156,7 +155,9 @@ def test_oracle_from_settled_market(context, dsrm_proposer, liq_prov, dsrm_trade
         termination_value="True",
     )
     # propose, terminate and settle first market
-    _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle1)
+    _market = governMod.Market(
+        context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle1
+    )
     _market.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, _market.id, keep_orders=True)
     oracle1.send_message({oracle1.termination_key_name: "True"})
@@ -181,7 +182,9 @@ def test_oracle_from_settled_market(context, dsrm_proposer, liq_prov, dsrm_trade
         termination_value="True",
     )
     # propose second market
-    _market = governMod.Market(context, proposer=proposer2, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle2)
+    _market = governMod.Market(
+        context, proposer=proposer2, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle2
+    )
     _market.propose(proposer2, state="Enacted")
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
@@ -209,7 +212,7 @@ def test_oracle_from_settled_market(context, dsrm_proposer, liq_prov, dsrm_trade
 @pytest.mark.full
 @pytest.mark.oracles
 def test_oracles_can_be_signed_with_multiple_keys(
-    context, dsrm_available_stakeholders, dsrm_proposer, liq_prov, dsrm_asset, dsrm_traders
+    context, dsrm_available_stakeholders, dsrm_proposer, dsrm_asset, dsrm_traders
 ):
     """
     0046-DSRM-016
@@ -234,7 +237,9 @@ def test_oracles_can_be_signed_with_multiple_keys(
         termination_value="True",
     )
 
-    _market1 = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle)
+    _market1 = governMod.Market(
+        context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle
+    )
     _market1.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, _market1.id, keep_orders=True)
 
@@ -260,7 +265,7 @@ def test_oracles_can_be_signed_with_multiple_keys(
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_oracle_messages_signed_with_wrong_key_are_rejected(context, dsrm_proposer, liq_prov, dsrm_traders, dsrm_asset):
+def test_oracle_messages_signed_with_wrong_key_are_rejected(context, dsrm_proposer, dsrm_traders, dsrm_asset):
     """
     0045-DSRC-013
     Party submitting an oracle transaction that gets rejected (e.g. because no data source is listening for transactions
@@ -281,7 +286,9 @@ def test_oracle_messages_signed_with_wrong_key_are_rejected(context, dsrm_propos
         termination_value="True",
     )
 
-    _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle)
+    _market = governMod.Market(
+        context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle
+    )
     _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
@@ -297,7 +304,7 @@ def test_oracle_messages_signed_with_wrong_key_are_rejected(context, dsrm_propos
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_reject_duplicated_or_filtered_out_messages(context, dsrm_proposer, liq_prov, dsrm_asset):
+def test_reject_duplicated_or_filtered_out_messages(context, dsrm_proposer, dsrm_asset):
     """
     0046-DSRM-016
     Ignore any SubmitData tx that is a duplicate (i.e. contains exactly the same data payload and is for the same data
@@ -321,7 +328,9 @@ def test_reject_duplicated_or_filtered_out_messages(context, dsrm_proposer, liq_
         termination_value="True",
     )
 
-    _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle)
+    _market = governMod.Market(
+        context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle
+    )
     _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
@@ -348,7 +357,7 @@ def test_reject_duplicated_or_filtered_out_messages(context, dsrm_proposer, liq_
     "condition, value",
     [("GtThan", "1660832450"), ("LessThan", "1660832470"), ("LessThanEqual", "1660832460"), ("Equals", "1660832460")],
 )
-def test_open_oracle(context, dsrm_proposer, liq_prov, dsrm_asset, condition, value):
+def test_open_oracle(context, dsrm_proposer, dsrm_asset, condition, value):
     """
     Coinbase/open oracle group
     0046-DSRM-012
@@ -430,7 +439,9 @@ def test_open_oracle(context, dsrm_proposer, liq_prov, dsrm_asset, condition, va
         settlement_filters=sttl_spec_filters,
     )
 
-    _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle)
+    _market = governMod.Market(
+        context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle
+    )
     _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading

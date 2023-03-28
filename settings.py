@@ -27,7 +27,8 @@ VALIDATORS = int(os.getenv("VALIDATOR_NODE_COUNT", 2))
 default_home_path = f"{ROOT_DIR}/../networkdata/testnet"
 NETWORK_HOME_PATH = pathlib.Path(os.getenv("NETWORK_HOME_PATH", default_home_path))
 DEFAULT_HCL_FILE = f"{ROOT_DIR}/vegacapsule/capsule_config.hcl"
-VEGACAPSULE_CONFIG_FILENAME = os.getenv("VEGACAPSULE_CONFIG_FILENAME", DEFAULT_HCL_FILE)
+DEFAULT_NETWORK_INFRA_HCL_FILE = f"{ROOT_DIR}/vegacapsule/capsule_config_network_infra.hcl"
+RESET_NETWORK_CONFIG_FILENAME = os.getenv("VEGACAPSULE_CONFIG_FILENAME", DEFAULT_NETWORK_INFRA_HCL_FILE)
 SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{NETWORK_HOME_PATH}/smartcontracts/addresses.json")
 API_TOKEN_PASSPHRASE_FILE = pathlib.Path(f"{ROOT_DIR}/vegacapsule/api-token-passphrase-file")
 MAINNET_TEST_CASE = os.getenv("MAINNET_TEST_CASE", "").lower() == "true"
@@ -1122,3 +1123,16 @@ def get_restored_datanode_url(datanode_index=None, service_type="graphql"):
         restored_datanode_port = str(3000 + (10 * datanode_index) + 9)
         restored_datanode_url = f"{datanode_base_url[0]}:{restored_datanode_port}"
     return restored_datanode_url
+
+
+def example_liqprov():
+    return {
+        "provider": "2DBFA8E113",
+        "commitment": 12345,
+        "fee": "0.3",
+        "buy_shape": [
+            {"proportion": 3, "reference": "midPrice", "offset": 10},
+            {"proportion": 4, "reference": "bestBidPrice", "offset": 11},
+        ],
+        "sell_shape": [{"proportion": 12, "reference": "bestOfferPrice", "offset": 5}],
+    }

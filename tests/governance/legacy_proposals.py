@@ -13,14 +13,14 @@ prep_data = Prep_Data()
 # liqProvDict = {}
 # liqProvDict["commitment"] = "26000"
 # liqProvDict["fee"] = "0.01"
-# liqProvDict["bshape"] = [[2, "bestBidPrice", "5"]]
-# liqProvDict["shape"] = [[13, "bestOfferPrice", "5"]]
+# liqProvDict["buy_shape"] = [[2, "bestBidPrice", "5"]]
+# liqProvDict["sell_shape"] = [[13, "bestOfferPrice", "5"]]
 # global liqProvDict_rejected
 # liqProvDict_rejected = {}
 # liqProvDict_rejected["commitment"] = "26000"
 # liqProvDict_rejected["fee"] = "-0.01"
-# liqProvDict_rejected["bshape"] = [[2, "bestBidPrice", "5"]]
-# liqProvDict_rejected["shape"] = [[13, "bestOfferPrice", "5"]]
+# liqProvDict_rejected["buy_shape"] = [[2, "bestBidPrice", "5"]]
+# liqProvDict_rejected["sell_shape"] = [[13, "bestOfferPrice", "5"]]
 
 # traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 

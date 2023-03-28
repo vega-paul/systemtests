@@ -426,6 +426,17 @@ def ordered(obj):
 
 def json_compare(json1, json2, exclude=None, mismatch=False):
     mismatch = False
+
+    # check primitive types; below branch is triggered for this example:
+    # json_compare(
+    #   ["val1", "val2"], ["val1", "val2"]
+    # )
+    if type(json1) in (int, float, bool, str):
+        if json1 != json2:
+            logging.info("FAIL Compare---> primitive values ***MISMATCH*** %s %s" % (json1[key], json2[key]))
+            mismatch = True
+        return mismatch
+
     # If we've been given a list, return the iterated result.
     if type(json1) == list:
         for j1, j2 in zip(json1, json2):

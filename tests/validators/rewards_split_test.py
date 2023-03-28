@@ -37,8 +37,8 @@ def test_ersatz_reward_split(context, require_five_nodes):
     ez_target_delegation = 500
     tm_target_delegation = 1000
     starting_nodes = networkMod.get_node_details()
-    set_delegation(context, starting_nodes[3:], ez_target_delegation)
-    set_delegation(context, starting_nodes[:3], tm_target_delegation)
+    networkMod.set_self_delegation(context, starting_nodes[3:], ez_target_delegation)
+    networkMod.set_self_delegation(context, starting_nodes[:3], tm_target_delegation)
 
     # setup a trader with some dollah
     networkMod.stakeholders(context, force_new=True, stakeholder_type=("rewards_trader", 2, 2000000000000000000000))
@@ -318,23 +318,6 @@ def test_pending_get_no_rewards(context, require_five_nodes):
             reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
             asset_id=VEGA_ASSET_ID,
         )
-
-
-def set_delegation(context, node_details, target):
-    # scale it
-    target = target * 1000000000000000000
-    for node_detail in node_details:
-        to_stake = target - int(node_detail["stakedByOperator"])
-        if to_stake == 0:
-            continue
-
-        if to_stake > 0:
-            networkMod.self_delegate(context, node_detail["id"], to_stake, already_scaled=True)
-            continue
-
-        if to_stake < 0:
-            networkMod.self_undelegate(context, node_detail["id"], abs(to_stake), already_scaled=True)
-            continue
 
 
 def assert_reward_received(party_id, epoch_seq, expected_amount=None):

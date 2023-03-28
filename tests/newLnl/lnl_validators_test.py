@@ -32,7 +32,7 @@ def test_restart_from_checkpoint_equal_power(context, recover_network):
     nodes = networkMod.get_node_details()
     the_chosen_nodes = nodes[:3]
 
-    set_delegation(context, networkMod.get_node_details(), 1)
+    networkMod.set_self_delegation(context, networkMod.get_node_details(), 1)
     utils.reset_epoch(context, epoch_len="1m")
     utils.pause_until_new_epoch()
 
@@ -86,8 +86,8 @@ def test_restart_from_checkpoint_unequal_power(context, recover_network):
     the_other_nodes = nodes[3:]
 
     # delegate 70% the total to the powerful nodes
-    set_delegation(context, the_chosen_nodes, 10)
-    set_delegation(context, the_other_nodes, 1)
+    networkMod.set_self_delegation(context, the_chosen_nodes, 10)
+    networkMod.set_self_delegation(context, the_other_nodes, 1)
 
     # need a bigger epoch so scores are more representative
     utils.reset_epoch(context, epoch_len="1m")
@@ -133,26 +133,6 @@ def test_restart_from_checkpoint_extra_ersatz(context, require_five_nodes, new_n
 
     # check after the checkpoint restore we still have two ersatz
     utils.wait_for_node_types(5, 2, 0)
-
-
-def set_delegation(context, node_details, target):
-    # scale it
-    target = target * 1000000000000000000
-
-    logging.info(f"aiming for {target}")
-    for node_detail in node_details:
-        to_stake = target - int(node_detail["stakedTotal"])
-        logging.info(f"aiming for {target} {node_detail['id']} has {node_detail['stakedTotal']}")
-        if to_stake == 0:
-            continue
-
-        if to_stake > 0:
-            networkMod.self_delegate(context, node_detail["id"], to_stake, already_scaled=True)
-            continue
-
-        if to_stake < 0:
-            networkMod.self_undelegate(context, node_detail["id"], abs(to_stake), already_scaled=True)
-            continue
 
 
 def assert_voting_power_persists(checkpoint_json):

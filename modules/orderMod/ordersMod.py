@@ -54,7 +54,7 @@ def limit_order_submit(
     pubkey = context["pubkeys"][trader]
     ord_id = None
     if ord_ref is None:
-        ord_ref = f"{pubkey}-{uuid.uuid4()}"
+        ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
     expiresAt = 0
     if expireInSecs:
         if isinstance(expireInSecs, int):
@@ -155,7 +155,7 @@ def market_order_submit(
     context, market, side, trader, tforce, size=1, confirm_order=True, confirm_status=None, confirm_datanode=False
 ):
     pubkey = context["pubkeys"][trader]
-    ord_ref = f"{pubkey}-{uuid.uuid4()}"
+    ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
 
     precision_size = marketsTrading.apply_position_precision(market, size)
 
@@ -230,7 +230,7 @@ def pegged_order_submit(
     retry_order_count = 0
     while retry_order_count < 3:
         if ord_ref is None:
-            ord_ref = f"{pubkey}-{uuid.uuid4()}"
+            ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
         submission = cmd.OrderSubmission(market_id=market)
         submission.type = orderTypeDict.get(ordtype)["Val"]
         submission.time_in_force = tifDict.get(tforce)["Val"]
@@ -316,7 +316,7 @@ def Exception_Pegged_Order_Submit(
     errMsg=None,
 ):
     pubkey = context["pubkeys"][trader]
-    ord_ref = f"{pubkey}-{uuid.uuid4()}"
+    ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
     submission = cmd.OrderSubmission(market_id=market)
 
     if ordType:
@@ -502,7 +502,7 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
     else:
         expires_at = 0
     pubkey = context["pubkeys"][trader]
-    ord_ref = f"{pubkey}-{uuid.uuid4()}"
+    ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
     req = {
         "orderSubmission": {
             "marketId": market,
@@ -522,7 +522,7 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
 
 def Market_Order_Submit_Exception(context, market, size, side, tforce, trader, errMsg=None):
     pubkey = context["pubkeys"][trader]
-    ord_ref = f"{pubkey}-{uuid.uuid4()}"
+    ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
 
     submission = cmd.OrderSubmission(market_id=market)
     submission.type = orderTypeDict.get("Market")["Val"]
@@ -1268,7 +1268,7 @@ def Get_Order_ByRef(ref_id, timeout=30, assert_response=True):
     now = time.time()
     while time.time() <= now + timeout:
         try:
-            request = api.trd_v2.ListOrdersRequest(reference=str(ref_id))
+            request = api.trd_v2.ListOrdersRequest(filter=api.trd_v2.OrderFilter(reference=str(ref_id)))
             response = api.grpc_stub_trd_data_v2.ListOrders(request)
             if len(response.orders.edges) == 0:
                 continue
@@ -1474,19 +1474,30 @@ def provide_default_liquidity(context, market, proposer):
     assetId = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"][
         "settlementAsset"
     ]
-    liqProv = marketsTrading.default_liq_profile(assetId)
+    ref = "default_liqprov"
+    liqProv = marketsTrading.build_liq_profile(assetId)
     result = ProvideLiquidity(
         context,
         marketId=market,
         trader=proposer,
         commitment=liqProv.get("commitment"),
         fee=liqProv.get("fee"),
-        buyshape=liqProv.get("bshape"),
-        sellshape=liqProv.get("shape"),
-        ref="default_liqprov",
+        buyshape=liqProv.get("buy_shape"),
+        sellshape=liqProv.get("sell_shape"),
+        ref=ref,
         already_scaled=True,
     )
-    utils.scan_events("BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, tx_hash=result["txHash"])
+    assert "transactionHash" in result, f"ProvideLiquidity trx failed {result}"
+    lp_event = utils.scan_events(
+        "BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, tx_hash=result["txHash"], rows_reqd=1
+    )
+    if len(lp_event) > 0:
+        assert "STATUS_PENDING" in lp_event[0]
+        return result
+    else:
+        tx_err = utils.find_tx_errors([market, ref])
+        if len(tx_err) > 0:
+            raise AssertionError(f"ProvideLiquidity produced tx_error {tx_err}")
     return result
 
 
@@ -1510,6 +1521,10 @@ def ProvideLiquidity(
         commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
     else:
         commitment_prec = commitment
+    # Most places from where this function is called, the ref is set to some random 10 characters
+    # This now is being replaced by a more meaningful reference
+    if ref != "default_liqprov":
+        ref = f"LIQPROV-{context['current_test_name'][:82]}-{str(uuid.uuid4())[:8]}"
     return LiqProvisionSubmission(
         context,
         marketId=marketId,
@@ -1667,7 +1682,7 @@ def GetOrdersByParty(pubkey, expected=False, wait=20):
     if pubkey is None:
         request = api.trd_v2.ListOrdersRequest()
     else:
-        request = api.trd_v2.ListOrdersRequest(party_id=pubkey)
+        request = api.trd_v2.ListOrdersRequest(filter=api.trd_v2.OrderFilter(party_ids=[pubkey]))
 
     now = time.time()
     while time.time() <= now + wait:

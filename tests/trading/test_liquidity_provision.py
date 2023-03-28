@@ -35,8 +35,8 @@ def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
     liqProvDict["provider"] = provider
     liqProvDict["commitment"] = commitment
     liqProvDict["fee"] = fee
-    liqProvDict["bshape"] = buy_shape
-    liqProvDict["shape"] = sell_shape
+    liqProvDict["buy_shape"] = buy_shape
+    liqProvDict["sell_shape"] = sell_shape
     return liqProvDict
 
 

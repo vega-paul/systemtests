@@ -47,8 +47,9 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(
     """
     Linking too many transactions to the same block is detected and leads to a blocking of that account
     (if the increasing difficulty is turned off) (0072-SPPW-003)
+    After having been banned for too many votes and unbanned, with the maximum number of votes in that epoch exceeded,
+    any additional votes are rejected without a new ban. (0062-SPAM-020)
     """
-
     spam_pow_transaction_per_block = 2
     governMod.param_change(
         context=settings.context,
@@ -62,24 +63,43 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(
         keyChange="spam.pow.increaseDifficulty",
         valChange=str(pow_difficulty_param_value),
     )
+    spam_max_votes = 1
+    if not governMod.network_param_equals("spam.protection.max.votes", str(spam_max_votes)):
+        governMod.param_change(context, "spam.protection.max.votes", str(spam_max_votes))
+
+    # Set up 5 users as we need a new user for each retry as the same user can't achieve a ban in the same epoch
+    networkMod.stakeholders(
+        settings.context,
+        ("spam_proposer", 5, governMod.token_threshold(type="Asset")),
+        deposit=True,
+        force_new=True,
+    )
+
+    utils.reset_epoch(context=settings.context, epoch_len=epoch_length)
+    start_epoch = networkMod.getEpochData().epoch.seq
 
     retries = 5
-    try_count = 1
+    try_count = 0
 
     success = False
     workers = []
     ban_timestamp = time.time()
     while try_count <= retries and not success:
+        # We need a different proposal ID every time we try to achieve a ban for a user
+        context["spam_test_proposal_id"] = f"{INVALID_TEST_PROPOSAL_ID}{utils.stringRand(2)}"
+        logging.info(f"Test proposal ID is {context['spam_test_proposal_id']}")
         ban_timestamp = time.time()
         logging.info(f"Trying for the {try_count=} time.")
         pool = utils.return_pool(workers=4)
         for _ in range(0, 4):
-            workers.append(pool.apply_async(func=submit_transaction_to_node))
-        # result = [p.get() for p in workers]
-        # logging.info(f'{result=}')
+            workers.append(pool.apply_async(submit_transaction_to_node, (try_count,)))
+
         for w in workers:
             tx_hashes = w.get()
         logging.info(f"{tx_hashes=}")
+
+        pool.close()
+        pool.join()
 
         ebus_evnts = utils.scan_events(
             busEventTypeDict.get("TxErrEvent")["Name"],
@@ -102,6 +122,12 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(
             logging.info(
                 f'Success is: {success} and new ban time is: {datetime.utcfromtimestamp(ban_timestamp).strftime("%Y-%m-%dT%H:%M:%SZ")}'
             )
+            if not networkMod.wait_for_voting_ban_to_be_applied(
+                trader_pub_key=context["spam_proposer"][try_count][1], raise_error=False
+            ):
+                success = False
+            else:
+                break
 
         try_count += 1
         # Wait for a couple of blocks to prevent overlap
@@ -109,14 +135,41 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(
 
     assert success, f"Failed to achieve ban."
 
-    # logging.info(f'entering poll_until_ban_expires: {poll_until_ban_expires=}')
+    # Now check and ensure the user is banned to submit votes by checking the spam statistics end point
+    networkMod.wait_for_voting_ban_to_be_applied(trader_pub_key=context["spam_proposer"][try_count][1])
+
     poll_until_ban_expires(
         context=settings.context,
         ban_duration=ban_duration,
         epoch_length=epoch_length,
         ban_timestamp=ban_timestamp,
-        proposer=settings.context["spam_proposer"][0][0],
+        proposer=settings.context["spam_proposer"][try_count][0],
     )
+
+    # Now check and ensure the user ban to submit votes has been lifted
+    networkMod.wait_for_voting_ban_to_be_lifted(trader_pub_key=context["spam_proposer"][try_count][1])
+    # Now that the ban has been lifted , all further votes should be rejected
+    # So submit a number of votes e.g. 5 votes for the same user and ensure it gets rejected
+    voter = governMod.Voter(context["spam_proposer"][try_count][0], context["spam_proposer"][try_count][1])
+    for i in range(5):
+        logging.info(f"Proposal ID is {context['spam_test_proposal_id']}")
+        governMod.submit_vote_and_check_rejected(context, context["spam_test_proposal_id"], voter)
+    # Once again check and ensure the user is not banned to submit votes by checking the spam statistics end point
+    networkMod.wait_for_voting_ban_to_be_lifted(trader_pub_key=context["spam_proposer"][try_count][1])
+    # Now that the vote gets rejected , make sure the user can submit transactions by placing an order
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=7,
+        price=1000,
+        side="Sell",
+        trader=settings.context["spam_proposer"][try_count][0],
+        tforce="GTC",
+        confirm_order=True,
+        ord_ref="order_after_ban",
+    )
+    # Assert and make sure we are still in the same epoch
+    assert start_epoch == networkMod.getEpochData().epoch.seq, f"Epoch has rolled over during the test."
 
 
 @pytest.mark.parametrize(
@@ -570,7 +623,7 @@ def scenario_achieved(pool_wallet_response):
     return False
 
 
-def submit_transaction_to_node():
+def submit_transaction_to_node(trader_index=0):
     # Retrieve and store key data that's required for the proof of work calculation
     block_height, block_hash, chain_id = networkMod.get_key_node_details()
 
@@ -578,9 +631,11 @@ def submit_transaction_to_node():
     # Creating a vote submission transaction for testing purposes
     # Providing a dummy / arbitrary value for the proposal ID
     transaction_type = "vote_submission"
+    context = settings.get_context()
+    logging.info(f"Proposal ID inside submit txn is {context['spam_test_proposal_id']}")
     transaction = commands_protos.VoteSubmission(
         value=proposalVoteDict.get("Yes")["Val"],
-        proposal_id="b87b72b13c426cabb4fe929586dfd5eb3dd3b30ed0461269afc10679e2254d24",
+        proposal_id=context["spam_test_proposal_id"],
     )
 
     transaction_info = {transaction_type: transaction}
@@ -609,8 +664,8 @@ def submit_transaction_to_node():
     input_data_serialised = chain_id_bytes + input_data.SerializeToString()
 
     # Generate a valid Signature from one of the wallets available
-    wallet_name = settings.context["spam_proposer"][0][0]
-    pub_key = settings.context["spam_proposer"][0][1]
+    wallet_name = settings.context["spam_proposer"][trader_index][0]
+    pub_key = settings.context["spam_proposer"][trader_index][1]
 
     # Generate the signature for the input data
     base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
@@ -639,8 +694,4 @@ def submit_transaction_to_node():
 
     # Create the SubmitTransaction request
     request = core_proto.SubmitTransactionRequest(tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC)
-
-    # Then submit the request - currently causes an INTERNAL-ERROR which I suspect is because
-    # the junk signature won't verify. This is a bug, it should return a valid SubmitTransactionReponse
-    # with a reasonable error code and an error string saying what user input was wrong
     api.grpc_stub_trd_core.SubmitTransaction(request)
