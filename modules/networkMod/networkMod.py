@@ -533,6 +533,18 @@ def get_eth_accounts():
     return get_w3().eth.accounts
 
 
+def get_eth_account_for_node(node_id):
+    """
+    Return an eth account for the given node_id.
+
+    There are only 10 default eth accounts when the network gets big some nodes will
+    have to share.
+    """
+    idx = get_node_idx_for_node(node_id)
+    accounts = get_eth_accounts()
+    return accounts[idx % len(accounts)]
+
+
 def GetNetworkParams():
     req = api.trd_v2.ListNetworkParametersRequest()
     resp = api.grpc_stub_trd_data_v2.ListNetworkParameters(req)
@@ -1347,8 +1359,7 @@ def all_nodes_undelegate():
 def remove_self_stake(context, node_detail):
     staking_bridge = network.StakingBridge()
     node_wallet_pk = node_detail["pubKey"]
-    node_idx = get_node_idx_for_node(node_detail["id"])
-    account = get_eth_accounts()[node_idx]
+    account = get_eth_account_for_node(node_detail["id"])
 
     current_balance = staking_bridge.stakingBridgeBalance(account, node_wallet_pk)
     if current_balance == 0:
@@ -1449,7 +1460,7 @@ def self_delegate(
     node_pk = node["pubKey"]
 
     # now node associates stake from a random eth index = node index
-    from_eth_account = get_eth_accounts()[get_node_idx_for_node(node_id_to_delegate_to)]
+    from_eth_account = get_eth_account_for_node(node_id_to_delegate_to)
     stakedBy = "stakedByOperator"
     node_operator_nominated = int(node[stakedBy])
     node_current_association = network.StakingBridge().stakingBridgeBalance(from_eth_account, node_pk)

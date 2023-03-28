@@ -438,8 +438,7 @@ class VegaKeyRotator:
         logging.info(f"undelegating {undelegate} from old public key {self.rotate_from}")
         networkMod.submit_undelegation_trx(context, self.master_key, wallet_name, undelegate, pubKey=self.rotate_from)
 
-        node_idx = networkMod.get_node_idx_for_node(self.master_key)
-        eth_account = networkMod.get_eth_accounts()[node_idx]
+        eth_account = networkMod.get_eth_account_for_node(self.master_key)
 
         staking_bridge = network.StakingBridge()
         balance = staking_bridge.stakingBridgeBalance(eth_account, self.rotate_from)

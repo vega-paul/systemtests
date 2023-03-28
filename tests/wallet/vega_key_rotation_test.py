@@ -227,7 +227,7 @@ def test_ethereum_key_rotation_nodewallet_to_clef(context):
     # restart network to ensure keys are available after restart
     logging.info("Key rotation - now restarting network")
 
-    lnlMod.sync_with_genesis(node_id)
+    lnlMod.sync_genesis_with_network()
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
     network.Network.start_network_from_checkpoint(checkpoint_file)
 

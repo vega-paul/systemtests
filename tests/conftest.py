@@ -500,8 +500,12 @@ def new_node_generator():
         # we have to do this after everything since if the node we added has ALL OF THE STAKE
         # then when it stops there isn't enough tm voting power between the rest of the nodes for the network
         # to continue, so we make sure it is no more before removing it from vegacapsule
+        all_node_names = [n.get_name() for n in Network.list_nodes()]
         for node in new_nodes:
-            node["network_node"].stop()
-            Network.remove_node(node["network_node"])
-
-    logging.info("_add_new_node teardown not required completed")
+            n = node["network_node"]
+            if n.get_name() in all_node_names:
+                n.stop()
+                Network.remove_node(n)
+            else:
+                logging.info(f"{n.get_name()} already removed")
+        logging.info("_add_new_node teardown not required completed")

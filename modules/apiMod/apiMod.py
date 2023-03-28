@@ -74,7 +74,7 @@ class API:
     def open_data_channel(self):
         """Opens a channel to a data node."""
         # global data_channel
-        logging.info(f"Establishing grpc connection with {get_base_url()['data_grpc_node']}")
+        logging.info(f"Establishing grpc data channel connection with {get_base_url()['data_grpc_node']}")
         self.data_channel = grpc.insecure_channel(get_base_url()["data_grpc_node"])
         try:
             grpc.channel_ready_future(self.data_channel).result(timeout=10)
@@ -86,6 +86,7 @@ class API:
 
     def open_v2_data_channel(self):
         """Opens a channel to a v2 data node"""
+        logging.info(f"Establishing grpc data channel V2 connection with {get_base_url()['data_grpc_node']}")
         self.data_channel_v2 = grpc.insecure_channel(get_base_url()["data_grpc_node"])
         try:
             grpc.channel_ready_future(self.data_channel_v2).result(timeout=10)
@@ -97,6 +98,7 @@ class API:
 
     def open_core_channel(self):
         """Opens a channel to a core node."""
+        logging.info(f"Establishing grpc core channel connection with {get_base_url()['core_grpc_node']}")
         self.core_channel = grpc.insecure_channel(get_base_url()["core_grpc_node"])
         try:
             grpc.channel_ready_future(self.core_channel).result(timeout=10)
