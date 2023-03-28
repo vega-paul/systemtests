@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import time
+import uuid
 
 import pytest
 import math
@@ -577,7 +578,7 @@ def test_datanode_disconnection(context):
     proxy.disable()
 
     # Create some transactions / data
-    astsMod.create_asset(context=context, asset_name="DeHist_AssetID", create_new=True)
+    astsMod.create_asset(context=context, asset_name=f"DeHist_AssetID_{uuid.uuid4()}")
     marketsTrading.traders(context=context, count=2, deposit=True, update_balance=True, new_trader_set=True)
     governMod.market(context=context, create_new=True)
 
@@ -682,7 +683,7 @@ def test_datanode_data_retention_policies(context):
     )
 
     # Create some transactions / data
-    astsMod.create_asset(context=context, asset_name="DeHist_AssetID", create_new=True)
+    astsMod.create_asset(context=context, asset_name=f"DeHist_AssetID_{uuid.uuid4()}")
     marketsTrading.traders(context=context, count=2, deposit=True, update_balance=True, new_trader_set=True)
     governMod.market(context=context, create_new=True)
 
@@ -780,7 +781,7 @@ def test_datanode_start_stop_restart_from_network_history(context):
     proxy.disable()
 
     # Create some transactions / data
-    astsMod.create_asset(context=context, asset_name="NetworkHist_AssetID", create_new=True)
+    astsMod.create_asset(context=context, asset_name="NetworkHist_AssetID")
     marketsTrading.traders(context=context, count=2, deposit=True, update_balance=True, new_trader_set=True)
     governMod.market(context=context, prefix="NetworkHist_MarketID", create_new=True)
 

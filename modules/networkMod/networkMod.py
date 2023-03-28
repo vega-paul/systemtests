@@ -1503,10 +1503,6 @@ def self_delegate(
     post_stake = network.StakingBridge().stakingBridgeBalance(delegator_node_eth_address, node_pk)
     logging.info(f"Post Stake Node associated balance now {post_stake}")
 
-    if auto_delegation:
-        logging.info(f"Core will auto delegate as we reached auto-delegation% - aborting delegation")
-        return
-
     delegate_amount = scaled_delegation_tokens if scaled_delegation_tokens is not None else scaled_staking_tokens
     logging.info(
         f"{delegator_node_eth_address=} delegates {delegate_amount=} from vega wallet {node_pk=} to {node_id_to_delegate_to=}"
@@ -1515,13 +1511,16 @@ def self_delegate(
     pre_delegate_operator_self_nominated = int(node[stakedBy])
     logging.info(f"Pre nomination Node {stakedBy} {pre_delegate_operator_self_nominated}")
 
-    submit_delegation_trx(
-        context,
-        node_id_to_delegate_to,
-        from_wallet_id,
-        delegate_amount,
-        confirm_delegation=False,
-    )
+    if not auto_delegation:
+        submit_delegation_trx(
+            context,
+            node_id_to_delegate_to,
+            from_wallet_id,
+            delegate_amount,
+            confirm_delegation=False,
+        )
+    else:
+        logging.info(f"Core will auto delegate as we reached auto-delegation% - wait for confirmation anyway")
 
     # submit_delegation_trx waits until the pending delegation is seen by the data-node but does not wait for the epoch in
     # which is is active (the next epoch) a timeout of 30 seconds is fine when the epoch length is small, but in tests

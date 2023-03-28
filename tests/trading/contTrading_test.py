@@ -84,7 +84,7 @@ def setup_AccountsMarketAsset(context):
         assetId=context["AssetID"],
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, context["MarketID"], traders)
+    ordersMod.submit_price_orders_volume(context, context["MarketID"], traders)
     ordersMod.EndAuctionBidAsk(context, context["MarketID"], traders)
     # Enacted Market 1
     context["MrktID_1_Enacted"] = governMod.propose_new_market(
@@ -95,7 +95,7 @@ def setup_AccountsMarketAsset(context):
         liqProv=liqProvDict,
     )
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = marketsTrading.GetFeeFactorForMarket(context["MarketID"])
-    ordersMod.submit_orders_to_add_price_liquidity(context, context["MrktID_1_Enacted"], traders)
+    ordersMod.submit_price_orders_volume(context, context["MrktID_1_Enacted"], traders)
     ordersMod.EndAuctionBidAsk(context, context["MrktID_1_Enacted"], traders)
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[0], good_wallet_pass())
     context["pubkeys"][users[0]] = pubKey

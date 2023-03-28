@@ -62,17 +62,17 @@ def test_FilledIOCMarketOrder(context, marketId):
     0068-MATC-001
     Incoming MARKET orders will be matched against the opposite side of the book
     """
-
+    context["cancel_traders"] = context["traders"] + context["whales"]
     ordersMod.reset_market(context, market=marketId)
-    ord_ref, id = ordersMod.limit_order_submit(
-        context, market=marketId, price=950, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
+    ord_ref, buy_id1 = ordersMod.limit_order_submit(
+        context, market=marketId, price=1005, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
     )
 
-    ord_ref, id = ordersMod.limit_order_submit(
-        context, market=marketId, price=950, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
+    ord_ref, buy_id2 = ordersMod.limit_order_submit(
+        context, market=marketId, price=1005, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
     )
 
-    ord_ref, ord_id = ordersMod.market_order_submit(
+    ord_ref, ioc_id = ordersMod.market_order_submit(
         context, market=marketId, size=2, side="Sell", trader=context["traders"][2], tforce="IOC"
     )
 
@@ -87,7 +87,10 @@ def test_FilledIOCMarketOrder(context, marketId):
         tforce="IOC",
         ordtype="Market",
     )
-    marketsTrading.wait_for_market_data_update(marketId, "markPrice", str(add_mprec(950, marketId)))
+
+    marketsTrading.wait_for_trade(marketId, ord1=ioc_id, ord2=buy_id1)
+    marketsTrading.wait_for_trade(marketId, ord1=ioc_id, ord2=buy_id2)
+    marketsTrading.wait_for_market_data_update(marketId, "markPrice", str(100500000))
 
 
 @pytest.mark.smoke

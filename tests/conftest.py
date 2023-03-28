@@ -24,7 +24,8 @@ def setup_module(module):
 @pytest.fixture(scope="session", autouse=True)
 def test_run_setup(request, context):
     session_start_time = time.time()
-    st = f"Setup Test Level Session {request.node.name}"
+    session_start_block = networkMod.get_api_statistics().statistics.block_height
+    st = f"Setup Test Level Session {request.node.name} (block #{session_start_block})"
     logging.info("*" * len(st))
     logging.info(st)
     logging.info("*" * len(st))
@@ -48,7 +49,8 @@ def test_run_setup(request, context):
         utils.reset_epoch(context)
     yield
     session_finish_time = time.time()
-    st_end = f"Teardown Test Level Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s"
+    session_finish_block = networkMod.get_api_statistics().statistics.block_height
+    st_end = f"Teardown Test Level Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s (block #{session_finish_block})"
     logging.info("*" * len(st_end))
     logging.info(st_end)
     logging.info("*" * len(st_end))

@@ -888,7 +888,7 @@ def test_spam_party_pre_block_banned_for_exceeding_max_votes_can_trade(context, 
 
     governMod.wait_for_proposal_state(_market_for_trade.id, state="STATE_ENACTED", wait=30)
 
-    # Additional orders needed on top of the default ones from submit_orders_to_add_price_liquidity
+    # Additional orders needed on top of the default ones from submit_price_orders_volume
     # in order to reach multiple orders with best bid price and best offer price
     order_profile_dict = [
         {

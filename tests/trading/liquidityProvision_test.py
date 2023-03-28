@@ -60,7 +60,7 @@ def setup_BuiltIn_Asset_AuctionMarkets(context):
     #     state="Passed",
     #     liqProv=liqProvDict,
     # )
-    # ordersMod.submit_orders_to_add_price_liquidity(context,context["MarketID"], traders)
+    # ordersMod.submit_price_orders_volume(context,context["MarketID"], traders)
     return
 
 
@@ -208,7 +208,7 @@ def test_OpenAuctionLP(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
     lpdict = marketsTrading.GetLPResponseData(lp)
     assert "" not in lpdict.get("sells")
@@ -268,7 +268,7 @@ def test_OpenAuctLPGFA(context):
         trader=context["traders"][1],
         tforce="GFA",
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
     # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=10)
     ordersMod.limit_order_submit(
@@ -354,7 +354,7 @@ def test_OpenAuctLPPegged(context):
         pegRef="bestBidPrice",
         pegOffset=-50,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     # allevts = marketsTrading.EBusGetAllEvents(ebus)
     # print(allevts)
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
@@ -412,7 +412,7 @@ def test_ReplenishLPExpirePeggedGTT(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     print(newMarketId)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
@@ -479,7 +479,7 @@ def test_ContLPPegged(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
     # lpdict_init = marketsTrading.GetLPResponseData(lp)
     ordersMod.pegged_order_submit(
@@ -538,7 +538,7 @@ def test_LPOpenAuctThenCont(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     time.sleep(3)
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
     lpdict_init = marketsTrading.GetLPResponseData(lp)
@@ -628,7 +628,7 @@ def test_CloseOutLPFromLPOrders(context):
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
     # EndAuctionBidAsk(newMarketId, traders)
     ordersMod.limit_order_submit(
         context,
@@ -697,7 +697,7 @@ def test_FailAmendCancelLPCont(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context, partyId=traders[2], marketId=newMarketId)
     lpdict = marketsTrading.GetLPResponseData(lp)
     ordersMod.amend_order(
@@ -775,7 +775,7 @@ def test_CeaseLPOpenAuction(context):
         buyshape=None,
         sellshape=None,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
     lpdict = marketsTrading.GetLPResponseData(lp)
     assert conftest.liqProvisionDict.get("Cancelled")["Name"] in lpdict.get("status")
@@ -826,7 +826,7 @@ def test_CeaseLPAboveTargetStake(context):
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     marketsTrading.CheckMarketData(marketId=newMarketId, sstake="41000")
     ordersMod.ProvideLiquidity(marketId=newMarketId, trader=ruser, commitment=0, buyshape=None, sellshape=None)
 
@@ -888,7 +888,7 @@ def test_DecreaseCommitSuffFunds(context):
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     marketsTrading.CheckMarketData(marketId=newMarketId, sstake="42000")
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
@@ -963,7 +963,7 @@ def test_DecreaseCommitInSuffFunds(context):
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     marketsTrading.CheckMarketData(marketId=newMarketId, sstake="42000")
     assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"]) == "15000"
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
@@ -1038,7 +1038,7 @@ def test_IncreaseValidCommit(context):
         sellshape=sshape,
         ref="lp1",
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     marketsTrading.CheckMarketData(marketId=newMarketId, sstake="41000")
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
@@ -1097,7 +1097,7 @@ def test_IncreaseInvalidCommitRejected(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
     print(lp)
     lpdict = marketsTrading.GetLPResponseData(lp)
@@ -1208,7 +1208,7 @@ def test_ZeroFee(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     time.sleep(5)
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
     print(lp)
@@ -1287,7 +1287,7 @@ def test_MultiTraderLPSameFees(context):
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
     # print(lp)
     lpdict = marketsTrading.GetLPResponseData(lp)
@@ -1364,7 +1364,7 @@ def test_MultiTraderLPDiffFees(context):
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     # allevts = marketsTrading.EBusGetAllEvents(auct_ebus)
     time.sleep(5)
     # print(allevts)
@@ -1447,7 +1447,7 @@ def test_LargeShapesProportions(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
     ordersMod.EndAuctionBidAsk(context, newMarketId, traders, bestBid=1000, bestAsk=1100)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     time.sleep(3)
@@ -1499,7 +1499,7 @@ def test_OverMaxShapesAllowed(context):
     #     assetId=context["AssetID"], sgm=20.0,
     #     enactTimeOffset=20, state='Passed',
     #     liqProv=liqProvDict)
-    # submit_orders_to_add_price_liquidity(newMarketId, traders)
+    # submit_price_orders_volume(newMarketId, traders)
     #
     # lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     # print(lp)
@@ -1530,7 +1530,7 @@ def test_MidPriceOnlyShape(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
     ordersMod.limit_order_submit(
         context,
         market=newMarketId,
@@ -1579,7 +1579,7 @@ def test_ZeroProportion(context):
     #     assetId=context["AssetID"], sgm=20.0,
     #     enactTimeOffset=20, state='Passed',
     #     liqProv=liqProvDict)
-    # submit_orders_to_add_price_liquidity(newMarketId, traders)
+    # submit_price_orders_volume(newMarketId, traders)
     #
     # lp = marketsTrading.GetLiqProvOrders(context,partyId=traders[2], marketId=newMarketId)
     # print(lp)
@@ -1625,7 +1625,7 @@ def test_WithdrawGenAccTradeLps(context):
         ), "General acc bal for asset: {} not set to 0".format(context["AssetID"])
     else:
         assert False, f"No Gen. acc bal for: {pubKey}"
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, duration=25, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, duration=25, openBook=True)
 
     ordersMod.limit_order_submit(
         context,
@@ -1777,7 +1777,7 @@ def test_TradeReplenishLP(context):
         buyshape=liqProvDict["buy_shape"],
         sellshape=liqProvDict["sell_shape"],
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     # allevts = marketsTrading.EBusGetAllEvents(ebus)
     # print(allevts)
@@ -1860,7 +1860,7 @@ def test_LPValidThenInvalid(context):
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
     ordersMod.limit_order_submit(
         context,
         market=newMarketId,
@@ -1938,7 +1938,7 @@ def test_CloseOutLPWithLimitTrades(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, marketId, traders)
+    ordersMod.submit_price_orders_volume(context, marketId, traders)
     ordersMod.EndAuctionBidAsk(context, marketId, traders)
     time.sleep(15)
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=25)
@@ -2052,7 +2052,7 @@ def test_CancelAllOrdersMarketLiqMon(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
     lpdict_init = marketsTrading.GetLPResponseData(lp)
     ordersMod.cancel_order(context, market=newMarketId, trader=ruser)
@@ -2104,7 +2104,7 @@ def test_CancelAllOrdersPartyCont(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
     ordersMod.EndAuctionBidAsk(context, newMarketId, traders, bestBid=1050, bestAsk=1060)
     ordersMod.cancel_order(context, trader=ruser)
     time.sleep(6)
@@ -2151,7 +2151,7 @@ def test_WashTradeTradeLP(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     # limit_order_submit(market=newMarketId,
     #                    size=100,
     #                    price=800,
@@ -2232,7 +2232,7 @@ def test_MarginCheckFailLPAfterUncross(context):
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
     marketsTrading.EndLiqMonAuct(context, newMarketId, traders)
     # check LP orders not Stopped/Cancelled
     time.sleep(5)
@@ -2279,7 +2279,7 @@ def test_CloseOutWithLPOrder(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
     ordersMod.EndAuctionBidAsk(context, newMarketId, traders, bestBid=1000, bestAsk=1100)
     time.sleep(3)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
@@ -2411,7 +2411,7 @@ def test_OnlyMidPriceProbTrad(context):
         probability=[0.95, 0.99],
         auctExt=[6, 8],
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
     ordersMod.EndAuctionBidAsk(context, newMarketId, traders, bestBid=975, bestAsk=1000)
     time.sleep(4)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
@@ -2470,7 +2470,7 @@ def test_FullProbTradingShape(context):
         probability=[0.95, 0.99],
         auctExt=[6, 8],
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     time.sleep(2)
     ordersMod.limit_order_submit(
         context,
@@ -2574,7 +2574,7 @@ def test_NoTxferFeeToInactiveLP(context):
         probability=[0.95, 0.99],
         auctExt=[6, 8],
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     time.sleep(2)
     ordersMod.limit_order_submit(
         context,
@@ -2684,7 +2684,7 @@ def test_MultiMarketOneLP(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     liqProvDict["commitment"] = 400000
     newMarketId_1 = governMod.propose_new_market(
         context,
@@ -2695,7 +2695,7 @@ def test_MultiMarketOneLP(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId_1, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId_1, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
     print(lp)
     lpdict = marketsTrading.GetLPResponseData(lp)
@@ -2816,7 +2816,7 @@ def test_BondSlashParty(context):
             ref=party,
         )
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=25)
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     time.sleep(2)
     ordersMod.limit_order_submit(
         context,
@@ -2969,7 +2969,7 @@ def test_MultiPartyBondSlash(context):
             ref=party,
         )
         i += 1
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     time.sleep(2)
     ordersMod.limit_order_submit(
         context,
@@ -3193,7 +3193,7 @@ def test_CeaseCommitKeepPegged(context):
         buyshape=liqProvDict["buy_shape"],
         sellshape=liqProvDict["sell_shape"],
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     time.sleep(2)
     ordersMod.limit_order_submit(
         context,
@@ -3334,7 +3334,7 @@ def test_AmendCancelPeggedDeployLP(context, order_param):
         tforce="GTC",
         ordtype="Limit",
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     time.sleep(2)
     # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=35)
@@ -3438,7 +3438,7 @@ def test_MarketOrderFromLP(context):
         auctExt=[6, 8],
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     ordersMod.limit_order_submit(
         context,
         market=newMarketId,
@@ -3560,7 +3560,7 @@ def test_LPFeeFactorFromMany(context):
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     (Mfee, Lfee, Ifee) = marketsTrading.GetFeeFactorForMarket(newMarketId)
     assert Lfee == 0.05, "Expected Liq. fee. factor of 0.3"
     evtBusTypeList = [
@@ -3732,7 +3732,7 @@ def test_LowCollateralLP(context):
         sellshape=sshp,
         ref=ruser_1,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     # (Mfee, Lfee, Ifee) = marketsTrading.GetFeeFactorForMarket(
     #     newMarketId)
     # mdata = marketsTrading.get_market_data(marketId=newMarketId)
@@ -3825,7 +3825,7 @@ def test_DeployMultiPartyLP(context):
             ref=party,
         )
         i += 1
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders, openBook=True)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
     time.sleep(2)
     ordersMod.limit_order_submit(
         context,

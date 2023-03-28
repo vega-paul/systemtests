@@ -3,6 +3,8 @@ import logging
 import time
 
 import pytest
+
+import settings
 from modules.assetsMod import astsMod
 from modules.networkMod import networkMod
 from modules.utils import utils
@@ -242,13 +244,19 @@ def test_user_precision_prices(context):
         astsMod.scale_to_asset_decimal_places(asset=context["asset_precision_12"], amount=4047.228)
     )
     assert md["suppliedStake"] == str(
-        astsMod.scale_to_asset_decimal_places(asset=context["asset_precision_12"], amount=3905000)
+        astsMod.scale_to_asset_decimal_places(
+            asset=context["asset_precision_12"], amount=settings.default_lp_commitment
+        )
     )
     assert md["marketValueProxy"] == str(
-        astsMod.scale_to_asset_decimal_places(asset=context["asset_precision_12"], amount=3905000)
+        astsMod.scale_to_asset_decimal_places(
+            asset=context["asset_precision_12"], amount=settings.default_lp_commitment
+        )
     )
     assert md["liquidityProviderFeeShare"][0]["averageEntryValuation"] == str(
-        astsMod.scale_to_asset_decimal_places(asset=context["asset_precision_12"], amount=3905000)
+        astsMod.scale_to_asset_decimal_places(
+            asset=context["asset_precision_12"], amount=settings.default_lp_commitment
+        )
     )
 
 

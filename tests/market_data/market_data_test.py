@@ -144,7 +144,7 @@ def test_market_data_multiple_orders(context, traders):
     # Additional traders needed for the following additional orders
     _tr = traders
 
-    # Additional orders needed on top of the default ones from submit_orders_to_add_price_liquidity
+    # Additional orders needed on top of the default ones from submit_price_orders_volume
     # in order to reach multiple orders with best bid price and best offer price
     order_profile_dict = [
         {"market": market_id, "size": 5, "price": 900, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
@@ -242,7 +242,12 @@ def test_market_data_open_interest_open_positions(context, traders, auction_mark
 
     # Wait for market updates
     marketsTrading.wait_for_market_data_update(market_id, "bestBidPrice", "90000000")
-    marketsTrading.wait_for_market_data_update(market_id, "openInterest", "1000000")
+    marketsTrading.wait_for_market_data_update(market_id, "openInterest", "500000")
+
+    # check OI in auction
+    context["auction_volume_traders"] = traders
+    ordersMod.reset_market(context, market_id, "TRADING_MODE_MONITORING_AUCTION")
+    marketsTrading.wait_for_market_data_update(market_id, "openInterest", "500000")
 
 
 @pytest.mark.full

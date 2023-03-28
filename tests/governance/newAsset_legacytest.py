@@ -131,7 +131,7 @@ def setup_BuiltIn_Asset_Market_Proposal(context):
         mu=0.1,
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, context["MarketID"], traders)
+    ordersMod.submit_price_orders_volume(context, context["MarketID"], traders)
 
 
 def test_NewAssetProposalNoGovTokens(context):

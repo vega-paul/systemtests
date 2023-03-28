@@ -144,8 +144,8 @@ def deposit_erc20_asset(
     amount=None,
     add_precision=True,
 ):
-    assert not (trader_id and pubKey) and (trader_id or pubKey), "Please specify one of trader id and pubkey."
-    if trader_id:
+    assert trader_id or pubKey, "Please specify one of trader id and pubkey."
+    if trader_id and pubKey is None:
         pubKey = utils.trader_lookup(trader_id)
     asset = get_asset_by_id(asset_id)
     assert "erc20" in asset["details"], f"This doesn't appear to be an erc20 asset: ID: {asset_id} Asset: {asset}"
@@ -304,48 +304,38 @@ def get_api_assets():
     return {"assets": list_assets()}
 
 
-def create_asset(
-    context, state="Enacted", asset_name="AssetID", create_new=False, stakeholder_type_to_use=None, **kwargs
-):
-    create_new = create_new and not USE_CACHE
-    # logging.info(f"Create [Asset] - {asset_name} force create {create_new}")
-    if asset_name not in context or create_new:
-        logging.info(f"Create Asset [{asset_name}] - checking for stakeholders")
-        if stakeholder_type_to_use == None:
-            stakeholder_type_to_use = "valid_proposer"
-        stakeholders = context.get(stakeholder_type_to_use, [])
-        if len(stakeholders) == 0:
-            stakeholder_type = [
-                (
-                    stakeholder_type_to_use,
-                    1,
-                    int(governMod.token_threshold(type="Asset")),
-                )
-            ]
-            logging.info(f"Create Asset [{asset_name}] - creating stakeholders")
-            stakeholders = networkMod.stakeholders(
-                context, stakeholder_type, force_new=False, deposit=True, asset_to_deposit=asset_name
+def create_asset(context, state="Enacted", asset_name="AssetID", stakeholder_type_to_use=None, **kwargs):
+    if asset_name in context:
+        logging.info(f"Asset for this name [{asset_name}] already created so returning key")
+        return context[asset_name]
+    logging.info(f"Create Asset [{asset_name}] - checking for stakeholders")
+    if stakeholder_type_to_use == None:
+        stakeholder_type_to_use = "valid_proposer"
+    stakeholders = context.get(stakeholder_type_to_use, [])
+    if len(stakeholders) == 0:
+        stakeholder_type = [
+            (
+                stakeholder_type_to_use,
+                1,
+                int(governMod.token_threshold(type="Asset")),
             )
-        logging.info(f"Create Asset [{asset_name}] - {stakeholder_type_to_use} stakeholders already available")
-        proposer = stakeholders[0][0]
-        if not asset_name in context:
-            logging.info(f"Create Asset [{asset_name}]  - in progress")
-            asset = governMod.Asset(**kwargs, name=asset_name)
-            asset.propose(proposer, state=state)
-            try:
-                assetId = asset.id
-            except AttributeError:
-                raise AssertionError(f"Asset proposal failed")
-            context[asset_name] = assetId
-        else:
-            logging.info(f"Create Asset [{asset_name}] - found in context")
-        found_asset = context[asset_name]
-
-    else:
-        logging.info(f"Create Asset [{asset_name}] - found {context[asset_name]} skip create")
-        found_asset = context[asset_name]
+        ]
+        logging.info(f"Create Asset [{asset_name}] - creating stakeholders")
+        stakeholders = networkMod.stakeholders(
+            context, stakeholder_type, force_new=False, deposit=True, asset_to_deposit=asset_name
+        )
+    logging.info(f"Create Asset [{asset_name}] - {stakeholder_type_to_use} stakeholders already available")
+    proposer = stakeholders[0][0]
+    logging.info(f"Create Asset [{asset_name}]  - in progress")
+    asset = governMod.Asset(**kwargs, name=asset_name)
+    asset.propose(proposer, state=state)
+    try:
+        assetId = asset.id
+    except AttributeError:
+        raise AssertionError(f"Asset proposal failed")
+    context[asset_name] = assetId
     logging.info(f"Create Asset [{asset_name}]  - complete")
-    return found_asset
+    return assetId
 
 
 def deposit_assets(context, partys, asset="AssetID"):

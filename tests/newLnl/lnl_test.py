@@ -148,7 +148,7 @@ def test_accepted_non_enacted_market_restored(
     assert len(orders_after_checkpoint) == 0
     # Submit the orders again, check the market is still in pending.
     # Also submit liquidity, so that the enactment date is the only thing preventing continuous trading.
-    ordersMod.provide_default_liquidity(context, market.id, proposer=context["valid_proposer"][0][0])
+    ordersMod.provide_default_liquidity(context, market.id, lp_provider=context["valid_proposer"][0][0])
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     assert market_after["state"] == "STATE_PENDING"
 
@@ -171,7 +171,7 @@ def test_restored_pending_market_can_leave_pending(
     # Now restart
     network.Network.restart_network_from_checkpoint()
     # submit default liqudity and pricing orders to move market to continuous
-    ordersMod.provide_default_liquidity(context, market.id, proposer=context["valid_proposer"][0][0])
+    ordersMod.provide_default_liquidity(context, market.id, lp_provider=context["valid_proposer"][0][0])
     # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
     order_profile_dict = [
         {
@@ -382,7 +382,7 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
 
     # submit default liquidity and pricing orders to move market to continuous
-    ordersMod.provide_default_liquidity(context, market, proposer=context["valid_proposer"][0][0])
+    ordersMod.provide_default_liquidity(context, market, lp_provider=context["valid_proposer"][0][0])
     marketsTrading.wait_for_market_details_update(market, ["fees", "factors", "liquidityFee"], exp_value=0.3)
     # Now we can check that all the market state has been preserved correctly.
     market_after = marketsTrading.get_market(marketId=market)
@@ -394,7 +394,7 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
         assert (
             value == market_after[key]
         ), f"Market state for {key} does not match. {value} not equal to {market_after[key]}"
-    ordersMod.reset_market(context, market, submit_liquidity=True)
+    ordersMod.reset_market(context, market)
 
     # Confirm I can make the same orders, as a way of checking the market is working correctly after checkpoint load.
     # Need to add one extra order to make sure the market is able to leave opening auction.
@@ -639,7 +639,7 @@ def test_treasury_account_balances_restored_after_network_restart(context):
     """
     0055-TREA-010 - The network treasury account balances are restored after a network restart
     """
-    new_asset = astsMod.create_asset(context, asset_name="test_network_restart_" + utils.stringRand(3), create_new=True)
+    new_asset = astsMod.create_asset(context, asset_name="test_network_restart_" + utils.stringRand(3))
 
     rewardMod.wait_for_asset_reward_account(new_asset)
 
@@ -1105,7 +1105,7 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
     # algo wants in margin in a default market for this trade
 
-    accountsMod.check_account_balances(traders, starting_balances, [-895770704, -3056797216], wait=5, asset=asset)
+    accountsMod.check_account_balances(traders, starting_balances, [-288192208, -1848834083], wait=5, asset=asset)
     # Send oracle message to cause the market to enter Trading Terminated
     market.oracle.send_message({market.oracle.termination_key_name: "True"})
     marketsTrading.wait_for_market_terminated(market.id)
@@ -1153,7 +1153,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     # Create internal oracle with timestamp for termination
     # This needs to be far enough away to allow time to place orders, get a new checkpoint, and stop the network
     governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="10m")
-    time_delta = 180
+    time_delta = 230
     trading_stamp = str(int(time.time()) + time_delta)
 
     oracle = governMod.OracleInternal(
@@ -1169,13 +1169,13 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     market.propose(proposer)
     asset_name = "AssetID"
     # Take market into continuous trading so that we can open a position for some traders.
-    ordersMod.reset_market(context, market.id, keep_orders=True)
+    ordersMod.reset_market(context, market.id)
 
     # supply current market oracle to insurance market allowing termination of both markets from one trx
     ins_market_id, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
         context, proposer, asset_name, oracle=oracle
     )
-    logging.info(f"{ins_pre_restart_insurance_pool_bal=}")
+    logging.info(f"{ins_market_id=} {ins_pre_restart_insurance_pool_bal=}")
 
     # open a position on market
     order_profile_dict = [
@@ -1265,7 +1265,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     marketsTrading.wait_for_market_state(market.id, expected_state="STATE_CANCELLED")
 
     # Prove we can't submit liquidity
-    wallet_response = ordersMod.provide_default_liquidity(context, market.id, proposer)
+    wallet_response = ordersMod.provide_default_liquidity(context, market.id, proposer, exception=True)
     assert "Invalid Market ID" in utils.find_tx_error_event_by_hash(wallet_response["txHash"])
 
     # Prove we cannot trade on the market.

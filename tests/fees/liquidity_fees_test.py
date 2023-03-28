@@ -67,15 +67,8 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     )
     min_lp_stake = settlement_asset_quantum * min_lp_quantum_multiple
     # create a market in auction mode with no liquidity
-    market = governMod.Market(context, proposer)
+    market = governMod.Market(context, proposer, submit_lp=False)
     market.propose(proposer)
-    ordersMod.reset_market(
-        context,
-        market.id,
-        state_reqd="TRADING_MODE_MONITORING_AUCTION",
-        submit_liquidity=False,
-        keep_orders=True,
-    )
 
     # create two liquidity providers
     lps = marketsTrading.traders(

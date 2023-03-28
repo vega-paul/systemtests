@@ -92,7 +92,7 @@ def test_IOC_status(context, filled, resulting_status, system):
     tif = "IOC"
     ref = "test_IOC_status_"
     market_id = context["order_status_market"]
-    ordersMod.reset_market(context, market_id, submit_liquidity=True, traders=context["order_status_traders"])
+    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
     tr1 = context["order_status_traders"][0]
     tr2 = context["order_status_traders"][1]
     tr3 = context["order_status_traders"][2]
@@ -211,7 +211,7 @@ def test_GTC_status(context, filled, resulting_status):
     tif = "GTC"
     ref = "test_GTC_status_"
     market_id = context["order_status_market"]
-    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"], submit_liquidity=True)
+    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
     tr1 = context["order_status_traders"][0]
     tr2 = context["order_status_traders"][1]
     tr3 = context["order_status_traders"][2]
@@ -277,7 +277,7 @@ def test_wash_trade_status(context, filled, resulting_status, reason):
     """
     tif = "GTC"
     market_id = context["order_status_market"]
-    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"], submit_liquidity=True)
+    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
     tr1 = context["order_status_traders"][0]
 
     if filled == "Partial":

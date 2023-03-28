@@ -282,7 +282,11 @@ def test_oracle_update(context, o_proposer, o_traders, oracle_asset):
     )
 
     _market = governMod.Market(
-        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle
+        context,
+        proposer,
+        assetId=oracle_asset,
+        liqProv={"assetId": oracle_asset},
+        oracle=oracle,
     )
     _market.propose(proposer, state="Enacted")
 
@@ -357,7 +361,11 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
     )
 
     _market = governMod.Market(
-        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle
+        context,
+        proposer,
+        assetId=oracle_asset,
+        liqProv={"assetId": oracle_asset},
+        oracle=oracle,
     )
     _market.propose(proposer)
 

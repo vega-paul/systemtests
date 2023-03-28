@@ -81,7 +81,7 @@ def test_multiple_assets_infrastructure_fees(
 
         liqProvDict = dict()
         liqProvDict["provider"] = context["valid_proposer"][0]
-        liqProvDict["commitment"] = 390500
+        liqProvDict["commitment"] = default_lp_commitment
         liqProvDict["fee"] = "0.3"
         liqProvDict["buy_shape"] = [
             [2, "bestBidPrice", 1],
@@ -106,8 +106,8 @@ def test_multiple_assets_infrastructure_fees(
         )
 
         # Do some trading on the market so that infrastructure fees are owed.
-        logging.info("submit_orders_to_add_price_liquidity")
-        ordersMod.submit_orders_to_add_price_liquidity(context, market, bestBid=50000, bestAsk=100100, openBook=True)
+        logging.info("submit_price_orders_volume")
+        ordersMod.submit_price_orders_volume(context, market, bestBid=50000, bestAsk=100100, openBook=True)
         ord_ref, ord_id = ordersMod.limit_order_submit(
             context,
             market=market,

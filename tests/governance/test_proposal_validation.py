@@ -1356,8 +1356,7 @@ def test_proposal_with_invalid_title_is_rejected(context, proposer, bad_title, e
     All proposals with a title field that is empty, or not between 1 and 100 characters, will be rejected
     """
     # create and propose a new market
-    proposer = proposer
-    market = governMod.Market(context, proposer=proposer)
+    market = governMod.Market(context, proposer)
     market.propose(proposer)
     # update market with bad proposal title
     updated_market = UpdateMarket(context, market.id, proposer, proposal_title=bad_title)
@@ -1507,7 +1506,12 @@ def test_risk_factor_update_agreed_by_consensus(context, proposer, lambda_val, t
     Note: if risk factors update is agreed, a record takes place, hence making this observable in the event bus
     """
     # create a new market with the default risk profile
-    market1 = governMod.Market(context, proposer, ins_name="Risk factor market", ins_code="riskfactor")
+    market1 = governMod.Market(
+        context,
+        proposer,
+        ins_name="Risk factor market",
+        ins_code="riskfactor",
+    )
     market1.propose(proposer)
     # now we upgrade each param to see a new risk factor event
     upgrade_market = governMod.UpdateMarket(

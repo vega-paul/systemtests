@@ -908,6 +908,15 @@ class FreeFormProposal(Proposal):
 
 
 class Market(Proposal):
+    """
+    Class param notes
+
+    triggering_ratio - 0.01 - enforce there being some supplied stake.  The supplied stake must be >= 1% of the target
+    stake so if the LP gets cancelled, we'll never be able to leave auction, making issues in other tests quite easy to
+    diagnose
+
+    """
+
     _needs_validation_timestamp = False
 
     def __init__(
@@ -934,16 +943,19 @@ class Market(Proposal):
         rmod_tau=0.00011407711613050422,
         closeTimeOffset=10,
         enactTimeOffset=12,
-        time_window=10,  # core default
-        scaling_factor=5,  # core default
-        triggering_ratio="",  # core default
-        auction_extension=1,  # core default
+        time_window=10,
+        scaling_factor=5,
+        triggering_ratio=0.01,
+        auction_extension=1,
         lp_price_range=1.0,
         lp_provider=None,
-        quadratic_slippage_factor=0.1,
-        linear_slippage_factor=0.1,
+        quadratic_slippage_factor=0,
+        linear_slippage_factor=0.01,
+        submit_lp=True,
     ):
         super().__init__()
+        self.submit_lp = submit_lp
+        self.liq_prov_hash = None
         self.quadratic_slippage_factor = quadratic_slippage_factor
         self.linear_slippage_factor = linear_slippage_factor
         self.lp_price_range = lp_price_range
@@ -1076,12 +1088,13 @@ class Market(Proposal):
             submit_only,
         )
         if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED"] and not self.spam_expected:
-            if not self.exception and not self.wallet_exception and not self.submit_only:
-                logging.info(f"Proposal Enacted - now submitting liquidity provision order")
-                # only submit liquidity if required state is not a rejection or decline
-                if self.cmt_amnt > 0:
-                    self.submit_liquidity_provision()
-                return
+            if not self.exception and not self.wallet_exception:
+                if not self.submit_only and self.submit_lp:
+                    logging.info(f"Proposal Enacted - now submitting liquidity provision order")
+                    # only submit liquidity if required state is not a rejection or decline
+                    if self.cmt_amnt > 0:
+                        self.submit_liquidity_provision()
+                    return
 
     def generate_submission(self):
         return cmd.ProposalSubmission(
@@ -1112,12 +1125,18 @@ class Market(Proposal):
 
     def submit_liquidity_provision(self):
         logging.info(f"[{type(self).__name__.upper()}] submitting liquidity provision {self.id}")
+
         asset_name = next((key for key, value in self.context.items() if value == self.assetId))
-
+        #
         # setup/topup lp_provider if provided
-        lp_provider = self.lp_provider if self.lp_provider is not None else self.proposer
-        networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
+        #
+        if self.lp_provider is not None:
+            lp_provider = self.lp_provider
+        else:
+            lp_provider = self.proposer
 
+        networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
+        #
         liq_prov = ordersMod.ProvideLiquidity(
             context=self.context,
             marketId=self.id,
@@ -1129,18 +1148,21 @@ class Market(Proposal):
             ref=utils.stringRand(10),
             already_scaled=True,
         )
-        self.liq_prov_hash = liq_prov["transactionHash"]
-        assert (
-            len(
-                utils.scan_events(
-                    "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
-                    marketId=self.id,
-                    tx_hash=liq_prov["transactionHash"],
-                    rows_reqd=1,
+        try:
+            self.liq_prov_hash = liq_prov["transactionHash"]
+            assert (
+                len(
+                    utils.scan_events(
+                        "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
+                        marketId=self.id,
+                        tx_hash=liq_prov["transactionHash"],
+                        rows_reqd=1,
+                    )
                 )
+                == 1
             )
-            == 1
-        )
+        except KeyError:
+            raise AssertionError(f"Liquidity Provision failed - no hash {liq_prov}")
 
 
 class BaseAssetProposal(Proposal):
@@ -2713,6 +2735,7 @@ def market(
     price_monitoring_triggers: dict | list = None,
     proposal_exception_expected=None,
     oracle=None,
+    lp_provider=None,
 ):
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"
@@ -2756,10 +2779,11 @@ def market(
         logging.info(f"Create [Market] - {marketKey} - found existing")
         found_market = context[marketKey]
         state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
-        if continuous and int(marketsTrading.get_market_data(found_market)["suppliedStake"]) == 0:
-            ordersMod.provide_default_liquidity(context, found_market, proposer=context["valid_proposer"][0][0])
+
         if reset or USE_CACHE:  # If we're using the cache, we want to reset the market instead of creating new.
-            logging.info(f"Create [Market] - {marketKey} - resetting order book and price data")
+            logging.info(
+                f"Create [Market] - {marketKey} - resetting order book and price data and then submitting default LP"
+            )
             ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
         md = marketsTrading.get_market_data(marketId=context[marketKey])
         current_state = md["marketTradingMode"]

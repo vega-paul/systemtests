@@ -14,12 +14,6 @@ from settings import network_params, busEventTypeDict
 
 @pytest.fixture(scope="module", autouse=True)
 def fees_setup(context):
-    # Create a new Asset for the fees tests to use
-    if "AssetID" in context:
-        logging.info(f"AssetID before reset in transfer tests is {context['AssetID']}")
-        context.pop("AssetID")
-    astsMod.create_asset(context=context, create_new=True)
-
     # reset fees
     if not governMod.network_param_equals("market.fee.factors.makerFee", "0.004"):
         governMod.param_change(context, "market.fee.factors.makerFee", "0.004")

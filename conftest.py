@@ -317,7 +317,8 @@ def all_module_setup_teardown(request, context):
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
 @pytest.fixture(scope="function", autouse=True)
 def all_test_setup_teardown(request, context, report_acs):
-    st = f"Setup Function {request.node.name}"
+    function_start_block = networkMod.get_api_statistics().statistics.block_height
+    st = f"Setup Function {request.node.name} (block #{function_start_block})"
     logging.info("*" * len(st))
     logging.info(st)
     logging.info("*" * len(st))
@@ -335,7 +336,8 @@ def all_test_setup_teardown(request, context, report_acs):
 
     yield
     test_start_time = time.time()
-    st_start = f"Teardown Function {request.node.name} {test_start_time}s"
+    function_finish_block = networkMod.get_api_statistics().statistics.block_height
+    st_start = f"Teardown Function {request.node.name} {test_start_time}s (block #{function_finish_block})"
     logging.info("*" * len(st_start))
     logging.info(st_start)
     logging.info("*" * len(st_start))
@@ -356,6 +358,8 @@ def all_test_setup_teardown(request, context, report_acs):
     # LNL tests don't want network params reset at the end of each test.
     if request.node.get_closest_marker("lnl_create") is None:
         utils.reset_network_params(context)
+
+    context["cancel_traders"] = []
     test_finish_time = time.time()
     st_end = f"Teardown Function {request.node.name} {round(test_finish_time-test_start_time,2)}s"
     logging.info("*" * len(st_end))

@@ -1127,6 +1127,9 @@ def get_restored_datanode_url(datanode_index=None, service_type="graphql"):
     return restored_datanode_url
 
 
+default_lp_commitment = 390500
+
+
 def example_liqprov():
     return {
         "provider": "2DBFA8E113",
@@ -1138,3 +1141,12 @@ def example_liqprov():
         ],
         "sell_shape": [{"proportion": 12, "reference": "bestOfferPrice", "offset": 5}],
     }
+
+
+off_book_status = [
+    "STATUS_FILLED",
+    "STATUS_CANCELLED",
+    "STATUS_REJECTED",
+    "STATUS_STOPPED",
+    "STATUS_EXPIRED",
+]

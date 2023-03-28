@@ -71,7 +71,7 @@ def test_ReleaseMarginOnZeroPosSubmit(context):
     position to 0.
     Margin acc balance should be 0.
     """
-    ordersMod.submit_orders_to_add_price_liquidity(context, context["MarketID"], bestBid=1, bestAsk=2000000)
+    ordersMod.submit_price_orders_volume(context, context["MarketID"], bestBid=1, bestAsk=2000000)
 
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
@@ -181,7 +181,7 @@ def test_ReleaseMarginOnZeroPosAmend(context):
         confirm_order=True,
     )
     ordersMod.amend_order(context, market=context["MarketID"], trader=ruser, orderId=ord_id, price=200)
-    ordersMod.submit_orders_to_add_price_liquidity(context, context["MarketID"])
+    ordersMod.submit_price_orders_volume(context, context["MarketID"])
 
     ppos = int(marketsTrading.GetPartyPosition(context, trader=ruser, posFld="openVolume"))
     i = 0
@@ -766,7 +766,7 @@ def test_RejectedIOC_MarginCheckFail(
     User submits IOC Market order which is Rejected
     as it fails Margin check. markPrice is not updated.
     """
-    ordersMod.submit_orders_to_add_price_liquidity(context, context["MarketID"])
+    ordersMod.submit_price_orders_volume(context, context["MarketID"])
     marketsTrading.CheckMarketData(marketId=context["MarketID"], state="Continuous")
     mpriceBef = int(marketsTrading.get_market_data(context["MarketID"], marketData="markPrice"))
 
@@ -1405,7 +1405,7 @@ def test_margin_fees_change(context, market):
         tforce="GTC",
     )
     new_balance = accountsMod.wait_for_balance_not(
-        new_balance, trader=traders[0], type="Margin", asset=asset, market=market
+        new_balance, trader=traders[0], type="Margin", asset=asset, market=market, wait=10
     )
     logging.info(f"Balance is {new_balance}")
 
@@ -1585,8 +1585,8 @@ def test_margins_after_scaling_factors_updated(context, asset, traders, trader, 
     tr3 = traders[2]
     tr4 = traders[3]
 
-    expected_margin_diff_trader1 = 915770703726352200000
-    expected_margin_diff_trader2 = 1531797215350043460000
+    expected_margin_diff_trader1 = 375770703726352200000
+    expected_margin_diff_trader2 = 391797215350043460000
 
     margin_balances = accountsMod.get_balances(
         [tr1, tr2, tr3, tr4], type=margin_account_type, asset=asset, market=market_id

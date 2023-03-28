@@ -100,7 +100,7 @@ def create_Test_Proposals(context):
         assetId=context["AssetID"],
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, context["MarketID"], traders)
+    ordersMod.submit_price_orders_volume(context, context["MarketID"], traders)
 
 
 def test_UpdateNetParam_ScalingFactor(context):

@@ -1,4 +1,5 @@
 import copy
+import inspect
 import json
 import logging
 import time
@@ -413,7 +414,7 @@ def wait_for_last_order_in_data_node():
 
 
 @timefunc
-def cancel_all_market_orders(context, market, side=None):
+def cancel_all_market_orders(context, market, side=None, status_check=True):
     if side:
         assert side in ["SIDE_BUY", "SIDE_SELL"]
         logging.info(f"Cancel all applicable orders for {market=} and {side=}")
@@ -429,13 +430,30 @@ def cancel_all_market_orders(context, market, side=None):
     logging.info(f"Orders found for market {len(orders)} {orders}")
     for ord in orders:
         if (side is None or ord["side"] == side) and ord["partyId"] != "network" and ord["type"] != "TYPE_NETWORK":
-            logging.info(f"cancelling {ord['id']} status {ord['status']}")
+            if status_check:
+                if ord["status"] in settings.off_book_status:
+                    continue
+            logging.info(f"Cancelling {ord['id']} status {ord['status']} from {market}")
             trader = utils.inverse_trader_lookup(context, ord["partyId"])
             cancel_order(context, market=ord["marketId"], trader=trader, orderId=ord["id"], confirm_cancel=True)
         else:
             logging.info(f"ignoring order with id: {ord['id']}")
 
     logging.info(f"Cancel Orders processed in {time.time() - now}s")
+
+
+def cancel_all_lps_for_market(context, market):
+    all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
+    target_stake = marketsTrading.get_market_data(market)
+    default_lp = all_lp_for_market[0]
+    for lp_node in all_lp_for_market.get("liquidityProvisions").get("edges"):
+        if lp_node.get("node").get("status") != "STATUS_CANCELLED":
+            trader = utils.inverse_trader_lookup(context, lp_node["node"].get("partyId"))
+            CancelLiquidity(
+                context,
+                trader,
+                marketId=market,
+            )
 
 
 def cancel_order_request(
@@ -447,13 +465,7 @@ def cancel_order_request(
         cancellation.market_id = market
     if orderId:
         order_status = get_order_by_id(orderId)["status"]
-        if order_status in [
-            "STATUS_FILLED",
-            "STATUS_CANCELLED",
-            "STATUS_REJECTED",
-            "STATUS_STOPPED",
-            "STATUS_EXPIRED",
-        ]:
+        if order_status in settings.off_book_status:
             logging.info(f"Order to cancel is not correct status {order_status}")
             # return False
         cancellation.order_id = orderId
@@ -1443,7 +1455,6 @@ def LiqProvisionAmendment(
     submission.reference = ref
     req = {"liquidityProvisionAmendment": MessageToDict(submission, including_default_value_fields=True)}
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    # assert "txHash" in wallet_response
     return wallet_response
 
 
@@ -1470,16 +1481,20 @@ def LiqProOrderShapes(shapeL=None, market=None, prec=None):
     return ordList
 
 
-def provide_default_liquidity(context, market, proposer):
+def provide_default_liquidity(context, market, lp_provider, exception=False):
     assetId = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"][
         "settlementAsset"
     ]
     ref = "default_liqprov"
     liqProv = marketsTrading.build_liq_profile(assetId)
+
+    # setup/topup lp_provider if provided
+    asset_name = next((key for key, value in context.items() if value == assetId))
+    networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
     result = ProvideLiquidity(
         context,
         marketId=market,
-        trader=proposer,
+        trader=lp_provider,
         commitment=liqProv.get("commitment"),
         fee=liqProv.get("fee"),
         buyshape=liqProv.get("buy_shape"),
@@ -1487,6 +1502,8 @@ def provide_default_liquidity(context, market, proposer):
         ref=ref,
         already_scaled=True,
     )
+    if exception:
+        return result
     assert "transactionHash" in result, f"ProvideLiquidity trx failed {result}"
     lp_event = utils.scan_events(
         "BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, tx_hash=result["txHash"], rows_reqd=1
@@ -1640,9 +1657,14 @@ def leave_price_mon_auction(context, marketId):
     market_details = marketsTrading.get_market(marketId=marketId)
     asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
     marketsTrading.traders(
-        context, trader_type="auction_traders", count=2, deposit=True, update_balance=True, asset_to_deposit=asset
+        context,
+        trader_type="auction_volume_traders",
+        count=2,
+        deposit=True,
+        update_balance=True,
+        asset_to_deposit=asset,
     )
-    _tr = context["auction_traders"]
+    _tr = context["auction_volume_traders"]
     order_profile_dict = [
         {"market": marketId, "size": 5, "price": mid_price, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
         {"market": marketId, "size": 5, "price": mid_price, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
@@ -1651,12 +1673,13 @@ def leave_price_mon_auction(context, marketId):
     assert marketsTrading.market_check(marketId) is None
 
 
-def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk=100100, asset_to_use="AssetID"):
-    logging.info("Provide market liquidity - submitting orders to cross and remain uncrossed")
-    marketsTrading.traders(
-        context, trader_type="auction_traders", count=2, update_balance=True, asset_to_deposit=asset_to_use
-    )
-    _tr = context["auction_traders"]
+def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, asset_to_use="AssetID"):
+    logging.info("Provide market liquidity - create/update auction trader sets")
+    marketsTrading.traders(context, trader_type="auction_volume_traders", count=2, asset_to_deposit=asset_to_use)
+    networkMod.top_up_asset_balance(context["auction_volume_traders"], asset=asset_to_use, min_required=10000)
+
+    logging.info(f"Provide market liquidity - submit orders to provide price and volume to market")
+    _tr = context["auction_volume_traders"]
 
     logging.info(f"Lets now create orders to price price and liquidity")
     order_profile_dict = [
@@ -1673,8 +1696,6 @@ def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk
     passive_id = order_list[0][1]
     aggressive_id = order_list[1][1]
     marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
-    marketsTrading.market_check(marketId)
-
     marketsTrading.market_check(marketId)
 
 
@@ -1710,11 +1731,11 @@ def reset_market(
     state_reqd="TRADING_MODE_CONTINUOUS",
     bestBid=100,
     bestAsk=100000,
-    submit_liquidity=False,
     keep_orders=False,
     recursive=False,
     asset_to_use="AssetID",
     traders=None,
+    submit_liquidity=False,
 ):
     if traders is None:
         try:
@@ -1729,10 +1750,8 @@ def reset_market(
 
     logging.info(f"Reset - target state {state_reqd} current state {current_state} {market}")
 
-    # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
-    if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
-        reset_market(context, market, "TRADING_MODE_CONTINUOUS", bestBid, bestAsk, submit_liquidity, keep_orders)
-        current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
+    # remove all additional LPs if added
+    cancel_additional_lps(context, market)
 
     if len(cancel_traders) > 0:
         cancel_traders = [cancel_traders] if type(cancel_traders) is str else cancel_traders
@@ -1740,25 +1759,30 @@ def reset_market(
         cancel_traders_orders(context, cancel_traders)
         current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
 
+    if submit_liquidity:
+        proposer = governMod.GetProposalByID(market)["data"]["proposal"]["partyId"]
+        wallet_id = utils.inverse_trader_lookup(context, proposer)
+        provide_default_liquidity(context, market, wallet_id)
+
+    # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
+    if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
+        reset_market(context, market, "TRADING_MODE_CONTINUOUS", bestBid, bestAsk, submit_liquidity, keep_orders)
+        current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
+
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_MONITORING_AUCTION":
         if not keep_orders:
             logging.info("Reset - Cancelling traders orders....")
             cancel_traders_orders(context, context["traders"])
+        current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
 
     if "CONTINUOUS" in state_reqd and "CONTINUOUS" in current_state:
-        logging.info("Reset - Cancelling traders orders....")
-        cancel_traders_orders(context, context["traders"])
+        if not keep_orders:
+            logging.info("Reset - Cancelling traders orders....")
+            cancel_traders_orders(context, context["traders"])
         current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
-        # TODO: There's an argument we should do this by default, otherwise the market isn't really "reset" to a
-        # known state. (It is faster not to, and the market is at least in the correct trading mode either way).
-        if submit_liquidity:
-            if not keep_orders:
-                cancel_traders_orders(context, context["auction_traders"])
-            submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk, asset_to_use)
 
     if "AUCTION" in state_reqd and "CONTINUOUS" in current_state:
-        logging.info("Cancelling liquidity orders....")
-        cancel_traders_orders(context, context["auction_traders"])
+        cancel_traders_orders(context, context["auction_volume_traders"])
         if not keep_orders:
             logging.info("Reset - Cancelling traders orders....")
             cancel_traders_orders(context, context["traders"])
@@ -1766,11 +1790,9 @@ def reset_market(
 
     if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
         if not keep_orders:
-            if len(marketsTrading.GetOrdersByMarket(marketId=market)) > 0:
-                logging.info("Reset - Cancelling 'traders' orders....")
-                cancel_traders_orders(context, traders)
-        logging.info("Reset - Resubmitting liquidity....")
-        submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk, asset_to_use)
+            cancel_all_market_orders(context, market)
+        logging.info("Reset - Resubmitting orders for price and volume....")
+        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
 
     try:
         marketsTrading.market_check(market, reqd_state=state_reqd)
@@ -1790,7 +1812,6 @@ def reset_market(
                 state_reqd=state_reqd,
                 bestBid=bestBid,
                 bestAsk=bestAsk,
-                submit_liquidity=submit_liquidity,
                 keep_orders=keep_orders,
                 recursive=True,  # So that we don't potentially enter an infinite loop!
             )
@@ -1798,6 +1819,26 @@ def reset_market(
             logging.info("!!!!!!!!!!!!Second attempt to reset market failed!")
             # We already failed once, we've been called again. raise the error!
             raise
+
+
+def cancel_additional_lps(context, market):
+    logging.info(f"Searching for addiional market LPs to remove...")
+    all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
+    lps = all_lp_for_market["liquidityProvisions"]["edges"]
+
+    # consider first LP found to be the market default
+    first_id = None
+    default_lp = None
+    for lp_nodes in lps:
+        lp = lp_nodes["node"]
+        if first_id is None:
+            first_id = lp["id"]
+            default_lp = lp
+            continue
+        assert lp["id"] != first_id
+        lp_trader = utils.inverse_trader_lookup(context, lp["partyId"])
+        CancelLiquidity(context, lp_trader, marketId=market)
+    return default_lp
 
 
 def compare_order(order, expected, actual_val, lookup_dict=None):
@@ -1962,57 +2003,39 @@ def batch_transaction_submit(
     return wallet_response["txHash"]
 
 
-def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, market=None, trades_only=False) -> int:
+def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, market=None) -> int:
     """
     Trading scenario to closeout a party, empty accounts and transfer tokens to insurance pool
 
-    4 trades produced
+    3 network trades produced
     1. buy_provider trades with designated_loser
-    2. buy_provider trades with sell_provider to change mark price and because ark price changed, MTM happens, designated_loser is closed-out and network trades are produced
+    2. buy_provider trades with sell_provider to change mark price and because mark price changed, MTM happens, designated_loser is closed-out and network trades are produced
     3. Network trades with designated_loser
     4. Network trades with buy_provider
     """
-    if not trades_only:
-        if market is not None:
-            logging.info(f"Market supplied for trader closeout - creating")
-            # market supplied - update params to allow closeout
-            updated_market = governMod.UpdateMarket(
-                context, market.id, proposer, rmod_tau=0.01, rmodp_r=0, rmodp_sgm=1.2
-            )
-            updated_market.propose(proposer=proposer)
-        else:
-            if oracle is None:
-                market = governMod.Market(
-                    context,
-                    proposer,
-                    rmod_tau=0.01,
-                    rmodp_r=0,
-                    rmodp_sgm=1.2,
-                    assetId=context[asset_name],
-                )
-            else:
-                logging.info(f"No market supplied for trader closeout - creating")
-                market = governMod.Market(
-                    context,
-                    proposer,
-                    rmod_tau=0.01,
-                    rmodp_r=0,
-                    rmodp_sgm=1.2,
-                    assetId=context[asset_name],
-                    oracle=oracle,
-                )
-            market.propose(proposer=proposer)
-            reset_market(context, market.id, asset_to_use=asset_name)
 
-    marketsTrading.market_check(market.id)
+    aux_deposit = 1000000
+    sellSideProvider_deposit = 200000
+    buySideProvider_deposit = 200000
+    designatedloser_deposit = 33000
+
+    aux_parties = marketsTrading.traders(
+        context,
+        count=2,
+        new_trader_set=True,
+        deposit=True,
+        deposit_amount=aux_deposit,
+        trader_type="aux",
+        asset_to_deposit=asset_name,
+    )
 
     sell_provider = marketsTrading.traders(
         context,
         count=1,
         new_trader_set=True,
         deposit=True,
-        deposit_amount=100000000,
-        trader_type="sell_provider",
+        deposit_amount=sellSideProvider_deposit,
+        trader_type="sellSideProvider",
         asset_to_deposit=asset_name,
     )
     buy_provider = marketsTrading.traders(
@@ -2020,8 +2043,8 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
         count=1,
         new_trader_set=True,
         deposit=True,
-        deposit_amount=100000000,
-        trader_type="buy_provider",
+        deposit_amount=buySideProvider_deposit,
+        trader_type="buySideProvider",
         asset_to_deposit=asset_name,
     )
     designated_loser = marketsTrading.traders(
@@ -2029,11 +2052,73 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
         count=1,
         new_trader_set=True,
         deposit=True,
-        deposit_amount=180000,
-        trader_type="designated_loser",
+        deposit_amount=designatedloser_deposit,
+        trader_type="designatedloser",
         asset_to_deposit=asset_name,
     )
 
+    liqProvDict = dict()
+    liqProvDict["buy_shape"] = [
+        {"proportion": 2, "reference": "bestBidPrice", "offset": 100},
+    ]
+    liqProvDict["sell_shape"] = [{"proportion": 13, "reference": "bestOfferPrice", "offset": 100}]
+
+    market = governMod.Market(
+        context,
+        proposer,
+        rmod_tau=0.01,
+        rmodp_r=0,
+        rmodp_sgm=1.2,
+        rmod_ravp=0.001,
+        assetId=context[asset_name],
+        linear_slippage_factor=0.1,
+        quadratic_slippage_factor=0,
+        dec=0,
+        pos_dec=0,
+        liqProv=liqProvDict,
+        oracle=oracle,
+    )
+    market.propose(proposer)
+
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "size": 400,
+            "price": 1,
+            "side": "Buy",
+            "trader": context["aux"][0],
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 300,
+            "price": 2000,
+            "side": "Sell",
+            "trader": context["aux"][0],
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 1,
+            "price": 150,
+            "side": "Buy",
+            "trader": context["aux"][0],
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 1,
+            "price": 150,
+            "side": "Sell",
+            "trader": context["aux"][1],
+            "tforce": "GTC",
+        },
+    ]
+    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+
+    marketsTrading.market_check(market.id)
+
+    assert len(marketsTrading.get_trade_for_orders(order_list, expected_orders=True, wait_time=10)) == 1
     traders = [sell_provider[0], buy_provider[0], designated_loser[0]]
     g = accountsMod.get_balances(traders, type="General", asset=context[asset_name])
     m = accountsMod.get_balances(traders, type="Margin", asset=context[asset_name])
@@ -2045,34 +2130,96 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
         context,
         market=market.id,
         size=290,
-        price=960,
+        price=150,
         side="Sell",
         trader=sell_provider[0],
         tforce="GTC",
-        ord_ref="sell-provider-1",
+        ord_ref="sell-provider-1_290@150",
     )
-    _, buy_provider_1 = limit_order_submit(
+
+    buy_provider_1_ref, buy_provider_1_id = limit_order_submit(
         context,
         market=market.id,
         size=1,
-        price=950,
+        price=140,
         side="Buy",
         trader=buy_provider[0],
         tforce="GTC",
-        ord_ref="buy-provider-1",
+        ord_ref="buy-provider-1_1@140",
     )
+
     _, designated_loser_ref_1 = limit_order_submit(
         context,
         market=market.id,
         size=290,
-        price=960,
+        price=150,
         side="Buy",
         trader=designated_loser[0],
         tforce="GTC",
-        ord_ref="designated_loser_ref_1",
+        ord_ref="designated_loser_ref_1_290@150",
+    )
+    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    assert len(marketsTrading.get_trade_for_orders(order_list, expected_orders=True, wait_time=10)) == 1
+
+    accountsMod.check_account_balances(
+        traders, [169487022198560171720000, 199939364964572682728000, 0], type="General", wait=20
+    )
+    accountsMod.check_account_balances(
+        traders, [30686977801439828280000, 60635035427317272000, 19732500000000000000000], type="Margin", wait=20
     )
 
-    marketsTrading.GetTradesForMarket(market.id, wait=30, expected_count=5)
+    traders = [sell_provider[0], buy_provider[0], designated_loser[0]]
+    g = accountsMod.get_balances(traders, type="General", asset=context[asset_name])
+    m = accountsMod.get_balances(traders, type="Margin", asset=context[asset_name])
+    b = accountsMod.get_balances(traders, type="Bond", asset=context[asset_name])
+
+    logging.info(f"{g=} {m=} {b=}")
+
+    buy_provider_1_id, buy_provider_1 = limit_order_submit(
+        context,
+        market=market.id,
+        size=290,
+        price=120,
+        side="Buy",
+        trader=buy_provider[0],
+        tforce="GTC",
+        ord_ref="buy-provider-1_290@120",
+    )
+    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+
+    _, sell_provider_1 = limit_order_submit(
+        context,
+        market=market.id,
+        size=1,
+        price=140,
+        side="Sell",
+        trader=sell_provider[0],
+        tforce="GTC",
+        ord_ref="sell-provider-1_1@140",
+    )
+
+    buy_provider_1_id, buy_provider_1 = limit_order_submit(
+        context,
+        market=market.id,
+        size=1,
+        price=140,
+        side="Buy",
+        trader=buy_provider[0],
+        tforce="GTC",
+        ord_ref="buy-provider-1_1@140",
+    )
+
+    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    network_trades = marketsTrading.get_trade_for_orders(order_list, expected_orders=True, wait_time=10)
+    assert len(network_trades) == 1
+    traders = [sell_provider[0], buy_provider[0], designated_loser[0]]
+    g = accountsMod.get_balances(traders, type="General", asset=context[asset_name])
+    m = accountsMod.get_balances(traders, type="Margin", asset=context[asset_name])
+    b = accountsMod.get_balances(traders, type="Bond", asset=context[asset_name])
+
+    logging.info(f"{g=} {m=} {b=}")
+
+    marketsTrading.GetTradesForMarket(market.id, wait=30, expected_count=9)
     closeout_distressed_orders = [closeout_order for closeout_order in GetOrdersByParty("network")["orders"]]
     logging.info(f"Closeout orders auto generated {closeout_distressed_orders=}")
     assert len(closeout_distressed_orders) > 0, f"Cant find 'network' orders so assume closeout failed"
@@ -2093,6 +2240,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
     logging.info(f"{insurance_pool_bal=}")
     accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "General", context[asset_name], 0)
     accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "Margin", context[asset_name], 0)
+    logging.info(f"Insurance pool value now {insurance_pool_bal} for {market.id}")
     return market.id, insurance_pool_bal
 
 

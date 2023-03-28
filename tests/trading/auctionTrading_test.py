@@ -2958,7 +2958,7 @@ def test_LiqMonAuction_NoUncrossOnGFA(context):
         enactTimeOffset=20,
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, marketId, traders)
+    ordersMod.submit_price_orders_volume(context, marketId, traders)
     marketsTrading.CheckMarketData(marketId=marketId, state="MonitorAuction")
     # evtBusTypeList = [conftest.busEventTypeDict.get('RiskFactor')['Val'],
     #                   conftest.busEventTypeDict.get('MarketData')['Val']]
@@ -3130,7 +3130,7 @@ def test_LiqMonAuction_SelfTrade(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="MonitorAuction")
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=7)
     ordersMod.limit_order_submit(

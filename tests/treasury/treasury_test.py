@@ -42,7 +42,7 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     0055-TREA-005, 0055-TREA-007 - The Network Treasury accounts API returns the correct balance for the new account
     0055-TREA-006 - Increments the balance of the Network Treasury account for the asset by the amount of the asset that was deposited
     """
-    new_asset = astsMod.create_asset(context, asset_name="test_reward_topup_" + utils.stringRand(3), create_new=True)
+    new_asset = astsMod.create_asset(context, asset_name="test_reward_topup_" + utils.stringRand(3))
     # 0055-TREA-002
     # 0055-TREA-004
     # 0055-TREA-005

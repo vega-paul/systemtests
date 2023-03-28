@@ -49,7 +49,7 @@ def rest_tests_setup(context):
     # Additional traders needed for the following additional orders
     _tr = marketsTrading.traders(context, count=2)
 
-    # Additional orders needed on top of the default ones from submit_orders_to_add_price_liquidity
+    # Additional orders needed on top of the default ones from submit_price_orders_volume
     # in order to reach multiple orders with best bid price and best offer price
     order_profile_dict = [
         {"market": market_id, "size": 5, "price": 900, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},

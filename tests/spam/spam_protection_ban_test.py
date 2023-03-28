@@ -39,7 +39,6 @@ api = get_api()
     ],
 )
 @pytest.mark.spam
-@pytest.mark.network_infra
 @pytest.mark.pow
 def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(
     context, market, epoch_length, ban_duration, sleep_time

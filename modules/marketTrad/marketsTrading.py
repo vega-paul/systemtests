@@ -10,6 +10,7 @@ import requests
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 
+import settings
 from decorators import timefunc
 from modules import exceptionHandler
 from modules.networkMod import networkMod
@@ -64,7 +65,7 @@ def build_liq_profile(
 ):
     # shape=proportion, reference, offset
     assert assetId is not None
-    commitment = 3905000 if commitment is None else commitment
+    commitment = settings.default_lp_commitment if commitment is None else commitment
     fee = "0.3" if fee is None else fee
     sell_shape = [{"proportion": 13, "reference": "bestOfferPrice", "offset": 1}] if sell_shape is None else sell_shape
     buy_shape = [{"proportion": 2, "reference": "bestBidPrice", "offset": 1}] if buy_shape is None else buy_shape
@@ -923,15 +924,15 @@ def market_depth_stream_check_matches(
             return False
 
 
-def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False, max_wait=10):
+def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, expected_count=False, max_wait=10):
     start = time.time()
     while time.time() - start <= max_wait:
         try:
             if partyId is None:
-                request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId)
+                request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, live=live)
             elif partyId in context["pubkeys"]:
                 request = trd_v2.ListLiquidityProvisionsRequest(
-                    market_id=marketId, party_id=context["pubkeys"][partyId]
+                    market_id=marketId, party_id=context["pubkeys"][partyId], live=live
                 )
             else:
                 assert False, "party not found in the list"
@@ -2021,7 +2022,7 @@ def traders(
     deposit=None,
     update_balance=False,
     asset_to_deposit="AssetID",
-    deposit_amount=100000000,
+    deposit_amount=100_000_000,
     trader_type="traders",
     new_trader_set=False,
 ):
