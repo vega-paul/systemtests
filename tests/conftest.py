@@ -386,11 +386,12 @@ def with_dropped_nodes(context, require_five_nodes):
 
 
 @pytest.fixture
-def new_node_generator():
+def new_node_generator(available_stakeholders):
     """
     Fixture which returns a function that a test can use to spin up a new node in the network where, regardless
     of the number of nodes create, the fixture will cleanup and remove all nodes at the end of the test
     """
+    # available_stakeholders fixture ensures that props which can be used for network params in yield step are available
 
     context = settings.get_context()
 
