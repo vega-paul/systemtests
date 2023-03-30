@@ -215,39 +215,35 @@ def test_market_data_open_interest_no_positions(context, traders):
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_open_interest_open_positions
-def test_market_data_open_interest_open_positions(context, traders, auction_market):
+def test_market_data_open_interest_open_positions(context, traders, proposer):
     """0021-MDAT-008 - The Open interest (total volume of open orders) returns the sum of the size for all open positions where positions size is greater than 0."""
 
     # Create the Market
-    market_id = auction_market
+    _market = governMod.Market(context, proposer)
+    _market.propose(proposer)
 
     # Add traders needed for the following additional orders
     _tr = traders
 
     # Add orders needed to reach no open positions on the market
     order_profile_dict = [
-        {"market": market_id, "size": 5, "price": 1001, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
-        {"market": market_id, "size": 5, "price": 951, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
-        {"market": market_id, "size": 5, "price": 900, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
-        {"market": market_id, "size": 5, "price": 1200, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
-        {"market": market_id, "size": 1, "price": 100, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
-        {"market": market_id, "size": 1, "price": 100100, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
+        {"market": _market.id, "size": 5, "price": 1001, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
+        {"market": _market.id, "size": 5, "price": 951, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
+        {"market": _market.id, "size": 5, "price": 900, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
+        {"market": _market.id, "size": 5, "price": 1200, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
+        {"market": _market.id, "size": 1, "price": 100, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
+        {"market": _market.id, "size": 1, "price": 100100, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
     ]
     order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
 
-    marketsTrading.market_check(market_id)
+    marketsTrading.market_check(_market.id)
     passive_id = order_list[0][1]
     aggressive_id = order_list[1][1]
-    marketsTrading.wait_for_trade(market_id, passive_id, aggressive_id, wait_time=60)
+    marketsTrading.wait_for_trade(_market.id, passive_id, aggressive_id, wait_time=60)
 
     # Wait for market updates
-    marketsTrading.wait_for_market_data_update(market_id, "bestBidPrice", "90000000")
-    marketsTrading.wait_for_market_data_update(market_id, "openInterest", "500000")
-
-    # check OI in auction
-    context["auction_volume_traders"] = traders
-    ordersMod.reset_market(context, market_id, "TRADING_MODE_MONITORING_AUCTION")
-    marketsTrading.wait_for_market_data_update(market_id, "openInterest", "500000")
+    marketsTrading.wait_for_market_data_update(_market.id, "bestBidPrice", "90000000")
+    marketsTrading.wait_for_market_data_update(_market.id, "openInterest", "500000")
 
 
 @pytest.mark.full

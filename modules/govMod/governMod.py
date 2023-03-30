@@ -2740,12 +2740,14 @@ def market(
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"
     logging.info(f"Create [Market] - {marketKey} - force new {create_new}")
+
+    state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
     if not marketKey in context or create_new:
         if not asset_to_use in context:
             logging.info(f"Create [Market] - No existing asset {asset_to_use}")
             astsMod.create_asset(context, asset_name=asset_to_use)
             # create proposer with threshold tokens (and reuse proposer for voting if necessary)
-        stakeholder_type = ("valid_proposer", 2, int(token_threshold(type="Market")))
+        stakeholder_type = ("valid_proposer", 1, int(token_threshold(type="Market")))
         available_stakeholders = networkMod.stakeholders(
             context, stakeholder_type, force_new=False, asset_to_deposit=asset_to_use
         )
@@ -2774,11 +2776,10 @@ def market(
             logging.info(f"Create [Market] - {marketKey} - resetting market")
             if "traders" not in context:
                 context["traders"] = []
-            ordersMod.reset_market(context, market=context[marketKey], asset_to_use=asset_to_use)
+            ordersMod.reset_market(context, market=context[marketKey], asset_to_use=asset_to_use, state_reqd=state_reqd)
     else:
         logging.info(f"Create [Market] - {marketKey} - found existing")
         found_market = context[marketKey]
-        state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
 
         if reset or USE_CACHE:  # If we're using the cache, we want to reset the market instead of creating new.
             logging.info(
