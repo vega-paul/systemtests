@@ -43,7 +43,7 @@ def limit_order_submit(
     confirm_order=True,
     confirm_datanode=False,
     ord_ref=None,
-    post_only:bool=False,
+    post_only: bool = False,
     reduce_only: bool = False,
     already_scaled=False,
     confirm_status=True,
@@ -54,7 +54,7 @@ def limit_order_submit(
 ):
     assert not (post_only and reduce_only), f"post_only and reduce_only cannot both be True"
     if reduce_only:
-        assert tforce in ["FOK", "IOC"] , f"tforce {tforce} not applicable for reduce_only orders"
+        assert tforce in ["FOK", "IOC"], f"tforce {tforce} not applicable for reduce_only orders"
 
     # check and convert price and size in case set to exponential
     pubkey = context["pubkeys"][trader]
@@ -86,7 +86,7 @@ def limit_order_submit(
             "type": orderTypeDict.get("Limit")["Val"],
             "reference": ord_ref,
             "post_only": post_only,
-            "reduce_only": reduce_only
+            "reduce_only": reduce_only,
         }
     }
     if return_request_command:
