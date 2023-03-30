@@ -71,6 +71,7 @@
 	{{end}}
     [EvtForward.Ethereum]
         Level = "Info"
+        PollEventRetryDuration = "1s"
 [Genesis]
     Level = "Info"
 
@@ -97,6 +98,7 @@
 
 [Ethereum]
   RPCEndpoint = "{{.ETHEndpoint}}"
+  RetryDelay = "1s"
 
 [NodeWallet]
     Level = "Info"

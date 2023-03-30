@@ -184,9 +184,9 @@ def check_account_balances(traders, start_balances, diff=None, wait=0, asset=Non
         new_balances = get_balances(traders, asset=asset, type=type, market=market)
         if expected_balances == new_balances:
             return
-        time.sleep(1)
+        time.sleep(0.1)
         c += 1
-        if c % 3 == 0:
+        if c % 5 == 0:
             logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
             actual_diffs = [d - b for b, d in zip(balance_decimal, new_balances)]
             logging.info(f"Actual diffs are {actual_diffs}")

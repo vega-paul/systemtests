@@ -44,7 +44,7 @@ EOT
       image = "vegaprotocol/ganache:v1.2.4"
       cmd = "ganache-cli"
       args = [
-        "--blockTime", "1",
+        "--blockTime", "0.5",
         "--chainId", "1440",
         "--networkId", "1441",
         "-h", "0.0.0.0",

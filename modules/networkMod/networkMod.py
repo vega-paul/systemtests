@@ -1099,9 +1099,9 @@ def confirm_stake_linkings(
             last_exception = err
             logging.info(f"PartyStake error {err}")
         s += 1
-        time.sleep(1)
-        if s % 2 == 0:
-            logging.info(f"Found {found_status=} sleep {s}s - retrying GetStake...")
+        time.sleep(0.1)
+        if s % 5 == 0:
+            logging.info(f"Found {found_status=}. Will log again in {0.5}s - retrying GetStake...")
 
     if not confirmed_with_datanode:
         # Collect a little more error info. Grab list of nodes first, this call to VC can be slow. Then grab block
