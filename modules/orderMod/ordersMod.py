@@ -119,8 +119,8 @@ def limit_order_submit(
                 already_scaled=True,
                 status=confirm_status,
                 reason=reason,
-                post_only=post_only,
-                reduce_only=reduce_only,
+                # post_only=post_only,
+                # reduce_only=reduce_only,
             )
         except Exception as e:
             if "Could not find expected order event" in str(e):
