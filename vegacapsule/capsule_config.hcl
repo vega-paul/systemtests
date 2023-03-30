@@ -44,7 +44,7 @@ EOT
       image = "vegaprotocol/ganache:v1.2.4"
       cmd = "ganache-cli"
       args = [
-        "--blockTime", "1",
+        "--blockTime", "0.5",
         "--chainId", "1440",
         "--networkId", "1441",
         "-h", "0.0.0.0",
@@ -304,6 +304,7 @@ EOT
 	{{end}}
     [EvtForward.Ethereum]
         Level = "Info"
+        PollEventRetryDuration = "1s"
 [Genesis]
     Level = "Info"
 
@@ -330,6 +331,7 @@ EOT
 
 [Ethereum]
   RPCEndpoint = "{{.ETHEndpoint}}"
+  RetryDelay = "1s"
 
 [NodeWallet]
     Level = "Info"
@@ -475,8 +477,10 @@ EOT
 	RetryRate = "1s"
 	[EvtForward.Ethereum]
 		Level = "Info"
+		PollEventRetryDuration = "1s"
 [Ethereum]
   RPCEndpoint = "{{.ETHEndpoint}}"
+  RetryDelay = "1s"
 
 [NodeWallet]
 		Level = "Info"
