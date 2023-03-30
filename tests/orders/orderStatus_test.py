@@ -1064,8 +1064,7 @@ def test_PostReduceOnly_Order(context):
         side="Sell",
         trader=context["order_status_traders"][0],
         tforce="FOK",
-        expireInSecs=6,
-        confirm_order=True,
+        confirm_order=False,
         post_only=True,
     )
-    assert "Unexpected error for order:" in wallet_response
+    assert "order_submission.post_only (only valid for persistent orders" in wallet_response
