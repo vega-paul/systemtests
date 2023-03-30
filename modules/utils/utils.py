@@ -242,6 +242,10 @@ def logger_init(context):
         handler = logger.handlers[0]
         logger.handlers.clear()
         logger.handlers.append(handler)
+        # This might be fine, perhaps we can enable in future. For now, it probably means some initial state the child
+        # threads need wasn't set up, which is probably a better thing to fix, since otherwise each child thread might
+        # be trying to arrange this state, and won't automatically hand that extra state back to the parent.
+        assert queue_listener is not None, "You're recursively launching threads! Probably wasn't intended?"
         return queue_listener.queue
 
     assert queue_listener is None, "Logging handlers not as expected. Someone/something has interfered with them."
