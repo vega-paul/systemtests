@@ -49,7 +49,7 @@ def limit_order_submit(
     tx_err=None,
     return_request_command=False,
     return_epoch=False,
-    post_only: bool = True,
+    post_only: bool = False,
     reduce_only: bool = False,
 ):
     # check and convert price and size in case set to exponential
