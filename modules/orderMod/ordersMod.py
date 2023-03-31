@@ -52,7 +52,6 @@ def limit_order_submit(
     return_request_command=False,
     return_epoch=False,
 ):
-
     # check and convert price and size in case set to exponential
     pubkey = context["pubkeys"][trader]
     ord_id = None

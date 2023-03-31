@@ -1045,6 +1045,7 @@ def test_order_market_closed(context, proposer):
         ordtype="Limit",
     )
 
+
 @pytest.mark.full
 @pytest.mark.orders
 def test_PostReduceOnly_Order(context):
@@ -1055,7 +1056,7 @@ def test_PostReduceOnly_Order(context):
     # Reset the Market
     market_id = context["order_status_market"]
     ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
-    #0068-MATC-039: FOK LO post-only should be rejected
+    # 0068-MATC-039: FOK LO post-only should be rejected
     wallet_response = ordersMod.limit_order_submit(
         context,
         market=market_id,
