@@ -889,12 +889,6 @@ def find_and_verify_order_event(
             elif search_state:
                 if order.get("status") not in search_state:
                     continue
-            if not post_only:
-                assert "postOnly" not in order, "Found unexpected postOnly in event"
-                continue
-            if not reduce_only:
-                assert "reduce_only" not in order, "Found unexpected reduceOnly in event"
-                continue
             try:
                 verify_event_field(order, ordtype, "type", orderTypeDict)
                 verify_event_field(order, tforce, "timeInForce", tifDict)
@@ -906,8 +900,15 @@ def find_and_verify_order_event(
                 verify_event_field(order, expiresAt, "expiresAt")
                 verify_event_field(order.get("peggedOrder"), pegOrdRef, "reference", peggOrdRef)
                 verify_event_field(order.get("peggedOrder"), pegOrdOff, "offset")
-                verify_event_field(order, post_only, "postOnly", true_only=True)
-                verify_event_field(order, reduce_only, "reduceOnly", true_only=True)
+
+                if post_only:
+                    verify_event_field(order, post_only, "postOnly")
+                else:
+                    assert "postOnly" not in order
+                if reduce_only:
+                    verify_event_field(order, reduce_only, "reduceOnly")
+                else:
+                    assert "reduceOnly" not in order
                 found = True
             except AssertionError as e:
                 exception = e
@@ -1858,16 +1859,16 @@ def cancel_additional_lps(context, market):
     return default_lp
 
 
-def verify_event_field(order, expected, actual_val, lookup_dict=None):
-    if expected is not None and order is not None:
+def verify_event_field(event_order, expected, actual_val, lookup_dict=None):
+    if expected is not None and event_order is not None:
         if lookup_dict:
             expected = lookup_dict.get(expected)["Name"]
-        actual = order.get(actual_val)
+        actual = event_order.get(actual_val)
         if str(expected) != str(actual):
             pass
         assert str(expected) == str(
             actual
-        ), f"Order mismatch field {actual_val} expected {expected} actual {actual} {order}"
+        ), f"Order mismatch field {actual_val} expected {expected} actual {actual} {event_order}"
 
 
 def WaitOrderFilled(order_ref, timeout=10):
