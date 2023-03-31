@@ -1056,7 +1056,7 @@ def test_PostReduceOnly_Order(context):
     # Reset the Market
     market_id = context["order_status_market"]
     ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
-    # 0068-MATC-039: FOK LO post-only should be rejected
+    # 0068-MATC-039: FOK LO post-only should be rejected by wallet
     wallet_response = ordersMod.limit_order_submit(
         context,
         market=market_id,
@@ -1069,3 +1069,61 @@ def test_PostReduceOnly_Order(context):
         post_only=True,
     )
     assert "order_submission.post_only (only valid for persistent orders" in wallet_response
+
+    # 0068-MATC-054: GTT reduce-only should be rejected by wallet
+    wallet_response = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=300,
+        price=950,
+        side="Sell",
+        trader=context["order_status_traders"][0],
+        tforce="GTT",
+        confirm_order=False,
+        reduce_only=True,
+    )
+    assert "order_submission.reduce_only (only valid for non-persistent orders" in wallet_response
+
+    # 0068-MATC-057: IOC LO post-only should be rejected by wallet
+    wallet_response = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=300,
+        price=950,
+        side="Sell",
+        trader=context["order_status_traders"][0],
+        tforce="IOC",
+        confirm_order=False,
+        post_only=True,
+    )
+    assert "order_submission.post_only (only valid for persistent orders" in wallet_response
+
+    # 0068-MATC-059: IOC LO reduce-only post-only should be rejected by wallet
+    wallet_response = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=300,
+        price=950,
+        side="Sell",
+        trader=context["order_status_traders"][0],
+        tforce="IOC",
+        confirm_order=False,
+        reduce_only=True,
+        post_only=True,
+    )
+    assert "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only" in wallet_response
+
+    # 0068-MATC-053: FOK LO reduce-only post-only should be rejected by wallet
+    wallet_response = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=300,
+        price=950,
+        side="Sell",
+        trader=context["order_status_traders"][0],
+        tforce="FOK",
+        confirm_order=False,
+        reduce_only=True,
+        post_only=True,
+    )
+    assert "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only" in wallet_response
