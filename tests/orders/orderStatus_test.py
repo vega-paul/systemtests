@@ -12,6 +12,7 @@ from modules.marketTrad import marketsTrading
 import settings
 
 from modules.utils import utils
+from modules.walletMod import walletsMod
 
 
 def add_mprec(amount, market=None, ovr=None):
@@ -1127,3 +1128,45 @@ def test_PostReduceOnly_Order(context):
         post_only=True,
     )
     assert "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only" in wallet_response
+
+
+
+@pytest.mark.parametrize(
+    "order_param",
+    (
+        [
+            2,
+            "Buy",
+            "GTC",
+            "midPrice",
+            10,
+            True,
+            False,
+            "not applicable for pegged",
+
+        ],
+    ),
+    indirect=True,
+)
+def test_pegged_jiaja(context, order_param):
+    ruser = utils.stringRand(10)
+    market_id = context["order_status_market"]
+    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
+    pubKey = walletsMod.wallet_create_auth(ruser, settings.good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    ordersMod.Exception_Pegged_Order_Submit(
+        context,
+        trader=ruser,
+        market=market_id,
+        size=order_param[0],
+        side=order_param[1],
+        tforce=order_param[2],
+        pegRef=order_param[3],
+        pegOffset=order_param[4],
+        ordType="Limit",
+        post_only=order_param[5],
+        reduce_only=order_param[6],
+        errMsg=order_param[7],
+    )
+
+

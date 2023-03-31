@@ -210,6 +210,7 @@ def set_last_order(ord_ref):
     last_order_time = time.time()
 
 
+
 def pegged_order_submit(
     context,
     market=None,
@@ -319,6 +320,8 @@ def Exception_Pegged_Order_Submit(
     expireInSecs=None,
     pegRef=None,
     pegOffset=None,
+    post_only=None,
+    reduce_only=None,
     errMsg=None,
 ):
     pubkey = context["pubkeys"][trader]
@@ -345,6 +348,10 @@ def Exception_Pegged_Order_Submit(
             # 120000000000
         else:
             submission.expires_at = int(expireInSecs)
+    if post_only:
+        submission.post_only = post_only
+    if reduce_only:
+        submission.reduce_only = reduce_only
     req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     assert errMsg in wallet_response, f"Unable to find {errMsg} in {wallet_response}"
@@ -511,7 +518,10 @@ def Exception_Order_Cancellation(context, market=None, trader=None, orderId=None
     assert errMsg in wallet_response, f"Unable to find {errMsg} in wallet response {wallet_response}"
 
 
-def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tforce, errMsg=None, expireInSecs=None):
+def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tforce, errMsg=None, expireInSecs=None,
+                                 post_only: bool = False,
+                                 reduce_only: bool = False,
+                                 ):
     if expireInSecs:
         expires_at = str(
             int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) + int(expireInSecs) * 1000000000
@@ -530,11 +540,13 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
             "expiresAt": expires_at,
             "type": orderTypeDict.get("Limit")["Val"],
             "reference": ord_ref,
+            "post_only": post_only,
+            "reduce_only": reduce_only,
         }
     }
 
     err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    assert errMsg in err, f"Exception returned {err} does not contain {errMsg} "
+    assert errMsg in err, f"Exception returned {err} does not contain {errMsg}"
 
 
 def Market_Order_Submit_Exception(context, market, size, side, tforce, trader, errMsg=None):
