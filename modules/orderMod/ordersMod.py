@@ -52,9 +52,6 @@ def limit_order_submit(
     return_request_command=False,
     return_epoch=False,
 ):
-    assert not (post_only and reduce_only), f"post_only and reduce_only cannot both be True"
-    if reduce_only:
-        assert tforce in ["FOK", "IOC"], f"tforce {tforce} not applicable for reduce_only orders"
 
     # check and convert price and size in case set to exponential
     pubkey = context["pubkeys"][trader]
