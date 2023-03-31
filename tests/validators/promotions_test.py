@@ -1125,9 +1125,9 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
     # wait for new epoch for delegations to take place
     utils.pause_until_new_epoch()
 
-    fund_global_epoch_seq = networkMod.getEpochData().epoch.seq
     reward_bal = rewardMod.fund_global_reward_account(context=context, token_amount=100)
-    logging.info(f"Global reward account funded: {reward_bal=}.")
+    fund_global_epoch_seq = networkMod.getEpochData().epoch.seq
+    logging.info(f"Global reward account funded: {reward_bal=} in epoch {fund_global_epoch_seq}.")
 
     # Wait for another epoch for the rewards payouts to happen
     utils.pause_until_new_epoch()
@@ -1153,9 +1153,9 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
         keyChange="network.validators.ersatz.rewardFactor",
         valChange="0.5",
     )
-    fund_global_epoch_seq = networkMod.getEpochData().epoch.seq
     reward_bal = rewardMod.fund_global_reward_account(context=context, token_amount=100)
-    logging.info(f"Global reward account funded: {reward_bal=}.")
+    fund_global_epoch_seq = networkMod.getEpochData().epoch.seq
+    logging.info(f"Global reward account funded: {reward_bal=} in epoch {fund_global_epoch_seq}.")
 
     utils.pause_until_new_epoch()
 
@@ -1172,9 +1172,9 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
         keyChange="network.validators.ersatz.rewardFactor",
         valChange="0.4",
     )
-    fund_global_epoch_seq = networkMod.getEpochData().epoch.seq
     reward_bal = rewardMod.fund_global_reward_account(context=context, token_amount=100)
-    logging.info(f"Global reward account funded: {reward_bal=}.")
+    fund_global_epoch_seq = networkMod.getEpochData().epoch.seq
+    logging.info(f"Global reward account funded: {reward_bal=} in epoch {fund_global_epoch_seq}.")
 
     utils.pause_until_new_epoch()
 
@@ -1191,9 +1191,9 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
         keyChange="network.validators.ersatz.rewardFactor",
         valChange="0.32832979375934745648654893643856748734895749785943759843759437549837534987593483498",
     )
-    fund_global_epoch_seq = networkMod.getEpochData().epoch.seq
     reward_bal = rewardMod.fund_global_reward_account(context=context, token_amount=100)
-    logging.info(f"Global reward account funded: {reward_bal=}.")
+    fund_global_epoch_seq = networkMod.getEpochData().epoch.seq
+    logging.info(f"Global reward account funded: {reward_bal=} in epoch {fund_global_epoch_seq}.")
 
     utils.pause_until_new_epoch()
 

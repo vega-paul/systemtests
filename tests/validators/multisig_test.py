@@ -376,6 +376,11 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
             node_details["pubKey"],
         )
         assert "txHash" in r, f"issue signatures tx rejected by network: {r}"
+        # Retrieve and store the epoch in which the transaction to remove the signers were submitted
+        # by the new node - this is because the spam limit for issueSignatures command is one per epoch
+        # We need to ensure we don't break this limit when we submit the add signer for this node later in the test
+        if node_details["pubKey"] == new_node["pubKey"]:
+            remove_sig_epoch = networkMod.getEpochData().epoch.seq
 
         # ask the data-node for the sig bundle
         resp = networkMod.get_erc20_multisig_signer_removed_bundles(
@@ -400,6 +405,13 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
     submitter = new_node["network_node"]
     eth_address = submitter.get_ethereum_address()
     eth_priv_key = submitter.get_ethereum_private_key()
+
+    # Retrieve and check if the epoch has rolled over
+    # The reason for this because the spam limit for issueSignatures command is one per epoch and is hardcoded in vega
+    # The below user has submitted a remove signer earlier in the test, so need to ensure we don't exceed the spam limit
+    curr_epoch = networkMod.getEpochData().epoch.seq
+    if remove_sig_epoch == curr_epoch:
+        utils.pause_until_new_epoch()
 
     networkMod.issues_signatures_submission(
         context, new_node["id"], "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED", eth_address, new_node["pubKey"]
