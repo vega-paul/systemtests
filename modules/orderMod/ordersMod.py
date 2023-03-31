@@ -158,8 +158,16 @@ def trace_missing_order(ord_ref, pubkey, txHash):
 
 
 def market_order_submit(
-    context, market, side, trader, tforce, size=1, confirm_order=True, confirm_status=None, confirm_datanode=False,
-        reduce_only=False,
+    context,
+    market,
+    side,
+    trader,
+    tforce,
+    size=1,
+    confirm_order=True,
+    confirm_status=None,
+    confirm_datanode=False,
+    reduce_only=False,
 ):
     pubkey = context["pubkeys"][trader]
     ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
@@ -210,7 +218,6 @@ def set_last_order(ord_ref):
     # Use this to work out if data-node has updated. Helps us decide if we've cancelled all orders on a market
     last_order_ref = ord_ref
     last_order_time = time.time()
-
 
 
 def pegged_order_submit(
@@ -518,10 +525,19 @@ def Exception_Order_Cancellation(context, market=None, trader=None, orderId=None
     assert errMsg in wallet_response, f"Unable to find {errMsg} in wallet response {wallet_response}"
 
 
-def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tforce, errMsg=None, expireInSecs=None,
-                                 post_only: bool = False,
-                                 reduce_only: bool = False,
-                                 ):
+def Limit_Order_Submit_Exception(
+    context,
+    market,
+    size,
+    side,
+    price,
+    trader,
+    tforce,
+    errMsg=None,
+    expireInSecs=None,
+    post_only: bool = False,
+    reduce_only: bool = False,
+):
     if expireInSecs:
         expires_at = str(
             int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) + int(expireInSecs) * 1000000000
@@ -549,9 +565,16 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
     assert errMsg in err, f"Exception returned {err} does not contain {errMsg}"
 
 
-def Market_Order_Submit_Exception(context, market, size, side, tforce, trader, errMsg=None,
-                                  reduce_only=False,
-                                  ):
+def Market_Order_Submit_Exception(
+    context,
+    market,
+    size,
+    side,
+    tforce,
+    trader,
+    errMsg=None,
+    reduce_only=False,
+):
     pubkey = context["pubkeys"][trader]
     ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
 
@@ -1220,7 +1243,10 @@ def Verify_Order(
         assert order["marketId"] == marketId, "marketId mismatch %s!=%s" % (marketId, order["marketId"])
     if partyId:
         if partyId in context["pubkeys"]:
-            assert order["partyId"] == context["pubkeys"][partyId], "partyId mismatch %s!=%s" % (context["pubkeys"][partyId], order["partyId"])
+            assert order["partyId"] == context["pubkeys"][partyId], "partyId mismatch %s!=%s" % (
+                context["pubkeys"][partyId],
+                order["partyId"],
+            )
         else:
             assert order["partyId"] == partyId, "partyId mismatch %s!=%s" % (partyId, order["partyId"])
     if size:
@@ -1228,17 +1254,35 @@ def Verify_Order(
     if price:
         assert order["price"] == str(precision_price), "price mismatch %s!=%s" % (str(precision_price), order["price"])
     if remaining:
-        assert order["remaining"] == str(precision_remaining), "remaining mismatch %s!=%s" % (str(precision_remaining), order["remaining"])
+        assert order["remaining"] == str(precision_remaining), "remaining mismatch %s!=%s" % (
+            str(precision_remaining),
+            order["remaining"],
+        )
     if status:
-        assert order["status"] == statusDict.get(status)["Name"], "status mismatch %s!=%s" % (statusDict.get(status)["Name"], order["status"])
+        assert order["status"] == statusDict.get(status)["Name"], "status mismatch %s!=%s" % (
+            statusDict.get(status)["Name"],
+            order["status"],
+        )
     if reason:
-        assert order["reason"] == orderErrorDict.get(reason)["Name"], "reason mismatch %s!=%s" % (orderErrorDict.get(reason)["Name"], order["reason"])
+        assert order["reason"] == orderErrorDict.get(reason)["Name"], "reason mismatch %s!=%s" % (
+            orderErrorDict.get(reason)["Name"],
+            order["reason"],
+        )
     if tif:
-        assert order["timeInForce"] == tifDict.get(tif)["Name"], "timeInForce mismatch %s!=%s" % (tifDict.get(tif)["Name"], order["timeInForce"])
+        assert order["timeInForce"] == tifDict.get(tif)["Name"], "timeInForce mismatch %s!=%s" % (
+            tifDict.get(tif)["Name"],
+            order["timeInForce"],
+        )
     if side:
-        assert order["side"] == sideDict.get(side)["Name"], "side mismatch %s!=%s" % (sideDict.get(side)["Name"], order["side"])
+        assert order["side"] == sideDict.get(side)["Name"], "side mismatch %s!=%s" % (
+            sideDict.get(side)["Name"],
+            order["side"],
+        )
     if kind:
-        assert order["type"] == orderTypeDict.get(kind)["Name"], "type mismatch %s!=%s" % (orderTypeDict.get(kind)["Name"], order["type"])
+        assert order["type"] == orderTypeDict.get(kind)["Name"], "type mismatch %s!=%s" % (
+            orderTypeDict.get(kind)["Name"],
+            order["type"],
+        )
     if version:
         assert order["version"] == str(version), "version mismatch %s!=%s" % (str(version), order["version"])
         assert order["updatedAt"] != "", "updatedAt not set for order"
@@ -1250,6 +1294,7 @@ def Verify_Order(
         assert order["reduce_only"] == reduce_only, "reduce_only mismatch %s!=%s" % (reduce_only, order["reduce_only"])
     else:
         assert "reduce_only" not in order, "Found unexpected reduce_only %s!=%s" % (reduce_only, order["reduce_only"])
+
 
 def get_latest_order_version(orderId, start_ver=1):
     now = time.time()

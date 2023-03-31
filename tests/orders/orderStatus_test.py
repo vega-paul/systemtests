@@ -1112,7 +1112,9 @@ def test_PostReduceOnly_Order(context):
         reduce_only=True,
         post_only=True,
     )
-    assert "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only" in wallet_response
+    assert (
+        "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only" in wallet_response
+    )
 
     # 0068-MATC-053: FOK LO reduce-only post-only should be rejected by wallet
     wallet_response = ordersMod.limit_order_submit(
@@ -1127,8 +1129,9 @@ def test_PostReduceOnly_Order(context):
         reduce_only=True,
         post_only=True,
     )
-    assert "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only" in wallet_response
-
+    assert (
+        "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only" in wallet_response
+    )
 
 
 @pytest.mark.parametrize(
@@ -1143,7 +1146,6 @@ def test_PostReduceOnly_Order(context):
             True,
             False,
             "not applicable for pegged",
-
         ],
     ),
     indirect=True,
@@ -1168,5 +1170,3 @@ def test_pegged_jiaja(context, order_param):
         reduce_only=order_param[6],
         errMsg=order_param[7],
     )
-
-
