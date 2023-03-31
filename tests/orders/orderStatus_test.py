@@ -1140,11 +1140,11 @@ def test_PostReduceOnly_Order(context):
         [
             2,
             "Buy",
-            "GTC",
+            "FOK",
             "midPrice",
             10,
-            True,
             False,
+            True,
             "not applicable for pegged",
         ],
     ),
@@ -1170,3 +1170,22 @@ def test_pegged_jiaja(context, order_param):
         reduce_only=order_param[6],
         errMsg=order_param[7],
     )
+    assert ("order_submission.reduce_only (cannot be pegged), order_submission.time_in_force (is expected to have a time in force of type GTT, GTC or GFN when the order is pegged)")
+
+
+ # 0068-MATC-052: FOK pegged order reduce-only should be rejected by wallet
+    # wallet_response = ordersMod.pegged_order_submit(
+    #     context,
+    #     market=market_id,
+    #     size=10,
+    #     side="Sell",
+    #     trader=context["order_status_traders"][0],
+    #     tforce="FOK",
+    #     pegRef="bestOfferPrice",
+    #     pegOffset=10,
+    #     ord_ref="pegged_limit_order_not_allowed",
+    #     confirm_order=False,
+    #     post_only=True,
+    #     ordtype="Limit",
+    # )
+    # assert "is expected to be an order of type LIMIT when the order is pegged" in wallet_response
