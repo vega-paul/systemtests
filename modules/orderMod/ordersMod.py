@@ -158,7 +158,8 @@ def trace_missing_order(ord_ref, pubkey, txHash):
 
 
 def market_order_submit(
-    context, market, side, trader, tforce, size=1, confirm_order=True, confirm_status=None, confirm_datanode=False
+    context, market, side, trader, tforce, size=1, confirm_order=True, confirm_status=None, confirm_datanode=False,
+        reduce_only=False,
 ):
     pubkey = context["pubkeys"][trader]
     ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
@@ -171,6 +172,7 @@ def market_order_submit(
     submission.side = sideDict.get(side)["Val"]
     submission.size = int(precision_size)
     submission.reference = ord_ref
+    submission.reduce_only = reduce_only
     req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
     logging.info(f"Submitting market order with ref: {ord_ref} {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
@@ -320,8 +322,8 @@ def Exception_Pegged_Order_Submit(
     expireInSecs=None,
     pegRef=None,
     pegOffset=None,
-    post_only=None,
-    reduce_only=None,
+    post_only=False,
+    reduce_only=False,
     errMsg=None,
 ):
     pubkey = context["pubkeys"][trader]
@@ -348,10 +350,8 @@ def Exception_Pegged_Order_Submit(
             # 120000000000
         else:
             submission.expires_at = int(expireInSecs)
-    if post_only:
-        submission.post_only = post_only
-    if reduce_only:
-        submission.reduce_only = reduce_only
+    submission.post_only = post_only
+    submission.reduce_only = reduce_only
     req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     assert errMsg in wallet_response, f"Unable to find {errMsg} in {wallet_response}"
@@ -549,7 +549,9 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
     assert errMsg in err, f"Exception returned {err} does not contain {errMsg}"
 
 
-def Market_Order_Submit_Exception(context, market, size, side, tforce, trader, errMsg=None):
+def Market_Order_Submit_Exception(context, market, size, side, tforce, trader, errMsg=None,
+                                  reduce_only=False,
+                                  ):
     pubkey = context["pubkeys"][trader]
     ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
 
@@ -559,6 +561,7 @@ def Market_Order_Submit_Exception(context, market, size, side, tforce, trader, e
     submission.side = sideDict.get(side)["Val"]
     submission.size = size
     submission.reference = ord_ref
+    submission.reduce_only = reduce_only
 
     req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
     err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
