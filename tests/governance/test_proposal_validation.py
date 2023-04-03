@@ -190,8 +190,12 @@ def test_multi_vote_yn_open(context):
     0028-GOVE-005
     """
     proposer = context["threshold_proposer_traders"][0]
-    proposal = NetworkParam(context, keyChange="spam.protection.max.votes", valChange="4")
-    proposal.propose(proposer, state="Declined", voter_profile=[proposer, proposer], vote_profile=["Y", "N"])
+    proposal = NetworkParam(
+        context, keyChange="spam.protection.max.votes", valChange="4", closeTimeOffset=20, enactTimeOffset=22
+    )
+    proposal.propose(
+        proposer, state="Declined", voter_profile=[proposer, proposer], vote_profile=["Y", "N"], confirm_vote=True
+    )
 
     wait_for_proposal_state(prop_id=proposal.id, state="STATE_DECLINED")
     assert not governMod.CheckVoteForProposalId(context, proposer, proposal.id, "yes")
