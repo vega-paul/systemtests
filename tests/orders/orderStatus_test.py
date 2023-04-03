@@ -1133,7 +1133,7 @@ def test_PostReduceOnly_Order(context):
         "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only" in wallet_response
     )
 
-
+ # 0068-MATC-052: FOK pegged order reduce-only should be rejected by wallet
 @pytest.mark.parametrize(
     "order_param",
     (
