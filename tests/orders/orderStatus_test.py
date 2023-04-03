@@ -1133,18 +1133,18 @@ def test_PostReduceOnly_Order(context):
         "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only" in wallet_response
     )
 
- # 0068-MATC-052: FOK pegged order reduce-only should be rejected by wallet
+ # Test post-only pegged order 
 @pytest.mark.parametrize(
     "order_param",
     (
         [
             2,
             "Buy",
-            "FOK",
+            "GTC",
             "midPrice",
             10,
-            False,
             True,
+            False,
             "not applicable for pegged",
         ],
     ),
@@ -1170,7 +1170,7 @@ def test_pegged_jiaja(context, order_param):
         reduce_only=order_param[6],
         errMsg=order_param[7],
     )
-    assert ("order_submission.reduce_only (cannot be pegged), order_submission.time_in_force (is expected to have a time in force of type GTT, GTC or GFN when the order is pegged)")
+    assert ("order_submission.reduce_only (only valid for non-persistent orders, cannot be pegged")
 
 
  # 0068-MATC-052: FOK pegged order reduce-only should be rejected by wallet
