@@ -1493,7 +1493,7 @@ def test_ownstake_scenario_seven(context, require_five_nodes):
     traders = [
         r[0]
         for r in networkMod.stakeholders(
-            context, force_new=True, stakeholder_type=("promotions_trader", 1, 70000 * 10**18)
+            context, force_new=True, stakeholder_type=("promotions_trader", 2, 70000 * 10**18)
         )
     ]
 
@@ -1520,10 +1520,10 @@ def test_ownstake_scenario_seven(context, require_five_nodes):
     networkMod.self_undelegate(context=context, node_id=tendermint_2, tokens=tendermint_2_self_undelegation_amount)
     networkMod.self_undelegate(context=context, node_id=tendermint_3, tokens=tendermint_3_self_undelegation_amount)
     networkMod.submit_delegation_trx(
-        context, ersatz_1, trader=context["promotions_trader"][0][0], amount=ersatz_1_delegation_amount
+        context, ersatz_1, trader=context["promotions_trader"][1][0], amount=ersatz_1_delegation_amount
     )
     networkMod.submit_delegation_trx(
-        context, ersatz_2, trader=context["promotions_trader"][0][0], amount=ersatz_2_delegation_amount
+        context, ersatz_2, trader=context["promotions_trader"][1][0], amount=ersatz_2_delegation_amount
     )
 
     networkMod.wait_for_node_status(node_id=ersatz_1, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
