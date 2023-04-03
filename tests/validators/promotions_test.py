@@ -972,14 +972,15 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
         valChange=str(2000 * 10**18),
     )
     governMod.param_change(context, keyChange="validators.epoch.length", valChange="20s")
-    networkMod.all_nodes_undelegate()
-    networkMod.all_nodes_remove_self_stake()
 
     # only one can be removed without updating the contract
     tm, ez, pnodes = utils.wait_for_node_types(4, 1, 0)
     networkMod.log_nodes_scores("node details after new node and wait for 4, 1, 0")
     networkMod.remove_node_from_multisig_contract(Network.get_node(ez[0]["id"]))
     utils.wait_for_node_types(3, 2, 0)
+
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
 
     networkMod.log_nodes_scores("node details beginning of test")
 
