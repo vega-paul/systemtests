@@ -751,11 +751,11 @@ def get_api_rewards(partyId=None, asset_id=None):
     return {"rewards": rewards}
 
 
-def get_api_asset_reward_pool(asset=None, expected_value=None) -> int:
+def get_api_asset_reward_pool(asset=None, expected_value=None, wait=10) -> int:
     """Returns reward account balance for specified asset.
     If asset not specified, returns the balance for ERC20 Vega governance asset"""
     now = time.time()
-    while time.time() <= now + 10:
+    while time.time() <= now + wait:
         if asset is None:
             # Assume caller wants the Vega reward pool if unspecified
             asset = networkMod.return_VEGA_asset_details()[1]

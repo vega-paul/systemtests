@@ -480,6 +480,28 @@ def GetActiveNetworkOrder():  # used in obsolete tests
     return None
 
 
+def get_network_trades(market_id, wait=10):
+    trades = []
+    now = time.time()
+    while now + wait > time.time():
+        try:
+            network_trades = json.loads(
+                MessageToJson(
+                    api.grpc_stub_trd_data_v2.ListTrades(
+                        trd_v2.ListTradesRequest(market_id=market_id, party_id="network")
+                    ).trades
+                )
+            )
+            for t in network_trades["edges"]:
+                trades.append(t["node"])
+            return trades
+        except KeyError:
+            time.sleep(0.1)
+            continue
+    logging.info(f"No network party trades found in {wait}s")
+    return trades
+
+
 def MarketDepthLoop(jsons, depth, direction):
     match = True
     for i in range(len(depth)):
@@ -1290,7 +1312,7 @@ def GetTradesForMarket(marketId, wait=5, expected_count=None):
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         except grpc.RpcError:
             logging.info(f"TradesByMarket response not ready yet {marketId}")
-            time.sleep(1)
+            time.sleep(0.5)
             continue
         else:
             c += 1
@@ -1298,20 +1320,23 @@ def GetTradesForMarket(marketId, wait=5, expected_count=None):
             found_trades = [trade["node"] for trade in trades]
             if expected_count is not None:
                 if len(found_trades) == expected_count:
-                    logging.info(f"Reached {expected_count=} trades")
+                    end = time.time()
+                    logging.info(f"Reached {expected_count=} trades in {end-now}s")
                     return found_trades
                 else:
                     if c % 5 == 0:
                         logging.info(f"Waiting to reach {expected_count=} trades")
-                        time.sleep(1)
+                        time.sleep(0.5)
                     continue
+            # just return any trades found as we are not waiting for a specific count
             if len(found_trades) > 0:
                 logging.info(f"Returning trades found")
                 return found_trades
-        actual_count = len(found_trades)
-        raise AssertionError(
-            f"Timed out getting trades for market {marketId=} {expected_count=} {actual_count=} {wait=} {found_trades=}"
-        )
+    # failed to reach expected count
+    actual_count = len(found_trades)
+    raise AssertionError(
+        f"Timed out getting trades for market {marketId=} {expected_count=} {actual_count=} {wait=} {found_trades=}"
+    )
 
 
 def check_buy_sell_fees(context, market, test_trade):
