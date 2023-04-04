@@ -1046,7 +1046,7 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
         context, tendermint_3, trader=context["promotions_trader"][3][0], amount=1000 * 10**18
     )
     networkMod.submit_delegation_trx(
-        context, ersatz_2, trader=context["promotions_trader"][0][0], amount=6000 * 10**18
+        context, ersatz_2, trader=context["promotions_trader"][4][0], amount=6000 * 10**18
     )
 
     networkMod.log_nodes_scores("node details after bulk delegations")
