@@ -2942,7 +2942,7 @@ def wait_for_node_status(node_id, status, timeout=30):
     ), f"expected status of {status} got {node_details['rankingScore']['status']}"
 
 
-def wait_until_performance_score_non_zero(chosen_node, custom_value):
+def wait_until_performance_score_non_zero(chosen_node, custom_value=None):
     now = time.time()
     while time.time() <= now + 30:
         node_detail = get_node_details(node=chosen_node["id"])

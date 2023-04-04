@@ -457,8 +457,13 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     # At the beginning of the next epoch the new validator should have ranking score equal or lower
     # to all of the Tendermint validators so it doesn’t get promoted.
     # The parameter <incubent_factor> is set sufficiently high to assure this (e.g., 1.1).
+    all_node_details = networkMod.get_node_details()
     node_detail = networkMod.get_node_details(node=new_node["id"])
     logging.info(f"ranking {node_detail['rankingScore']}")
+    for all_node_detail in all_node_details:
+        assert float(node_detail["rankingScore"]["rankingScore"]) <= float(
+            all_node_detail["rankingScore"]["rankingScore"]
+        ), "Ranking score of new validator greater than existing TM validators"
 
     utils.pause_until_new_epoch()
     _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
@@ -504,7 +509,9 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
 
     networkMod.log_nodes_scores("rankingScore pre-wait_until_performance_score_non_zero")
 
-    networkMod.wait_until_performance_score_non_zero(chosen_node=chosen_node, custom_value=0.00666666666666667)
+    # TODO: The below needs update once this spec issue is resolved - https://github.com/vegaprotocol/specs/issues/1649
+    # TODO: The system tests issue for the above task is - https://github.com/vegaprotocol/system-tests/issues/2031
+    networkMod.wait_until_performance_score_non_zero(chosen_node=chosen_node)
 
 
 @pytest.mark.network_infra
