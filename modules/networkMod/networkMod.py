@@ -1086,12 +1086,13 @@ def confirm_stake_linkings(
                 # did stake_linking ethereum event occur in or after trx block?
                 if stake_link.block_height >= block_number:
                     if stake_link.ethereum_address == from_ethereum:
-                        found_status = events_pb2.StakeLinking.Status.Name(stake_link.status)
-                        if events_pb2.StakeLinking.Status.STATUS_ACCEPTED == stake_link.status:
-                            if type == stake_link.type:
-                                if stake_link.amount == str(int_no_tokens):
-                                    confirmed_with_datanode = True
-                                    break
+                        if json.loads(MessageToJson(stake_link))["txHash"] == stake_transaction_hash:
+                            found_status = events_pb2.StakeLinking.Status.Name(stake_link.status)
+                            if events_pb2.StakeLinking.Status.STATUS_ACCEPTED == stake_link.status:
+                                if type == stake_link.type:
+                                    if stake_link.amount == str(int_no_tokens):
+                                        confirmed_with_datanode = True
+                                        break
 
             if confirmed_with_datanode:
                 break
