@@ -1844,7 +1844,7 @@ def test_oneoff_transfer_with_changed_fee_factor(context):
     logging.info(f"{pre_transfer_bal_to_party=}")
     logging.info(f"{pre_transfer_bal_from_party=}")
     utils.reset_epoch(
-        context, "15s"
+        context, "25s"
     )  # this allows the mid recurring window np param change (transfer.fee.factor) to complete fully in one epoch
     transfer_from_account = context["from_accounts_recurr_spam_test"][0]
     transfers_recurring = transferMod.Transfers(
@@ -1869,9 +1869,10 @@ def test_oneoff_transfer_with_changed_fee_factor(context):
     # will ensure no more transfers are made/cancelled
     old_fee_factor = 0.002
     fee_factor = 0.003
-    governMod.param_change(context, "transfer.fee.factor", str(fee_factor))
 
     utils.pause_until_new_epoch(no_epochs=1)  # next epoch we complete
+
+    governMod.param_change(context, "transfer.fee.factor", str(fee_factor))
 
     transfers_list = transferMod.get_transfer_requests_for_party(
         party_id=context["pubkeys"][transfer_from_account],
