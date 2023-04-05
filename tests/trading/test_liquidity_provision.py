@@ -45,8 +45,11 @@ def test_NewLargeShapesProportions(context):
     """
     Provides Liquidity Provision with large shapes and proportions.
     LP Submission is accepted.
-    A liquidity provisioning order must specify orders for both sides of the book (0038-OLIQ-003)
-    In addition adjust market price range and see offsets are being adjusted accordingly for 0038-OLIQ-012 and 0038-OLIQ-013
+    0038-OLIQ-003: A liquidity provisioning order must specify orders for both sides of the book ()
+    0038-OLIQ-012: In addition adjust market price range and see offsets are being adjusted accordingly
+    0038-OLIQ-013: In addition adjust market price range and see offsets are being adjusted accordingly
+    0044-LIME-001: Through the API, I can list all active liquidity providers for a market
+
     """
     # Setup trader
     ruser = marketsTrading.traders(
@@ -247,9 +250,9 @@ def test_RepriceLPOrders(
 ):
     """
     Liquidity orders are repriced when reference price changes.
-    All orders created by an LP commitment must be pegged orders (0038-OLIQ-004)
-    A bond account holds collateral to maintain collateral for Liquidity Providers. (0013-ACCT-023)
-    Each party that has placed a Liquidity Provision order will have one bond account per market they have provided liquidity to (0013-ACCT-018)
+    0038-OLIQ-004: All orders created by an LP commitment must be pegged orders
+    0013-ACCT-023: A bond account holds collateral to maintain collateral for Liquidity Providers.
+    0013-ACCT-018: Each party that has placed a Liquidity Provision order will have one bond account per market they have provided liquidity to
     """
     # Setup trader
     ruser = marketsTrading.traders(
@@ -405,7 +408,7 @@ def test_TradeLPOrder(
 ):
     """
     LP orders are traded during Cont. trading with the Market orders and LP orders are refreshed.
-    Filled orders are replaced immediately to confirm to the LP commitment shapes (0038-OLIQ-005)
+    0038-OLIQ-005: Filled orders are replaced immediately to confirm to the LP commitment shapes
     """
 
     market = context["market_test_liquidity_provision"]
@@ -654,8 +657,8 @@ def test_CheckLPOrdersEffectOnOrderbook(
     context,
 ):
     """
-    Order from liquidity provision and from normal order submission
-    are correctly cumulated in order book's total size (0034-PROB-001)
+    0034-PROB-001: Order from liquidity provision and from normal order submission
+    are correctly cumulated in order book's total size
     """
     market = context["MarketID"]
 
