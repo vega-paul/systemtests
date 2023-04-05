@@ -229,9 +229,9 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
         buy_margin_post_trade_termination, sell_margin_post_trade_termination = get_balances(
             traders, asset=asset, type="Margin", market=_market.id
         )
-        # check that margin balances have changed as we MTM just pre termination so this will adjust margin as now time based
-        assert buy_margin_pre_trade_termination == buy_margin_post_trade_termination
-        assert sell_margin_pre_trade_termination == sell_margin_post_trade_termination
+        # margin expected to increase after moving to auction by cancelling existing volume from the book
+        assert buy_margin_pre_trade_termination < buy_margin_post_trade_termination
+        assert sell_margin_pre_trade_termination < sell_margin_post_trade_termination
 
         buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="General")
     # Settle the market. Market requires information about a fair settlement price
