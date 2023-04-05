@@ -806,6 +806,7 @@ def test_submit_transaction_to_node(context):
     This is a test to submit a transaction directly to a vega node without using wallet
     This test isn't working fully - the SubmitTransaction doesn't return any result
     Checked the logs and looks like the txn isn't reaching core - not sure why
+    0017-PART-001: A standard party must be uniquely identified by the public key of an ed25519 keypair
     """
     # Retrieve and store key data that's required for the proof of work calculation
     block_height, block_hash, chain_id = networkMod.get_key_node_details()

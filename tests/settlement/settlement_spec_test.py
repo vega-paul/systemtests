@@ -135,6 +135,7 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
     When desired market state receives termination signal/price from oracle, cash settled future accounts balance is
     adjusted as per requirement
     0002-STTL-003: This mechanism does not incur fees to traders that have open positions that are settled at expiry.
+    0002-STTL-004: suspend the market
     0002-STTL-005: This mechanism does not incur fees to traders that have open positions that are settled at expiry.
     Also covers:
     0016-PFUT-007 Settlement at expiry works correctly
@@ -202,7 +203,7 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
         traders, asset=asset, type="Margin", market=_market.id
     )
 
-    # 0002-STTL-004: suspend the market
+    # Suspend the market (0002-STTL-004)
     if desired_market_state == "suspended":
         ordersMod.reset_market(context, _market.id, keep_orders=True, state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
