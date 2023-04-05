@@ -670,8 +670,8 @@ def test_Vote_WithdrawAllDuringVote(context, fix_staking_bridge_instance):
         context,
         keyChange="spam.protection.max.votes",
         valChange=context[network_params]["spam.protection.max.votes"],
-        closeTimeOffset=40,
-        enactTimeOffset=42,
+        closeTimeOffset=30,
+        enactTimeOffset=32,
     )
     now = time.time()
     proposal.propose(proposer, state="Open")
