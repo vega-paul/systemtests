@@ -582,11 +582,10 @@ def test_erc20_asset_proposal_name_and_code(context, proposer, traders):
     erc20_asset.decimals = 0
     erc20_asset.sym = test_asset_code
 
-    erc20_asset.propose(proposer, wallet_exception_expected=True)
-    assert (
-        "proposal_submission.terms.change.new_asset.changes.decimals (is required)"
-        in erc20_asset.current_proposal.wallet_response
-    )
+    erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    # erc20 asset contract dps and proposal dps mismtch so expect a rejection/reason
+    assert erc20_asset.current_proposal.state == "STATE_REJECTED"
+    assert erc20_asset.current_proposal.rejection_reason == "PROPOSAL_ERROR_NODE_VALIDATION_FAILED"
 
 
 @pytest.mark.full
