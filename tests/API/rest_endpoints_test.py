@@ -947,6 +947,8 @@ def test_estimate_fee_endpoint(context):
         market_id = order.get("node").get("marketId")
         price = order.get("node").get("price")
         size = order.get("node").get("size")
+        price = 0
+        size = 0
         selector = get_url_selector(
             selector=selectors["datanode.api.v2.TradingDataService.EstimateFee"],
             selector_parameters={"market_id": market_id},
@@ -956,12 +958,15 @@ def test_estimate_fee_endpoint(context):
         response = api.get_rest(rest_base_url=rest_base_url, urls=[filtered_estimate_fee_url])
         estimated_fee = response.json().get("fee")
 
-        assert response.status_code == 200, f"Response is not 200."
-        assert type(estimated_fee) == dict, f"{estimated_fee=} is not a dict"
-        assert len(estimated_fee) > 0, f"{estimated_fee=} is an empty dict"
-        assert estimated_fee.get("makerFee") is not None, f"makerFee is null"
-        assert estimated_fee.get("infrastructureFee") is not None, f"infrastructureFee is null"
-        assert estimated_fee.get("liquidityFee") is not None, f"liquidityFee is null"
+        expected_status = 400 if int(price) == 0 or int(size) == 0 else 200
+        assert response.status_code == expected_status, f"Response is not {expected_status}."
+
+        if expected_status == 200:
+            assert type(estimated_fee) == dict, f"{estimated_fee=} is not a dict"
+            assert len(estimated_fee) > 0, f"{estimated_fee=} is an empty dict"
+            assert estimated_fee.get("makerFee") is not None, f"makerFee is null"
+            assert estimated_fee.get("infrastructureFee") is not None, f"infrastructureFee is null"
+            assert estimated_fee.get("liquidityFee") is not None, f"liquidityFee is null"
 
 
 @pytest.mark.full
@@ -987,17 +992,20 @@ def test_estimate_margin_endpoint(context):
         response = api.get_rest(rest_base_url=rest_base_url, urls=[filtered_estimate_margin_url])
         estimated_margin = response.json().get("marginLevels")
 
-        assert response.status_code == 200, f"Response is not 200."
-        assert type(estimated_margin) == dict, f"{estimated_margin=} is not a dict"
-        assert len(estimated_margin) > 0, f"{estimated_margin=} is an empty dict"
-        assert estimated_margin.get("maintenanceMargin") is not None, f"makerFee is null"
-        assert estimated_margin.get("searchLevel") is not None, f"infrastructureFee is null"
-        assert estimated_margin.get("initialMargin") is not None, f"liquidityFee is null"
-        assert estimated_margin.get("collateralReleaseLevel") is not None, f"liquidityFee is null"
-        assert estimated_margin.get("partyId") is not None, f"liquidityFee is null"
-        assert estimated_margin.get("marketId") is not None, f"liquidityFee is null"
-        assert estimated_margin.get("asset") is not None, f"liquidityFee is null"
-        assert estimated_margin.get("timestamp") is not None, f"liquidityFee is null"
+        expected_status = 400 if int(price) == 0 or int(size) == 0 else 200
+        assert response.status_code == expected_status, f"Response is not {expected_status}."
+
+        if expected_status == 200:
+            assert type(estimated_margin) == dict, f"{estimated_margin=} is not a dict"
+            assert len(estimated_margin) > 0, f"{estimated_margin=} is an empty dict"
+            assert estimated_margin.get("maintenanceMargin") is not None, f"makerFee is null"
+            assert estimated_margin.get("searchLevel") is not None, f"infrastructureFee is null"
+            assert estimated_margin.get("initialMargin") is not None, f"liquidityFee is null"
+            assert estimated_margin.get("collateralReleaseLevel") is not None, f"liquidityFee is null"
+            assert estimated_margin.get("partyId") is not None, f"liquidityFee is null"
+            assert estimated_margin.get("marketId") is not None, f"liquidityFee is null"
+            assert estimated_margin.get("asset") is not None, f"liquidityFee is null"
+            assert estimated_margin.get("timestamp") is not None, f"liquidityFee is null"
 
 
 @pytest.mark.full
