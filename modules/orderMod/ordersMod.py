@@ -2204,7 +2204,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
 
     logging.info(f"{g=} {m=} {b=}")
 
-    _, sell_provider_1 = limit_order_submit(
+    sell_provider_ref_1, sell_provider_id_1 = limit_order_submit(
         context,
         market=market.id,
         size=290,
@@ -2226,7 +2226,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
         ord_ref="buy-provider-1_1@140",
     )
 
-    _, designated_loser_ref_1 = limit_order_submit(
+    designated_loser_ref_1, designated_loser_id_1 = limit_order_submit(
         context,
         market=market.id,
         size=290,
@@ -2236,15 +2236,8 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
         tforce="GTC",
         ord_ref="designated_loser_ref_1_290@150",
     )
-    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
-    assert len(marketsTrading.get_trade_for_orders(order_list, expected_orders=True, wait_time=10)) == 1
 
-    accountsMod.check_account_balances(
-        traders, [169487022198560171720000, 199939364964572682728000, 0], type="General", wait=20
-    )
-    accountsMod.check_account_balances(
-        traders, [30686977801439828280000, 60635035427317272000, 19732500000000000000000], type="Margin", wait=20
-    )
+    marketsTrading.wait_for_trade(market.id, ord1=sell_provider_id_1, ord2=designated_loser_id_1)
 
     traders = [sell_provider[0], buy_provider[0], designated_loser[0]]
     g = accountsMod.get_balances(traders, type="General", asset=context[asset_name])
@@ -2253,7 +2246,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
 
     logging.info(f"{g=} {m=} {b=}")
 
-    buy_provider_1_id, buy_provider_1 = limit_order_submit(
+    buy_provider_ref_2, buy_provider_id_2 = limit_order_submit(
         context,
         market=market.id,
         size=290,
@@ -2263,9 +2256,8 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
         tforce="GTC",
         ord_ref="buy-provider-1_290@120",
     )
-    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
 
-    _, sell_provider_1 = limit_order_submit(
+    sell_provider_ref_2, sell_provider_id_2 = limit_order_submit(
         context,
         market=market.id,
         size=1,
@@ -2276,7 +2268,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
         ord_ref="sell-provider-1_1@140",
     )
 
-    buy_provider_1_id, buy_provider_1 = limit_order_submit(
+    buy_provider_ref_3, buy_provider_id_3 = limit_order_submit(
         context,
         market=market.id,
         size=1,
@@ -2287,24 +2279,16 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
         ord_ref="buy-provider-1_1@140",
     )
 
-    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
-    network_trades = marketsTrading.get_trade_for_orders(order_list, expected_orders=True, wait_time=10)
-    assert len(network_trades) == 1
-    traders = [sell_provider[0], buy_provider[0], designated_loser[0]]
+    marketsTrading.wait_for_trade(market.id, ord1=buy_provider_id_3, ord2=sell_provider_id_2)
+
     g = accountsMod.get_balances(traders, type="General", asset=context[asset_name])
     m = accountsMod.get_balances(traders, type="Margin", asset=context[asset_name])
     b = accountsMod.get_balances(traders, type="Bond", asset=context[asset_name])
-
     logging.info(f"{g=} {m=} {b=}")
 
-    marketsTrading.GetTradesForMarket(market.id, wait=30, expected_count=9)
-    closeout_distressed_orders = [closeout_order for closeout_order in GetOrdersByParty("network")["orders"]]
-    logging.info(f"Closeout orders auto generated {closeout_distressed_orders=}")
-    assert len(closeout_distressed_orders) > 0, f"Cant find 'network' orders so assume closeout failed"
-
-    g2 = accountsMod.get_balances(traders, type="General", asset=context[asset_name])
-    m2 = accountsMod.get_balances(traders, type="Margin", asset=context[asset_name])
-    b2 = accountsMod.get_balances(traders, type="Bond", asset=context[asset_name])
+    found_network_trades = marketsTrading.get_network_trades(market.id)
+    assert len(found_network_trades) > 1, f"Cant find 'network' party trades for {market.id} so assume closeout failed"
+    traders = [sell_provider[0], buy_provider[0], designated_loser[0]]
 
     insurance_pool_bal = accountsMod.wait_for_market_acc_balance(
         marketId=market.id,

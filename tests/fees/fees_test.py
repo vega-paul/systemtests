@@ -78,11 +78,6 @@ def fees_test_setup(context):
     yield
     # Tests in this module switch between markets but use the same traders. Let's make sure we cancel these orders after
     # each test.
-    governMod.check_network_param("market.fee.factors.makerFee", context["fee_factors"]["maker_fee"])
-    governMod.check_network_param("market.fee.factors.infrastructureFee", context["fee_factors"]["infrastructure_fee"])
-    governMod.check_network_param(
-        "market.liquidity.maximumLiquidityFeeFactorLevel", context["fee_factors"]["liquidity_fee"]
-    )
     ordersMod.cancel_traders_orders(
         context,
         traders=context["fees_trader_50000"]
@@ -673,12 +668,8 @@ def test_change_network_params(context, order_param, market):
         "liquidity_fee": float(context[network_params]["market.liquidity.maximumLiquidityFeeFactorLevel"]),
     }
 
-    proposer = context["valid_proposer"][0][0]
-    voter = context["valid_proposer"][1][0]
     governMod.param_change(
         context,
-        proposer=proposer,
-        voter=voter,
         keyChange="market.fee.factors.makerFee",
         valChange=str(order_param[0]),
     )
@@ -686,8 +677,6 @@ def test_change_network_params(context, order_param, market):
 
     governMod.param_change(
         context,
-        proposer=proposer,
-        voter=voter,
         keyChange="market.fee.factors.infrastructureFee",
         valChange=str(order_param[1]),
     )
@@ -695,8 +684,6 @@ def test_change_network_params(context, order_param, market):
 
     governMod.param_change(
         context,
-        proposer=proposer,
-        voter=voter,
         keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
         valChange=str(order_param[2]),
     )
@@ -777,27 +764,6 @@ def test_change_network_params(context, order_param, market):
     assert (
         int(seller_fees["liquidityFee"]) == lfee
     ), f"Liquidity fee - expected {lfee}, got {seller_fees['liquidityFee']}"
-
-    # reset params
-    governMod.param_change(
-        context, "market.fee.factors.makerFee", fee_factors["maker_fee"], proposer, voter, enactTimeOffset=16
-    )
-    governMod.param_change(
-        context,
-        "market.fee.factors.infrastructureFee",
-        fee_factors["infrastructure_fee"],
-        proposer,
-        voter,
-        enactTimeOffset=16,
-    )
-    governMod.param_change(
-        context,
-        "market.liquidity.maximumLiquidityFeeFactorLevel",
-        fee_factors["liquidity_fee"],
-        proposer,
-        voter,
-        enactTimeOffset=16,
-    )
 
 
 @pytest.mark.full

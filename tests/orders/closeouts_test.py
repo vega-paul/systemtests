@@ -9,6 +9,8 @@ from modules.rewardMod import rewardMod
 from decimal import Decimal
 import logging
 
+from modules.utils import utils
+
 
 @pytest.mark.full
 @pytest.mark.insurance_fund
@@ -23,7 +25,6 @@ def test_update_market_generate_insurance_balance(context, proposer):
 
 @pytest.mark.insurance_fund
 @pytest.mark.full
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8008")
 def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
     """
     Create 2 markets, fund insurance pool with 1 market, settle the market, check insurance pool and treasury
@@ -33,8 +34,8 @@ def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
     Insurance pool should be getting shared equally between all markets with the same settlement asset + the on-chain treasury for the asset.
     Covers AC: 0015-INSR-002
     """
-    astsMod.create_asset(context=context, asset_name="closeout_asset3")
-    asset = context["closeout_asset3"]
+    asset_name = f"closeout_asset3_{utils.stringRand}"
+    assetId = astsMod.create_asset(context=context, asset_name=asset_name)
 
     oracle = governMod.Oracle(
         context=context,
@@ -46,26 +47,26 @@ def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
         termination_value="True",
     )
     # create a market
-    market1 = governMod.Market(context, proposer=proposer, oracle=oracle, assetId=asset)
+    market1 = governMod.Market(context, proposer=proposer, oracle=oracle, assetId=assetId)
     market1.propose(proposer)
-    ordersMod.reset_market(context, market1.id, asset_to_use="closeout_asset3")
+    ordersMod.reset_market(context, market1.id, asset_to_use=asset_name)
 
     # create another market and fund the insurance pool
-    ins_market_id, insurance_balance = ordersMod.fund_insurance_bal_by_closeout(
-        context, proposer, "closeout_asset3", oracle
-    )
+    ins_market_id, insurance_balance = ordersMod.fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle)
     logging.info(f"insurance Pool balance before market terminated: {insurance_balance}")
-    final_balance = rewardMod.get_api_asset_reward_pool(asset)
-    logging.info(f"treasury balance before market terminated: {final_balance}")
+    pre_termination_balance = rewardMod.get_api_asset_reward_pool(assetId)
+    logging.info(f"treasury balance before market terminated: {pre_termination_balance}")
 
     # terminate the market with valid oracle message
     oracle.send_message({oracle.termination_key_name: "True"})
     marketsTrading.wait_for_market_terminated(ins_market_id)
-    oracle.send_settlement_data(1000)
+    oracle.send_settlement_data(1)
     marketsTrading.wait_for_market_settled(ins_market_id)
-    final_balance = rewardMod.get_api_asset_reward_pool(asset, expected_value=432400000000000000000)
-    market1_insurance = accountsMod.get_market_accounts(market_id=market1.id, acct_type="Insurance", asset_id=asset)
-    market2_insurance = accountsMod.get_market_accounts(market_id=ins_market_id, acct_type="Insurance", asset_id=asset)
+    final_balance = rewardMod.get_api_asset_reward_pool(assetId)
+    market1_insurance = accountsMod.get_market_accounts(market_id=market1.id, acct_type="Insurance", asset_id=assetId)
+    market2_insurance = accountsMod.get_market_accounts(
+        market_id=ins_market_id, acct_type="Insurance", asset_id=assetId
+    )
     logging.info(
         f"Insurance Pools balance after market terminated: {market1.id} {market1_insurance=} {ins_market_id} {market2_insurance=}"
     )

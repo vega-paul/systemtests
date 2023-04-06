@@ -942,7 +942,7 @@ def test_estimate_fee_endpoint(context):
     orders_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListOrders"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[orders_url])
     orders = response.json().get("orders")
-
+    logging.info(f"{orders=}")
     for order in orders.get("edges"):
         market_id = order.get("node").get("marketId")
         price = order.get("node").get("price")

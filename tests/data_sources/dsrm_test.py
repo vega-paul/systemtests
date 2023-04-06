@@ -16,11 +16,9 @@ from modules.orderMod import ordersMod
 from modules.utils import utils
 
 """
-0046-DSRM-001 - covered in any test that succesfully creates a market with a signed oracle
-0046-DSRM-004 - covered in DSRC-005
-0046-DSRM-005 - covered in DSRC-004
-0046-DSRM-008 - covered in DSRC-006
-0046-DSRM-014 - covered in DSRC-001
+0046-DSRM-001: covered in any test that successfully creates a market with a signed oracle
+0046-DSRM-014: covered in DSRC-001
+0046-DSRM-008: covered in DSRC-006
 """
 
 context = None
@@ -215,6 +213,8 @@ def test_oracles_can_be_signed_with_multiple_keys(
     context, dsrm_available_stakeholders, dsrm_proposer, dsrm_asset, dsrm_traders
 ):
     """
+    0046-DSRM-001: covered in any test that successfully creates a market with a signed oracle
+    0046-DSRM-014: covered by 0046-DSRM-001
     0046-DSRM-016
     Reject any SubmitData tx that is a duplicate (i.e. contains exactly the same data payload and is for the same data
     source), even if it is signed by a different signer (assuming the source has multiple configured signers) or

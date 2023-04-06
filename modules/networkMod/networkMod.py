@@ -1086,12 +1086,13 @@ def confirm_stake_linkings(
                 # did stake_linking ethereum event occur in or after trx block?
                 if stake_link.block_height >= block_number:
                     if stake_link.ethereum_address == from_ethereum:
-                        found_status = events_pb2.StakeLinking.Status.Name(stake_link.status)
-                        if events_pb2.StakeLinking.Status.STATUS_ACCEPTED == stake_link.status:
-                            if type == stake_link.type:
-                                if stake_link.amount == str(int_no_tokens):
-                                    confirmed_with_datanode = True
-                                    break
+                        if json.loads(MessageToJson(stake_link))["txHash"] == stake_transaction_hash:
+                            found_status = events_pb2.StakeLinking.Status.Name(stake_link.status)
+                            if events_pb2.StakeLinking.Status.STATUS_ACCEPTED == stake_link.status:
+                                if type == stake_link.type:
+                                    if stake_link.amount == str(int_no_tokens):
+                                        confirmed_with_datanode = True
+                                        break
 
             if confirmed_with_datanode:
                 break
@@ -2942,7 +2943,7 @@ def wait_for_node_status(node_id, status, timeout=30):
     ), f"expected status of {status} got {node_details['rankingScore']['status']}"
 
 
-def wait_until_performance_score_non_zero(chosen_node, custom_value):
+def wait_until_performance_score_non_zero(chosen_node, custom_value=None):
     now = time.time()
     while time.time() <= now + 30:
         node_detail = get_node_details(node=chosen_node["id"])

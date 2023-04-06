@@ -196,6 +196,7 @@ def verify_validator_staking_pos_rewards(
         node_pks = [n["pubKey"] for n in node_details]
         epoch_delegations = networkMod.get_api_delegations(epoch_seq=epoch)
         delegators_pks = [d["party"] for d in epoch_delegations["delegations"] if d["party"] not in node_pks]
+        delegators_pks = list(set(delegators_pks))
         all_pks = node_pks + delegators_pks
 
         # build expected reward results
@@ -238,26 +239,27 @@ def verify_validator_staking_pos_rewards(
                     )
             if pk in delegators_pks and delegators_share > 0:
                 # get delegation details
-                ed = [d for d in epoch_delegations["delegations"] if d["party"] == pk][0]
-                party = ed["party"]
-                node_id = ed["nodeId"]
-                delegator_i_delegation = int(ed["amount"])
-                node_pk = [n["pubKey"] for n in node_details if n["id"] == node_id][0]
-                nodes_delegators_share = delegators_rewards.get(node_pk)
-                logging.info(
-                    f"Global Reward/Delegator interim calc {pk=} 'ACCOUNT_TYPE_GLOBAL_REWARD' {epoch=} {transfer_asset=} {nodes_delegators_share=}"
-                )
-                node_level_reward_payouts.append(
-                    {
-                        "type": "Global Reward/Delegator",
-                        "party": party,
-                        "source": f"{pk=}",
-                        "rewardType": "ACCOUNT_TYPE_GLOBAL_REWARD",
-                        "epochSeq": str(epoch),
-                        "asset": transfer_asset,
-                        "amount": nodes_delegators_share,
-                    }
-                )
+                eds = [d for d in epoch_delegations["delegations"] if d["party"] == pk]
+                for ed in eds:
+                    party = ed["party"]
+                    node_id = ed["nodeId"]
+                    delegator_i_delegation = int(ed["amount"])
+                    node_pk = [n["pubKey"] for n in node_details if n["id"] == node_id][0]
+                    nodes_delegators_share = delegators_rewards.get(node_pk)
+                    logging.info(
+                        f"Global Reward/Delegator interim calc {pk=} 'ACCOUNT_TYPE_GLOBAL_REWARD' {epoch=} {transfer_asset=} {nodes_delegators_share=}"
+                    )
+                    node_level_reward_payouts.append(
+                        {
+                            "type": "Global Reward/Delegator",
+                            "party": party,
+                            "source": f"{pk=}",
+                            "rewardType": "ACCOUNT_TYPE_GLOBAL_REWARD",
+                            "epochSeq": str(epoch),
+                            "asset": transfer_asset,
+                            "amount": nodes_delegators_share,
+                        }
+                    )
 
         reward_payouts = reward_payouts + node_level_reward_payouts
 
@@ -751,11 +753,11 @@ def get_api_rewards(partyId=None, asset_id=None):
     return {"rewards": rewards}
 
 
-def get_api_asset_reward_pool(asset=None, expected_value=None) -> int:
+def get_api_asset_reward_pool(asset=None, expected_value=None, wait=10) -> int:
     """Returns reward account balance for specified asset.
     If asset not specified, returns the balance for ERC20 Vega governance asset"""
     now = time.time()
-    while time.time() <= now + 10:
+    while time.time() <= now + wait:
         if asset is None:
             # Assume caller wants the Vega reward pool if unspecified
             asset = networkMod.return_VEGA_asset_details()[1]

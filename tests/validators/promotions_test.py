@@ -457,8 +457,13 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     # At the beginning of the next epoch the new validator should have ranking score equal or lower
     # to all of the Tendermint validators so it doesn’t get promoted.
     # The parameter <incubent_factor> is set sufficiently high to assure this (e.g., 1.1).
+    all_node_details = networkMod.get_node_details()
     node_detail = networkMod.get_node_details(node=new_node["id"])
     logging.info(f"ranking {node_detail['rankingScore']}")
+    for all_node_detail in all_node_details:
+        assert float(node_detail["rankingScore"]["rankingScore"]) <= float(
+            all_node_detail["rankingScore"]["rankingScore"]
+        ), "Ranking score of new validator greater than existing TM validators"
 
     utils.pause_until_new_epoch()
     _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
@@ -504,7 +509,9 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
 
     networkMod.log_nodes_scores("rankingScore pre-wait_until_performance_score_non_zero")
 
-    networkMod.wait_until_performance_score_non_zero(chosen_node=chosen_node, custom_value=0.00666666666666667)
+    # TODO: The below needs update once this spec issue is resolved - https://github.com/vegaprotocol/specs/issues/1649
+    # TODO: The system tests issue for the above task is - https://github.com/vegaprotocol/system-tests/issues/2031
+    networkMod.wait_until_performance_score_non_zero(chosen_node=chosen_node)
 
 
 @pytest.mark.network_infra
@@ -1039,7 +1046,7 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
         context, tendermint_3, trader=context["promotions_trader"][3][0], amount=1000 * 10**18
     )
     networkMod.submit_delegation_trx(
-        context, ersatz_2, trader=context["promotions_trader"][0][0], amount=6000 * 10**18
+        context, ersatz_2, trader=context["promotions_trader"][4][0], amount=6000 * 10**18
     )
 
     networkMod.log_nodes_scores("node details after bulk delegations")
@@ -1493,7 +1500,7 @@ def test_ownstake_scenario_seven(context, require_five_nodes):
     traders = [
         r[0]
         for r in networkMod.stakeholders(
-            context, force_new=True, stakeholder_type=("promotions_trader", 1, 70000 * 10**18)
+            context, force_new=True, stakeholder_type=("promotions_trader", 2, 70000 * 10**18)
         )
     ]
 
@@ -1520,10 +1527,10 @@ def test_ownstake_scenario_seven(context, require_five_nodes):
     networkMod.self_undelegate(context=context, node_id=tendermint_2, tokens=tendermint_2_self_undelegation_amount)
     networkMod.self_undelegate(context=context, node_id=tendermint_3, tokens=tendermint_3_self_undelegation_amount)
     networkMod.submit_delegation_trx(
-        context, ersatz_1, trader=context["promotions_trader"][0][0], amount=ersatz_1_delegation_amount
+        context, ersatz_1, trader=context["promotions_trader"][1][0], amount=ersatz_1_delegation_amount
     )
     networkMod.submit_delegation_trx(
-        context, ersatz_2, trader=context["promotions_trader"][0][0], amount=ersatz_2_delegation_amount
+        context, ersatz_2, trader=context["promotions_trader"][1][0], amount=ersatz_2_delegation_amount
     )
 
     networkMod.wait_for_node_status(node_id=ersatz_1, status="VALIDATOR_NODE_STATUS_TENDERMINT", timeout=40)
