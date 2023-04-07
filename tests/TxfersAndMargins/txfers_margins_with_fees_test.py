@@ -24,7 +24,13 @@ def setup(context):
         sys.exit(1)
     for trader in traders:
         pubKey = walletsMod.wallet_create_auth(trader, good_wallet_pass())
-        astsMod.deposit_asset(context, trader_id=trader, pubKey=pubKey, asset_id="VOTE", amount=1000)
+        astsMod.deposit_asset(
+            context,
+            trader_id=trader,
+            pubKey=pubKey,
+            asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+            amount=1000,
+        )
     context["AssetID"] = governMod.NewAsset(context, traders[0], traders[1], maxDep=10000000000)
 
     step = testScenList[0].get("Step")

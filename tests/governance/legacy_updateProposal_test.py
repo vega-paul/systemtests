@@ -65,7 +65,7 @@ def createWallets_topUpAccounts(context):
     # for trader in traders:
     #     pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
     #     tradersDict[trader] = pubKey
-    # astsMod.DepositAsset(context,tDict=tradersDict, assetId="VOTE", amount=1000)
+    # astsMod.DepositAsset(context,tDict=tradersDict, assetId="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2", amount=1000)
     return
 
 
