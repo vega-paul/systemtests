@@ -873,7 +873,7 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
     for oracle in [oracle1, oracle2, oracle3]:
         m = governMod.Market(context, proposer=proposer, oracle=oracle)
         m.propose(proposer)
-        ordersMod.reset_market(context, m.id, keep_orders=True, traders=traders)
+        ordersMod.reset_market(context, m.id, keep_orders=True)
         markets.append(m)
 
     wait_for_market_terminated(markets[0].id, timeout=60)

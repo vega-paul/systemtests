@@ -22,13 +22,12 @@ def continuous_setup(context):
 
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_FilledIOCMarketPartialOrder(context, marketId):
+def test_FilledIOCMarketPartialOrder(context, market, marketId):
     """
     0068-MATC-002
     If not enough volume is available to fully fill the order, the remaining will be cancelled
     """
 
-    ordersMod.reset_market(context, market=marketId)
     ord_ref, id = ordersMod.limit_order_submit(
         context, market=marketId, price=950, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
     )
@@ -57,13 +56,11 @@ def test_FilledIOCMarketPartialOrder(context, marketId):
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_FilledIOCMarketOrder(context, marketId):
+def test_FilledIOCMarketOrder(context, market, marketId):
     """
     0068-MATC-001
     Incoming MARKET orders will be matched against the opposite side of the book
     """
-    context["cancel_traders"] = context["traders"] + context["whales"]
-    ordersMod.reset_market(context, market=marketId)
     ord_ref, buy_id1 = ordersMod.limit_order_submit(
         context, market=marketId, price=1005, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
     )
@@ -96,14 +93,13 @@ def test_FilledIOCMarketOrder(context, marketId):
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_IOCLimitOrderNoMatchLeftActive(context, marketId):
+def test_IOCLimitOrderNoMatchLeftActive(context, market, marketId):
     """
     0068-MATC-004
     Incoming LIMIT orders will be matched against the opposite side of the book
     If there is no match the order will be cancelled
     """
 
-    ordersMod.reset_market(context, market=marketId)
     mprice = marketsTrading.get_market_data(marketId, "markPrice")
     ord_ref, id = ordersMod.limit_order_submit(
         context, market=marketId, price=950, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
@@ -137,13 +133,12 @@ def test_IOCLimitOrderNoMatchLeftActive(context, marketId):
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_IOCLimitOrderPartialMatchCancelled(context, marketId):
+def test_IOCLimitOrderPartialMatchCancelled(context, market, marketId):
     """
     0068-MATC-005
     Incoming LIMIT orders will be matched against the opposite side of the book
     If there is a partial match then the remaining will be cancelled
     """
-    ordersMod.reset_market(context, market=marketId)
     mprice = marketsTrading.get_market_data(marketId, "markPrice")
     ord_ref, id = ordersMod.limit_order_submit(
         context, market=marketId, price=950, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
@@ -179,13 +174,12 @@ def test_IOCLimitOrderPartialMatchCancelled(context, marketId):
 
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_FilledIOCOrder(context, marketId):
+def test_FilledIOCOrder(context, market, marketId):
     """
     0068-MATC-003
     Incoming LIMIT orders will be matched against the opposite side of the book,
     """
 
-    ordersMod.reset_market(context, market=marketId)
     ord_ref, id = ordersMod.limit_order_submit(
         context, market=marketId, price=950, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
     )
@@ -226,12 +220,11 @@ def test_FilledIOCOrder(context, marketId):
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_PeggedOrderActive(context, marketId, order_param):
+def test_PeggedOrderActive(context, market, marketId, order_param):
     """
     0068-MATC-006, 0068-MATC-011, 0037-OPEG-015
     Incoming IOC or FOK PEGGED orders will be rejected by the wallet as they are not valid.
     """
-    ordersMod.reset_market(context, market=marketId)
 
     wallet_response = ordersMod.pegged_order_submit(
         context,
@@ -251,14 +244,13 @@ def test_PeggedOrderActive(context, marketId, order_param):
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_FilledFOKMarketOrder(context, marketId):
+def test_FilledFOKMarketOrder(context, market, marketId):
     """
     0068-MATC-008
     User submits FOC Market order which is matched
     immediately with 2 other orders. Order is immediately Filled.
     """
 
-    ordersMod.reset_market(context, market=marketId)
     ord_ref, id = ordersMod.limit_order_submit(
         context, market=marketId, price=950, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
     )
@@ -289,7 +281,7 @@ def test_FilledFOKMarketOrder(context, marketId):
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_UnFilledFOKMarketOrder(context, marketId):
+def test_UnFilledFOKMarketOrder(context, market, marketId):
     """
     0068-MATC-008
     FOK order
@@ -298,7 +290,6 @@ def test_UnFilledFOKMarketOrder(context, marketId):
 
     mprice = marketsTrading.get_market_data(marketId, "markPrice")
 
-    ordersMod.reset_market(context, market=marketId)
     ord_ref, id = ordersMod.limit_order_submit(
         context, market=marketId, price=950, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
     )
@@ -329,14 +320,13 @@ def test_UnFilledFOKMarketOrder(context, marketId):
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_FilledFOKLimitOrder(context, marketId):
+def test_FilledFOKLimitOrder(context, market, marketId):
     """
     0068-MATC-009
     User submits FOC Limit order which is matched
     immediately with 2 other orders. Order is immediately Filled.
     """
 
-    ordersMod.reset_market(context, market=marketId)
     ord_ref, id = ordersMod.limit_order_submit(
         context, market=marketId, price=950, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
     )
@@ -367,14 +357,13 @@ def test_FilledFOKLimitOrder(context, marketId):
 @pytest.mark.matching_engine
 @pytest.mark.smoke
 @pytest.mark.full
-def test_UnFilledFOKLimitOrder(context, marketId):
+def test_UnFilledFOKLimitOrder(context, market, marketId):
     """
     0068-MATC-009
     User submits FOC Limit order which is matched
     immediately with 2 other orders. Order is immediately Filled.
     """
 
-    ordersMod.reset_market(context, market=marketId)
     ord_ref, id = ordersMod.limit_order_submit(
         context, market=marketId, price=950, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
     )
@@ -414,13 +403,12 @@ def test_UnFilledFOKLimitOrder(context, marketId):
 )
 @pytest.mark.full
 @pytest.mark.matching_enginex
-def test_MarketOrderRejectionsWrongTIF(context, marketId, order_param):
+def test_MarketOrderRejectionsWrongTIF(context, market, marketId, order_param):
     """
     0068-MATC-013
     For Good 'Til Time (GTT) / Good 'Till Cancelled (GTC) / Good For Normal (GFN) orders:
     Incoming MARKET orders are marked as rejected.
     """
-    ordersMod.reset_market(context, market=marketId)
     wallet_response = ordersMod.market_order_submit(
         context,
         market=marketId,
@@ -490,13 +478,12 @@ def test_FilledLimitOrder_GTT_GTC_GFN(context, marketId, order_param):
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_ActivePeggedOrder_GTT_GTC_GFN(context, marketId, order_param):
+def test_ActivePeggedOrder_GTT_GTC_GFN(context, market, marketId, order_param):
     """
     0068-MATC-015, 0037-OPEG-002
     For Good 'Til Time (GTT) / Good 'Till Cancelled (GTC) / Good For Normal (GFN) orders:
     Incoming PEGGED orders are repriced and placed on the book if the price is valid
     """
-    ordersMod.reset_market(context, market=marketId)
     if order_param[0] == "GTT":
         expireInSecs = 120
     else:
@@ -535,14 +522,13 @@ def test_ActivePeggedOrder_GTT_GTC_GFN(context, marketId, order_param):
 @pytest.mark.matching_engine
 @pytest.mark.smoke
 @pytest.mark.full
-def test_ParkedPeggedOrder_GTT_GTC_GFN(context, marketId, order_param):
+def test_ParkedPeggedOrder_GTT_GTC_GFN(context, market, marketId, order_param):
     """
     0068-MATC-016, 0037-OPEG-017
     For Good 'Til Time (GTT) / Good 'Till Cancelled (GTC) / Good For Normal (GFN) orders:
     Incoming PEGGED orders are repriced and placed on the book if the price is valid,
     otherwise they are parked.
     """
-    ordersMod.reset_market(context, market=marketId)
     if order_param[0] == "GTT":
         expireInSecs = 60
     else:
@@ -577,13 +563,13 @@ def test_ParkedPeggedOrder_GTT_GTC_GFN(context, marketId, order_param):
 @pytest.mark.matching_engine
 def test_NoBookVolumeEnterAuction(
     context,
+    market,
     marketId,
 ):
     """
     0068-MATC-017
     A market will enter auction if the volume on either side of the book is empty.
     """
-    ordersMod.reset_market(context, market=marketId)
     ordersMod.market_order_submit(
         context, market=marketId, size=50000, side="Sell", trader=context["traders"][3], tforce="IOC"
     )
@@ -623,6 +609,7 @@ def test_PriceMovementEnterAuction(
 @pytest.mark.matching_engine
 def test_LimitOrderWashTrades(
     context,
+    market,
     marketId,
 ):
     """
@@ -630,7 +617,6 @@ def test_LimitOrderWashTrades(
     FAll attempts to self trade are prevented and the aggressive side is
     STOPPED even if partially filled. The passive side is left untouched
     """
-    ordersMod.reset_market(context, market=marketId)
     order = ordersMod.limit_order_submit(
         context,
         market=marketId,
@@ -907,13 +893,12 @@ def test_PeggedOrdersRepricedExitAuction(
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine_x
-def test_cancelActiveAndParkedOrdersInTrading(context, marketId):
+def test_cancelActiveAndParkedOrdersInTrading(context, market, marketId):
     """
     0068-MATC-033, 0037-OPEG-007
     Any persistent order that is currently ACTIVE or PARKED can be canceled.
     Orders which are not currently on the orderbook but are parked due to being in auction should also be affected by cancels. (0033-OCAN-004)
     """
-    ordersMod.reset_market(context, market=marketId)
     active_GTC, active_GTC_id = ordersMod.limit_order_submit(
         context, market=marketId, side="Buy", price=970, trader=context["traders"][0], tforce="GTC", confirm_order=True
     )
@@ -998,12 +983,11 @@ def test_cancelActiveAndParkedOrdersInTrading(context, marketId):
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.matching_engine
-def test_amend_price_active_and_parked_orders_in_trading(context, marketId):
+def test_amend_price_active_and_parked_orders_in_trading(context, market, marketId):
     """
     0068-MATC-034, 0037-OPEG-006, 0037-OPEG-012, 0037-OPEG-014, 0037-OPEG-016, 0004-AMND-015
     The price of any persistent order can be updated
     """
-    ordersMod.reset_market(context, market=marketId)
 
     order_profile_dict = [
         {"market": marketId, "price": 960, "side": "Buy", "trader": context["traders"][0], "tforce": "GFN"},
@@ -1137,14 +1121,13 @@ def test_amend_price_active_and_parked_orders_in_trading(context, marketId):
 @pytest.mark.pegged
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_amend_size_active_and_parked_orders_in_trading(context, marketId):
+def test_amend_size_active_and_parked_orders_in_trading(context, market, marketId):
     """
     0068-MATC-035, 0037-OPEG-016
     The size of any persistent order can be updated
     Active buy orders, an existing buy order is amended which increases its size. (0006-POSI-018)
     Active buy orders, an existing buy order is amended which decreases its size. (0006-POSI-019)
     """
-    ordersMod.reset_market(context, market=marketId)
     active_GFA, GFA_id = ordersMod.limit_order_submit(
         context,
         market=marketId,
@@ -1253,14 +1236,13 @@ def test_amend_size_active_and_parked_orders_in_trading(context, marketId):
 @pytest.mark.matching_engine
 @pytest.mark.order_amend
 @pytest.mark.pegged
-def test_amend_tif_persistent_orders_in_trading(context, marketId):
+def test_amend_tif_persistent_orders_in_trading(context, market, marketId):
     """
     0068-MATC-036, 0004-AMND-006
     Changing the TIF can only occur between GTC and GTT.
     Any attempt to amend to another TIF flag is rejected.
     A GTT must have an expiresAt value but a GTC must not have one.
     """
-    ordersMod.reset_market(context, market=marketId)
     # active_GFN, GFN_id = ordersMod.limit_order_submit(context,
     #                                                   market=marketId,
     #                                                   side="Buy",
@@ -1313,13 +1295,11 @@ def test_amend_tif_persistent_orders_in_trading(context, marketId):
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.matching_engine
-def test_update_cancelled_orders_rejected_trading(context, marketId):
+def test_update_cancelled_orders_rejected_trading(context, market, marketId):
     """
     0068-MATC-037, 0004-AMND-017, 0004-AMND-018, 0004-AMND-019
     An update to an order that is not ACTIVE or PARKED (Stopped, Cancelled, Expired, Filled) will be rejected
     """
-    ordersMod.reset_market(context, market=marketId)
-
     limit_filled_p, limit_filled_p_id = ordersMod.limit_order_submit(
         context, market=marketId, side="Sell", price=960, trader=context["traders"][1], tforce="GFN", confirm_order=True
     )

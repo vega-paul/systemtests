@@ -56,6 +56,11 @@ def limit_order_submit(
     ord_id = None
     if ord_ref is None:
         ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
+    else:
+        if ord_ref in context["current_test_name"]:
+            raise AssertionError(
+                f"Cannot submit order with reference partially matching testId - pls choose a unique order reference"
+            )
     expiresAt = 0
     if expireInSecs:
         if isinstance(expireInSecs, int):
@@ -414,7 +419,8 @@ def wait_for_last_order_in_data_node():
 
 
 @timefunc
-def cancel_all_market_orders(context, market, side=None, status_check=True):
+def cancel_all_market_orders(context, market, side=None):
+    wait_for_last_order_in_data_node()
     if side:
         assert side in ["SIDE_BUY", "SIDE_SELL"]
         logging.info(f"Cancel all applicable orders for {market=} and {side=}")
@@ -427,17 +433,32 @@ def cancel_all_market_orders(context, market, side=None, status_check=True):
     if len(orders) == 0:
         logging.info(f"No orders found for market")
         return
+
+    def should_cancel_order(order):
+        return (
+            (side is None or order["side"] == side)
+            and order["partyId"] != "network"
+            and order["type"] != "TYPE_NETWORK"
+            and order["status"] not in settings.off_book_status
+            and order["liquidityProvisionId"] == ""
+        )
+
     logging.info(f"Orders found for market {len(orders)} {orders}")
-    for ord in orders:
-        if (side is None or ord["side"] == side) and ord["partyId"] != "network" and ord["type"] != "TYPE_NETWORK":
-            if status_check:
-                if ord["status"] in settings.off_book_status:
-                    continue
-            logging.info(f"Cancelling {ord['id']} status {ord['status']} from {market}")
-            trader = utils.inverse_trader_lookup(context, ord["partyId"])
-            cancel_order(context, market=ord["marketId"], trader=trader, orderId=ord["id"], confirm_cancel=True)
-        else:
-            logging.info(f"ignoring order with id: {ord['id']}")
+
+    orders_to_cancel = [o for o in orders if should_cancel_order(o)]
+    logging.info(f"Cancel {len(orders_to_cancel)} relevant orders.")
+    traders_cancelled = []
+    for ord in orders_to_cancel:
+        logging.info(f"Cancelling {ord['id']} status {ord['status']} from {market}")
+        trader = utils.inverse_trader_lookup(context, ord["partyId"])
+        if trader not in traders_cancelled:
+            # Cancel all orders for each trader we find. Might reduce the number of transactions we have to make.
+            cancel_order(context, market=ord["marketId"], trader=trader, confirm_cancel=False)
+            traders_cancelled.append(trader)
+
+    # Now check all the ones we cancelled were cancelled
+    for ord in orders_to_cancel:
+        wait_for_order_status(ord["reference"], "STATUS_CANCELLED")
 
     logging.info(f"Cancel Orders processed in {time.time() - now}s")
 
@@ -1734,30 +1755,14 @@ def reset_market(
     keep_orders=False,
     recursive=False,
     asset_to_use="AssetID",
-    traders=None,
     submit_liquidity=False,
 ):
-    if traders is None:
-        try:
-            traders = context["traders"]
-        except KeyError:
-            traders = []
-    cancel_traders = context.get("cancel_traders", None)
-    if cancel_traders is None:
-        cancel_traders = []
-    original_cancel_traders = copy.deepcopy(cancel_traders)  # Keep a note in case we need to try function at the end
     current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
 
     logging.info(f"Reset - target state {state_reqd} current state {current_state} {market}")
 
     # remove all additional LPs if added
     cancel_additional_lps(context, market)
-
-    if len(cancel_traders) > 0:
-        cancel_traders = [cancel_traders] if type(cancel_traders) is str else cancel_traders
-        logging.info(f"Reset - Cancelling specific traders orders {cancel_traders}....")
-        cancel_traders_orders(context, cancel_traders)
-        current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
 
     if submit_liquidity:
         proposer = governMod.GetProposalByID(market)["data"]["proposal"]["partyId"]
@@ -1772,20 +1777,23 @@ def reset_market(
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_MONITORING_AUCTION":
         if not keep_orders:
             logging.info("Reset - Cancelling traders orders....")
-            cancel_traders_orders(context, context["traders"])
+            cancel_all_market_orders(context, market)
         current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
 
     if "CONTINUOUS" in state_reqd and "CONTINUOUS" in current_state:
         if not keep_orders:
             logging.info("Reset - Cancelling traders orders....")
-            cancel_traders_orders(context, context["traders"])
+            cancel_all_market_orders(context, market)
+            marketsTrading.wait_for_market_data_update(
+                market, param="marketTradingMode", exp_value="TRADING_MODE_MONITORING_AUCTION"
+            )
         current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
 
     if "AUCTION" in state_reqd and "CONTINUOUS" in current_state:
         cancel_traders_orders(context, context["auction_volume_traders"])
         if not keep_orders:
             logging.info("Reset - Cancelling traders orders....")
-            cancel_traders_orders(context, context["traders"])
+            cancel_all_market_orders(context, market)
         current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
 
     if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
@@ -1805,7 +1813,6 @@ def reset_market(
             logging.info(
                 "Failed to reset market. Very occasionally, this happens because data-node is slow. Retry once."
             )
-            context["cancel_traders"] = original_cancel_traders
             reset_market(
                 context,
                 market=market,
@@ -1870,6 +1877,7 @@ def WaitOrderFilled(order_ref, timeout=10):
 
 
 def wait_for_order_status(order_ref, status, timeout=10):
+    logging.info(f"Waiting for order {order_ref} to have status: {status}")
     order_status = False
 
     order = Get_Order_ByRef(order_ref)
@@ -1885,7 +1893,7 @@ def wait_for_order_status(order_ref, status, timeout=10):
         if "status" in order:
             order_status = order["status"]
         if c % 5 == 0:
-            logging.info(f"Waiting for order to be {status}... {order}")
+            logging.info(f"Waiting for order {order_ref} to have status: {status}")
     assert order_status == status
 
 

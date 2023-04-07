@@ -673,13 +673,13 @@ def test_MarketCrossedBook(context):
 def test_GetOrderByMarketAndId(
     order_param,
     context,
+    market,
 ):
     """
     Submit GTC order.
     Retrieve order using OrderByMarketID
     and check fields and values.
     """
-    ordersMod.reset_market(context, market=context["MarketID"])
     ord_ref, ord_id = ordersMod.limit_order_submit(
         context,
         market=context["MarketID"],
@@ -724,12 +724,11 @@ def test_OrdersByMarket(context):
     ),
     indirect=True,
 )
-def test_OrdersByPartyId(context, order_param):
+def test_OrdersByPartyId(context, order_param, market):
     """
     Check that orders belong to the given
     PartyId using OrdersByParty.
     """
-    ordersMod.reset_market(context, market=context["MarketID"])
     logging.info("Step1. Submit Limit order")
     oref, oid = ordersMod.limit_order_submit(
         context,

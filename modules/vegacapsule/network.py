@@ -391,7 +391,6 @@ class Network:
     def context_setup(context):
         """Do this setup in a non-fixture function, so that it can be called again by test code if we need to reset context,
         such as when the network is reset."""
-        context.setdefault("cancel_traders", [])
         context.setdefault("pubkeys", {})
         # store all network params from datanode ListNetworkParameters which are our network startup values
         logging.info(f"Storing startup genesis network params")

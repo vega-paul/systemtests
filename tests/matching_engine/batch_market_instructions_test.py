@@ -27,14 +27,13 @@ def continuous_setup(context):
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
-def test_batch_basic_order_cancel_amend(context, marketId):
+def test_batch_basic_order_cancel_amend(context, market, marketId):
     """
     0074-BTCH-001
     Given a market with a party having two orders, A and B, a batch transaction to cancel A,
     amend B to B' and place a limit order which does not immediately execute C should result in
     a market with orders B' and C.
     """
-    ordersMod.reset_market(context, market=marketId)
     _, id_a = ordersMod.limit_order_submit(
         context, market=marketId, price=950, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
     )
@@ -76,7 +75,7 @@ def test_batch_basic_order_cancel_amend(context, marketId):
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
-def test_batch_basic_order_multiple_amends(context, marketId):
+def test_batch_basic_order_multiple_amends(context, market, marketId):
     """
     0074-BTCH-002
     Any batch transaction containing more than one amend to the same order ID
@@ -84,7 +83,6 @@ def test_batch_basic_order_multiple_amends(context, marketId):
     should error without being executed.
     """
 
-    ordersMod.reset_market(context, market=marketId)
     _, id_a = ordersMod.limit_order_submit(
         context, market=marketId, price=950, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
     )
@@ -105,13 +103,12 @@ def test_batch_basic_order_multiple_amends(context, marketId):
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
-def test_batch_error_doesnt_stop_later_calls(context, marketId):
+def test_batch_error_doesnt_stop_later_calls(context, market, marketId):
     """
     0074-BTCH-003
     An error in any instruction should be logged and returned to
      the caller but later instructions should still be attempted.
     """
-    ordersMod.reset_market(context, market=marketId)
 
     ord_ref = f"{uuid.uuid4()}"
     order_sub = ordersMod.create_order_request(
@@ -276,14 +273,13 @@ def test_batch_price_auction_enters_mid_batch(context, marketId):
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
-def test_batch_price_cant_use_double_margin(context, marketId):
+def test_batch_price_cant_use_double_margin(context, market, marketId):
     """
     0074-BTCH-006
     a batch consisting of two limit order placements C1 and C2
     where the party has enough balance to place either of them
     individually but not both should place C1 but reject C2
     """
-    ordersMod.reset_market(context, market=marketId)
 
     ord_ref = f"{uuid.uuid4()}"
     order_sub = ordersMod.create_order_request(
@@ -318,7 +314,7 @@ def test_batch_price_cant_use_double_margin(context, marketId):
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
-def test_max_batch_size_limits_instructions_count(context, proposer, marketId):
+def test_max_batch_size_limits_instructions_count(context, proposer, market, marketId):
     """
     0074-BTCH-007
     A batch transaction with more instructions than network.spam_protection.max_batch_size should fail.
@@ -326,7 +322,6 @@ def test_max_batch_size_limits_instructions_count(context, proposer, marketId):
     # force a small value for batch size
     downsize_batch_max_instructions = NetworkParam(context, keyChange="spam.protection.max.batchSize", valChange="3")
     downsize_batch_max_instructions.propose(proposer)
-    ordersMod.reset_market(context, market=marketId)
 
     # prepare more instructions that the batch can handle
     ord_ref = f"{uuid.uuid4()}"
@@ -374,12 +369,11 @@ def test_max_batch_size_limits_instructions_count(context, proposer, marketId):
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
-def test_order_of_executing_batch_instructions_is_respected(context, marketId):
+def test_order_of_executing_batch_instructions_is_respected(context, market, marketId):
     """
     0074-BTCH-008
     Instructions in the batch should be executed in the order Cancellations -> Amendments -> Creations.
     """
-    ordersMod.reset_market(context, market=marketId)
 
     # place an order to be cancelled later as batch instruction
     ref1, id_1 = ordersMod.limit_order_submit(
@@ -420,12 +414,11 @@ def test_order_of_executing_batch_instructions_is_respected(context, marketId):
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
-def test_margin_released_in_batch_instructions_is_available_immediately(context, marketId):
+def test_margin_released_in_batch_instructions_is_available_immediately(context, market, marketId):
     """
     0074-BTCH-009
     Margin released by cancellations or amendments within the batch should be immediately available for later instructions
     """
-    ordersMod.reset_market(context, market=marketId)
     # setup a trader with low balance
     trader = marketsTrading.traders(context, deposit=True, deposit_amount=100, new_trader_set=True)[0]
     # setup an order that would eat up most trader balance
@@ -551,13 +544,12 @@ def test_position_resolution_happens_immediately_if_trader_distressed_during_bat
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
-def test_order_for_same_type_batch_instructions_is_respected(context, marketId):
+def test_order_for_same_type_batch_instructions_is_respected(context, market, marketId):
     """
     0074-BTCH-011
     Instructions within the same category within a batch should be executed in the order they are received. For example,
     if two Cancellations instructions are submitted in a batch: [C1, C2], then C1 should be executed before C2.
     """
-    ordersMod.reset_market(context, market=marketId)
     trader = marketsTrading.traders(context, count=1, deposit_amount=2000, new_trader_set=True)[0]
     # place an order conventionally labeled with ID 2 first
     ref2, id_2 = ordersMod.limit_order_submit(

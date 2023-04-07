@@ -273,13 +273,12 @@ def test_AuctionPeggedOrdersParked_GTC_GTT_GFA(context, order_param):
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_PeggedParkedIntoAuction(context):
+def test_PeggedParkedIntoAuction(context, market):
     """
     0068-MATC-026
     When a market moves into an auction:
     All PEGGED orders are parked (and have their status set to PARKED).
     """
-    ordersMod.reset_market(context, market=context["MarketID"])
 
     ord_ref, _ = ordersMod.pegged_order_submit(
         context,
@@ -321,14 +320,13 @@ def test_PeggedParkedIntoAuction(context):
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_GFN_OrdersCancelledIntoAuction(context):
+def test_GFN_OrdersCancelledIntoAuction(context, market):
     """
     0068-MATC-027
     0026-AUCT-015
     When a market moves into an auction:
     All GFN orders are cancelled..
     """
-    ordersMod.reset_market(context, market=context["MarketID"])
 
     ord_ref, _ = ordersMod.limit_order_submit(
         context, market=context["MarketID"], side="Sell", price=960, trader=context["traders"][1], tforce="GFN"
@@ -359,7 +357,6 @@ def test_GTC_GTT_OrdersActiveIntoAuction(context):
     When a market moves into an auction:
     All GTC/GTT orders remain on the book untouched.
     """
-    ordersMod.reset_market(context, market=context["MarketID"])
 
     ord_ref_GTT, o_gtt_id = ordersMod.limit_order_submit(
         context,

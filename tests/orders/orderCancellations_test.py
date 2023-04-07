@@ -61,7 +61,6 @@ def test_BulkCancelActivePeggedForTrader(order_param, context):
     Each party should only have one margin account per market. (0013-ACCT-008)
     Cannot have a non-zero balance on a margin account where there's no position / position size = 0 and no active orders. (0013-ACCT-009)
     """
-    ordersMod.reset_market(context, market=context["MarketID"])
     ruser = marketsTrading.traders(context, deposit=True, update_balance=True, trader_type="temp")[0]
     mprice = marketsTrading.get_market_data(context["MarketID"], "markPrice")
     pubKey = context["pubkeys"][ruser]
@@ -683,14 +682,13 @@ def test_ParkActivePeggedRefCancelled(context, order_param):
 
 @pytest.mark.full
 @pytest.mark.smoke
-def test_CancelGTCOrder(context):
+def test_CancelGTCOrder(context, market):
     """
     User Submits a GTC order.
     Order is Active before being Cancelled.
     Order status is set to Cancelled.
     An order cancelled by orderID+marketID+partyID will be removed from the order book and an order update message will be emitted (0033-OCAN-001)
     """
-    ordersMod.reset_market(context, market=context["MarketID"])
     logging.info("Step1. Submit Limit Buy GTC order")
     ord_ref_1, o_id_1 = ordersMod.limit_order_submit(
         context,

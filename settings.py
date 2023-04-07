@@ -1149,4 +1149,5 @@ off_book_status = [
     "STATUS_REJECTED",
     "STATUS_STOPPED",
     "STATUS_EXPIRED",
+    "STATUS_PARTIALLY_FILLED",
 ]
