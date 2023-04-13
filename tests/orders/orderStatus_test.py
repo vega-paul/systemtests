@@ -12,6 +12,7 @@ from modules.marketTrad import marketsTrading
 import settings
 
 from modules.utils import utils
+from modules.walletMod import walletsMod
 
 
 def add_mprec(amount, market=None, ovr=None):
@@ -1010,4 +1011,170 @@ def test_order_market_closed(context, proposer):
         ordRef=order_ref,
         tforce="GTC",
         ordtype="Limit",
+    )
+
+
+@pytest.mark.full
+@pytest.mark.orders
+def test_PostReduceOnly_Order(context):
+    """
+    0068-MATC-039;0068-MATC-052;0068-MATC-053;0068-MATC-054;0068-MATC-057;0068-MATC-058;0068-MATC-059;
+    Test when the post-only and reduce orders should be rejected by wallet
+    """
+    # Reset the Market
+    market_id = context["order_status_market"]
+    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
+    # 0068-MATC-039: FOK LO post-only should be rejected by wallet
+    wallet_response = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=300,
+        price=950,
+        side="Sell",
+        trader=context["order_status_traders"][0],
+        tforce="FOK",
+        confirm_order=False,
+        post_only=True,
+    )
+    assert "order_submission.post_only (only valid for persistent orders" in wallet_response
+
+    # 0068-MATC-054: GTT reduce-only should be rejected by wallet
+    wallet_response = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=300,
+        price=950,
+        side="Sell",
+        trader=context["order_status_traders"][0],
+        tforce="GTT",
+        confirm_order=False,
+        reduce_only=True,
+    )
+    assert "order_submission.reduce_only (only valid for non-persistent orders" in wallet_response
+
+    # 0068-MATC-057: IOC LO post-only should be rejected by wallet
+    wallet_response = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=300,
+        price=950,
+        side="Sell",
+        trader=context["order_status_traders"][0],
+        tforce="IOC",
+        confirm_order=False,
+        post_only=True,
+    )
+    assert "order_submission.post_only (only valid for persistent orders" in wallet_response
+
+    # 0068-MATC-059: IOC LO reduce-only post-only should be rejected by wallet
+    wallet_response = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=300,
+        price=950,
+        side="Sell",
+        trader=context["order_status_traders"][0],
+        tforce="IOC",
+        confirm_order=False,
+        reduce_only=True,
+        post_only=True,
+    )
+    assert (
+        "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only" in wallet_response
+    )
+
+    # 0068-MATC-053: FOK LO reduce-only post-only should be rejected by wallet
+    wallet_response = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=300,
+        price=950,
+        side="Sell",
+        trader=context["order_status_traders"][0],
+        tforce="FOK",
+        confirm_order=False,
+        reduce_only=True,
+        post_only=True,
+    )
+    assert (
+        "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only" in wallet_response
+    )
+
+
+# Test reduce-only pegged order
+@pytest.mark.parametrize(
+    "order_param",
+    (
+        [
+            2,
+            "Buy",
+            "FOK",
+            "midPrice",
+            10,
+            False,
+            True,
+            "is expected to have a time in force of type GTT, GTC or GFN when the order is pegged",
+        ],
+    ),
+    indirect=True,
+)
+# 0068-MATC-052: FOK pegged order reduce-only should be rejected by wallet
+def test_pegged_reduceonly_FOK(context, order_param):
+    ruser = utils.stringRand(10)
+    market_id = context["order_status_market"]
+    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
+    pubKey = walletsMod.wallet_create_auth(ruser, settings.good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    ordersMod.Exception_Pegged_Order_Submit(
+        context,
+        trader=ruser,
+        market=market_id,
+        size=order_param[0],
+        side=order_param[1],
+        tforce=order_param[2],
+        pegRef=order_param[3],
+        pegOffset=order_param[4],
+        ordType="Limit",
+        post_only=order_param[5],
+        reduce_only=order_param[6],
+        errMsg=order_param[7],
+    )
+
+
+@pytest.mark.parametrize(
+    "order_param",
+    (
+        [
+            2,
+            "Buy",
+            "IOC",
+            "midPrice",
+            10,
+            False,
+            True,
+            "is expected to have a time in force of type GTT, GTC or GFN when the order is pegged",
+        ],
+    ),
+    indirect=True,
+)
+# 0068-MATC-058: IOC pegged order reduce-only should be rejected by wallet
+def test_pegged_reduceonly_IOC(context, order_param):
+    ruser = utils.stringRand(10)
+    market_id = context["order_status_market"]
+    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
+    pubKey = walletsMod.wallet_create_auth(ruser, settings.good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    ordersMod.Exception_Pegged_Order_Submit(
+        context,
+        trader=ruser,
+        market=market_id,
+        size=order_param[0],
+        side=order_param[1],
+        tforce=order_param[2],
+        pegRef=order_param[3],
+        pegOffset=order_param[4],
+        ordType="Limit",
+        post_only=order_param[5],
+        reduce_only=order_param[6],
+        errMsg=order_param[7],
     )

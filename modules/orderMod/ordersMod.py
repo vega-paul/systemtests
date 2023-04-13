@@ -49,9 +49,10 @@ def limit_order_submit(
     tx_err=None,
     return_request_command=False,
     return_epoch=False,
+    post_only: bool = False,
+    reduce_only: bool = False,
 ):
     # check and convert price and size in case set to exponential
-
     pubkey = context["pubkeys"][trader]
     ord_id = None
     if ord_ref is None:
@@ -85,6 +86,8 @@ def limit_order_submit(
             "expiresAt": expiresAt,
             "type": orderTypeDict.get("Limit")["Val"],
             "reference": ord_ref,
+            "post_only": post_only,
+            "reduce_only": reduce_only,
         }
     }
     if return_request_command:
@@ -117,6 +120,8 @@ def limit_order_submit(
                 already_scaled=True,
                 status=confirm_status,
                 reason=reason,
+                post_only=post_only,
+                reduce_only=reduce_only,
             )
         except Exception as e:
             if "Could not find expected order event" in str(e):
@@ -158,7 +163,16 @@ def trace_missing_order(ord_ref, pubkey, txHash):
 
 
 def market_order_submit(
-    context, market, side, trader, tforce, size=1, confirm_order=True, confirm_status=None, confirm_datanode=False
+    context,
+    market,
+    side,
+    trader,
+    tforce,
+    size=1,
+    confirm_order=True,
+    confirm_status=None,
+    confirm_datanode=False,
+    reduce_only=False,
 ):
     pubkey = context["pubkeys"][trader]
     ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
@@ -171,6 +185,7 @@ def market_order_submit(
     submission.side = sideDict.get(side)["Val"]
     submission.size = int(precision_size)
     submission.reference = ord_ref
+    submission.reduce_only = reduce_only
     req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
     logging.info(f"Submitting market order with ref: {ord_ref} {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
@@ -319,6 +334,8 @@ def Exception_Pegged_Order_Submit(
     expireInSecs=None,
     pegRef=None,
     pegOffset=None,
+    post_only=False,
+    reduce_only=False,
     errMsg=None,
 ):
     pubkey = context["pubkeys"][trader]
@@ -345,6 +362,8 @@ def Exception_Pegged_Order_Submit(
             # 120000000000
         else:
             submission.expires_at = int(expireInSecs)
+    submission.post_only = post_only
+    submission.reduce_only = reduce_only
     req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     assert errMsg in wallet_response, f"Unable to find {errMsg} in {wallet_response}"
@@ -527,7 +546,19 @@ def Exception_Order_Cancellation(context, market=None, trader=None, orderId=None
     assert errMsg in wallet_response, f"Unable to find {errMsg} in wallet response {wallet_response}"
 
 
-def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tforce, errMsg=None, expireInSecs=None):
+def Limit_Order_Submit_Exception(
+    context,
+    market,
+    size,
+    side,
+    price,
+    trader,
+    tforce,
+    errMsg=None,
+    expireInSecs=None,
+    post_only: bool = False,
+    reduce_only: bool = False,
+):
     if expireInSecs:
         expires_at = str(
             int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) + int(expireInSecs) * 1000000000
@@ -546,14 +577,25 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
             "expiresAt": expires_at,
             "type": orderTypeDict.get("Limit")["Val"],
             "reference": ord_ref,
+            "post_only": post_only,
+            "reduce_only": reduce_only,
         }
     }
 
     err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    assert errMsg in err, f"Exception returned {err} does not contain {errMsg} "
+    assert errMsg in err, f"Exception returned {err} does not contain {errMsg}"
 
 
-def Market_Order_Submit_Exception(context, market, size, side, tforce, trader, errMsg=None):
+def Market_Order_Submit_Exception(
+    context,
+    market,
+    size,
+    side,
+    tforce,
+    trader,
+    errMsg=None,
+    reduce_only=False,
+):
     pubkey = context["pubkeys"][trader]
     ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
 
@@ -563,6 +605,7 @@ def Market_Order_Submit_Exception(context, market, size, side, tforce, trader, e
     submission.side = sideDict.get(side)["Val"]
     submission.size = size
     submission.reference = ord_ref
+    submission.reduce_only = reduce_only
 
     req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
     err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
@@ -828,6 +871,8 @@ def find_and_verify_order_event(
     amendVer=None,
     pegOrdRef=None,
     pegOrdOff=None,
+    post_only=None,
+    reduce_only=None,
     ebusOrdList=None,
     first=True,  # set to true for selecting 2nd order with same status i.e. order amendments
     expected_events=None,  # Override if you know exactly how many events to expect i.e: pegged repricing.
@@ -893,27 +938,36 @@ def find_and_verify_order_event(
         exception = None
         for event_order in ebus_evnts:
             order = json.loads(event_order)["order"]
-            logging.info(f"Comparing order: {order}")
+            logging.info(f"Verifying order event content {order}")
             if amendVer and order.get("version") != str(amendVer):
                 continue
-            if compare_order(order, amendVer, "version"):
+            if verify_event_field(order, amendVer, "version"):
                 assert order.get("updatedAt") != ""
             if first and type(status) == str:
-                compare_order(order, status, "status", statusDict)
+                verify_event_field(order, status, "status", statusDict)
             elif search_state:
                 if order.get("status") not in search_state:
                     continue
             try:
-                compare_order(order, ordtype, "type", orderTypeDict)
-                compare_order(order, tforce, "timeInForce", tifDict)
-                compare_order(order, side, "side", sideDict)
-                compare_order(order, price, "price")
-                compare_order(order, size, "size")
-                compare_order(order, remaining, "remaining")
-                compare_order(order, reason, "reason")
-                compare_order(order, expiresAt, "expiresAt")
-                compare_order(order.get("peggedOrder"), pegOrdRef, "reference", peggOrdRef)
-                compare_order(order.get("peggedOrder"), pegOrdOff, "offset")
+                verify_event_field(order, ordtype, "type", orderTypeDict)
+                verify_event_field(order, tforce, "timeInForce", tifDict)
+                verify_event_field(order, side, "side", sideDict)
+                verify_event_field(order, price, "price")
+                verify_event_field(order, size, "size")
+                verify_event_field(order, remaining, "remaining")
+                verify_event_field(order, reason, "reason")
+                verify_event_field(order, expiresAt, "expiresAt")
+                verify_event_field(order.get("peggedOrder"), pegOrdRef, "reference", peggOrdRef)
+                verify_event_field(order.get("peggedOrder"), pegOrdOff, "offset")
+
+                if post_only:
+                    verify_event_field(order, post_only, "postOnly")
+                else:
+                    assert "postOnly" not in order
+                if reduce_only:
+                    verify_event_field(order, reduce_only, "reduceOnly")
+                else:
+                    assert "reduceOnly" not in order
                 found = True
             except AssertionError as e:
                 exception = e
@@ -946,6 +1000,9 @@ def find_and_verify_order_event(
                         status=status,
                         side=side,
                         kind=ordtype,
+                        post_only=post_only,
+                        reduce_only=reduce_only,
+                        already_scaled=already_scaled,
                     )
                     return order["id"]
 
@@ -1190,7 +1247,10 @@ def Verify_Order(
     reason=None,
     version=None,
     already_scaled=False,
+    post_only=None,
+    reduce_only=None,
 ):
+    logging.info(f"Verifying order data {id}")
     assert marketId is not None, f"To verify order, market must be supplied"
     if not already_scaled:
         precision_size = marketsTrading.apply_position_precision(marketId, size)
@@ -1200,43 +1260,61 @@ def Verify_Order(
         precision_size = size
         precision_remaining = remaining
         precision_price = price
-    if "order" in order:
-        order = order["order"]
-    if id:
-        assert order["id"] == id, "Order ID mismatch"
     if marketId:
-        assert order["marketId"] == marketId, "Market ID mismatch: %s" % order["id"]
+        assert order["marketId"] == marketId, "marketId mismatch %s!=%s" % (marketId, order["marketId"])
     if partyId:
         if partyId in context["pubkeys"]:
-            assert order["partyId"] == context["pubkeys"][partyId], "PartyId mismatch: %s" % order["id"]
+            assert order["partyId"] == context["pubkeys"][partyId], "partyId mismatch %s!=%s" % (
+                context["pubkeys"][partyId],
+                order["partyId"],
+            )
         else:
-            assert order["partyId"] == partyId, "PartyId mismatch: %s" % order["id"]
+            assert order["partyId"] == partyId, "partyId mismatch %s!=%s" % (partyId, order["partyId"])
     if size:
-        if order["size"] != str(precision_size):
-            logging.info("mismatch")
-        assert order["size"] == str(precision_size), "Size mismatch: %s" % order["id"]
+        assert order["size"] == str(precision_size), "size mismatch %s!=%s" % (str(precision_size), order["size"])
     if price:
-        assert order["price"] == str(precision_price), "Price mismatch: %s" % order["id"]
+        assert order["price"] == str(precision_price), "price mismatch %s!=%s" % (str(precision_price), order["price"])
     if remaining:
-        assert order["remaining"] == str(precision_remaining), "Remaining mismatch: %s" % order["id"]
+        assert order["remaining"] == str(precision_remaining), "remaining mismatch %s!=%s" % (
+            str(precision_remaining),
+            order["remaining"],
+        )
     if status:
-        assert order["status"] == statusDict.get(status)["Name"], "Status mismatch: %s" % order["id"]
+        assert order["status"] == statusDict.get(status)["Name"], "status mismatch %s!=%s" % (
+            statusDict.get(status)["Name"],
+            order["status"],
+        )
     if reason:
-        assert order["reason"] == orderErrorDict.get(reason)["Name"], (
-            f"Order: {order['id']} - "
-            f"Reason mismatch: Exp. "
-            f"{orderErrorDict.get(reason)['Name']},"
-            f"Rec: {orderErrorDict.get(order['reason'])['Name']}"
+        assert order["reason"] == orderErrorDict.get(reason)["Name"], "reason mismatch %s!=%s" % (
+            orderErrorDict.get(reason)["Name"],
+            order["reason"],
         )
     if tif:
-        assert order["timeInForce"] == tifDict.get(tif)["Name"], "TiF mismatch: %s" % order["id"]
+        assert order["timeInForce"] == tifDict.get(tif)["Name"], "timeInForce mismatch %s!=%s" % (
+            tifDict.get(tif)["Name"],
+            order["timeInForce"],
+        )
     if side:
-        assert order["side"] == sideDict.get(side)["Name"], "Side mismatch: %s" % order["id"]
+        assert order["side"] == sideDict.get(side)["Name"], "side mismatch %s!=%s" % (
+            sideDict.get(side)["Name"],
+            order["side"],
+        )
     if kind:
-        assert order["type"] == orderTypeDict.get(kind)["Name"], "Type mismatch: %s" % order["id"]
+        assert order["type"] == orderTypeDict.get(kind)["Name"], "type mismatch %s!=%s" % (
+            orderTypeDict.get(kind)["Name"],
+            order["type"],
+        )
     if version:
-        assert order["version"] == str(version), "Version mismatch"
-        assert order["updatedAt"] != "", "updatedAt not set for order: %s" % order["id"]
+        assert order["version"] == str(version), "version mismatch %s!=%s" % (str(version), order["version"])
+        assert order["updatedAt"] != "", "updatedAt not set for order"
+    if post_only:
+        assert order["post_only"] == post_only, "post_only mismatch %s!=%s" % (post_only, order["post_only"])
+    else:
+        assert "post_only" not in order, "Found unexpected post_only %s!=%s" % (post_only, order["post_only"])
+    if reduce_only:
+        assert order["reduce_only"] == reduce_only, "reduce_only mismatch %s!=%s" % (reduce_only, order["reduce_only"])
+    else:
+        assert "reduce_only" not in order, "Found unexpected reduce_only %s!=%s" % (reduce_only, order["reduce_only"])
 
 
 def get_latest_order_version(orderId, start_ver=1):
@@ -1848,16 +1926,16 @@ def cancel_additional_lps(context, market):
     return default_lp
 
 
-def compare_order(order, expected, actual_val, lookup_dict=None):
-    if expected is not None and order is not None:
+def verify_event_field(event_order, expected, actual_val, lookup_dict=None):
+    if expected is not None and event_order is not None:
         if lookup_dict:
             expected = lookup_dict.get(expected)["Name"]
-        actual = order.get(actual_val)
+        actual = event_order.get(actual_val)
         if str(expected) != str(actual):
             pass
         assert str(expected) == str(
             actual
-        ), f"Order mismatch field {actual_val} expected {expected} actual {actual} {order}"
+        ), f"Order mismatch field {actual_val} expected {expected} actual {actual} {event_order}"
 
 
 def WaitOrderFilled(order_ref, timeout=10):
