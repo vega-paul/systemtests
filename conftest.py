@@ -359,7 +359,6 @@ def all_test_setup_teardown(request, context, report_acs):
     if request.node.get_closest_marker("lnl_create") is None:
         utils.reset_network_params(context)
 
-    context["cancel_traders"] = []
     test_finish_time = time.time()
     st_end = f"Teardown Function {request.node.name} {round(test_finish_time-test_start_time,2)}s"
     logging.info("*" * len(st_end))

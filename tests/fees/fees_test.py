@@ -40,11 +40,8 @@ def fees_setup(context):
     t3 = marketsTrading.traders(
         context, trader_type="fees_trader_1", deposit=True, update_balance=True, deposit_amount=1
     )[0]
-    # Have to set on class currently, since Prep_data isn't a shared instance. Instances shadow the class variable
-    context["cancel_traders"] = [t0, t1, t2, t3]  # This makes sure we cancel these traders' orders between tests.
 
     # get precisions
-
     asset_precision = int(astsMod.get_asset_by_id(context["AssetID"])["details"]["decimals"])
     market_precision = int(marketsTrading.get_market(marketId=context["MarketID"])["decimalPlaces"])
     position_precision = int(marketsTrading.get_market(marketId=context["MarketID"])["positionDecimalPlaces"])
@@ -55,9 +52,6 @@ def fees_setup(context):
     e_length = networkMod.return_network_param("validators.epoch.length")
     governMod.param_change(context, keyChange="validators.epoch.length", valChange="10s", reset_param=False)
     utils.wait_until_epoch_length_updated(10)
-    yield
-    # Unless prepdata cancel traders to save other tests.
-    context["cancel_traders"] = None
 
 
 @pytest.fixture(autouse=True)

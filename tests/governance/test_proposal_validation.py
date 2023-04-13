@@ -786,62 +786,75 @@ def test_graphQl_CheckMetaData():
     Checks that metadata values are in New proposals.
     """
     logging.info(f"Validating graphql full proposal query....")
-    query = """
-  {
-  proposalsConnection {
-    edges {
-      node {
-        id
-        reference
-        state
-        party {
-          id
-        }
-        datetime
-        terms {      
-          change{
-            ... on UpdateNetworkParameter {
-              networkParameter {
-                key
-                value
+    proposal_types = ["TYPE_NEW_MARKET", "TYPE_NEW_ASSET", "TYPE_NETWORK_PARAMETERS"]
+    for proposal_type in proposal_types:
+        query = """
+      {
+      proposalsConnection (proposalType: $proposal_types) {
+        edges {
+          node {
+            id
+            reference
+            state
+            party {
+              id
+            }
+            datetime
+            terms {      
+              change{
+                ... on UpdateNetworkParameter {
+                  networkParameter {
+                    key
+                    value
+                  }
+                }
+              }
+              closingDatetime
+              enactmentDatetime
+            }
+            votes {
+              no {
+                totalNumber
+                totalWeight
+                totalTokens
+              }
+              yes {
+                totalNumber
+                totalWeight
+                totalTokens
               }
             }
-          }
-          closingDatetime
-          enactmentDatetime
-        }
-        votes {
-          no {
-            totalNumber
-            totalWeight
-            totalTokens
-          }
-          yes {
-            totalNumber
-            totalWeight
-            totalTokens
+            rejectionReason
+            errorDetails
           }
         }
-        rejectionReason
-        errorDetails
       }
     }
-  }
-}
-    """
-    r = requests.post(get_base_url()["data_gql_node"], json={"query": query})
-    json_data = json.loads(r.text)
-    keyfields = ["id", "reference", "state", "party", "datetime", "terms", "votes", "rejectionReason", "errorDetails"]
-    terms_fields = ["change", "closingDatetime", "enactmentDatetime"]
-    votes_fields = ["totalNumber", "totalWeight", "totalTokens"]
-    for prop in json_data["data"]["proposalsConnection"]["edges"]:
-        prop_node = prop["node"]
-        if prop_node:
-            assert all([prop_node.get(field, "missing") != "missing" for field in keyfields])
-            assert all([prop_node["terms"].get(field, "missing") != "missing" for field in terms_fields])
-            assert all([prop_node["votes"]["no"].get(field, "missing") != "missing" for field in votes_fields])
-            assert all([prop_node["votes"]["yes"].get(field, "missing") != "missing" for field in votes_fields])
-    logging.info(f"graphql query {query} validated")
+        """
+        query = query.replace("$proposal_types", proposal_type)
+        r = requests.post(get_base_url()["data_gql_node"], json={"query": query})
+        json_data = json.loads(r.text)
+        keyfields = [
+            "id",
+            "reference",
+            "state",
+            "party",
+            "datetime",
+            "terms",
+            "votes",
+            "rejectionReason",
+            "errorDetails",
+        ]
+        terms_fields = ["change", "closingDatetime", "enactmentDatetime"]
+        votes_fields = ["totalNumber", "totalWeight", "totalTokens"]
+        for prop in json_data["data"]["proposalsConnection"]["edges"]:
+            prop_node = prop["node"]
+            if prop_node:
+                assert all([prop_node.get(field, "missing") != "missing" for field in keyfields])
+                assert all([prop_node["terms"].get(field, "missing") != "missing" for field in terms_fields])
+                assert all([prop_node["votes"]["no"].get(field, "missing") != "missing" for field in votes_fields])
+                assert all([prop_node["votes"]["yes"].get(field, "missing") != "missing" for field in votes_fields])
+        logging.info(f"graphql query {query} validated")
 
 
 @pytest.mark.proposals

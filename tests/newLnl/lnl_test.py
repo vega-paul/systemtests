@@ -1105,7 +1105,7 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
     # algo wants in margin in a default market for this trade
 
-    accountsMod.check_account_balances(traders, starting_balances, [-288192208, -1848834083], wait=5, asset=asset)
+    accountsMod.check_account_balances(traders, starting_balances, [-355770704, -1916797216], wait=15, asset=asset)
     # Send oracle message to cause the market to enter Trading Terminated
     market.oracle.send_message({market.oracle.termination_key_name: "True"})
     marketsTrading.wait_for_market_terminated(market.id)

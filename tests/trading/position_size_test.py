@@ -23,7 +23,15 @@ def positions_setup(context, available_stakeholders):
     market = governMod.Market(context, proposer, dec=1, pos_dec=1)
     market.propose(proposer)
     ordersMod.reset_market(context, market=market.id)
+
+    old = context.get("MarketID", None)
     context["MarketID"] = market.id
+    yield
+    # Reset default market
+    if old is not None:
+        context["MarketID"] = old
+    else:
+        context.pop("MarketID")
 
 
 @pytest.fixture()
@@ -34,7 +42,6 @@ def marketId(context):
 @pytest.fixture()
 def tr(context):
     trs = marketsTrading.traders(context, count=3, deposit=True, new_trader_set=True, trader_type="traders")
-    context["cancel_traders"].extend(trs)  # This makes sure we cancel these traders' orders between tests.
     return trs
 
 

@@ -503,7 +503,7 @@ def test_MultiMarketTradeMargin(context):
 
 @pytest.mark.full
 @pytest.mark.smoke
-def test_StoppedFOK_NonMatch(context):
+def test_StoppedFOK_NonMatch(context, market):
     """
     User submits FOK Market order which is not matched
     immediately. Order is Stopped. 0068-MATC-008
@@ -512,7 +512,6 @@ def test_StoppedFOK_NonMatch(context):
     trader = marketsTrading.traders(context, new_trader_set=True)[
         0
     ]  # Get a new trader to be sure we have enough funds.
-    ordersMod.reset_market(context, market=context["MarketID"])
 
     logging.info("Step1. Submit Market FOK order")
     ord_ref, ord_id = ordersMod.market_order_submit(

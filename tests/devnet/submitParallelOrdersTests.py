@@ -395,7 +395,13 @@ async def test_EnactBuiltInAsset(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
-    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=100)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=100,
+    )
     ref = utils.stringRand(15)
     print(ref)
     sym = "GTK"
@@ -438,7 +444,13 @@ async def test_NewMarketProposal_Enacted(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     print(pubKey)
-    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
     ref = utils.stringRand(15)
     print(ref)
     new_market_submission(

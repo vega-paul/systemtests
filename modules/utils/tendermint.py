@@ -34,15 +34,22 @@ def trusted_block_hash(block_height=None):
     return trusted_height, trusted_hash
 
 
-def transaction_in_block(txHash, return_block_height=False):
+def transaction_in_block(txHash, return_block_height=False, max_wait=3):
     url = settings.get_base_url()["tendermint_node"] + f"/tx?hash=0x{txHash}&prove=true"
     logging.info(f"Making request to: {url}")
-    response = requests.get(url)
-    trx_in_block = "result" in response.json()
-    if trx_in_block:
-        logging.info(f"Transaction found at block height: {response.json()['result']['height']}")
-        if return_block_height:
-            return response.json()["result"]["height"]
+    now = time.time()
+    wait_time = now + max_wait
+    while time.time() <= wait_time:
+        response = requests.get(url)
+        trx_in_block = "result" in response.json()
+        if trx_in_block:
+            logging.info(f"Transaction found at block height: {response.json()['result']['height']}")
+            if return_block_height:
+                return response.json()["result"]["height"]
+            else:
+                return trx_in_block
+        else:
+            time.sleep(0.2)
     return trx_in_block
 
 

@@ -201,7 +201,10 @@ class Proposal:
         # return the first proposal event for the reference - this return multiple events and may not be state expected
         # for asset proposals we received STATE_WAITING_FOR_NODE_VOTE event so need to ensure we search for starting state
 
-        self.event_wait_time = vote_closure_time
+        # For reqd proposal rejections the event scan timeout (event_wait_time) needs to be extended a few seconds
+        # to allow for datanode to update and produce event
+        time_to_arrive_on_data_node = 3 if state == "Rejected" else 0
+        self.event_wait_time = vote_closure_time + time_to_arrive_on_data_node
         self.check_event_exception(proposal_exception_expected, event_type="Proposal")
 
         if self.tx_error:

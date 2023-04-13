@@ -675,7 +675,7 @@ def get_order_by_market_and_state(market_id, state) -> list:
     orders = GetOrdersByMarket(market_id)
 
     filter_by_state = list(state)
-    filtered_orders_list = list(filter(lambda d: d["side"] in filter_by_state, orders))
+    filtered_orders_list = list(filter(lambda d: d["status"] in filter_by_state, orders))
     return filtered_orders_list
 
 
