@@ -1133,24 +1133,25 @@ def test_PostReduceOnly_Order(context):
         "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only" in wallet_response
     )
 
- # Test post-only pegged order 
+ # Test reduce-only pegged order 
 @pytest.mark.parametrize(
     "order_param",
     (
         [
             2,
             "Buy",
-            "GTC",
+            "FOK",
             "midPrice",
             10,
-            True,
             False,
-            "not applicable for pegged",
+            True,
+            "is expected to have a time in force of type GTT, GTC or GFN when the order is pegged",
         ],
     ),
     indirect=True,
 )
-def test_pegged_jiaja(context, order_param):
+# 0068-MATC-052: FOK pegged order reduce-only should be rejected by wallet
+def test_pegged_reduceonly_FOK(context, order_param):
     ruser = utils.stringRand(10)
     market_id = context["order_status_market"]
     ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
@@ -1170,22 +1171,45 @@ def test_pegged_jiaja(context, order_param):
         reduce_only=order_param[6],
         errMsg=order_param[7],
     )
-    assert ("order_submission.reduce_only (only valid for non-persistent orders, cannot be pegged")
+
+@pytest.mark.parametrize(
+    "order_param",
+    (
+        [
+            2,
+            "Buy",
+            "IOC",
+            "midPrice",
+            10,
+            False,
+            True,
+            "is expected to have a time in force of type GTT, GTC or GFN when the order is pegged",
+        ],
+    ),
+    indirect=True,
+)
+# 0068-MATC-058: IOC pegged order reduce-only should be rejected by wallet
+def test_pegged_reduceonly_IOC(context, order_param):
+    ruser = utils.stringRand(10)
+    market_id = context["order_status_market"]
+    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
+    pubKey = walletsMod.wallet_create_auth(ruser, settings.good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    ordersMod.Exception_Pegged_Order_Submit(
+        context,
+        trader=ruser,
+        market=market_id,
+        size=order_param[0],
+        side=order_param[1],
+        tforce=order_param[2],
+        pegRef=order_param[3],
+        pegOffset=order_param[4],
+        ordType="Limit",
+        post_only=order_param[5],
+        reduce_only=order_param[6],
+        errMsg=order_param[7],
+    )
+  
 
 
- # 0068-MATC-052: FOK pegged order reduce-only should be rejected by wallet
-    # wallet_response = ordersMod.pegged_order_submit(
-    #     context,
-    #     market=market_id,
-    #     size=10,
-    #     side="Sell",
-    #     trader=context["order_status_traders"][0],
-    #     tforce="FOK",
-    #     pegRef="bestOfferPrice",
-    #     pegOffset=10,
-    #     ord_ref="pegged_limit_order_not_allowed",
-    #     confirm_order=False,
-    #     post_only=True,
-    #     ordtype="Limit",
-    # )
-    # assert "is expected to be an order of type LIMIT when the order is pegged" in wallet_response
+ 
