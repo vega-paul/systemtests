@@ -1032,6 +1032,8 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
 
     # Set the epoch length as per the requirement
     utils.reset_epoch(context, "60s")
+    epoch_start_time = time.time()
+    epoch_length = int(networkMod.return_network_param("validators.epoch.length")[:-1])
     utils.pause_for_n_blocks(n_blocks=2)
 
     epoch = networkMod.getEpochData().epoch.seq
@@ -1121,6 +1123,13 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
             )
             if i == len(spam_user) - 1:
                 new_epoch = False
+            # This test submits a lot of different types of transactions continuously over 4 epochs
+            # In a small number of cases the transactions submitted land on either side on an epoch which causes the
+            # test to be flaky , so adding logic not to pump in any transactions for 2 secs on either side of an epoch
+            if epoch_start_time + epoch_length - 2 <= time.time():
+                # Wait for 2 secs on either side of the epoch
+                time.sleep(2 * 2)
+                epoch_start_time = epoch_start_time + epoch_length
             new_epoch, epoch = check_if_epoch_has_rolled(epoch=epoch, new_epoch=new_epoch)
 
     # End of the test make sure the user is not banned by placing an order
@@ -1204,8 +1213,12 @@ def submit_trxs(number_trxs_to_send, max_trx=None, multi_block=None, async_trx=T
         return_args = parse_wallet_responses(trx_wallet_responses, max_trx, multi_block)
         if return_args["success"]:
             break
-        logging.info(f"Pausing for 2 blocks... #{try_count}")
-        utils.pause_for_n_blocks(2)
+        # Increase the amount of time to wait based on the number of retry count
+        # As there have been instances where the various nodes are not in sync and need to give it some time to catch up
+        # So giving the nodes some additional time to catch up will make these tests more robust
+        if try_count <= max_block_retries:
+            logging.info(f"Pausing for {try_count+1} blocks... #{try_count}")
+            utils.pause_for_n_blocks(try_count + 1)
     assert return_args["success"]
     heights_register = return_args["heights_register"]
     hash_responses = return_args["hash_responses"]
