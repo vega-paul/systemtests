@@ -171,7 +171,7 @@ def CheckTradeByOrderId(
     size=None,
 ):
     logging.info(f"Checking trades by order id: {orderId}")
-    request = trd_v2.ListTradesRequest(order_id=orderId)
+    request = trd_v2.ListTradesRequest(order_ids=[orderId])
     try:
         response = api.grpc_stub_trd_data_v2.ListTrades(request)
         # print(response)
@@ -308,7 +308,7 @@ def CheckFeesForTrade(context, direction=None, order_id=None, buyer=None, seller
     """
     Checks for Fees on the Trade.
     """
-    request = trd_v2.ListTradesRequest(order_id=order_id)
+    request = trd_v2.ListTradesRequest(order_ids=[order_id])
     now = time.time()
     while now + wait > time.time():
         try:
@@ -362,7 +362,7 @@ def AssertLastTrade(context, marketId, price, buyer, seller, size):  # used in o
 
 
 def CheckTradesForParty(context, partyId, direction, nettradeType):  # used in obsolete tests only
-    request = trd_v2.ListTradesRequest(party_id=context["pubkeys"][partyId])
+    request = trd_v2.ListTradesRequest(party_ids=[context["pubkeys"][partyId]])
     response = api.grpc_stub_trd_data_v2.ListTrades(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     # print(jsons)
@@ -488,7 +488,7 @@ def get_network_trades(market_id, wait=10):
             network_trades = json.loads(
                 MessageToJson(
                     api.grpc_stub_trd_data_v2.ListTrades(
-                        trd_v2.ListTradesRequest(market_id=market_id, party_id="network")
+                        trd_v2.ListTradesRequest(market_ids=[market_id], party_ids=["network"])
                     ).trades
                 )
             )
@@ -1303,7 +1303,7 @@ def CalcAssertTargetStakeForMarket(validate=False, market_events=None, marketId=
 
 def GetTradesForMarket(marketId, wait=5, expected_count=None):
     logging.info(f"Listing trades for {marketId=}")
-    request = trd_v2.ListTradesRequest(market_id=marketId)
+    request = trd_v2.ListTradesRequest(market_ids=[marketId])
     c = 0
     now = time.time()
     while now + wait > time.time():
@@ -2138,7 +2138,7 @@ def get_trade_for_orders(orders: list, expected_orders=True, wait_time=5):
     trades = []
     for o in orders:
         order_id = ordersMod.Get_Order_ByRef(o[0])["id"]
-        request = trd_v2.ListTradesRequest(order_id=order_id)
+        request = trd_v2.ListTradesRequest(order_ids=[order_id])
         now = time.time()
         logging.info(f"Waiting for orders to produce trade....")
         while now + wait_time > time.time():
