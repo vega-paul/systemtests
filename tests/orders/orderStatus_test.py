@@ -1100,7 +1100,8 @@ def test_PostReduceOnly_Order(context):
         "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only" in wallet_response
     )
 
- # Test reduce-only pegged order 
+
+# Test reduce-only pegged order
 @pytest.mark.parametrize(
     "order_param",
     (
@@ -1139,6 +1140,7 @@ def test_pegged_reduceonly_FOK(context, order_param):
         errMsg=order_param[7],
     )
 
+
 @pytest.mark.parametrize(
     "order_param",
     (
@@ -1176,7 +1178,3 @@ def test_pegged_reduceonly_IOC(context, order_param):
         reduce_only=order_param[6],
         errMsg=order_param[7],
     )
-  
-
-
- 
