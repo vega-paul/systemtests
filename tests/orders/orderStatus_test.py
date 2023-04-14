@@ -1023,7 +1023,7 @@ def test_PostReduceOnly_Order(context):
     """
     # Reset the Market
     market_id = context["order_status_market"]
-    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
+    ordersMod.reset_market(context, market_id)
     # 0068-MATC-039: FOK LO post-only should be rejected by wallet
     wallet_response = ordersMod.limit_order_submit(
         context,
