@@ -821,9 +821,10 @@ def test_number_of_ersatz_oddly_defined(context, reset_network, new_node_generat
     """
 
     # ensure clean slate, no total delegations and nothing on the staking bridge
-    networkMod.undelegate_all_existing_parties(context)
-    networkMod.all_nodes_undelegate()
-    networkMod.all_nodes_remove_self_stake()
+    network.Network.reset_network(
+        config=f"{RESET_NETWORK_CONFIG_FILENAME}",
+        reason=f"Resetting network as part of test - test_number_of_ersatz_oddly_defined",
+    )
 
     # get the nodes into a state where the tendermint ones have 100 delegated
 
