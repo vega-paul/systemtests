@@ -178,7 +178,7 @@ def get_base_urls():
         ports_definition = {
             "data_grpc_node": 3000 + (offset * 10) + 7,
             "data_gql_node": 3000 + (offset * 10) + 8,
-            "data_rest_url": 3000 + (offset * 10) + 9,
+            "data_rest_url": 3000 + (offset * 10) + 8,
             "core_grpc_node": 3002,
             "core_rest_url": 3003,
             "tendermint_node": 26607,
@@ -188,12 +188,12 @@ def get_base_urls():
 
     urls = {
         "data_grpc_node": f"{network_addr}:{ports_definition['data_grpc_node']}",
-        "data_gql_node": f"http://{network_addr}:{ports_definition['data_gql_node']}/query",
-        "data_gql_node_ws": f"ws://{network_addr}:{ports_definition['data_gql_node']}/query",
+        "data_gql_node": f"http://{network_addr}:{ports_definition['data_gql_node']}/graphql",
+        "data_gql_node_ws": f"ws://{network_addr}:{ports_definition['data_gql_node']}/graphql",
         "data_rest_url": f"http://{network_addr}:{ports_definition['data_rest_url']}",
         "core_grpc_node": f"{network_addr}:{ports_definition['core_grpc_node']}",
         "core_rest_url": f"http://{network_addr}:{ports_definition['core_rest_url']}",
-        "core_gql_node": f"http://{network_addr}:{ports_definition['data_gql_node']}/query",
+        "core_gql_node": f"http://{network_addr}:{ports_definition['data_gql_node']}/graphql",
         "tendermint_node": f"http://{network_addr}:{ports_definition['tendermint_node']}",
         "walletserver": f"http://{network_addr}:{ports_definition['walletserver']}",
         "faucetserver": f"http://{network_addr}:{ports_definition['faucetserver']}",

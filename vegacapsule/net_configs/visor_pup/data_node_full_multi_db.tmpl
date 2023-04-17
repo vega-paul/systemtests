@@ -29,12 +29,9 @@ GatewayEnabled = true
 
 [Gateway]
   Level = "Info"
+  Port = 3{{ printf "%02d" .NodeNumber }}8
   [Gateway.Node]
     Port = 3{{ printf "%02d" .NodeNumber }}7
-  [Gateway.GraphQL]
-    Port = 3{{ printf "%02d" .NodeNumber }}8
-  [Gateway.REST]
-    Port = 3{{ printf "%02d" .NodeNumber }}9
 
 [Metrics]
   Level = "Info"
