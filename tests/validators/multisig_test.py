@@ -1,3 +1,5 @@
+import time
+
 import pytest
 import secrets
 
@@ -473,13 +475,20 @@ def assert_no_signatures_available(context, node_ids, kind, proposers):
     for i, n in enumerate(node_ids):
         _, eth_address = networkMod.eth_generate_keypair()
         logging.info(f"trying to issue signature for {n}, kind: {kind}, proposer: {proposers[i]}")
-        resp = networkMod.issues_signatures_submission(
-            context,
-            n,
-            kind,
-            eth_address,
-            proposers[i],
-        )
+        # Sometimes it's possible that all the nodes are not in sync and wallet may select a node that's slightly behind
+        # As a result the transaction submission will fail , so retry 3 times before failing the test
+        for j in range(3):
+            resp = networkMod.issues_signatures_submission(
+                context,
+                n,
+                kind,
+                eth_address,
+                proposers[i],
+            )
+            if "transactionHash" in resp:
+                break
+            else:
+                time.sleep(1)
         assert "transactionHash" in resp
         txerr_event = utils.find_tx_error_event_by_hash(resp["transactionHash"], timeout=3)
         assert (
