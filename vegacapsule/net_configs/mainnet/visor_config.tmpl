@@ -7,11 +7,6 @@ restartsDelaySeconds = 10
   enabled = true
   repositoryOwner = "vegaprotocol"
   repository = "vega-dev-releases"
-  [autoInstall.assets]
-    [autoInstall.assets.vega]
-      asset_name = "vega-linux-amd64.zip"
-      binary_name = "vega"
-    # We use vega datanode subcommand to start data-node
-    [autoInstall.assets.data_node]
-      asset_name = "vega-linux-amd64.zip"
-      binary_name = "vega"
+  [autoInstall.asset]
+    name = "vega-linux-amd64.zip"
+    binaryName = "vega"
