@@ -2617,7 +2617,7 @@ def update_datanode_rate_limiting_config_value(datanode=None):
     datanode.write_datanode_config(new_cfg=datanode_config)
 
 
-def wait_for_datanode_to_start(datanode_home=None, wait=180, expect_failure=False, failure_message=None):
+def wait_for_datanode_to_start(datanode_home=None, wait=60, expect_failure=False, failure_message=None):
     now = time.time()
     while time.time() <= now + wait:
         try:
@@ -2838,7 +2838,7 @@ def add_and_wait_for_datanode(
     retention_period="1 day",
     enable_rate_limiting=False,
 ):
-    for i in range(5):
+    for i in range(10):
         logging.info(f"Attempting adding and starting datanode - {i}")
         datanode = Network.add_node(mode="full")
         if datanode_type is not None:
@@ -2882,8 +2882,8 @@ def add_and_wait_for_datanode(
             dehistory_snapshot_interval = int(return_network_param("snapshot.interval.length"))
             time.sleep(dehistory_snapshot_interval + 5)
 
-    # Fail the test if the datanode doesn't start successfully after 5 attempts
-    assert False, "Unable to start datanode after 5 attempts"
+    # Fail the test if the datanode doesn't start successfully after 10 attempts
+    assert False, "Unable to start datanode after 10 attempts"
 
 
 def get_datanode_most_recent_history_segment():

@@ -61,7 +61,7 @@ def datanode_test_setup(context):
             logging.info(f"Full node removed {node.get_name()}")
     # Once the nodes are removed, wait for a snapshot interval for the golden node to produce some segments
     dehistory_snapshot_interval = int(networkMod.return_network_param("snapshot.interval.length"))
-    time.sleep(dehistory_snapshot_interval + 5)
+    time.sleep(dehistory_snapshot_interval * 1.5)
 
 
 @pytest.mark.full
