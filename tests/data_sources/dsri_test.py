@@ -108,7 +108,7 @@ def test_update_term_future_trigger(context, dsri_proposer, dsri_traders):
         context=context, public_key=proposer, termination_condition="GtThanEqual", termination_value=trading_stamp
     )
 
-    _market = governMod.Market(context, proposer, oracle)
+    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
     _market.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for two traders.
