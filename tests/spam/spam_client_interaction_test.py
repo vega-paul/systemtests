@@ -1127,8 +1127,8 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
             # In a small number of cases the transactions submitted land on either side on an epoch which causes the
             # test to be flaky , so adding logic not to pump in any transactions for 2 secs on either side of an epoch
             if epoch_start_time + epoch_length - 2 <= time.time():
-                # Wait for 2 secs on either side of the epoch
-                time.sleep(2 * 2)
+                # Wait until the epoch has rolled over
+                utils.pause_until_new_epoch()
                 epoch_start_time = epoch_start_time + epoch_length
             new_epoch, epoch = check_if_epoch_has_rolled(epoch=epoch, new_epoch=new_epoch)
 
