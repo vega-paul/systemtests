@@ -2879,8 +2879,8 @@ def add_and_wait_for_datanode(
             return datanode
         else:
             Network.remove_node(node=datanode)
-            dehistory_snapshot_interval = int(return_network_param("snapshot.interval.length"))
-            time.sleep(dehistory_snapshot_interval + 5)
+            # Once the nodes are removed, wait for the golden node to produce a new history segment
+            utils.wait_for_new_snapshot()
 
     # Fail the test if the datanode doesn't start successfully after 10 attempts
     assert False, "Unable to start datanode after 10 attempts"
