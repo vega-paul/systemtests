@@ -80,6 +80,55 @@ def test_assets_endpoint(context):
     assert type(assets) == dict, f"assets edges is not a dict"
 
 
+@timefunc
+@pytest.mark.full
+@pytest.mark.rest
+def test_network_history_status_endpoint(context):
+    target_url = urllib.parse.urljoin(
+        api_v2_url, selectors["datanode.api.v2.TradingDataService.GetNetworkHistoryStatus"]
+    )
+    response = api.get_rest(rest_base_url=rest_base_url, urls=[target_url])
+    assert response.status_code == 200, f"got response code: {response.status_code}"
+
+    as_json = response.json()
+    logging.info(f"GetNetworkHistoryStatus: {as_json}")
+    assert len(as_json.get("ipfsAddress")) > 0, f"missing ipfs address on datanode"
+    assert len(as_json.get("swarmKey")) > 0, f"missing swarm key on datanode"
+    assert len(as_json.get("swarmKeySeed")) > 0, f"missing swarm key seed on datanode"
+
+
+@timefunc
+@pytest.mark.full
+@pytest.mark.rest
+def test_network_history_segments_endpoint(context):
+    # now get the segments ListAllNetworkHistorySegments
+    target_url = urllib.parse.urljoin(
+        api_v2_url, selectors["datanode.api.v2.TradingDataService.ListAllNetworkHistorySegments"]
+    )
+    response = api.get_rest(rest_base_url=rest_base_url, urls=[target_url])
+    assert response.status_code == 200, f"get response code: {response.status_code}"
+
+    as_json = response.json()
+    logging.info(f"ListAllNetworkHistorySegments: {as_json}")
+    assert len(as_json.get("segments")) > 0, f"missing network history segments"
+
+
+@timefunc
+@pytest.mark.full
+@pytest.mark.rest
+def test_network_history_bootstrap_peers_endpoint(context):
+    # now get the bootstrap peers
+    target_url = urllib.parse.urljoin(
+        api_v2_url, selectors["datanode.api.v2.TradingDataService.GetNetworkHistoryBootstrapPeers"]
+    )
+    response = api.get_rest(rest_base_url=rest_base_url, urls=[target_url])
+    assert response.status_code == 200, f"get response code: {response.status_code}"
+
+    as_json = response.json()
+    logging.info(f"GetNetworkHistoryBootstrapPeers: {as_json}")
+    assert as_json.get("bootstrapPeers") is not None, f"missing bootstrap peers"
+
+
 @pytest.mark.full
 @pytest.mark.rest
 def test_asset_endpoint(context):
