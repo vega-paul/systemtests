@@ -994,11 +994,15 @@ def pm_market_profile():
 
 def find_tx_error_event_by_hash(txHash, timeout=10):
     logging.info("Running TX Error check")
-    ebus_evnts = scan_events(
-        busEventTypeDict.get("TxErrEvent")["Name"],
-        search_list=[txHash],
-        tmout=time.time() + timeout,
-    )
+    try:
+        ebus_evnts = scan_events(
+            busEventTypeDict.get("TxErrEvent")["Name"],
+            search_list=[txHash],
+            tmout=time.time() + timeout,
+        )
+    except FileNotFoundError as e:
+        # This means there have been no errors since the scanners started, which is the same as "we didn't find it"
+        ebus_evnts = []
     if len(ebus_evnts) == 0:
         logging.info(f"No TX Error events with txHash {txHash}")
         return ""
@@ -1006,11 +1010,15 @@ def find_tx_error_event_by_hash(txHash, timeout=10):
 
 
 def find_tx_errors(search_string):
-    ebus_evnts = scan_events(
-        busEventTypeDict.get("TxErrEvent")["Name"],
-        search_list=[search_string],
-        tmout=time.time() + 10,
-    )
+    try:
+        ebus_evnts = scan_events(
+            busEventTypeDict.get("TxErrEvent")["Name"],
+            search_list=[search_string],
+            tmout=time.time() + 10,
+        )
+    except FileNotFoundError as e:
+        # This means there have been no errors since the scanners started, which is the same as "we didn't find it"
+        ebus_evnts = []
     if len(ebus_evnts) == 0:
         logging.info(f"Failed to find TxErrEvent with search string {search_string}")
         return []

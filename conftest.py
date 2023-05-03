@@ -29,8 +29,8 @@ eventscanner_path = os.path.join(ROOT_DIR, "eventscanner")
 
 # Ignore the bdd python files, they'll only file
 collect_ignore_glob = ["*_bdd.py"]
-event_scanner_list = []
 test_results = []
+event_scanner = None
 
 
 #   conftest hooks
@@ -72,9 +72,8 @@ def clean_eventscanner_dir():
 
 
 def start_scanners(clean=True, reason=None):
+    global event_scanner
     python_command = sys.executable
-    scanners_list = get_scanners()
-    global event_scanner_list
     working_dir = pathlib.Path().resolve()
     pythonpath = ":".join(
         [
@@ -82,33 +81,21 @@ def start_scanners(clean=True, reason=None):
             (working_dir / "vegaapiclient" / "generated").as_posix(),
         ]
     )
-    start_args = [
-        [python_command, s] if clean else [python_command, s, "--append", "--reason", str(reason)]
-        for s in scanners_list
-    ]
-    event_scanner_list = [
-        subprocess.Popen(
-            args,
-            start_new_session=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            shell=False,
-            cwd=working_dir.as_posix(),
-            env=dict(os.environ, PYTHONPATH=f'{os.getenv("PYTHONPATH")};' + pythonpath),
-        )
-        for args in start_args
-    ]
-    pids = [popen.pid for popen in event_scanner_list]
-    logging.info(f"Scanners starting {pids}")
-    check_scanners_for_errors(event_scanner_list)
+    s = str(pathlib.Path(ROOT_DIR + "/scripts/scanners/", "eventscanner_all.py"))
+    start_args = [python_command, s] if clean else [python_command, s, "--append", "--reason", str(reason)]
 
-
-def get_scanners():
-    scanners = glob.glob(ROOT_DIR + "/scripts/scanners/*")
-    # Grab all scanners. "eventscanner_generic" is a base script to save on duplication.
-    # "__pycache__" entry in list sometimes causes problems. Insist we only pick up *.py files
-    scanners = [s for s in scanners if "eventscanner_generic.py" not in s and s.endswith(".py")]
-    return scanners
+    event_scanner = subprocess.Popen(
+        start_args,
+        start_new_session=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        shell=False,
+        cwd=working_dir.as_posix(),
+        env=dict(os.environ, PYTHONPATH=f'{os.getenv("PYTHONPATH")};' + pythonpath),
+    )
+    pid = event_scanner.pid
+    logging.info(f"Scanner starting {pid}")
+    check_scanner_for_errors(event_scanner)
 
 
 def get_vega_stream_processes():
@@ -142,46 +129,41 @@ def kill_vegatools():
     logging.info(f"No outstanding vega stream processes.")
 
 
-def check_scanners_for_errors(popens):
-    timeout = 60
+def check_scanner_for_errors(popen):
+    timeout = 5
     now = time.time()
+    # Scanner opens logs for each file type on the fly. If we can find the being block file, that means we're listening
+    # and will create each subsequent file as required.
     eventscanner_path = f"{ROOT_DIR}/eventscanner/"
-    # Firstly, wait up to 1 second to see if we've opened a log file for each scanner. The scanners can't really be
-    # considered opened Until this has happened.
-    scanner_log_files = glob.glob(eventscanner_path + "*")
+    begin_block_log_file = pathlib.Path(eventscanner_path, "BUS_EVENT_TYPE_BEGIN_BLOCK.txt")
     ps = None
-    logging.info(f"Waiting up to {timeout} seconds for scanners to start. Waiting for all log files to appear.")
-    logged_found_all = False
+    logging.info(f"Waiting for begin_block log file to show scanner is running... Waiting up to {timeout} seconds.")
+    found_log = False
     while time.time() <= now + timeout:
-        scanner_log_files = glob.glob(eventscanner_path + "*")
         ps = get_vega_stream_processes()
-        if len(ps) < len(popens):
-            logging.info(f"Waiting for {len(popens)} vega stream processes. Found: {len(ps)}")
+        if len(ps) < 1:
+            logging.info(f"Waiting for {1} vega stream processes. Found: {len(ps)}")
             time.sleep(0.2)
             continue
-        elif not logged_found_all:
-            logged_found_all = True
-            logging.info(f"Found all expected vega stream processes.")
-        if len(scanner_log_files) < len(popens):
-            logging.info(f"Waiting for {len(popens)} event log files. Found: {len(scanner_log_files)}")
-            time.sleep(0.2)
-            continue
-        else:
-            logging.info(f"Found all expected log files.")
+        if begin_block_log_file.exists():
+            logging.info("Found log file. Scanner is running.")
+            found_log = True
             break
-    all_found = len(scanner_log_files) == len(popens) and len(ps) >= len(popens)
+        else:
+            logging.info(f"No log file found at: {begin_block_log_file}.")
+            time.sleep(0.2)
+            continue
     logging.info(
-        f"Found all logs and vegatools stream processes: {all_found}. Now checking error states of scanner processes."
+        f"Finished looking for logs and vegatools stream process. Found: {found_log}. Now checking error states of scanner process."
     )
     # Save this result, but first check all the popens, since their stdout/err gives more useful logging.
-    any_failed = False
-    for popen in popens:
-        if popen.poll() is not None:
-            any_failed = True
-            out, err = popen.communicate()
-            logging.error(f"Error starting scanner: \n{out}\n{err}")
-    assert not any_failed, "Failed to start all scanners. Please check the logs."
-    assert all_found, f"Did not start all scanners. Expected: {len(popens)} files, found: {len(scanner_log_files)}"
+    failed = False
+    if popen.poll() is not None:
+        failed = True
+        out, err = popen.communicate()
+        logging.error(f"Error starting scanner: \n{out}\n{err}")
+    assert not failed, "Failed to start all scanners. Please check the logs."
+    assert found_log, f"Did not start scanner. Did not find log file at {begin_block_log_file}"
     logging.info(f"All scanners started successfully.")
 
 
@@ -197,32 +179,30 @@ def flush_logging():
             pass
 
 
-def kill_scanners():
-    global event_scanner_list
-    pids = [popen.pid for popen in event_scanner_list]
-    logging.info(f"Killing Scanners {pids}")
-    for popen in event_scanner_list:
-        # Only do it if it hasn't already terminated, i.e: If in error.
-        if popen.poll() is None:
-            # We have to kill both the parent, and the children (since the scanner process launches another subprocess.
-            # If we leave the children running, they still lock the files).
-            parent = psutil.Process(popen.pid)
-            children = parent.children(recursive=True)
-            processes = [parent, *children]
-            for p in processes:
-                try:
-                    p.kill()
-                except psutil.NoSuchProcess:
-                    pass
-        else:
-            out, err = popen.communicate()
-            logging.info(f"Event scanner had reported errors:\n Out:\n{out}\nErr:\n{err}")
-    event_scanner_list = []
+def kill_scanner():
+    global event_scanner
+    pid = event_scanner.pid
+    logging.info(f"Killing Scanners {pid}")
+    # Only do it if it hasn't already terminated, i.e: If in error.
+    if event_scanner.poll() is None:
+        # We have to kill both the parent, and the children (since the scanner process launches another subprocess.
+        # If we leave the children running, they still lock the files).
+        parent = psutil.Process(event_scanner.pid)
+        children = parent.children(recursive=True)
+        processes = [parent, *children]
+        for p in processes:
+            try:
+                p.kill()
+            except psutil.NoSuchProcess:
+                pass
+    out, err = event_scanner.communicate()
+    logging.info(f"Event scanner had reported errors:\n Out:\n{out}\nErr:\n{err}")
+    event_scanner = None
 
 
 def restart_scanners(clean=True, reason=None):
     logging.info(f"Restarting scanners in clean mode: {clean}")
-    kill_scanners()
+    kill_scanner()
     kill_vegatools()
     if clean:
         clean_eventscanner_dir()  # Can only do this once existing processes have been killed
@@ -283,7 +263,7 @@ def set_up(request, channel_setup, context):
     context["current_test_name"] = request.node.name[:90]
 
     yield
-    kill_scanners()
+    kill_scanner()
     flush_logging()
     session_finish_time = time.time()
 
