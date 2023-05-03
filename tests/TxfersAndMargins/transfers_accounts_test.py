@@ -808,9 +808,9 @@ def test_transfer_oneoff_delayed_cancelled(context, min_transfer_amount):
     txn_hash = cancel_resp["txHash"]
 
     # Check for the Tx Error Events for the failed Transfer
-    assert "recurring transfer does not exists" in str(
-        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[txn_hash], tmout=time.time() + 10)
-    ), f"Transfer error not found in TX_ERROR event"
+    assert "recurring transfer does not exists" in utils.find_failed_transaction_by_hash(
+        txn_hash
+    ), f"Transfer error not found in transaction result event"
     # Check Tx Error Events
 
     # Retrieve and check the status of the transfer request
