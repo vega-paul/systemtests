@@ -458,7 +458,7 @@ def test_recurring_rewards_transfer(context):
     # checkpoint. Choose a time point some epochs in the future, since checkpoint takes time, and data node can be slow
     # catching up. First check we didn't reach that balance already
     epoch_after_cp = networkMod.getEpochData().epoch.seq
-    epochs_since_start = epoch_after_cp + 2
+    epochs_since_start = (epoch_after_cp - start_epoch) + 2
     accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
     assert accountsMod.get_balances([traders[0]], asset=vega_asset_id)[0] > balance - transfer_cost * epochs_since_start
     accountsMod.check_account_balances(
