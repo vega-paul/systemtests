@@ -1133,7 +1133,7 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
             side="Sell",
             trader=traders[1],
             tforce="GTC",
-            tx_err="Submit Order - OrderError: Invalid Market ID",
+            tx_err="OrderError: Invalid Market ID",
         )
     )
     accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)

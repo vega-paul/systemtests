@@ -1431,7 +1431,7 @@ def test_preconsensus_allows_any_party_for_non_governance_tx(context, market):
     logging.info(f"transaction success, checking for a tx-error event....")
     evt = utils.find_failed_transaction_by_hash(tx_hash)
     assert len(evt) > 0, f"expected a transactions error for {tx_hash} but found nothing"
-    assert "Submit Order - party has insufficient balance in asset" in evt, f"could not find expected error in {evt}"
+    assert "party has insufficient balance in asset" in evt, f"could not find expected error in {evt}"
 
     logging.info(f"now checking it made it into a tendermint block, txHash: {tx_hash}")
     assert tendermint.transaction_in_block(
