@@ -442,15 +442,19 @@ def test_open_oracle(context, dsrm_proposer, dsrm_asset, condition, value):
     _market = governMod.Market(
         context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle
     )
-    _market.propose(proposer, state="Enacted")
 
-    # Take market into continuous trading
-    ordersMod.reset_market(context, _market.id, keep_orders=True)
+    if condition in ["LessThan", "LessThanEqual"]:
+        exception = "data source spec time value is used with 'less than' or 'less than equal'"
+        _market.propose(proposer, state="Rejected", proposal_exception_expected=exception)
+    else:
+        _market.propose(proposer)
 
-    # oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(_market.id, timeout=50)
+        # Take market into continuous trading
+        ordersMod.reset_market(context, _market.id, keep_orders=True)
 
-    oracle.send_message(pubkey=proposer, message=MESSAGE)
-    logging.info(f"ORACLE SPEC TERMINATION:{oracle.termination_spec}")
-    logging.info(f"ORACLE SPEC SETTLEMENT:{oracle.settlement_spec}")
-    wait_for_market_settled(_market.id)
+        wait_for_market_terminated(_market.id, timeout=50)
+
+        oracle.send_message(pubkey=proposer, message=MESSAGE)
+        logging.info(f"ORACLE SPEC TERMINATION:{oracle.termination_spec}")
+        logging.info(f"ORACLE SPEC SETTLEMENT:{oracle.settlement_spec}")
+        wait_for_market_settled(_market.id)
