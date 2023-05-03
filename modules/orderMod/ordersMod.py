@@ -282,7 +282,7 @@ def pegged_order_submit(
             tx_error = utils.find_failed_transaction_by_hash(txHash)
             assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
             assert (
-                    error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+                error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
             ), f"Error message mismatch {error_msg} in {tx_error}"
 
         if confirm_order:
@@ -1523,7 +1523,7 @@ def LiqProvisionSubmission(
         tx_error = utils.find_failed_transaction_by_hash(txHash)
         assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
         assert (
-                error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+            error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
         ), f"Error message mismatch {error_msg} in {tx_error}"
     return wallet_response
 
