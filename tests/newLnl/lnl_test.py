@@ -1266,7 +1266,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
 
     # Prove we can't submit liquidity
     wallet_response = ordersMod.provide_default_liquidity(context, market.id, proposer, exception=True)
-    assert "Invalid Market ID" in utils.find_tx_error_event_by_hash(wallet_response["txHash"])
+    assert "Invalid Market ID" in utils.find_failed_transaction_by_hash(wallet_response["txHash"])
 
     # Prove we cannot trade on the market.
     for o in order_profile_dict:

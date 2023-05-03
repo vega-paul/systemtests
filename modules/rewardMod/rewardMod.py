@@ -725,7 +725,7 @@ def fund_global_reward_account(context, token_amount=None, timeout=10):
         time.sleep(0.2)
 
     if not abs(balance - wanted_amount) < 5:
-        tx_error = utils.find_tx_error_event_by_hash(transfers.txHash)
+        tx_error = utils.find_failed_transaction_by_hash(transfers.txHash)
         assert (
             False
         ), f"Balance mismatch in transfer to account - expected {wanted_amount} found {balance}, tx-error: {tx_error}"

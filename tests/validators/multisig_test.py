@@ -490,7 +490,7 @@ def assert_no_signatures_available(context, node_ids, kind, proposers):
             else:
                 time.sleep(1)
         assert "transactionHash" in resp
-        txerr_event = utils.find_tx_error_event_by_hash(resp["transactionHash"], timeout=3)
+        txerr_event = utils.find_failed_transaction_by_hash(resp["transactionHash"], timeout=3)
         assert (
             "there are no pending signatures for the given nodeID" in txerr_event
         ), f"expected issue signatures to fail, it did not"

@@ -100,7 +100,7 @@ def limit_order_submit(
         logging.info(f"txHash not in wallet_response: {wallet_response=}")
         return wallet_response
     if tx_err:
-        assert tx_err in utils.find_tx_error_event_by_hash(wallet_response["txHash"])
+        assert tx_err in utils.find_failed_transaction_by_hash(wallet_response["txHash"])
         return
     txHash = wallet_response["txHash"]
 
@@ -279,11 +279,11 @@ def pegged_order_submit(
             return wallet_response
         if error_msg:
             txHash = wallet_response["txHash"]
-            tx_errors = utils.find_tx_error_event_by_hash(txHash)
-            assert len(tx_errors) > 0, f"Cant find event TX_ERROR row containing {txHash}"
+            tx_error = utils.find_failed_transaction_by_hash(txHash)
+            assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
             assert (
-                error_msg in json.loads(tx_errors)["txErrEvent"]["errMsg"]
-            ), f"Error message mismatch {error_msg} in {tx_errors}"
+                    error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+            ), f"Error message mismatch {error_msg} in {tx_error}"
 
         if confirm_order:
             logging.info(f"Confirming pegged order {ord_ref}")
@@ -681,11 +681,11 @@ def amend_order(
     # if error msg supplied lets search for it
     if error_msg:
         txHash = wallet_response["txHash"]
-        tx_errors = utils.find_tx_error_event_by_hash(txHash)
-        assert len(tx_errors) > 0, f"Cant find event TX_ERROR row containing {txHash}"
+        tx_error = utils.find_failed_transaction_by_hash(txHash)
+        assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
         assert (
-            error_msg in json.loads(tx_errors)["txErrEvent"]["errMsg"]
-        ), f"Error message mismatch {error_msg} in {tx_errors}"
+            error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+        ), f"Error message mismatch {error_msg} in {tx_error}"
         if not confirm_amendment:
             return orderId
 
@@ -1520,11 +1520,11 @@ def LiqProvisionSubmission(
 
     if error_msg:
         txHash = wallet_response["txHash"]
-        tx_errors = utils.find_tx_error_event_by_hash(txHash)
-        assert len(tx_errors) > 0, f"Cant find event TX_ERROR row containing {txHash}"
+        tx_error = utils.find_failed_transaction_by_hash(txHash)
+        assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
         assert (
-            error_msg in json.loads(tx_errors)["txErrEvent"]["errMsg"]
-        ), f"Error message mismatch {error_msg} in {tx_errors}"
+                error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+        ), f"Error message mismatch {error_msg} in {tx_error}"
     return wallet_response
 
 

@@ -478,7 +478,7 @@ class Proposal:
         event_thread.start()
         if "txHash" in self.wallet_response:
             tx_thread = utils.ThreadWithResult(
-                target=utils.find_tx_error_event_by_hash,
+                target=utils.find_failed_transaction_by_hash,
                 kwargs={"txHash": self.wallet_response["txHash"], "timeout": 5},
             )
             tx_thread.start()

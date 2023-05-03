@@ -678,7 +678,7 @@ def scan_events(
                                 add_row = True
                                 lets_return = True
 
-                        if event_type == "BUS_EVENT_TYPE_TX_ERROR":
+                        if event_type == "BUS_EVENT_TYPE_TRANSACTION_RESULT":
                             if row_check(row, search_list[0]):
                                 add_row = True
                                 lets_return = True
@@ -992,37 +992,21 @@ def pm_market_profile():
     return p
 
 
-def find_tx_error_event_by_hash(txHash, timeout=10):
+def find_failed_transaction_by_hash(txHash, timeout=10):
     logging.info("Running TX Error check")
-    try:
-        ebus_evnts = scan_events(
-            busEventTypeDict.get("TxErrEvent")["Name"],
-            search_list=[txHash],
-            tmout=time.time() + timeout,
-        )
-    except FileNotFoundError as e:
-        # This means there have been no errors since the scanners started, which is the same as "we didn't find it"
-        ebus_evnts = []
+    ebus_evnts = scan_events(
+        busEventTypeDict.get("TransactionResult")["Name"],
+        search_list=[txHash],
+        tmout=time.time() + timeout,
+    )
+    if len(ebus_evnts) == 1:
+        if "failure" not in json.loads(ebus_evnts[0])["transactionResult"]:
+            logging.info(f"Transaction result found for hash {txHash}, which did not fail.")
+            ebus_evnts = []
     if len(ebus_evnts) == 0:
         logging.info(f"No TX Error events with txHash {txHash}")
         return ""
     return ebus_evnts[0]
-
-
-def find_tx_errors(search_string):
-    try:
-        ebus_evnts = scan_events(
-            busEventTypeDict.get("TxErrEvent")["Name"],
-            search_list=[search_string],
-            tmout=time.time() + 10,
-        )
-    except FileNotFoundError as e:
-        # This means there have been no errors since the scanners started, which is the same as "we didn't find it"
-        ebus_evnts = []
-    if len(ebus_evnts) == 0:
-        logging.info(f"Failed to find TxErrEvent with search string {search_string}")
-        return []
-    return ebus_evnts
 
 
 def reset_dependent_parameters(context, param_key):

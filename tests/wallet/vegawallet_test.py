@@ -897,7 +897,7 @@ def test_submit_transaction_to_node(context):
     assert int(resp.code) == 0
 
     # find transaction error event (the proposal doesn't exist after all)
-    utils.find_tx_error_event_by_hash(resp.tx_hash, timeout=5)
+    utils.find_failed_transaction_by_hash(resp.tx_hash, timeout=5)
 
 
 @pytest.mark.smoke
@@ -1429,7 +1429,7 @@ def test_preconsensus_allows_any_party_for_non_governance_tx(context, market):
     # we have no funds so our order shold be rejected, check for it
     tx_hash = resp.tx_hash
     logging.info(f"transaction success, checking for a tx-error event....")
-    evt = utils.find_tx_error_event_by_hash(tx_hash)
+    evt = utils.find_failed_transaction_by_hash(tx_hash)
     assert len(evt) > 0, f"expected a transactions error for {tx_hash} but found nothing"
     assert "Submit Order - party has insufficient balance in asset" in evt, f"could not find expected error in {evt}"
 

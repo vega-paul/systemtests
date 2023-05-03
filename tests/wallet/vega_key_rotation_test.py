@@ -340,7 +340,7 @@ def test_eth_rotation_invalid_signature(context):
     )
 
     # check for the error
-    utils.find_tx_error_event_by_hash(txHash=txHash)
+    utils.find_failed_transaction_by_hash(txHash=txHash)
 
 
 @pytest.mark.network_infra
