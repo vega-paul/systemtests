@@ -143,7 +143,7 @@ def check_scanner_for_errors(popen):
         ps = get_vega_stream_processes()
         if len(ps) < 1:
             logging.info(f"Waiting for {1} vega stream processes. Found: {len(ps)}")
-            time.sleep(0.2)
+            time.sleep(0.1)
             continue
         if begin_block_log_file.exists():
             logging.info("Found log file. Scanner is running.")
@@ -151,7 +151,7 @@ def check_scanner_for_errors(popen):
             break
         else:
             logging.info(f"No log file found at: {begin_block_log_file}.")
-            time.sleep(0.2)
+            time.sleep(0.1)
             continue
     logging.info(
         f"Finished looking for logs and vegatools stream process. Found: {found_log}. Now checking error states of scanner process."
