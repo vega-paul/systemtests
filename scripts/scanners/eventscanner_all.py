@@ -63,7 +63,7 @@ def get_event_log_file(event, open_mode):
         # If we were in append mode, note that this is where the log restarted
         if open_mode == "ab":
             # Can't guarantee last use of file was clean. In fact, killing the scanner ends with error and no linebreak.
-            log_file.write(f"\nSCANNERS WERE RESET AT THIS POINT FOR REASON: {args.reason}\n")
+            log_file.write(f"\nSCANNERS WERE RESET AT THIS POINT FOR REASON: {args.reason}\n".encode())
         return log_file
 
 
