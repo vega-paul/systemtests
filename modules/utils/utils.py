@@ -679,7 +679,7 @@ def scan_events(
                                 lets_return = True
 
                         if event_type == "BUS_EVENT_TYPE_TRANSACTION_RESULT":
-                            if row_check(row, search_list[0]):
+                            if all([row_check(row, item) for item in search_list]):
                                 add_row = True
                                 lets_return = True
 

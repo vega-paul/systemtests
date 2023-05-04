@@ -2988,13 +2988,7 @@ def is_vote_submitted(tx, proposal_id) -> bool:
         return True
 
     # check if there was an error associated with the transaction
-    found_errs = utils.scan_events(
-        busEventTypeDict.get("TxErrEvent")["Name"],
-        search_list=[tx_hash],
-        tmout=time.time() + 3,
-        prop=proposal_id,
-        rows_reqd=1,
-    )
+    found_errs = utils.find_failed_transaction_by_hash(tx_hash)
 
     # no error found just return
     if len(found_errs) == 0:

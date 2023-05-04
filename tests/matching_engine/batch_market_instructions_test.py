@@ -139,10 +139,8 @@ def test_batch_error_doesnt_stop_later_calls(context, market, marketId):
 
     assert latest_order_2["status"] == "STATUS_ACTIVE"
     failed_instruction = utils.scan_events(
-        busEventTypeDict.get("TxErrEvent")["Name"],
-        marketId=marketId,
-        OnlyFirstOrder=False,
-        search_list=['"size":"1000000000000"', "margin check failed"],
+        busEventTypeDict.get("TransactionResult")["Name"],
+        search_list=['"size":"1000000000000"', "margin check failed", ord_ref],
     )
     assert len(failed_instruction) == 1
 
@@ -153,10 +151,14 @@ def test_batch_error_doesnt_stop_later_calls(context, market, marketId):
     ordersMod.wait_for_order_price_to_equal(ord_ref2, 800)
 
     failed_instruction = utils.scan_events(
-        busEventTypeDict.get("TxErrEvent")["Name"],
-        marketId=marketId,
-        OnlyFirstOrder=False,
-        search_list=['"price":"1000000000000"', '"amendments"'],
+        busEventTypeDict.get("TransactionResult")["Name"],
+        search_list=[
+            '"price":"1000000000000"',
+            '"amendments"',
+            latest_order_1["id"],
+            marketId,
+            "OrderError: Invalid Order ID",
+        ],
     )
     assert len(failed_instruction) == 1
 
@@ -170,10 +172,9 @@ def test_batch_error_doesnt_stop_later_calls(context, market, marketId):
     ordersMod.wait_for_order_status(ord_ref2, "STATUS_CANCELLED")
 
     failed_instruction = utils.scan_events(
-        busEventTypeDict.get("TxErrEvent")["Name"],
-        marketId=marketId,
+        busEventTypeDict.get("TransactionResult")["Name"],
         OnlyFirstOrder=False,
-        search_list=[latest_order_1["id"], '"cancellations"'],
+        search_list=[latest_order_1["id"], '"cancellations"', "unable to find the order in the market"],
     )
     assert len(failed_instruction) == 1
 
