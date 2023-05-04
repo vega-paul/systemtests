@@ -2872,14 +2872,15 @@ def add_and_wait_for_datanode(
         else:
             datanode.start()
 
+        # Add the new datanode to context to be removed from the network at the end of the test
+        context["restored_datanodes"].append(datanode.get_name())
+
         # Wait for the datanode to start successfully
         datanode_start_status = wait_for_datanode(datanode=datanode)
         if datanode_start_status:
-            context["restored_datanodes"].append(datanode.get_name())
             return datanode
         else:
-            Network.remove_node(node=datanode)
-            # Once the nodes are removed, wait for the golden node to produce a new history segment
+            # New datanode hasn't started, so wait for the golden node to produce a new history segment
             utils.wait_for_new_snapshot()
 
     # Fail the test if the datanode doesn't start successfully after 10 attempts
