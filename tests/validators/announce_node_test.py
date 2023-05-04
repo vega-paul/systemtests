@@ -185,7 +185,7 @@ def test_validator_announce_duplicate_nodes(context, require_five_nodes, new_nod
     tx_error_event = utils.find_failed_transaction_by_hash(txHash=txHash)
     assert tx_error_event != "", f"expected a txerror event but found nothing"
     assert (
-        "Register new Node - a vega node is already registered with the blockchain node" in tx_error_event
+        "a vega node is already registered with the blockchain node" in tx_error_event
     ), f"Expected error event not found, instead found {tx_error_event}"
 
 

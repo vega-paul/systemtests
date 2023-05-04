@@ -513,7 +513,7 @@ def test_AmendExpiredGTTOrder(context, market):
         orderId=ord_id,
         price=900,
         sizeDelta=20,
-        error_msg="Amend Order - OrderError: Invalid Order ID",
+        error_msg="OrderError: Invalid Order ID",
     )
 
     # Ensure no change after a little time passes (i.e: amend really was rejected)

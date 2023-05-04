@@ -321,4 +321,4 @@ def test_market_termination_before_voting(
 
     # now vote to get the proposal rejected
     governMod.SubmitVoteForProposal(context, voter_profile=ruser, propID=market.id, vote_profile="N")
-    wait_for_market_state(market.id, "STATE_REJECTED", wait_timeout=20)
+    wait_for_market_state(market.id, "STATE_REJECTED", timeout=20)
