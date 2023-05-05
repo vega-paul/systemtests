@@ -15,9 +15,8 @@ def marketId(context):
 
 @pytest.fixture(autouse=True, scope="module")
 def continuous_setup(context):
-    marketsTrading.traders(context, count=4, deposit=True, new_trader_set=True)
-    marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type="whales")
-    governMod.market(context, create_new=True)
+    governMod.market(context)
+    marketsTrading.traders(context, count=5, deposit=True, new_trader_set=True)
 
 
 @pytest.mark.full
@@ -37,13 +36,13 @@ def test_FilledIOCMarketPartialOrder(context, market, marketId):
     )
 
     ord_ref, ord_id = ordersMod.market_order_submit(
-        context, market=marketId, size=2000, side="Sell", trader=context["whales"][0], tforce="IOC"
+        context, market=marketId, size=2000, side="Sell", trader=context["traders"][4], tforce="IOC"
     )
 
     assert ordersMod.find_and_verify_order_event(
         context,
         market=marketId,
-        trader=context["whales"][0],
+        trader=context["traders"][4],
         size=2000,
         price=0,
         status="PartiallyFilled",
@@ -432,13 +431,12 @@ def test_MarketOrderRejectionsWrongTIF(context, market, marketId, order_param):
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_FilledLimitOrder_GTT_GTC_GFN(context, marketId, order_param):
+def test_FilledLimitOrder_GTT_GTC_GFN(context, market, marketId, order_param):
     """
     0068-MATC-014
     For Good 'Til Time (GTT) / Good 'Till Cancelled (GTC) / Good For Normal (GFN) orders:
     Incoming LIMIT orders match if possible, any remaining is placed on the book.
     """
-    ordersMod.reset_market(context, market=marketId)
     if order_param[0] == "GTT":
         expireInSecs = 60
     else:

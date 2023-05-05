@@ -235,6 +235,32 @@ def wait_for_market_acc_balance(
     assert checked, f"Failed to find {marketId=} {acctype=} {operator=} {balance=}"
 
 
+def wait_for_infra_acc_balance(asset: str, operator: str = "==", balance: int = 0, max_wait=10):
+    assert operator in ["==", "<", ">", "!="]
+    checked = False
+    start = time.time()
+    while time.time() - start <= max_wait:
+        accounts = list_accounts(asset, None, "Infra")
+        assert len(accounts) <= 1, f"multiple accounts found for {asset}/Infra"
+        if len(accounts) == 1:
+            node_balance = int(accounts[0].balance)
+            if operator == "==":
+                if node_balance == balance:
+                    return node_balance
+            if operator == "<":
+                if node_balance < balance:
+                    return node_balance
+            if operator == ">":
+                if node_balance > balance:
+                    return node_balance
+            if operator == "!=":
+                if node_balance != balance:
+                    return node_balance
+        time.sleep(0.2)
+
+    assert checked, f"Failed to find Infra {operator=} {balance=}"
+
+
 def GetMarketAcctBal(marketId, acctype, asset):
     accounts = list_accounts(asset, None, marketId, acctype)
     assert len(accounts) <= 1, f"multiple accounts found for {asset}/{marketId}/{acctype}"

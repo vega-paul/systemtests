@@ -1009,6 +1009,23 @@ def find_failed_transaction_by_hash(txHash, timeout=10):
     return ebus_evnts[0]
 
 
+def find_tx_errors(search_string):
+    search_list = search_string if type(search_string) == list else [search_string]
+    ebus_evnts = scan_events(
+        busEventTypeDict.get("TransactionResult")["Name"],
+        search_list=search_list,
+        tmout=time.time() + 10,
+    )
+    if len(ebus_evnts) == 1:
+        if "failure" not in json.loads(ebus_evnts[0])["transactionResult"]:
+            logging.info(f"Transaction result found for hash {search_string}, which did not fail.")
+            ebus_evnts = []
+    if len(ebus_evnts) == 0:
+        logging.info(f"Failed to find TxErrEvent with search string {search_string}")
+        return []
+    return ebus_evnts
+
+
 def reset_dependent_parameters(context, param_key):
     """
     Reset dependent network parameters in an order which will prevent and error i.e

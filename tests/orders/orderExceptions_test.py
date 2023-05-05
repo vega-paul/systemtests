@@ -21,7 +21,6 @@ for n in range(8):
 def setup_order_exceptions_tests(context):
     marketsTrading.traders(context, count=3, deposit=True, new_trader_set=True)
     marketsTrading.traders(context, count=1, deposit=False, trader_type="zero_balance_trader")
-    governMod.market(context, create_new=True)
 
 
 @pytest.mark.parametrize(

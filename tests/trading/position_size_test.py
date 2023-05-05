@@ -147,7 +147,7 @@ def test_short_long_update_position_size_to_zero(context, marketId, tr, market):
     marketsTrading.wait_for_party_positions(context, buy_party_long, openVolume=0)
     marketsTrading.wait_for_party_positions(context, sell_party_long, openVolume=0)
     #  in a separate transaction, trades occur that open a new position
-    open_vol = 11234
+    open_vol = 12
     scaled_open_vol = add_pprec(market=marketId, size=open_vol)
     orders = trade(context, marketId, size=scaled_open_vol, party=buy_party_long, counter_party=sell_party_long)
     marketsTrading.wait_for_trade(marketId, orders[0][1], orders[1][1])

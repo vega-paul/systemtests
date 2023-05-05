@@ -1,9 +1,7 @@
-import copy
-import inspect
 import json
 import logging
 import time
-from typing import List, Optional, Tuple
+from typing import List, Optional
 import uuid
 import grpc
 from google.protobuf.empty_pb2 import Empty
@@ -172,12 +170,18 @@ def market_order_submit(
     confirm_order=True,
     confirm_status=None,
     confirm_datanode=False,
+    already_scaled=False,
     reduce_only=False,
+    error_msg=None,
+    ord_ref=None,
 ):
     pubkey = context["pubkeys"][trader]
-    ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
+    ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}" if ord_ref is None else ord_ref
 
-    precision_size = marketsTrading.apply_position_precision(market, size)
+    if not already_scaled:
+        precision_size = marketsTrading.apply_position_precision(market, size)
+    else:
+        precision_size = size
 
     submission = cmd.OrderSubmission(market_id=market)
     submission.type = orderTypeDict.get("Market")["Val"]
@@ -189,10 +193,10 @@ def market_order_submit(
     req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
     logging.info(f"Submitting market order with ref: {ord_ref} {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    if "txHash" not in wallet_response:
+    if "transactionHash" not in wallet_response:
         return wallet_response
 
-    txHash = wallet_response["txHash"]
+    txHash = wallet_response["transactionHash"]
     ord_id = None
     if confirm_order:
         ord_id = find_and_verify_order_event(
@@ -1580,41 +1584,58 @@ def LiqProOrderShapes(shapeL=None, market=None, prec=None):
     return ordList
 
 
-def provide_default_liquidity(context, market, lp_provider, exception=False):
+@timefunc
+def top_up_lp_provider(context, market, lp_provider=None, exception=False):
+    # check if LP already exists - if so top up -else it may undeploy
+
+    if lp_provider is None:
+        proposer_pk = governMod.GetProposalByID(market)["data"]["proposal"]["partyId"]
+        lp_wallet_id = utils.inverse_trader_lookup(context, proposer_pk)
+    else:
+        lp_wallet_id = lp_provider
+
+    lp = marketsTrading.GetLiqProvOrders(context, partyId=lp_wallet_id, marketId=market)
     assetId = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"][
         "settlementAsset"
     ]
-    ref = "default_liqprov"
-    liqProv = marketsTrading.build_liq_profile(assetId)
 
-    # setup/topup lp_provider if provided
-    asset_name = next((key for key, value in context.items() if value == assetId))
-    networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
-    result = ProvideLiquidity(
-        context,
-        marketId=market,
-        trader=lp_provider,
-        commitment=liqProv.get("commitment"),
-        fee=liqProv.get("fee"),
-        buyshape=liqProv.get("buy_shape"),
-        sellshape=liqProv.get("sell_shape"),
-        ref=ref,
-        already_scaled=True,
-    )
-    if exception:
-        return result
-    assert "transactionHash" in result, f"ProvideLiquidity trx failed {result}"
-    lp_event = utils.scan_events(
-        "BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, tx_hash=result["txHash"], rows_reqd=1
-    )
-    if len(lp_event) > 0:
-        assert "STATUS_PENDING" in lp_event[0]
-        return result
+    if len(lp["liquidityProvisions"]["edges"]) > 0:
+        logging.info(
+            f"Found an LP so topping up LP provider to reduce risk of distressing the party and undeploying LP"
+        )
+        # setup/topup lp_provider if provided
+        asset_name = next((key for key, value in context.items() if value == assetId))
+        networkMod.top_up_asset_balance([lp_wallet_id], asset=asset_name, min_required=100000000)
+
     else:
-        tx_err = utils.find_tx_errors([market, ref])
-        if len(tx_err) > 0:
-            raise AssertionError(f"ProvideLiquidity produced tx_error {tx_err}")
-    return result
+        logging.info(f"Market has no LP for provider - will create one {market}/{lp_wallet_id}")
+        ref = "default_market_lp"
+        liqProv = marketsTrading.build_liq_profile(assetId)
+
+        result = ProvideLiquidity(
+            context,
+            marketId=market,
+            trader=lp_wallet_id,
+            commitment=liqProv.get("commitment"),
+            fee=liqProv.get("fee"),
+            buyshape=liqProv.get("buy_shape"),
+            sellshape=liqProv.get("sell_shape"),
+            ref=ref,
+            already_scaled=True,
+        )
+        if exception:
+            return result
+        assert "transactionHash" in result, f"ProvideLiquidity trx failed {result}"
+        lp_event = utils.scan_events(
+            "BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, tx_hash=result["transactionHash"], rows_reqd=1
+        )
+        if len(lp_event) > 0:
+            assert "STATUS_PENDING" in lp_event[0]
+            return result
+        else:
+            tx_err = utils.find_tx_errors([market, ref])
+            raise AssertionError(f"Could not find liquidityProvisionSubmission event for confirmation {tx_err=}")
+        return result
 
 
 def ProvideLiquidity(
@@ -1772,6 +1793,7 @@ def leave_price_mon_auction(context, marketId):
     assert marketsTrading.market_check(marketId) is None
 
 
+@timefunc
 def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, asset_to_use="AssetID"):
     logging.info("Provide market liquidity - create/update auction trader sets")
     marketsTrading.traders(context, trader_type="auction_volume_traders", count=2, asset_to_deposit=asset_to_use)
@@ -1781,6 +1803,7 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
     _tr = context["auction_volume_traders"]
 
     logging.info(f"Lets now create orders to price price and liquidity")
+
     order_profile_dict = [
         {"market": marketId, "size": 5, "price": 1001, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
         {"market": marketId, "size": 5, "price": 951, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
@@ -1833,51 +1856,46 @@ def reset_market(
     keep_orders=False,
     recursive=False,
     asset_to_use="AssetID",
-    submit_liquidity=False,
+    top_up_lp=True,
+    cancel_lps=True,
 ):
     current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
-
     logging.info(f"Reset - target state {state_reqd} current state {current_state} {market}")
 
-    # remove all additional LPs if added
-    cancel_additional_lps(context, market)
+    if cancel_lps:
+        # remove all additional LPs if added
+        cancel_additional_lps(context, market)
 
-    if submit_liquidity:
-        proposer = governMod.GetProposalByID(market)["data"]["proposal"]["partyId"]
-        wallet_id = utils.inverse_trader_lookup(context, proposer)
-        provide_default_liquidity(context, market, wallet_id)
+    if top_up_lp:
+        top_up_lp_provider(context, market)
 
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
-        reset_market(context, market, "TRADING_MODE_CONTINUOUS", bestBid, bestAsk, submit_liquidity, keep_orders)
+        reset_market(context, market, "TRADING_MODE_CONTINUOUS", bestBid, bestAsk, keep_orders)
         current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
 
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_MONITORING_AUCTION":
         if not keep_orders:
-            logging.info("Reset - Cancelling traders orders....")
             cancel_all_market_orders(context, market)
         current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
 
     if "CONTINUOUS" in state_reqd and "CONTINUOUS" in current_state:
         if not keep_orders:
-            logging.info("Reset - Cancelling traders orders....")
             cancel_all_market_orders(context, market)
-            marketsTrading.wait_for_market_data_update(
-                market, param="marketTradingMode", exp_value="TRADING_MODE_MONITORING_AUCTION"
-            )
+            submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
         current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
 
     if "AUCTION" in state_reqd and "CONTINUOUS" in current_state:
         cancel_traders_orders(context, context["auction_volume_traders"])
         if not keep_orders:
-            logging.info("Reset - Cancelling traders orders....")
             cancel_all_market_orders(context, market)
+
         current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
 
     if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
-        if not keep_orders:
+        # opening auction also falls in here
+        if not keep_orders and "OPENING" not in current_state:
             cancel_all_market_orders(context, market)
-        logging.info("Reset - Resubmitting orders for price and volume....")
         submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
 
     try:
