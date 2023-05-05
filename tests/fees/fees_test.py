@@ -96,12 +96,13 @@ def test_fee_collection(
     Fees earned from liquidity provision are paid in to the general account (0013-ACCT-011)
     """
 
+    assetId = context["AssetID"]
+
     ord_ref, ord_id = ordersMod.limit_order_submit(
         context, market=market, size=1, price=950, side="Buy", trader=context["fees_trader_50000"][0], tforce="GTC"
     )
 
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
-    assetId = context["AssetID"]
     trader0_orders = ordersMod.GetOrdersByParty(pubkey=context["pubkeys"][context["fees_trader_50000"][0]])["orders"]
     logging.info(f"{len(trader0_orders)} order by trader 0 ({context['fees_trader_50000'][0]}): {trader0_orders}")
     trader1_orders = ordersMod.GetOrdersByParty(pubkey=context["pubkeys"][context["fees_trader_40000"][0]])["orders"]

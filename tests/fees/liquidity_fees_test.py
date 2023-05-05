@@ -75,10 +75,10 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
         context,
         count=2,
         deposit=True,
-        update_balance=True,
         new_trader_set=True,
         trader_type="liquidity_providers_batch1",
     )
+
     # assign and provide liquidity commitments for each: insufficient, bare minimum
     commitments = [min_lp_stake - 1, min_lp_stake]
     # provide_liquidity and check the error message on insufficient funds
@@ -105,7 +105,8 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     )
 
     # move the market into continuous mode and check matching liquidity provision is applied
-    ordersMod.reset_market(context, market.id, state_reqd="TRADING_MODE_CONTINUOUS", submit_liquidity=True)
+    ordersMod.reset_market(context, market.id, state_reqd="TRADING_MODE_CONTINUOUS", cancel_lps=False)
+
     lp_orders_0 = marketsTrading.GetLiqProvOrders(context, partyId=lps[0], marketId=market.id)
     lp_orders_1 = marketsTrading.GetLiqProvOrders(context, partyId=lps[1], marketId=market.id)
     assert not lp_order_is_active(lp_orders_0)

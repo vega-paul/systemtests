@@ -679,9 +679,12 @@ def scan_events(
                                 lets_return = True
 
                         if event_type == "BUS_EVENT_TYPE_TX_ERROR":
-                            if row_check(row, search_list[0]):
-                                add_row = True
-                                lets_return = True
+                            if len(search_list) > 0 and not all(
+                                [search_string in row for search_string in search_list]
+                            ):
+                                continue
+                            add_row = True
+                            lets_return = True
 
                         if "TRANSFER" in event_type:
                             if len(search_list) > 0 and not all(
@@ -1006,9 +1009,10 @@ def find_tx_error_event_by_hash(txHash, timeout=10):
 
 
 def find_tx_errors(search_string):
+    search_list = search_string if type(search_string) == list else [search_string]
     ebus_evnts = scan_events(
         busEventTypeDict.get("TxErrEvent")["Name"],
-        search_list=[search_string],
+        search_list=search_list,
         tmout=time.time() + 10,
     )
     if len(ebus_evnts) == 0:

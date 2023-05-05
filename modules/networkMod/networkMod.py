@@ -1052,6 +1052,21 @@ def wallet_rpc_network_nodes():
     return wallet_nodes
 
 
+def find_stake_linking_by_hash(stake_linkings, tx_hash):
+    """
+    Return a stake_link proto message as json from `stake_linkings` which has the given ethereum tx_hash.
+    Returns None if one cannot be found
+    """
+
+    # find the one with our transaction hash
+    for stake_link in stake_linkings:
+        as_json = json.loads(MessageToJson(stake_link))
+        if tx_hash == as_json["txHash"]:
+            return as_json
+
+    return None
+
+
 def confirm_stake_linkings(
     pub_wallet,
     int_no_tokens,
@@ -1113,10 +1128,39 @@ def confirm_stake_linkings(
         vega_node_time = datetime.strptime(nodes[0].statistics().vega_time[:-2], "%Y-%m-%dT%H:%M:%S.%f")
         lag = vega_node_time - data_node_time
         time_collecting = time.time() - start
+        assert (
+            confirmed_with_datanode
+        ), f"datanode fails to confirmed staking for trx {block_number=} {stake_transaction_hash=} {pub_wallet=} {int_no_tokens=}. Last exception was: {last_exception}. Data node lag: {str(lag)}. Time calculating data node lag (might account for some lag): {time_collecting}"
 
-    assert (
-        confirmed_with_datanode
-    ), f"datanode fails to confirmed staking for trx {block_number=} {stake_transaction_hash=} {pub_wallet=} {int_no_tokens=}. Last exception was: {last_exception}. Data node lag: {str(lag)}. Time calculating data node lag (might account for some lag): {time_collecting}"
+    # now we check core nodes the wallet service is connected to
+    for network_node in wallet_rpc_network_nodes():
+        logging.info(f"confirming stake linkings with {network_node.get_name()}")
+
+        confirmed_for_node = False
+        now = time.time()
+        while now + 2 > time.time():
+            parties_stake = network_node.stake_linkings(party=pub_wallet)[0]
+            stake_link = find_stake_linking_by_hash(parties_stake.stake_linkings, stake_transaction_hash)
+
+            if stake_link is None:
+                continue
+
+            logging.info(
+                f"found {stake_link['party']=} {stake_link['amount']=}, {stake_link['status']=} trx={stake_link['txHash']=}"
+            )
+            if stake_link["status"] == "STATUS_ACCEPTED":
+                assert stake_link["amount"] == str(
+                    int_no_tokens
+                ), f"found stake linking but with the wrong token amount, want {int_no_tokens} got {stake_link['amount']}"
+                logging.info(f"core node confirms trx with hash: {stake_transaction_hash}")
+                confirmed_for_node = True
+                break
+            time.sleep(0.1)
+
+        if not confirmed_for_node:
+            logging.info(f"{network_node.get_name()} did not see stake linking, it may be dead or very far behind")
+            return False
+
     logging.info(
         f"Stake linkings trx confirmed {found_status=} {block_number=} {stake_transaction_hash=} {pub_wallet=} {int_no_tokens=}"
     )
@@ -1776,7 +1820,6 @@ def _process_stake_worker_tasks(context, stake_worker_tasks, processing_list, as
         deposit_balances = astsMod.deposit_assets(context, parties_need_balances, asset=asset_to_deposit)
 
 
-@timefunc
 def top_up_asset_balance(stakeholders, asset, min_required=None, top_up_amount=100000000):
     logging.info(
         f"Checking for top-up for parties={stakeholders} asset={asset} min_required={min_required} top_up_amount={top_up_amount}"

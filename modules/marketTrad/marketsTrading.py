@@ -1,6 +1,7 @@
 import json
 import math
 import time
+import uuid
 from decimal import Decimal
 from functools import reduce
 from typing import Tuple
@@ -448,6 +449,16 @@ def GetPartyPosition(context, trader, posFld=None):
         except IndexError:
             return 0
     return positions[0]["node"]
+
+
+def GetAllPositions(market_id):
+    pos_filter = trd_v2.PositionsFilter()
+    pos_filter.market_ids.append(market_id)
+    request = trd_v2.ListAllPositionsRequest(filter=pos_filter)
+    response = api.grpc_stub_trd_data_v2.ListAllPositions(request)
+    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+    positions = [edge for edge in jsons["positions"]["edges"]]
+    return positions
 
 
 def CheckNetworkOrder(context, partyId=None, side=None):  # used in obsolete tests
@@ -911,6 +922,7 @@ def market_depth_stream_check_matches(
     try:
         for each_m_depth_l in md_strm:
             each_m_depth_list = json.loads(MessageToJson(each_m_depth_l))
+            logging.info(f"{each_m_depth_list=}")
             for depth in each_m_depth_list[root_key]:
                 if depth not in stream_data:
                     stream_data.append(depth)  # collect unique messages for timeout debugging
@@ -1743,15 +1755,11 @@ def party_positions_sub(pubKey):  # not used anywhere
 
 
 def mdepth_sub(marketId, timeout=30):
-    # mdepth_sub_req = trd.MarketDepthSubscribeRequest(market_id=marketId)
-    # return api.grpc_stub_trd_data_v2.MarketDepthSubscribe(mdepth_sub_req, timeout=timeout)
     mdepth_sub_req = trd_v2.ObserveMarketsDepthRequest(market_ids=[marketId])
     return api.grpc_stub_trd_data_v2.ObserveMarketsDepth(mdepth_sub_req, timeout=timeout)
 
 
 def mdepth_update_sub(marketId, timeout=30):
-    # mdepth_upd_req = trd.MarketDepthUpdatesSubscribeRequest(market_id=marketId)
-    # return api.grpc_stub_trd_data_v2.MarketDepthUpdatesSubscribe(mdepth_upd_req, timeout=timeout)
     mdepth_upd_req = trd_v2.ObserveMarketsDepthUpdatesRequest(market_ids=[marketId])
     return api.grpc_stub_trd_data_v2.ObserveMarketsDepthUpdates(mdepth_upd_req, timeout=timeout)
 

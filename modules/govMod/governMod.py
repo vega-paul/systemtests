@@ -1139,7 +1139,7 @@ class Market(Proposal):
             lp_provider = self.proposer
 
         networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
-        #
+
         liq_prov = ordersMod.ProvideLiquidity(
             context=self.context,
             marketId=self.id,
@@ -2779,7 +2779,12 @@ def market(
             logging.info(f"Create [Market] - {marketKey} - resetting market")
             if "traders" not in context:
                 context["traders"] = []
-            ordersMod.reset_market(context, market=context[marketKey], asset_to_use=asset_to_use, state_reqd=state_reqd)
+            ordersMod.reset_market(
+                context,
+                market=context[marketKey],
+                asset_to_use=asset_to_use,
+                state_reqd=state_reqd,
+            )
     else:
         logging.info(f"Create [Market] - {marketKey} - found existing")
         found_market = context[marketKey]

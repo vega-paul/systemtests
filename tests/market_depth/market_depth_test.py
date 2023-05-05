@@ -339,22 +339,24 @@ async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api
 @pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_depth
-async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_and_stream(context):
+async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_and_stream(
+    context,
+    traders,
+    auction_market,
+):
     """
     0039-MKTD-003: Entering and leaving auctions must be handled correctly
     0039-MKTD-014: Leaving an auction will cause any GFA orders to be removed from the market depth view
     """
-    traders = marketsTrading.traders(context, 2)
-    market_id = governMod.market(
-        context, create_new=True
-    )  # new market each time to keep test assertions test independent
+    market_id = context["MarketAuction"]
 
     # start listening to stream
     _executor = ThreadPoolExecutor(5)
-    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
-
-    # move to auction immediately for GFA
-    ordersMod.reset_market(context, market_id, keep_orders=True, state_reqd="TRADING_MODE_MONITORING_AUCTION")
+    mdstrm = await asyncio.get_event_loop().run_in_executor(
+        _executor,
+        marketsTrading.mdepth_sub,
+        market_id,
+    )
 
     depth = marketsTrading.get_market_depth(market_id)
     buy_depth = len(depth["buy"])
@@ -388,15 +390,16 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
     assert sell_depth == sell_gfa_depth - 2
 
     # make sure the orders are cancelled when moving back to regular trading
-    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
-    ordersMod.reset_market(context, market_id, keep_orders=True)
+    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id, 30)
+    ordersMod.reset_market(context, market_id)
 
-    sdepth = {"price": "145600000", "numberOfOrders": "1", "volume": "100000"}
+    # find the last LP order price.volume in the depth stream after reset
+    sdepth = {"price": "120100000", "numberOfOrders": "1", "volume": "6502915"}
     assert marketsTrading.market_depth_stream_check_matches(mdstrm, sdepth=sdepth)
 
     ordersMod.find_and_verify_order_event(
         context,
-        market=context["MarketID"],
+        market=market_id,
         trader=context["traders"][0],
         size=11,
         price=1115,
@@ -407,7 +410,7 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
     )
     ordersMod.find_and_verify_order_event(
         context,
-        market=context["MarketID"],
+        market=market_id,
         trader=context["traders"][0],
         size=20,
         price=1400,
