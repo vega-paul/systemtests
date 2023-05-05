@@ -102,13 +102,13 @@ def test_product_invalid_settlement_asset(context, roll_epoch):
     market = Market(context, proposer=proposer, assetId=asset.id, product="Future")
     market.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert "assets is not enabled" in market.error_details
-    assert "Proposal - assets is not enabled" in market.tx_error
+    assert "assets is not enabled" in market.tx_error
     # Set the asset id to some invalid value and use that asset as the settlement asset
     asset_id = INVALID_TEST_ASSET_ID
     market = Market(context, proposer=proposer, assetId=asset_id, product="Future")
     market.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert "asset does not exist" in market.error_details
-    assert "Proposal - asset does not exist" in market.tx_error
+    assert "asset does not exist" in market.tx_error
 
 
 @pytest.mark.full
