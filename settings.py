@@ -38,6 +38,7 @@ DATA_NODE_IMAGE_TAG = os.getenv("DATA_NODE_IMAGE_TAG", "local")
 # Need to save checkpoints somewhere between resets, since all network data is deleted.
 CHECKPOINT_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR)}/checkpoints")
 GENESIS_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR)}/genesis_files")
+MAINNET_GENESIS_FILE = pathlib.Path(f"{ROOT_DIR}/vegacapsule/net_configs/mainnet/genesis.json")
 RESUME_CP_DIR = pathlib.Path(f"{NETWORK_HOME_PATH}/checkpoint")
 USE_CACHE = os.getenv("USE_CACHE", "").lower() == "true"
 VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")

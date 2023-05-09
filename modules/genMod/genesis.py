@@ -1,10 +1,14 @@
+import logging
+
 from settings import ROOT_DIR
 import json
 import pathlib
 
 
 class Genesis(object):
-    def __init__(self, genesis_path=f"{ROOT_DIR}/docker/zero-genesis.json"):
+    def __init__(self, genesis_path=None):
+        logging.info(f"mainnet genesis path={genesis_path}")
+        assert genesis_path is not None, f"No genesis_path has been supplied?"
         with open(pathlib.Path(genesis_path)) as f:
             self.genesis = json.load(f)
             np = self.genesis["app_state"]["network_parameters"]
