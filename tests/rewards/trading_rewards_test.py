@@ -3226,7 +3226,10 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
 @pytest.mark.full
 @pytest.mark.graphql_frontend_queries
 @pytest.mark.dehistory
-def test_graphql_queries(context, market, traders, proposer):
+def test_graphql_queries(context, traders, proposer):
+    if not "MarketID" in context:
+        # Create the Market
+        governMod.market(context=context, create_new=True)
     # Create a new data node from dehistory using latest segment and let it begin processing new blocks
     new_dehistory_datanode = networkMod.add_datanode(
         context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
