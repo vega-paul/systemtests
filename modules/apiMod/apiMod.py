@@ -348,6 +348,14 @@ def get_graphql_queries_from_file():
         "query ExplorerUpdateAssetSignatureBundle($id: ID!) { erc20SetAssetLimitsBundle(proposalId: $id) { signatures nonce } asset(id: $id)",
         "query ExplorerUpdateAssetSignatureBundle($erc20UpdateProposalId: ID!, $erc20UpdateAssetId: ID!) { erc20SetAssetLimitsBundle(proposalId: $erc20UpdateProposalId) { signatures nonce } asset(id: $erc20UpdateAssetId)",
     )
+    graphql_queries = graphql_queries.replace(
+        "query Fills($filter: TradesFilter, $pagination: Pagination)",
+        "query Fills($tradesfilter: TradesFilter, $pagination: Pagination)",
+    )
+    graphql_queries = graphql_queries.replace(
+        "trades(filter: $filter, pagination: $pagination)",
+        "trades(filter: $tradesfilter, pagination: $pagination)",
+    )
     # Now split the string to produce the individual queries
     graphql_queries = graphql_queries.split("query ")
     return graphql_queries
@@ -413,6 +421,7 @@ def get_graphlql_input_parameters(context=None):
         "erc20AssetId": context["erc20_asset_id"],
         "erc20UpdateAssetId": context["erc20_update_asset_id"],
         "erc20UpdateProposalId": context["erc20_update_proposal_id"],
+        "tradesfilter": {"partyIds": []},
     }
 
     input_params = get_graphql_input_param_values(param_dict=input_params)
