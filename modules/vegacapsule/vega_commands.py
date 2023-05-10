@@ -962,10 +962,20 @@ def datanode_vegatools_database_compare(node_home, datanode_url=None):
 
     logging.info(f"Datanode data diff output for {node_home}: {output}")
 
+    # vegatime across core node and the datanode will be different as they are stopped one after the other
+    # So exclude vegatime when comparing state across the core node and datanode
+    # BUT all system test pipelines have a protocol upgrade proposal step in which the vegatools datadiff tool is run
+    # So excluding the vegatime check here isn't an issue
+    count_total_items_checked = output.stderr.count("completed diff for ")
+    count_total_items_passed = output.stderr.count("with status 0")
+    count_total_items_failed = output.stderr.count("with status 2")
+
+    assert "completed diff for vegaTime with status 2" in output.stderr, "Error not found for vegatime mismatch"
+    assert count_total_items_failed == 1, "Other items apart from vegatime have failed , check logs!"
     assert (
-        "Error: mismatch between core and datanode: success=false" not in output.stderr
-    ), f"Error running vegatools difftool for node {output.stderr}"
-    logging.info(f"Datanode data diff status for {node_home}: {output.stdout}")
+        count_total_items_checked == count_total_items_passed + count_total_items_failed
+    ), "Total count of items checked don't match , check logs !!!"
+
     return output.stdout
 
 
