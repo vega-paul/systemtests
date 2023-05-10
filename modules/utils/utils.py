@@ -1382,12 +1382,18 @@ def fetch_latest_fe_graphql_queries_file():
     headers["Authorization"] = "Bearer {}".format(token)
     receive = api.get_rest(rest_base_url=download_url, urls=[], headers=headers)
 
-    with open(zip_file_path, "wb") as f:
-        f.write(receive.content)
+    try:
+        with open(zip_file_path, "wb") as f:
+            f.write(receive.content)
+    except Exception:
+        assert False, "Failed to fetch latest graphql queries file from github"
 
-    # Unzip the artifact
-    with zipfile.ZipFile(zip_file_path, "r") as zip_ref:
-        zip_ref.extractall(queries_file_path)
+    try:
+        # Unzip the artifact
+        with zipfile.ZipFile(zip_file_path, "r") as zip_ref:
+            zip_ref.extractall(queries_file_path)
+    except Exception:
+        assert False, "Failed to unzip latest graphql queries file retrieved from github"
 
     # Remove the zip file and clean up after ourselves
     if os.path.exists(zip_file_path):
