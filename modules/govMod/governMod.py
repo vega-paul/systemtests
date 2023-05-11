@@ -478,7 +478,7 @@ class Proposal:
         event_thread.start()
         if "txHash" in self.wallet_response:
             tx_thread = utils.ThreadWithResult(
-                target=utils.find_tx_error_event_by_hash,
+                target=utils.find_failed_transaction_by_hash,
                 kwargs={"txHash": self.wallet_response["txHash"], "timeout": 5},
             )
             tx_thread.start()
@@ -2993,13 +2993,7 @@ def is_vote_submitted(tx, proposal_id) -> bool:
         return True
 
     # check if there was an error associated with the transaction
-    found_errs = utils.scan_events(
-        busEventTypeDict.get("TxErrEvent")["Name"],
-        search_list=[tx_hash],
-        tmout=time.time() + 3,
-        prop=proposal_id,
-        rows_reqd=1,
-    )
+    found_errs = utils.find_failed_transaction_by_hash(tx_hash)
 
     # no error found just return
     if len(found_errs) == 0:

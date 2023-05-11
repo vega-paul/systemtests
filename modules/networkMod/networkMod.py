@@ -1941,7 +1941,7 @@ def submit_undelegation_trx(
             txHash = resp["txHash"]
             delegation_event = utils.scan_events(busEventTypeDict.get("Delegation")["Name"], tx_hash=txHash)
         if len(delegation_event) == 0:
-            txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=5)
+            txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=5)
             logging.info(f"tx_error---->{txerr_event}")
             if tx_err:
                 assert tx_err in txerr_event, f"Did not find expected tx error {tx_err} in {txerr_event}"
@@ -1980,7 +1980,7 @@ def submit_delegation_trx(
             txHash = resp["txHash"]
             delegation_event = utils.scan_events(busEventTypeDict.get("Delegation")["Name"], tx_hash=txHash)
         if len(delegation_event) == 0:
-            txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=5)
+            txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=5)
             logging.info(f"tx_error---->{txerr_event}")
             if tx_err is not None:
                 assert tx_err in txerr_event, f"Did not find expected tx error {tx_err} in {txerr_event}"
@@ -2161,7 +2161,7 @@ def issues_signatures_submission(context, node_id, kind, ethereum_address, node_
     except TypeError:
         pass
     else:
-        txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
+        txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=3)
         logging.info(f"Post TX found tx_error---->{txerr_event}")
 
     return resp
@@ -2182,7 +2182,7 @@ def new_issues_signatures_submission(context, submitter, kind, node_id, node_pub
     except TypeError:
         pass
     else:
-        txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
+        txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=3)
         if len(txerr_event) > 0:
             logging.info(f"Post TX found tx_error---->{txerr_event}")
     return resp
@@ -2466,7 +2466,7 @@ def submit_upgrade_proposal(pubkey, block_height, version, confirm_proposal=True
         raise Exception(f"Error submitting upgrade proposal: {resp}")
     else:
         if confirm_proposal:
-            txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
+            txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=3)
             logging.info(f"Post TX found tx_error---->{txerr_event}")
             assert txerr_event == "", f"Error submitting upgrade proposal: {txerr_event}"
             # TODO: Check data node leaves proposal as pending.

@@ -144,7 +144,7 @@ def test_propose_new_erc20_after_first_rejected(proposer):
     erc20_asset = make_erc20_asset()
     erc20_asset.deploy_contract()
     erc20_asset.propose(proposer, state="Open")
-    wait_until = erc20_asset.current_proposal.closeTimeOffset
+    wait_until = erc20_asset.current_proposal.closeTimeOffset + 2
     governMod.wait_for_proposal_state(erc20_asset.current_proposal.id, state="STATE_DECLINED", wait=wait_until)
 
     # try to propose an identical asset, it should work

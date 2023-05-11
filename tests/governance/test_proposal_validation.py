@@ -555,9 +555,9 @@ def test_VoteEnactedMarket(context):
     proposal.propose(proposer, state="Enacted", voter_profile=[proposer, voter, voter2], vote_profile=["Y", "Y", "N"])
     wait_for_proposal_state(prop_id=proposal.id, state="STATE_ENACTED")
     proposal.vote(voter_profile=[voter], vote_profile=["N"], vote_closure_time=10)
-    assert "proposal does not exist" in str(
-        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[proposal.id], tmout=time.time() + 30)
-    ), f"Proposal error not found in TX_ERROR event"
+    assert "proposal does not exist" in utils.find_failed_transaction_by_hash(
+        proposal.wallet_response["txHash"]
+    ), f"Proposal error not found in transaction result event"
 
 
 @pytest.mark.full
@@ -580,9 +580,9 @@ def test_VoteDeclinedMarket(context):
     proposal.propose(proposer, vote_profile=["N"], voter_profile=[voter], state="Declined")
 
     proposal.vote(voter_profile=[voter], vote_profile=["Y"], vote_closure_time=10)
-    assert "proposal does not exist" in str(
-        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[proposal.id], tmout=time.time() + 10)
-    ), f"Proposal error not found in TX_ERROR event"
+    assert "proposal does not exist" in utils.find_failed_transaction_by_hash(
+        proposal.wallet_response["txHash"]
+    ), f"Proposal error not found in transaction result event"
 
 
 @pytest.mark.full

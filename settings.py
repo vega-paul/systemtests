@@ -909,6 +909,10 @@ busEventTypeDict = {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TRADE,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_TRADE),
     },
+    "TransactionResult": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TRANSACTION_RESULT,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_TRANSACTION_RESULT),
+    },
     "Transfer": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TRANSFER,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_TRANSFER),

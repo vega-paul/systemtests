@@ -66,7 +66,7 @@ def test_network_wide_limits(context, traders):
             "trader": three_traders[2],
             "tforce": "GTC",
             "confirm_order": False,
-            "error_msg": "Submit Order - OrderError: too many pegged orders",
+            "error_msg": "OrderError: too many pegged orders",
         }
     ]
     utils.submit_to_pool(context, ordersMod.pegged_order_submit, order_profile_dict)
@@ -120,7 +120,7 @@ def test_network_wide_limits(context, traders):
         pegRef="bestBidPrice",
         pegOffset=0,
         confirm_order=False,
-        error_msg="Submit Order - OrderError: too many pegged orders",
+        error_msg="OrderError: too many pegged orders",
     )
 
     # cancel 2 orders

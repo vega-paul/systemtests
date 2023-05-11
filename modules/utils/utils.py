@@ -159,13 +159,13 @@ def pause_for_n_blocks(n_blocks=None, target_block=None):
     """
     logging.info(f"pausing for {n_blocks} blocks, or until {target_block}....")
     if n_blocks is not None:
-        timeout = time.time() + (2 * n_blocks)  # block time is about a second, waiting twice this should do
+        timeout = time.time() + (3 * n_blocks)  # block time is about a second, waiting 3x this should do
         stats = networkMod.get_api_statistics()
         block_height = int(stats.statistics.block_height) + n_blocks
 
         logging.info(f"waiting until block height {block_height}")
         while time.time() <= timeout and int(stats.statistics.block_height) < block_height:
-            time.sleep(1)
+            time.sleep(0.2)
             stats = networkMod.get_api_statistics()
 
         assert (
@@ -678,13 +678,10 @@ def scan_events(
                                 add_row = True
                                 lets_return = True
 
-                        if event_type == "BUS_EVENT_TYPE_TX_ERROR":
-                            if len(search_list) > 0 and not all(
-                                [search_string in row for search_string in search_list]
-                            ):
-                                continue
-                            add_row = True
-                            lets_return = True
+                        if event_type == "BUS_EVENT_TYPE_TRANSACTION_RESULT":
+                            if all([row_check(row, item) for item in search_list]):
+                                add_row = True
+                                lets_return = True
 
                         if "TRANSFER" in event_type:
                             if len(search_list) > 0 and not all(
@@ -995,13 +992,17 @@ def pm_market_profile():
     return p
 
 
-def find_tx_error_event_by_hash(txHash, timeout=10):
+def find_failed_transaction_by_hash(txHash, timeout=10):
     logging.info("Running TX Error check")
     ebus_evnts = scan_events(
-        busEventTypeDict.get("TxErrEvent")["Name"],
+        busEventTypeDict.get("TransactionResult")["Name"],
         search_list=[txHash],
         tmout=time.time() + timeout,
     )
+    if len(ebus_evnts) == 1:
+        if "failure" not in json.loads(ebus_evnts[0])["transactionResult"]:
+            logging.info(f"Transaction result found for hash {txHash}, which did not fail.")
+            ebus_evnts = []
     if len(ebus_evnts) == 0:
         logging.info(f"No TX Error events with txHash {txHash}")
         return ""
@@ -1011,10 +1012,14 @@ def find_tx_error_event_by_hash(txHash, timeout=10):
 def find_tx_errors(search_string):
     search_list = search_string if type(search_string) == list else [search_string]
     ebus_evnts = scan_events(
-        busEventTypeDict.get("TxErrEvent")["Name"],
+        busEventTypeDict.get("TransactionResult")["Name"],
         search_list=search_list,
         tmout=time.time() + 10,
     )
+    if len(ebus_evnts) == 1:
+        if "failure" not in json.loads(ebus_evnts[0])["transactionResult"]:
+            logging.info(f"Transaction result found for hash {search_string}, which did not fail.")
+            ebus_evnts = []
     if len(ebus_evnts) == 0:
         logging.info(f"Failed to find TxErrEvent with search string {search_string}")
         return []

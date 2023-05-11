@@ -291,7 +291,7 @@ def test_rotation_require_contract_resolution(context, require_five_nodes, new_n
     # try to rotate again, we expect this to fail
     another_rotator = walletsMod.EthereumKeyRotator(network_node)
     another_rotator.rotate_to_new_key(
-        expected_error="Ethereum Key Rotate Submission - ethereum keys from a previous rotation have not been resolved on the multisig control contract"
+        expected_error="ethereum keys from a previous rotation have not been resolved on the multisig control contract"
     )
 
     # now resolve the contract from the first rotation
@@ -340,7 +340,7 @@ def test_eth_rotation_invalid_signature(context):
     )
 
     # check for the error
-    utils.find_tx_error_event_by_hash(txHash=txHash)
+    utils.find_failed_transaction_by_hash(txHash=txHash)
 
 
 @pytest.mark.network_infra

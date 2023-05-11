@@ -112,7 +112,7 @@ def test_settlement_with_simple_oracle(context, proposer, asset, settlement_trad
             side="Sell",
             trader=traders[1],
             tforce="GTC",
-            tx_err="Submit Order - OrderError: Invalid Market ID",
+            tx_err="OrderError: Invalid Market ID",
         )
     )
     check_account_balances(traders, starting_balances, [-2480000000, +975000000], asset=asset, wait=30)

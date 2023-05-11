@@ -1519,7 +1519,7 @@ def test_lp_buy_shape_limits(
         buyshape=buy_shape,
         sellshape=sell_shape,
         ref=utils.stringRand(10),
-        error_msg="Liquidity Provision Order - SIDE_BUY shape size exceed max (3)",
+        error_msg="SIDE_BUY shape size exceed max (3)",
     )
 
     # the transaction will be added to a block
@@ -1620,7 +1620,7 @@ def test_lp_buy_shape_limits(
         buyshape=buy_shape,
         sellshape=sell_shape,
         ref=utils.stringRand(10),
-        error_msg="Liquidity Provision Order - SIDE_BUY shape size exceed max (2)",
+        error_msg="SIDE_BUY shape size exceed max (2)",
     )
 
     # we expect ruser3 to have no lps in the market
@@ -1689,7 +1689,7 @@ def test_lp_sell_shape_limits(
         buyshape=buy_shape,
         sellshape=sell_shape,
         ref=utils.stringRand(10),
-        error_msg="Liquidity Provision Order - SIDE_SELL shape size exceed max (3)",
+        error_msg="SIDE_SELL shape size exceed max (3)",
     )
 
     # check that no lp order has been created for our trader providing the LP above
@@ -1806,7 +1806,7 @@ def test_lp_sell_shape_limits(
         buyshape=buy_shape,
         sellshape=sell_shape,
         ref=utils.stringRand(10),
-        error_msg="Liquidity Provision Order - SIDE_SELL shape size exceed max (2)",
+        error_msg="SIDE_SELL shape size exceed max (2)",
     )
 
     # we expect ruser3 to have no lps in the market

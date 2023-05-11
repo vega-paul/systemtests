@@ -457,7 +457,8 @@ def test_recurring_rewards_transfer(context):
     # Check that a few more chunks are transferred after the current epoch, which includes multiple epochs since
     # checkpoint. Choose a time point some epochs in the future, since checkpoint takes time, and data node can be slow
     # catching up. First check we didn't reach that balance already
-    epochs_since_start = (restart_epoch - start_epoch) + 7
+    epoch_after_cp = networkMod.getEpochData().epoch.seq
+    epochs_since_start = (epoch_after_cp - start_epoch) + 2
     accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
     assert accountsMod.get_balances([traders[0]], asset=vega_asset_id)[0] > balance - transfer_cost * epochs_since_start
     accountsMod.check_account_balances(
@@ -1131,7 +1132,7 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
             side="Sell",
             trader=traders[1],
             tforce="GTC",
-            tx_err="Submit Order - OrderError: Invalid Market ID",
+            tx_err="OrderError: Invalid Market ID",
         )
     )
     accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)
@@ -1265,7 +1266,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
 
     # Prove we can't submit liquidity
     wallet_response = ordersMod.top_up_lp_provider(context, market.id, lp_provider=proposer, exception=True)
-    assert "Invalid Market ID" in utils.find_tx_error_event_by_hash(wallet_response["txHash"])
+    assert "Invalid Market ID" in utils.find_failed_transaction_by_hash(wallet_response["txHash"])
 
     # Prove we cannot trade on the market.
     for o in order_profile_dict:
