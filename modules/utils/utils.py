@@ -131,6 +131,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     now = time.time()
     logging.info(f'epoch_expiry: {datetime.datetime.utcfromtimestamp(epoch_expiry).strftime("%Y-%m-%dT%H:%M:%SZ")}')
     wait_time = max(epoch_expiry, now) + max_wait
+    logging.info(f"Waiting up to {wait_time} seconds for new epoch.")
     while time.time() <= wait_time:
         epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
@@ -150,7 +151,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     new_epoch = int(epoch_data.epoch.seq)
     assert (
         new_epoch == target_epoch
-    ), f"Did not reach epoch CHECK FOR CONSENSUS PANIC!!!!!!!!!!!!!!!!!!!!!{target_epoch}."
+    ), f"Did not reach epoch CHECK FOR CONSENSUS PANIC!!!!!!!!!!!!!!!!!!!!! Expected epoch: {target_epoch}."
 
 
 def pause_for_n_blocks(n_blocks=None, target_block=None):
@@ -992,13 +993,17 @@ def pm_market_profile():
     return p
 
 
-def find_failed_transaction_by_hash(txHash, timeout=10):
+def get_transaction_result_by_hash(txHash, timeout=10):
     logging.info("Running TX Error check")
-    ebus_evnts = scan_events(
+    return scan_events(
         busEventTypeDict.get("TransactionResult")["Name"],
         search_list=[txHash],
         tmout=time.time() + timeout,
     )
+
+
+def find_failed_transaction_by_hash(txHash, timeout=10):
+    ebus_evnts = get_transaction_result_by_hash(txHash, timeout)
     if len(ebus_evnts) == 1:
         if "failure" not in json.loads(ebus_evnts[0])["transactionResult"]:
             logging.info(f"Transaction result found for hash {txHash}, which did not fail.")

@@ -127,7 +127,69 @@ def get_cumulative_balance(trader, asset, types=None, markets=None):
     return cumulative_balance
 
 
+def _balances_greater_than(balances, comparison_balances):
+    return [a > b for a, b in zip(balances, comparison_balances)]
+
+
+def _balances_equal_to(balances, comparison_balances):
+    return [a == b for a, b in zip(balances, comparison_balances)]
+
+
+def _balances_not_equal_to(balances, comparison_balances):
+    return [a != b for a, b in zip(balances, comparison_balances)]
+
+
+def _balances_less_than(balances, comparison_balances):
+    return [a < b for a, b in zip(balances, comparison_balances)]
+
+
+def _wait_for_balances_x(
+    traders,
+    comparison_balances,
+    comparison_function,
+    err_msg,
+    type="General",
+    asset=None,
+    market=None,
+    wait=10,
+):
+    """Helper function to implement that 'wait for' logic for various balance comparisons. Other functions should
+    provide access to this indirectly, such as wait_for_balances_greater(...)"""
+    assert len(traders) == len(comparison_balances)
+    now = time.time()
+    balances = None
+    while now + wait > time.time():
+        balances = get_balances(traders, type, asset, market)
+        logging.info(f"Found balances: {balances}")
+        results = comparison_function(balances, comparison_balances)
+        if all(results):
+            logging.info(f"Balance results: {balances}")
+            return balances
+        time.sleep(0.2)
+    raise AssertionError(err_msg + f" {traders}, {balances}, {comparison_balances}")
+
+
 def wait_for_balances_greater(
+    traders,
+    comparison_balances,
+    type="General",
+    asset=None,
+    market=None,
+    wait=10,
+):
+    return _wait_for_balances_x(
+        traders,
+        comparison_balances,
+        _balances_greater_than,
+        "Balances for traders not greater than comparison balances.",
+        type=type,
+        asset=asset,
+        market=market,
+        wait=wait,
+    )
+
+
+def wait_for_balances_not(
     traders,
     comparison_balances,
     type="General",
@@ -135,35 +197,67 @@ def wait_for_balances_greater(
     market=None,
     wait=5,
 ):
-    assert len(traders) == len(comparison_balances)
-    now = time.time()
-    balances = None
-    while now + wait > time.time():
-        balances = get_balances(traders, type, asset, market)
-        logging.info(f"Found balances: {balances}")
-        results = [a > b for a, b in zip(balances, comparison_balances)]
-        if all(results):
-            logging.info(f"Balance results: {balances}")
-            return
-        time.sleep(0.2)
-    raise AssertionError(
-        f"Balances for traders not greater than comparison balances. {traders}, {balances}, {comparison_balances}"
+    return _wait_for_balances_x(
+        traders,
+        comparison_balances,
+        _balances_not_equal_to,
+        "Balances for traders not unequal to comparison balances.",
+        type=type,
+        asset=asset,
+        market=market,
+        wait=wait,
+    )
+
+
+def wait_for_balances_to_equal(
+    traders,
+    comparison_balances,
+    type="General",
+    asset=None,
+    market=None,
+    wait=5,
+):
+    return _wait_for_balances_x(
+        traders,
+        comparison_balances,
+        _balances_equal_to,
+        "Balances for traders not equal to comparison balances.",
+        type=type,
+        asset=asset,
+        market=market,
+        wait=wait,
+    )
+
+
+def wait_for_balances_less(
+    traders,
+    comparison_balances,
+    type="General",
+    asset=None,
+    market=None,
+    wait=5,
+):
+    return _wait_for_balances_x(
+        traders,
+        comparison_balances,
+        _balances_less_than,
+        "Balances for traders not less than to comparison balances.",
+        type=type,
+        asset=asset,
+        market=market,
+        wait=wait,
     )
 
 
 def wait_for_balance_not(balance, trader, type="General", asset=None, market=None, wait=5):
-    now = time.time()
-    c = 0
-    while now + wait > time.time():
-        new_balance = get_balances([trader], type, asset, market)[0]
-        c += 1
-        if c % 5 == 0:
-            logging.info(f"Found balance: {new_balance}")
-        if new_balance != balance:
-            logging.info(f"Balance took {time.time() - now}s to change")
-            return new_balance
-        time.sleep(0.2)
-    raise AssertionError(f"Balance for trader never changed. {trader}, {balance}")
+    return wait_for_balances_not(
+        [trader],
+        [balance],
+        type=type,
+        asset=asset,
+        market=market,
+        wait=wait,
+    )[0]
 
 
 def check_account_balances(traders, start_balances, diff=None, wait=0, asset=None, type="General", market=None):
@@ -190,7 +284,7 @@ def check_account_balances(traders, start_balances, diff=None, wait=0, asset=Non
             logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
             actual_diffs = [d - b for b, d in zip(balance_decimal, new_balances)]
             logging.info(f"Actual diffs are {actual_diffs}")
-    assert expected_balances == new_balances
+    assert expected_balances == new_balances, f"{start_balances} did not equal {expected_balances}. Differences were "
 
 
 def GetSubStreamAcc(stream, asset, acctype, bal):

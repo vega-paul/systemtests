@@ -1586,6 +1586,8 @@ def LiqProOrderShapes(shapeL=None, market=None, prec=None):
 
 @timefunc
 def top_up_lp_provider(context, market, lp_provider=None, exception=False):
+    """Ensures the supplied market has a liquidity profile for the supplied provider, and tops up the provider if
+    it is already providing liquidity on this market, if needed."""
     # check if LP already exists - if so top up -else it may undeploy
 
     if lp_provider is None:
@@ -1595,47 +1597,51 @@ def top_up_lp_provider(context, market, lp_provider=None, exception=False):
         lp_wallet_id = lp_provider
 
     lp = marketsTrading.GetLiqProvOrders(context, partyId=lp_wallet_id, marketId=market)
-    assetId = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"][
-        "settlementAsset"
-    ]
+    asset = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
 
     if len(lp["liquidityProvisions"]["edges"]) > 0:
         logging.info(
             f"Found an LP so topping up LP provider to reduce risk of distressing the party and undeploying LP"
         )
         # setup/topup lp_provider if provided
-        asset_name = next((key for key, value in context.items() if value == assetId))
+        asset_name = next((key for key, value in context.items() if value == asset))
         networkMod.top_up_asset_balance([lp_wallet_id], asset=asset_name, min_required=100000000)
 
     else:
         logging.info(f"Market has no LP for provider - will create one {market}/{lp_wallet_id}")
-        ref = "default_market_lp"
-        liqProv = marketsTrading.build_liq_profile(assetId)
+        return provide_default_liquidity(market, lp_wallet_id, exception=exception)
 
-        result = ProvideLiquidity(
-            context,
-            marketId=market,
-            trader=lp_wallet_id,
-            commitment=liqProv.get("commitment"),
-            fee=liqProv.get("fee"),
-            buyshape=liqProv.get("buy_shape"),
-            sellshape=liqProv.get("sell_shape"),
-            ref=ref,
-            already_scaled=True,
-        )
-        if exception:
-            return result
-        assert "transactionHash" in result, f"ProvideLiquidity trx failed {result}"
-        lp_event = utils.scan_events(
-            "BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, tx_hash=result["transactionHash"], rows_reqd=1
-        )
-        if len(lp_event) > 0:
-            assert "STATUS_PENDING" in lp_event[0]
-            return result
-        else:
-            tx_err = utils.find_tx_errors([market, ref])
-            raise AssertionError(f"Could not find liquidityProvisionSubmission event for confirmation {tx_err=}")
+
+def provide_default_liquidity(market, lp_wallet_id, exception=False):
+    """Provides a default liquidity profile to the supplied market with the supplied wallet id."""
+    ref = "default_market_lp"
+    asset = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+    liqProv = marketsTrading.build_liq_profile(asset)
+
+    result = ProvideLiquidity(
+        settings.get_context(),
+        marketId=market,
+        trader=lp_wallet_id,
+        commitment=liqProv.get("commitment"),
+        fee=liqProv.get("fee"),
+        buyshape=liqProv.get("buy_shape"),
+        sellshape=liqProv.get("sell_shape"),
+        ref=ref,
+        already_scaled=True,
+    )
+    if exception:
         return result
+    assert "transactionHash" in result, f"ProvideLiquidity trx failed {result}"
+    lp_event = utils.scan_events(
+        "BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, tx_hash=result["transactionHash"], rows_reqd=1
+    )
+    if len(lp_event) > 0:
+        assert "STATUS_PENDING" in lp_event[0]
+        return result
+    else:
+        tx_err = utils.find_tx_errors([market, ref])
+        raise AssertionError(f"Could not find liquidityProvisionSubmission event for confirmation {tx_err=}")
+    return result
 
 
 def ProvideLiquidity(

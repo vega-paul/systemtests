@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import socket
@@ -29,6 +30,7 @@ NETWORK_HOME_PATH = pathlib.Path(os.getenv("NETWORK_HOME_PATH", default_home_pat
 DEFAULT_HCL_FILE = f"{ROOT_DIR}/vegacapsule/capsule_config.hcl"
 DEFAULT_NETWORK_INFRA_HCL_FILE = f"{ROOT_DIR}/vegacapsule/capsule_config_network_infra.hcl"
 RESET_NETWORK_CONFIG_FILENAME = os.getenv("VEGACAPSULE_CONFIG_FILENAME", DEFAULT_NETWORK_INFRA_HCL_FILE)
+SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES = json.loads(os.getenv("SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES", "{}"))
 SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{NETWORK_HOME_PATH}/smartcontracts/addresses.json")
 API_TOKEN_PASSPHRASE_FILE = pathlib.Path(f"{ROOT_DIR}/vegacapsule/api-token-passphrase-file")
 MAINNET_TEST_CASE = os.getenv("MAINNET_TEST_CASE", "").lower() == "true"

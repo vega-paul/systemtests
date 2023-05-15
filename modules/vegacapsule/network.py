@@ -209,6 +209,7 @@ class Network:
 
     @staticmethod
     def wait_for_data_node_ready(timeout):
+        """Waits for a data node to be alive and returning an epoch which is current."""
         start = time.time()
         # Data node can be a little slow catching up on epoch data from during checkpoints. Give it a chance.
         now = int(time.time() * 1000000000)
@@ -233,7 +234,7 @@ class Network:
             time.sleep(0.2)
         assert epoch_start and epoch_expiry, f"Network did not return epoch data in {timeout} seconds."
         assert now > epoch_start and now < epoch_expiry
-        logging.info("Network is ready.")
+        logging.info(f"Network is ready. Current epoch: {epoch['seq']}, expiry: {epoch_expiry}")
 
     @staticmethod
     def wait_for_node_up(node, target_block_height=None, timeout=30):
@@ -372,9 +373,12 @@ class Network:
 
             # Must also init multisig
             vegacapsule.multisig_init()
-            # Wipe context object, since nonoe of those pubkeys apply anymore
+            # Wipe context object, since none of those pubkeys apply anymore
+            # We do, however, want to save the current test name, and put it back in the clean context.
             context = settings.get_context()
+            current_test_name = context["current_test_name"]
             context.clear()
+            context["current_test_name"] = current_test_name
             # Must refresh urls and channels, in case the type of network changed, i.e: Data node ports, etc...
             settings.setup_base_urls()
             api.refresh_channels()
@@ -1381,6 +1385,7 @@ class ERC20Bridge:
         already_scaled=False,
         expected_status="STATUS_FINALIZED",
         withdraw_retry=False,
+        tx_err=None,
     ):
         logging.info("erc20 Token withdrawals for users - start")
         if "str" in str(type(token)):
@@ -1400,7 +1405,12 @@ class ERC20Bridge:
             trader_eth,
             already_scaled=already_scaled,
             expected_status=expected_status,
+            tx_err=tx_err,
         )
+
+        if tx_err is not None:
+            assert wth_id == None and found_state is not None
+            return wth_id, found_state
 
         if (expected_status == "STATUS_REJECTED" and found_state == "STATUS_REJECTED") or confirm_withdrawal == False:
             return wth_id, found_state

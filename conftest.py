@@ -17,9 +17,8 @@ from modules.utils import assertion_rewriter
 from settings import *
 from modules.utils import utils
 from modules.apiMod import apiMod
+from modules import govMod
 from modules.networkMod import networkMod
-
-from settings import ROOT_DIR
 
 
 api = apiMod.get_api()
@@ -73,6 +72,7 @@ def clean_eventscanner_dir():
 
 def start_scanners(clean=True, reason=None):
     global event_scanner
+    # Use the same python binary we're using to run the tests.
     python_command = sys.executable
     working_dir = pathlib.Path().resolve()
     pythonpath = ":".join(
@@ -244,6 +244,14 @@ def channel_setup():
     api.refresh_channels()
 
 
+def enact_net_param_overrides():
+    """Overrides network parameters to match those specified in the overrides environment variable"""
+    params = SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES
+    for key, val in params.items():
+        logging.info(f"Overriding network param as per environment variables. {key}: {val}")
+        govMod.governMod.param_change(get_context(), keyChange=key, valChange=val, reset_param=False)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def set_up(request, channel_setup, context):
     st = f"Setup Session {request.node.name}"
@@ -258,9 +266,9 @@ def set_up(request, channel_setup, context):
     kill_vegatools()
     clean_eventscanner_dir()  # Can only do this once existing processes have been killed
 
-    # Use the same python binary we're using to run the tests.
     start_scanners()
     context["current_test_name"] = request.node.name[:90]
+    enact_net_param_overrides()
 
     yield
     kill_scanner()

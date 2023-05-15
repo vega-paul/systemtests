@@ -42,14 +42,14 @@
 
 [EvtForward]
 	Level = "Info"
-	RetryRate = "1s"
+	RetryRate = "500ms"
 	[EvtForward.Ethereum]
 		Level = "Info"
-		PollEventRetryDuration = "1s"
+		PollEventRetryDuration = "500ms"
 
 [Ethereum]
   RPCEndpoint = "{{.ETHEndpoint}}"
-  RetryDelay = "1s"
+  RetryDelay = "500ms"
 
 [NodeWallet]
 		Level = "Info"

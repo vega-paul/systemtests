@@ -170,7 +170,14 @@ def map_erc20_deposits(
 
 
 def submit_vega_withdraw_asset(
-    context, trader, erc20_asset_id, amount, trader_eth, already_scaled=False, expected_status="STATUS_FINALIZED"
+    context,
+    trader,
+    erc20_asset_id,
+    amount,
+    trader_eth,
+    already_scaled=False,
+    expected_status="STATUS_FINALIZED",
+    tx_err=None,
 ):
     tx_hash = astsMod.WithdrawAsset(
         context,
@@ -181,12 +188,27 @@ def submit_vega_withdraw_asset(
         already_scaled=already_scaled,
     )
 
+    # If we expected an error, find it.
+    if tx_err is not None:
+        assert not expected_status, "This function currently either expects a tx error, or a withdrawal event"
+        events = utils.find_tx_errors(search_string=tx_hash)
+        assert len(events) == 1
+        assert tx_err in events[0]
+        return None, events[0]
+
+    # Otherwise, check for the withdrawal event.
     pubkey = context["pubkeys"][trader]
 
     wth_id = ""
     # obtain withdrawal Id from event
     state = expected_status
     now = time.time()
+
+    if expected_status == "STATUS_FINALIZED":
+        # Check we got transaction successful result
+        events = utils.get_transaction_result_by_hash(txHash=tx_hash)
+        assert "failure" not in json.loads(events[0])["transactionResult"], f"Withdrawal transaction failed: {events}"
+
     events = utils.scan_events(
         busEventTypeDict.get("Withdrawal")["Name"],
         search_list=[tx_hash],

@@ -1187,6 +1187,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
             "side": "Buy",
             "trader": traders[0],
             "tforce": "GTC",
+            "confirm_status": "Filled",
         },
         {
             # Trader 2 will have a partially filled order
