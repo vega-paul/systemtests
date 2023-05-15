@@ -166,6 +166,7 @@ def test_restored_pending_market_can_leave_pending(
     now = time.time()  # Record time so we can be sure we restart fast enough
     market = governMod.Market(context, proposer=proposer, enactTimeOffset=80)
     market.propose(proposer, state="Passed")
+    marketsTrading.wait_for_market_state(market.id, expected_state="STATE_PENDING")
     market_before = marketsTrading.get_market(marketId=market.id)
     assert market_before["state"] == "STATE_PENDING"
     # Now restart
