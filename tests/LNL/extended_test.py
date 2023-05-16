@@ -81,6 +81,18 @@ def test_extended_lnl():
 
     # TODO: Compare orders on markets in future when trading is active: https://github.com/vegaprotocol/system-tests/issues/1920
 
+# When asset listing is enabled we can have multiple accounts per party. 
+# However it is important to check if assets are not duplicated
+def check_duplicated_accounts(all_party_accounts):
+    accounts_dict = dict()
+    for account in all_party_accounts:
+        key = "{}_{}_{}".format(account["type"], account['asset'], account['marketId'])
+        assert key not in accounts_dict, "Multiple accounts found for (owner: {}, type: {}, asset: {}, market)".format(
+            account["owner"], account["type"], account["asset"], account['marketId']
+        )
+
+        accounts_dict[key] = True
+    
 
 def check_accounts(api_accounts):
     assert "accounts" in api_accounts, "Invalid accounts from the API given"
@@ -105,10 +117,8 @@ def check_accounts(api_accounts):
             and acc["type"] == account["type"]
             and account["asset"] == account["asset"]
         ]
-
-        assert len(all_party_accounts) == 1, "Multiple accounts found for (owner: {}, type: {}, asset: {})".format(
-            account["owner"], account["type"], account["asset"]
-        )
+        check_duplicated_accounts(all_party_accounts)
+        
 
 
 def compare_markets(before_pup, after_pup):
