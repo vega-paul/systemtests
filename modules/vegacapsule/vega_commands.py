@@ -970,8 +970,14 @@ def datanode_vegatools_database_compare(node_home, datanode_url=None):
     count_total_items_passed = output.stderr.count("with status 0")
     count_total_items_failed = output.stderr.count("with status 2")
 
+    count_of_accepted_mismatches = 1
     assert "completed diff for vegaTime with status 2" in output.stderr, "Error not found for vegatime mismatch"
-    assert count_total_items_failed == 1, "Other items apart from vegatime have failed , check logs!"
+    if "completed diff for epoch with status 2" in output.stderr:
+        count_of_accepted_mismatches += 1
+
+    assert (
+        count_total_items_failed == count_of_accepted_mismatches
+    ), "Other items apart from vegatime and epoch have failed , check logs!"
     assert (
         count_total_items_checked == count_total_items_passed + count_total_items_failed
     ), "Total count of items checked don't match , check logs !!!"

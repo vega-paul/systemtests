@@ -810,7 +810,7 @@ def test_ersatz_validators_erratic(context, require_five_nodes, new_node_generat
 
 @pytest.mark.network_infra
 @pytest.mark.validators
-def test_number_of_ersatz_oddly_defined(context, reset_network, new_node_generator):
+def test_number_of_ersatz_oddly_defined(context, reset_network):
     """
     Number of Ersatz Validators oddly defined (0069-VCBS-056)
 
@@ -819,79 +819,54 @@ def test_number_of_ersatz_oddly_defined(context, reset_network, new_node_generat
     Set the factor to 3.00000000000000000000000000000000000000001 and run the network with just one tendermint (consensus) validator.
     Verify that all Validators round it the same way, and that there are three Ersatz validators
     """
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_self_delegate(context)
 
-    # ensure clean slate, no total delegations and nothing on the staking bridge
-    network.Network.reset_network(
-        config=f"{RESET_NETWORK_CONFIG_FILENAME}",
-        reason=f"Resetting network as part of test - test_number_of_ersatz_oddly_defined",
-    )
+    # we want node0 to have the most stake so that it will reliably remain as a Tendermint validator
+    # we also remove all the other nodes from the multisig contact so that set reduction happens easier
+    logging.info("finding node0 and remove others from the multisig")
+    node0 = None
+    all_nodes = Network.list_nodes(mode="validator")
+    for n in all_nodes:
+        if n.get_index() == 0:
+            node0 = n
+            continue
 
-    # get the nodes into a state where the tendermint ones have 100 delegated
+        # remove other nodes from the multisig contract so we do not have problems with set reduction
+        networkMod.remove_node_from_multisig_contract(n)
+    assert node0 is not None, f"could not find validator 0 in the node list"
 
-    tm_target_delegation = 100
-    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=tm_target_delegation, already_scaled=False)
+    logging.info(f"found node0, id: {node0.get_node_id()}")
+    networkMod.self_delegate(context, node0.get_node_id(), 100, already_scaled=False)
 
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="1")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
-    governMod.param_change(
-        context=context,
-        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
-        valChange="0.5",
-    )
 
-    node_generator = new_node_generator
-    new_nodes = [node_generator()]
-    from_epoch = announce_nodes_in_preparation(new_nodes, "1", 1)
-
-    epoch_data = networkMod.get_api_epoch_data()
-    tm, ez, pnodes = utils.wait_for_node_types(4, 1, 1)
-    networkMod.log_nodes_scores("node details after new node and wait for 4, 1, 0")
-    networkMod.remove_node_from_multisig_contract(Network.get_node(ez[0]["id"]))
-    utils.wait_for_node_types(3, 1, 2)
-
-    new_node_details = node_generator()
-    new_node_details["id"] = utils.announce_node_to_pending(
-        new_node_details["network_node"],
-        new_node_details["pubKey"],
-        new_node_details["index"],
-    )
-
-    utils.wait_for_node_types(3, 1, 2)
-
-    # Set the factor to 0.00000000000000000000000000000000000000001
-    # Verify that all Validators round it the same way, and that there are no Ersatz validators
+    logging.info(f"setting ersatz factor to 0.00....001 and checking nodes remain in consensus")
     governMod.param_change(
         context=context,
         keyChange="network.validators.ersatz.multipleOfTendermintValidators",
         valChange="0.00000000000000000000000000000000000000001",
     )
+    utils.wait_for_node_types(3, 0, 2)
+    for n in all_nodes:
+        n.wait_until_ready()
 
-    # Verify that all Validators round it the same way, and that there are no Ersatz validators
-    _, _, _ = utils.wait_for_node_types(3, 0, 3)
-    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="1")
-
-    epoch_data = networkMod.get_api_epoch_data()
-    tendermint = [
-        x for x in epoch_data["validators"] if x["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
-    ]
-
-    tendermint_node_id1 = tendermint[0]["id"]
-    tendermint_node_id2 = tendermint[1]["id"]
-    logging.info(f"TM nodes to demote to pending {tendermint_node_id1} {tendermint_node_id2}")
-    networkMod.self_undelegate(context, tendermint_node_id1, 1)
-    networkMod.self_undelegate(context, tendermint_node_id2, 1)
-    networkMod.remove_node_from_multisig_contract(Network.get_node(tendermint_node_id1))
-    networkMod.remove_node_from_multisig_contract(Network.get_node(tendermint_node_id2))
-    _, _, _ = utils.wait_for_node_types(1, 0, 5)
-
-    # Set the factor to 3.00000000000000000000000000000000000000001 and run the network with just one tendermint (consensus) validator.
-    # Verify that all Validators round it the same way, and that there are three Ersatz validators
+    logging.info(f"setting ersatz factor to 3.00....001 and checking nodes remain in consensus")
     governMod.param_change(
         context=context,
         keyChange="network.validators.ersatz.multipleOfTendermintValidators",
         valChange="3.00000000000000000000000000000000000000001",
     )
-    _, _, _ = utils.wait_for_node_types(1, 3, 2)
+    utils.wait_for_node_types(3, 2, 0)
+    for n in all_nodes:
+        n.wait_until_ready()
+
+    logging.info(f"setting tendermint.number to 1 and checking nodes remain in consensus")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="1")
+    _, _, _ = utils.wait_for_node_types(1, 3, 1)
+    for n in all_nodes:
+        n.wait_until_ready()
 
 
 @pytest.mark.network_infra
