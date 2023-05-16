@@ -883,6 +883,9 @@ def test_datanode_compare_restored_datanode_data_against_core(context, market, a
         context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
     )
 
+    # Wait for the datanode to process some blocks and create a new snapshot before doing the data comparison
+    utils.wait_for_new_snapshot()
+
     # Now that the two datanodes have been created
     # stop the core node as vegatools diff tool will only work if the node is stopped to access the snapshot
     # and then compare the restored datanode data against core by running the vegatools diff command
