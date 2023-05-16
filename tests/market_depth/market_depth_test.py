@@ -358,7 +358,6 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
     # move to auction immediately for GFA
     ordersMod.reset_market(context, market_id, keep_orders=True, state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
-
     depth = marketsTrading.get_market_depth(market_id)
     buy_depth = len(depth["buy"])
     sell_depth = len(depth["sell"])

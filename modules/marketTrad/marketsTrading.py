@@ -1708,6 +1708,7 @@ def Get_Party_OpenVolume(context, trader):  # not used anywhere
     else:
         return int(vol)
 
+
 def transfers_subscribe_req():  # not used anywhere
     return api.grpc_stub_trd_data_v2.TransferResponsesSubscribe(Empty(), timeout=90)
 
