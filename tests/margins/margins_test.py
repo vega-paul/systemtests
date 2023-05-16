@@ -1670,3 +1670,48 @@ def test_margins_after_scaling_factors_updated(context, asset, traders, trader, 
         valChange=f'{{ "search_level": {search_level}, "initial_margin": \
             {initial_margin}, "collateral_release": {collateral_release} }}',
     )
+
+
+@pytest.mark.full
+@pytest.mark.margin
+def test_margin_changes_if_slippage_fraction_changes(context, proposer):
+    """
+    0019-MCAL-013
+    If the market.maxSlippageFraction is updated via governance then it will be used at the next margin evaluation
+    i.e. at the first mark price update following the parameter update.
+    """
+
+    buySideProvider, sellSideProvider, party = marketsTrading.traders(
+        context, count=3, trader_type="MCAL", new_trader_set=True
+    )
+
+    _market1 = governMod.Market(context, proposer=proposer, quadratic_slippage_factor=0.25, linear_slippage_factor=0.25)
+    _market1.propose(proposer, state="Enacted")
+
+    pre_order_margin_party_m1 = accountsMod.get_balances([party], type="Margin", market=_market1.id)[0]
+
+    trades_profile_dict = [
+        # create some trades for market 1
+        {"market": _market1.id, "size": 10, "price": 149, "side": "Buy", "trader": buySideProvider, "tforce": "GTC"},
+        {"market": _market1.id, "size": 1, "price": 150, "side": "Buy", "trader": buySideProvider, "tforce": "GTC"},
+        {"market": _market1.id, "size": 1, "price": 159, "side": "Buy", "trader": buySideProvider, "tforce": "GTC"},
+        {"market": _market1.id, "size": 1, "price": 159, "side": "Sell", "trader": party, "tforce": "GTC"},
+        {"market": _market1.id, "size": 1, "price": 1000, "side": "Buy", "trader": sellSideProvider, "tforce": "GTC"},
+        {"market": _market1.id, "size": 10, "price": 1001, "side": "Sell", "trader": sellSideProvider, "tforce": "GTC"},
+    ]
+    results = ordersMod.submit_limit_orders_to_pool(trades_profile_dict)
+    marketsTrading.wait_for_market_data_update(_market1.id, param="markPrice", exp_value=str(57950000))
+    post_orders_margin_party_m1 = accountsMod.get_balances([party], type="Margin", market=_market1.id)[0]
+
+    _update = governMod.UpdateMarket(
+        context, _market1.id, proposer, quadratic_slippage_factor=100, linear_slippage_factor=100
+    )
+    _update.propose(proposer)
+
+    # need to wait until at least markPriceUpdateMaximumFrequency is exceeded (5s on full) to reach the margin evaluation time
+    post_update_margin_bal_party = accountsMod.wait_for_balances_to_equal(
+        [party], [386155297259070037014], "Margin", market=_market1.id
+    )[0]
+    assert (
+        post_update_margin_bal_party > pre_order_margin_party_m1
+    ), f"Post slippage update margin is expected to increase"
