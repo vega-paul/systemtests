@@ -985,7 +985,6 @@ def run_change_network_param_test(context, param):
 
 
 @pytest.mark.full
-@pytest.mark.network_infra
 @pytest.mark.network_params
 def test_market_triggering_ratio_update_affects_auction_entry(context, proposer, traders):
     """
@@ -1003,7 +1002,7 @@ def test_market_triggering_ratio_update_affects_auction_entry(context, proposer,
     # setup a new market and retrieve a couple of context traders
     tr1, tr2 = traders[:2]
 
-    market = governMod.Market(context, proposer)
+    market = governMod.Market(context, proposer, triggering_ratio="")
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
     assert (

@@ -1,6 +1,8 @@
 import json
 import deepdiff
 import pytest
+
+import settings
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
@@ -49,11 +51,13 @@ def test_update_market(context):
     Verify that a market change proposal gets enacted if enough LPs participate and vote for. (0028-GOVE-027)
     """
     proposer = context["valid_proposer_traders"][0]
+
+    # proposer is lp provider to provide ELS for update
     market = Market(context, proposer)
     market.propose(proposer)
-    ordersMod.reset_market(context, market.id)
     new_market = marketsTrading.get_market(market.id)
     logging.info(f"market before {new_market}")
+
     updated_market = UpdateMarket(context, market.id, proposer)
     updated_market.propose(proposer)
     no_update_market = marketsTrading.get_market(market.id)
@@ -341,7 +345,12 @@ def test_upd_mkt_targetstake_timewindow(context):
     proposer = context["valid_proposer_traders"][0]
     time_window_default = 20
     market = Market(
-        context, proposer, time_window=time_window_default, scaling_factor=1, triggering_ratio=1, auction_extension=1
+        context,
+        proposer,
+        time_window=time_window_default,
+        scaling_factor=1,
+        triggering_ratio=1,
+        auction_extension=1,
     )
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
@@ -466,13 +475,14 @@ def test_future_proposals_affected_by_updating_network_param(context, net_param,
     # propose a market with a valid proposer
     market = Market(context, proposer=sh1)
     market.propose(sh1)
+    ordersMod.reset_market(context, market.id)
 
     # provide liquidity from the other two stakeholders
     ordersMod.ProvideLiquidity(
         context=context,
         marketId=market.id,
         trader=sh2,
-        commitment=30_000_000,
+        commitment=300,
         fee=0.3,
         buyshape=[[2, "bestBidPrice", 1]],
         sellshape=[[13, "bestOfferPrice", 1]],
@@ -484,7 +494,7 @@ def test_future_proposals_affected_by_updating_network_param(context, net_param,
         context=context,
         marketId=market.id,
         trader=sh3,
-        commitment=100_000_000,
+        commitment=100,
         fee=0.3,
         buyshape=[[2, "bestBidPrice", 1]],
         sellshape=[[13, "bestOfferPrice", 1]],
@@ -508,5 +518,5 @@ def test_future_proposals_affected_by_updating_network_param(context, net_param,
     # so we have a participation of ~0.97 and a vote YES majority of ~0.74
     # so when participation is 0.99 the proposal will be declined
     # and when the majority is 0.99 is will also be declined
-    market_upd.propose(sh3, voter_profile=[sh3, sh2], vote_profile=["Y", "N"], state="Declined")
+    market_upd.propose(sh1, voter_profile=[sh3, sh2], vote_profile=["Y", "N"], state="Declined")
     assert error_text in market_upd.declined_reason

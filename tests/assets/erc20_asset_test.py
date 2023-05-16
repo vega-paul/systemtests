@@ -144,7 +144,7 @@ def test_propose_new_erc20_after_first_rejected(proposer):
     erc20_asset = make_erc20_asset()
     erc20_asset.deploy_contract()
     erc20_asset.propose(proposer, state="Open")
-    wait_until = erc20_asset.current_proposal.closeTimeOffset
+    wait_until = erc20_asset.current_proposal.closeTimeOffset + 2
     governMod.wait_for_proposal_state(erc20_asset.current_proposal.id, state="STATE_DECLINED", wait=wait_until)
 
     # try to propose an identical asset, it should work
@@ -523,9 +523,9 @@ def test_modify_erc20_asset(context, proposer, traders):
 @pytest.mark.erc20
 def test_erc20_asset_proposal_name_and_code(context, proposer, traders):
     """
-    An ERC20 proposal must provide a name and that name must exactly equal the name of the ERC20 token on the target chain (0027-ASSP-010)
-    An ERC20 proposal must provide a code and that code must exactly equal the name of the ERC20 token on the target chain (0027-ASSP-011)
-    An ERC20 proposal must provide a decimal places property and that property must exactly equal the decimal places property of the ERC20 token on the target chain (0027-ASSP-012)
+    0027-ASSP-010: An ERC20 proposal must provide a name and that name must exactly equal the name of the ERC20 token on the target chain
+    0027-ASSP-011: An ERC20 proposal must provide a code and that code must exactly equal the name of the ERC20 token on the target chain
+    0027-ASSP-012: An ERC20 proposal must provide a decimal places property and that property must exactly equal the decimal places property of the ERC20 token on the target chain
     """
 
     test_asset_name = f"Test Asset Name {utils.stringRand(10)}"
@@ -582,19 +582,18 @@ def test_erc20_asset_proposal_name_and_code(context, proposer, traders):
     erc20_asset.decimals = 0
     erc20_asset.sym = test_asset_code
 
-    erc20_asset.propose(proposer, wallet_exception_expected=True)
-    assert (
-        "proposal_submission.terms.change.new_asset.changes.decimals (is required)"
-        in erc20_asset.current_proposal.wallet_response
-    )
+    erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    # erc20 asset contract dps and proposal dps mismtch so expect a rejection/reason
+    assert erc20_asset.current_proposal.state == "STATE_REJECTED"
+    assert erc20_asset.current_proposal.rejection_reason == "PROPOSAL_ERROR_NODE_VALIDATION_FAILED"
 
 
 @pytest.mark.full
 @pytest.mark.erc20
 def test_erc20_asset_proposal_name_and_code_do_not_match(context, proposer, traders):
     """
-    If the contract name or code do not match, or the contract does not exist, or is not an ERC20 contract, the proposal
-    must be rejected and the rejection reason and error details fields should indicate which rule failed (0027-ASSP-013)
+    0027-ASSP-013: If the contract name or code do not match, or the contract does not exist, or is not an ERC20
+    contract, the proposal must be rejected and the rejection reason and error details fields should indicate which rule failed
     """
 
     test_asset_name = f"Test Asset Name {utils.stringRand(10)}"
@@ -624,7 +623,7 @@ def test_erc20_asset_proposal_name_and_code_do_not_match(context, proposer, trad
 @pytest.mark.erc20
 def test_erc20_asset_proposal_passes_node_validation_does_not_pass_governance(context, proposer, traders):
     """
-    A new ERC20 proposal that passes node validation but is does not pass normal governance rules is rejected (0027-ASSP-015)
+    0027-ASSP-015: A new ERC20 proposal that passes node validation but is does not pass normal governance rules is rejected
     """
 
     test_asset_name = f"Test Asset Name {utils.stringRand(10)}"
@@ -661,7 +660,7 @@ def test_erc20_asset_proposal_passes_node_validation_does_not_pass_governance(co
 @pytest.mark.erc20
 def test_erc20_asset_proposal_passes_governance_does_not_pass_node_validation(context, proposer, traders):
     """
-    A new ERC20 proposal that passes normal governance rules but fails node validation is rejected (0027-ASSP-016)
+    0027-ASSP-016: A new ERC20 proposal that passes normal governance rules but fails node validation is rejected
     """
 
     test_asset_name = f"Test Asset Name {utils.stringRand(10)}"
@@ -682,7 +681,8 @@ def test_erc20_asset_proposal_passes_governance_does_not_pass_node_validation(co
 @pytest.mark.erc20
 def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_closes(context, proposer, traders):
     """
-    validationTimestamp must occur after the governance proposal opens voting, and before it closes (0027-ASSP-017)
+    0027-ASSP-017: validationTimestamp must occur after the governance proposal opens voting, and before it closes
+    0027-ASSP-018: validationTimestamp must be provided and in the future for all new ERC20 asset proposals
     """
 
     test_asset_name = f"Test Asset Name {utils.stringRand(10)}"

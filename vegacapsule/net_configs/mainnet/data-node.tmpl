@@ -51,12 +51,9 @@ AutoInitialiseFromNetworkHistory = false
 
 [Gateway]
   Level = "Info"
+  Port = {{ add .NodeNumber 6600 }}
   [Gateway.Node]
     Port = {{ add .NodeNumber 6300 }}
-  [Gateway.GraphQL]
-    Port = {{ add .NodeNumber 6600 }}
-  [Gateway.REST]
-    Port = {{ add .NodeNumber 7300 }}
 
 [Metrics]
   Level = "Info"

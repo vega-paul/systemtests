@@ -16,7 +16,9 @@ from modules.utils.enums import OrderSide
 @pytest.mark.full
 @pytest.mark.market_depth
 async def test_multiple_clients_can_listen_to_stream(context):
-    """0039-MKTD-004 - All subscribed clients must receive all the data necessary to build their own view of the market depth"""
+    """
+    0039-MKTD-004: All subscribed clients must receive all the data necessary to build their own view of the market depth
+    """
     traders = marketsTrading.traders(context, 2)
     market_id = governMod.market(
         context, create_new=True
@@ -55,7 +57,9 @@ async def test_multiple_clients_can_listen_to_stream(context):
     [("GTC", None, 2), ("GTT", 300, 2), ("FOK", None, 0), ("IOC", None, 0), ("GFN", None, 2), ("GFA", None, 2)],
 )
 async def test_orders_created_updates_via_api_and_stream(context, order_type, expiry, new_depth_items_count):
-    """0039-MKTD-001 - The market depth builder must be able to handle all available order types"""
+    """
+    0039-MKTD-001: The market depth builder must be able to handle all available order types
+    """
     traders = marketsTrading.traders(context, 2)
     market_id = governMod.market(
         context, create_new=True
@@ -146,7 +150,9 @@ async def test_orders_created_updates_via_api_and_stream(context, order_type, ex
 @pytest.mark.market_depth
 @pytest.mark.parametrize("size_delta", [-3, 10])
 async def test_order_amend_visible_via_api_and_stream(context, size_delta):
-    """MKTD-001 - The market depth builder must be able to handle all available order types"""
+    """
+    0039-MKTD-001: The market depth builder must be able to handle all available order types
+    """
     traders = marketsTrading.traders(context, 2)
     market_id = governMod.market(context, create_new=True)
     _executor = ThreadPoolExecutor(2)
@@ -199,8 +205,8 @@ async def test_order_amend_visible_via_api_and_stream(context, size_delta):
 @pytest.mark.market_depth
 async def test_order_partial_fill_and_cancellation_visible_via_api_and_stream(context):
     """
-    MKTD-001 - The market depth builder must be able to handle all available order types
-    Fully or partially filling an order will reduce the market depth volume at that given price level (0039-MKTD-007)
+    0039-MKTD-001: The market depth builder must be able to handle all available order types
+    0039-MKTD-007: Fully or partially filling an order will reduce the market depth volume at that given price level
     """
     traders = marketsTrading.traders(context, 2)
     market_id = governMod.market(context, create_new=True)
@@ -272,8 +278,8 @@ async def test_order_partial_fill_and_cancellation_visible_via_api_and_stream(co
 @pytest.mark.market_depth
 async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api_and_stream(context):
     """
-    0039-MKTD-003 - Entering and leaving auctions must be handled correctly
-    Entering an auction will cause any GFN orders to be removed from the market depth volume view (0039-MKTD-012)
+    0039-MKTD-003: Entering and leaving auctions must be handled correctly
+    0039-MKTD-012: Entering an auction will cause any GFN orders to be removed from the market depth volume view
     """
     traders = marketsTrading.traders(context, 2)
     market_id = governMod.market(
@@ -334,15 +340,16 @@ async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api
 @pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_depth
-async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_and_stream(context):
+async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_and_stream(
+    context,
+    traders,
+    auction_market,
+):
     """
-    0039-MKTD-003 - Entering and leaving auctions must be handled correctly
-    Leaving an auction will cause any GFA orders to be removed from the market depth view (0039-MKTD-014)
+    0039-MKTD-003: Entering and leaving auctions must be handled correctly
+    0039-MKTD-014: Leaving an auction will cause any GFA orders to be removed from the market depth view
     """
-    traders = marketsTrading.traders(context, 2)
-    market_id = governMod.market(
-        context, create_new=True
-    )  # new market each time to keep test assertions test independent
+    market_id = context["MarketAuction"]
 
     # start listening to stream
     _executor = ThreadPoolExecutor(5)
@@ -350,6 +357,7 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
 
     # move to auction immediately for GFA
     ordersMod.reset_market(context, market_id, keep_orders=True, state_reqd="TRADING_MODE_MONITORING_AUCTION")
+
 
     depth = marketsTrading.get_market_depth(market_id)
     buy_depth = len(depth["buy"])
@@ -386,12 +394,13 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
     mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, Stream.market_depth, market_id)
     ordersMod.reset_market(context, market_id, keep_orders=True)
 
-    sdepth = {"price": "145600000", "numberOfOrders": "1", "volume": "100000"}
+    # find the last LP order price.volume in the depth stream after reset
+    sdepth = {"price": "120100000", "numberOfOrders": "1", "volume": "6502915"}
     assert marketsTrading.market_depth_stream_check_matches(mdstrm, sdepth=sdepth)
 
     ordersMod.find_and_verify_order_event(
         context,
-        market=context["MarketID"],
+        market=market_id,
         trader=context["traders"][0],
         size=11,
         price=1115,
@@ -402,7 +411,7 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
     )
     ordersMod.find_and_verify_order_event(
         context,
-        market=context["MarketID"],
+        market=market_id,
         trader=context["traders"][0],
         size=20,
         price=1400,
@@ -417,7 +426,10 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
 @pytest.mark.full
 @pytest.mark.market_depth
 async def test_update_market_depth_price_and_volume(context):
-    """Adding a new limit order to the book updates the market depth at the corresponding price and volume (0039-MKTD-005)"""
+    """
+    0039-MKTD-005: Adding a new limit order to the book updates the market depth at the corresponding price and volume
+    0039-MKTD-006: Cancelling an existing order reduces the volume in the market depth view and removes the price level if the volume reaches zero
+    """
     order_type = "GTC"
 
     traders = marketsTrading.traders(context, 2)
@@ -509,10 +521,10 @@ async def test_update_market_depth_price_and_volume(context):
 @pytest.mark.market_depth
 async def test_market_liquidity_orders(context):
     """
-    Liquidity orders are part of the market depth view and should update the view when commitment sizes change (0039-MKTD-016)
-    Liquidity orders are part of the market depth view and should update the view when their reference prices move (0039-MKTD-017)
-    Each delta update will have the new sequence number along with the previous sequence number which will match the previous delta update (0039-MKTD-018)
-    The sequence number received as part of the market depth snapshot will match the sequence number of a delta update (0039-MKTD-019)
+    0039-MKTD-016: Liquidity orders are part of the market depth view and should update the view when commitment sizes change
+    0039-MKTD-017: Liquidity orders are part of the market depth view and should update the view when their reference prices move
+    0039-MKTD-018: Each delta update will have the new sequence number along with the previous sequence number which will match the previous delta update
+    0039-MKTD-019: The sequence number received as part of the market depth snapshot will match the sequence number of a delta update
     """
     order_type = "GTC"
 
@@ -658,7 +670,7 @@ async def test_market_liquidity_orders(context):
 @pytest.mark.market_depth
 async def test_crossed_book_market_depth(context, proposer):
     """
-    Market depth will show a crossed book if the market is in auction and the book is crossed (0039-MKTD-013)
+    0039-MKTD-013: Market depth will show a crossed book if the market is in auction and the book is crossed
     """
 
     order_type = "GTC"
@@ -702,7 +714,7 @@ async def test_crossed_book_market_depth(context, proposer):
 @pytest.mark.market_depth
 async def test_gtt_order_that_expires(context):
     """
-    A GTT order that expires will cause the volume at its price to be reduced in the market depth view (0039-MKTD-008)
+    0039-MKTD-008: A GTT order that expires will cause the volume at its price to be reduced in the market depth view
     """
     traders = marketsTrading.traders(context, 2)
     market_id = governMod.market(context, create_new=True)
@@ -763,8 +775,8 @@ async def test_gtt_order_that_expires(context):
 @pytest.mark.market_depth
 def test_amend_order_cancel_replace(context):
     """
-    Amending an order such that a cancel replace is performed will cause the volume in the market depth
-    to be updated correctly (0039-MKTD-010)
+    0039-MKTD-010: Amending an order such that a cancel replace is performed will cause the volume in the market depth
+    to be updated correctly
     """
 
     traders = marketsTrading.traders(context, 2)
@@ -840,8 +852,8 @@ def test_amend_order_cancel_replace(context):
 @pytest.mark.market_depth
 def test_amend_order_in_place(context):
     """
-    Amending an order in place (price stays the same but the volume is reduced) will cause the volume at the given
-    price to be reduced in the market depth view (0039-MKTD-009)
+    0039-MKTD-009: Amending an order in place (price stays the same but the volume is reduced) will cause the volume at the given
+    price to be reduced in the market depth view
     """
 
     traders = marketsTrading.traders(context, 2)
@@ -918,7 +930,7 @@ def test_amend_order_in_place(context):
 @pytest.mark.market_depth
 async def test_pegged_order_market_depth(context):
     """
-    Pegged orders are part of the market depth view and should update the view when their orders are repriced (0039-MKTD-015)
+    0039-MKTD-015: Pegged orders are part of the market depth view and should update the view when their orders are repriced
     """
 
     order_type = "GTC"

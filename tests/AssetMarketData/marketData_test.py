@@ -673,13 +673,13 @@ def test_MarketCrossedBook(context):
 def test_GetOrderByMarketAndId(
     order_param,
     context,
+    market,
 ):
     """
     Submit GTC order.
     Retrieve order using OrderByMarketID
     and check fields and values.
     """
-    ordersMod.reset_market(context, market=context["MarketID"])
     ord_ref, ord_id = ordersMod.limit_order_submit(
         context,
         market=context["MarketID"],
@@ -704,7 +704,7 @@ def test_OrdersByMarket(context):
 
     """
     logging.info("Step1. Call OrdersByMarketRequest for single market")
-    request = trd_v2.ListOrdersRequest(market_id=context["MarketID"])
+    request = trd_v2.ListOrdersRequest(filter=trd_v2.OrderFilter(market_ids=[context["MarketID"]]))
     response = api.grpc_stub_trd_data_v2.ListOrders(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     logging.info("Step2. Go through the list of all orders, check all fields present")
@@ -724,12 +724,11 @@ def test_OrdersByMarket(context):
     ),
     indirect=True,
 )
-def test_OrdersByPartyId(context, order_param):
+def test_OrdersByPartyId(context, order_param, market):
     """
     Check that orders belong to the given
     PartyId using OrdersByParty.
     """
-    ordersMod.reset_market(context, market=context["MarketID"])
     logging.info("Step1. Submit Limit order")
     oref, oid = ordersMod.limit_order_submit(
         context,
@@ -746,7 +745,9 @@ def test_OrdersByPartyId(context, order_param):
     # First, make sure we can retrieve the order at all. This proves data-node has received the event.
     ordersMod.get_order_by_id(orderId=oid)
     # Now retrieve by party.
-    request = trd_v2.ListOrdersRequest(party_id=context["pubkeys"][context["traders"][order_param[3]]])
+    request = trd_v2.ListOrdersRequest(
+        filter=trd_v2.OrderFilter(party_ids=[context["pubkeys"][context["traders"][order_param[3]]]])
+    )
     response = api.grpc_stub_trd_data_v2.ListOrders(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     logging.info("Step3. Check data structure of the orders")
@@ -828,7 +829,7 @@ def test_OrderByReference(context, order_param):
         tforce=order_param[4],
     )
     time.sleep(5)
-    request = api.trd_v2.ListOrdersRequest(reference=str(ord_ref))
+    request = api.trd_v2.ListOrdersRequest(filter=api.trd_v2.OrderFilter(reference=str(ord_ref)))
     response = api.grpc_stub_trd_data_v2.ListOrders(request)
     assert len(response.orders.edges) > 0
     order = MessageToDict(response.orders.edges[0].node, including_default_value_fields=True)

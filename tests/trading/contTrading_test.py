@@ -50,7 +50,13 @@ def setup_AccountsMarketAsset(context):
     for trader in traders:
         pubKey = walletsMod.walletsMod.wallet_create_auth(trader, good_wallet_pass())
         tradersDict[trader] = pubKey
-    astsMod.astsMod.deposit_asset(context, context, t_dict=tradersDict, asset_id="VOTE", amount=1000)
+    astsMod.astsMod.deposit_asset(
+        context,
+        context,
+        t_dict=tradersDict,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
     # ENACTED Asset
     context["AssetID"] = governMod.NewAsset(context, traders[0], traders[1])
     for trader in traders:
@@ -64,7 +70,14 @@ def setup_AccountsMarketAsset(context):
     astsMod.astsMod.deposit_asset(
         context, context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000
     )
-    astsMod.astsMod.deposit_asset(context, context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
+    astsMod.astsMod.deposit_asset(
+        context,
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
     liqProvDict = dict()
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 20000000
@@ -84,7 +97,7 @@ def setup_AccountsMarketAsset(context):
         assetId=context["AssetID"],
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, context["MarketID"], traders)
+    ordersMod.submit_price_orders_volume(context, context["MarketID"], traders)
     ordersMod.EndAuctionBidAsk(context, context["MarketID"], traders)
     # Enacted Market 1
     context["MrktID_1_Enacted"] = governMod.propose_new_market(
@@ -95,7 +108,7 @@ def setup_AccountsMarketAsset(context):
         liqProv=liqProvDict,
     )
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = marketsTrading.GetFeeFactorForMarket(context["MarketID"])
-    ordersMod.submit_orders_to_add_price_liquidity(context, context["MrktID_1_Enacted"], traders)
+    ordersMod.submit_price_orders_volume(context, context["MrktID_1_Enacted"], traders)
     ordersMod.EndAuctionBidAsk(context, context["MrktID_1_Enacted"], traders)
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[0], good_wallet_pass())
     context["pubkeys"][users[0]] = pubKey

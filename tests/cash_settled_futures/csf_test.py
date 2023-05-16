@@ -6,9 +6,6 @@
 0016-PFUT-007 Settlement at expiry works correctly - covered in test_balance_adjustment_by_market_status
 0016-PFUT-009 - A market that has already settled and is in trading terminated status never processes any more
  lifecycle events, even if the data source sends more valid data - covered in test_settlement_with_simple_oracle
-
- 0051-PROD-003 - The settlement asset / settlement assets cannot be changed on a product via governance  - currently protos
- do not allow update of asset so this is implied by proto config.
 """
 
 

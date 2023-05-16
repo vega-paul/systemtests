@@ -21,8 +21,6 @@ from settings import *
 
 api = get_api()
 
-pytestmark = pytest.mark.wallet_v1
-
 
 @pytest.fixture(autouse=True, scope="module")
 def setup(context):
@@ -32,6 +30,7 @@ def setup(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_create_new_wallet(context):
     """
     0022-AUTH-001
@@ -53,6 +52,7 @@ def test_create_new_wallet(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_wallet_login(context):
     """
     0022-AUTH-002
@@ -72,6 +72,7 @@ def test_wallet_login(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_login_wrong_pass(context):
     """
     0022-AUTH-002
@@ -84,6 +85,7 @@ def test_login_wrong_pass(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_login_fail(context):
     """
     0022-AUTH-002
@@ -101,6 +103,7 @@ def test_login_fail(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_logout(context):
     """
     0022-AUTH-003
@@ -115,6 +118,7 @@ def test_logout(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_logout_getkey(context):
     """
     0022-AUTH-003
@@ -161,6 +165,7 @@ def test_generate_keys(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_logout_listkeys(context):
     """
     0022-AUTH-005
@@ -198,6 +203,7 @@ def test_sign_data(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_verify_signed_data_valid_signature(context):
     """
     0022-AUTH-007
@@ -222,6 +228,7 @@ def test_verify_signed_data_valid_signature(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_verify_signed_data_invalid_signature(context):
     """
     0022-AUTH-007
@@ -242,22 +249,9 @@ def test_verify_signed_data_invalid_signature(context):
     assert r.json()["success"] is False, f"Expected success : False , received {r.json()}"
 
 
-def test_send_transaction(context):
-    """
-    0022-AUTH-008
-    As a user, I can send a transaction to the vega networkMod with a signature for it.
-    """
-    # TODO: This test needs to be expanded
-
-    proposer = context["valid_proposer"][0][0]
-    market = governMod.Market(context, proposer=proposer)
-    wallet_response = market.propose(proposer)
-    logging.info(f"Wallet Response is {wallet_response}")
-    assert "STATE_ENACTED" in wallet_response, f"Expected the market to be enacted , received {wallet_response}"
-
-
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_Logout_UpdateMeta(context):
     """
     Test update wallet keys metadata after logout
@@ -280,6 +274,7 @@ def test_Logout_UpdateMeta(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_UpdateMetaNonOwner(context):
     """
     Test update wallet keys metadata using wrong wallet
@@ -295,6 +290,7 @@ def test_UpdateMetaNonOwner(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_UpdateMetaInvalidPubKey(context):
     """
     Test update wallet keys metadata using random wallet keys
@@ -314,6 +310,7 @@ def test_UpdateMetaInvalidPubKey(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_UpdateMetaNoPubKey(context):
     """
     Test update wallet keys metadata using blank wallet keys
@@ -329,6 +326,7 @@ def test_UpdateMetaNoPubKey(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_UpdateMetaWrongPass(context):
     """
     Test update wallet keys metadata using wrong wallet password
@@ -344,6 +342,7 @@ def test_UpdateMetaWrongPass(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_UpdateMetaNoData(context):
     """
     Test update wallet keys metadata with blank values
@@ -361,6 +360,7 @@ def test_UpdateMetaNoData(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_UpdateMeta(context):
     """
     Test update wallet keys metadata
@@ -380,6 +380,7 @@ def test_UpdateMeta(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_UpdateMetaEmptyVal(context):
     """
     Test update wallet keys metadata with blank values
@@ -400,6 +401,7 @@ def test_UpdateMetaEmptyVal(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_UpdateMetaEmptyKey(context):
     """
     Test update wallet keys metadata with blank key
@@ -420,6 +422,7 @@ def test_UpdateMetaEmptyKey(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_UpdateMetaLargeKey(context):
     """
     Test update wallet keys metadata with large values for key
@@ -440,6 +443,7 @@ def test_UpdateMetaLargeKey(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_UpdateMetaLargeVal(context):
     """
     Test update wallet keys metadata with large values
@@ -460,6 +464,7 @@ def test_UpdateMetaLargeVal(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_Logout_SignTnx(context):
     """
     Test sign transaction after logout
@@ -480,6 +485,7 @@ def test_Logout_SignTnx(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_MetaUpdtFail_SignTnx(context):
     """
     Test update wallet keys metadata using wrong password and then sign transaction
@@ -500,6 +506,7 @@ def test_MetaUpdtFail_SignTnx(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_SignTnxNotLoggedIn(context):
     """
     Test sign transaction without logging on to the wallet
@@ -516,6 +523,7 @@ def test_SignTnxNotLoggedIn(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_TaintKey_SignTnx(context):
     """
     Test sign transaction using a tainted wallet key
@@ -534,6 +542,7 @@ def test_TaintKey_SignTnx(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_MetaUpdtTaintKey_SignTnx(context):
     """
     Test update wallet keys metadata for tainted key
@@ -558,6 +567,7 @@ def test_MetaUpdtTaintKey_SignTnx(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_SignTnxNoData(context):
     """
     Test sign blank transaction data
@@ -573,6 +583,7 @@ def test_SignTnxNoData(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_SignTnxInvalidPass(context):
     """
     Test sign transaction with wrong wallet password
@@ -592,6 +603,7 @@ def test_SignTnxInvalidPass(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_SignNoTnx(context):
     """
     Test sign blank transaction data
@@ -604,6 +616,7 @@ def test_SignNoTnx(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_SignNoPubKey(context):
     """
     Test sign transaction without a wallet key
@@ -618,6 +631,7 @@ def test_SignNoPubKey(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_SignTnxTaintKeySubmit(context):
     """
     Test sign transaction using a tainted wallet key
@@ -635,6 +649,7 @@ def test_SignTnxTaintKeySubmit(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_SignTnxTrimTnxLength(context):
     """
     Test sign transaction with invalid transaction data
@@ -649,6 +664,7 @@ def test_SignTnxTrimTnxLength(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_SignTnxTAddTnxLength(context):
     """
     Test sign transaction with invalid transaction data
@@ -674,6 +690,7 @@ def test_SignTnxBuffOverflow(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_listkeys(context):
     """
     0022-AUTH-005
@@ -695,6 +712,7 @@ def test_listkeys(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_serviceStatus(context):
     """
     Test wallet service status
@@ -708,6 +726,7 @@ def test_serviceStatus(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_walletVersion(context):
     """
     Test wallet version
@@ -723,6 +742,7 @@ def test_walletVersion(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_networkDetails(context):
     """
     Test wallet networkMod config
@@ -738,6 +758,7 @@ def test_networkDetails(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_importWalletValidRecoverPhrase(context):
     """
     Test import wallet and generate keys. Same keys are generated as the wallet is deterministic
@@ -783,6 +804,7 @@ def test_importWalletValidRecoverPhrase(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_importWalletInValidRecoverPhrase(context):
     """
     Test import wallet and generate keys
@@ -806,6 +828,7 @@ def test_submit_transaction_to_node(context):
     This is a test to submit a transaction directly to a vega node without using wallet
     This test isn't working fully - the SubmitTransaction doesn't return any result
     Checked the logs and looks like the txn isn't reaching core - not sure why
+    0017-PART-001: A standard party must be uniquely identified by the public key of an ed25519 keypair
     """
     # Retrieve and store key data that's required for the proof of work calculation
     block_height, block_hash, chain_id = networkMod.get_key_node_details()
@@ -896,7 +919,7 @@ def test_submit_transaction_to_node(context):
     assert int(resp.code) == 0
 
     # find transaction error event (the proposal doesn't exist after all)
-    utils.find_tx_error_event_by_hash(resp.tx_hash, timeout=5)
+    utils.find_failed_transaction_by_hash(resp.tx_hash, timeout=5)
 
 
 @pytest.mark.smoke
@@ -1428,9 +1451,9 @@ def test_preconsensus_allows_any_party_for_non_governance_tx(context, market):
     # we have no funds so our order shold be rejected, check for it
     tx_hash = resp.tx_hash
     logging.info(f"transaction success, checking for a tx-error event....")
-    evt = utils.find_tx_error_event_by_hash(tx_hash)
+    evt = utils.find_failed_transaction_by_hash(tx_hash)
     assert len(evt) > 0, f"expected a transactions error for {tx_hash} but found nothing"
-    assert "Submit Order - party has insufficient balance in asset" in evt, f"could not find expected error in {evt}"
+    assert "party has insufficient balance in asset" in evt, f"could not find expected error in {evt}"
 
     logging.info(f"now checking it made it into a tendermint block, txHash: {tx_hash}")
     assert tendermint.transaction_in_block(

@@ -21,7 +21,6 @@ for n in range(8):
 def setup_order_exceptions_tests(context):
     marketsTrading.traders(context, count=3, deposit=True, new_trader_set=True)
     marketsTrading.traders(context, count=1, deposit=False, trader_type="zero_balance_trader")
-    governMod.market(context, create_new=True)
 
 
 @pytest.mark.parametrize(
@@ -31,16 +30,13 @@ def setup_order_exceptions_tests(context):
 )
 @pytest.mark.full
 @pytest.mark.orders
-def test_SubmitInvalidGTCOrder(context, order_param):
+def test_SubmitInvalidGTCOrder(context, order_param, market):
     """
     Order fails to submit when
     expiresAt is specified for GTC/GFN order.
     Acceptance Criteria - 0025-OCRE-additional-tests
     0024-OSTA-004
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     # Place the order
     ordersMod.Limit_Order_Submit_Exception(
         context,
@@ -62,15 +58,12 @@ def test_SubmitInvalidGTCOrder(context, order_param):
 )
 @pytest.mark.full
 @pytest.mark.orders
-def test_SubmitZeroPriceGTCOrder(context, order_param):
+def test_SubmitZeroPriceGTCOrder(context, order_param, market):
     """
     Order fails to submit when
     price is 0 for GTC/GFN orders
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     # Place the Order with Price = 0
     ordersMod.Limit_Order_Submit_Exception(
         context,
@@ -91,16 +84,12 @@ def test_SubmitZeroPriceGTCOrder(context, order_param):
 )
 @pytest.mark.full
 @pytest.mark.orders
-def test_SubmitZeroSizeGTCOrder(context, order_param):
+def test_SubmitZeroSizeGTCOrder(context, order_param, market):
     """
     Order fails to submit when
     size is 0 for GTC/GFN orders
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     # Place the Order with Size = 0
     ordersMod.Limit_Order_Submit_Exception(
         context,
@@ -117,15 +106,12 @@ def test_SubmitZeroSizeGTCOrder(context, order_param):
 @pytest.mark.parametrize("order_param", ["Buy", "Sell"], indirect=True)
 @pytest.mark.full
 @pytest.mark.orders
-def test_SubmitZeroExpireGTTOrder(context, order_param):
+def test_SubmitZeroExpireGTTOrder(context, order_param, market):
     """
     Order fails to submit when
     expiresAt 0 for GTT orders
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     # Place the Order with Expires At = 0
     ordersMod.Limit_Order_Submit_Exception(
         context,
@@ -142,7 +128,7 @@ def test_SubmitZeroExpireGTTOrder(context, order_param):
 
 @pytest.mark.full
 @pytest.mark.orders
-def test_SubmitInvalidMarketIdOrder(context):
+def test_SubmitInvalidMarketIdOrder(context, market):
     """
     Order is submitted for an invalid Market Id.
     Order is rejected due to Invalid Market Id.
@@ -150,9 +136,6 @@ def test_SubmitInvalidMarketIdOrder(context):
     account balance.
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     marketsTrading.get_market(context["MarketID"])
     mId = utils.stringRand(15)
     assert "order_submission.market_id (should be a valid vega ID)" in ordersMod.limit_order_submit(
@@ -174,15 +157,13 @@ def test_SubmitInvalidMarketIdOrder(context):
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.orders
-def test_WashGTTOrder(context):
+def test_WashGTTOrder(context, market):
     """
     Trader submits both Buy and Sell order
     trying to create a Wash Trade.
     Second Sell order is Stopped.
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     logging.info("Step1. Trader A submits Buy Order 5@2")
     ord_ref_1, o_id_1 = ordersMod.limit_order_submit(
         context,
@@ -245,15 +226,12 @@ def test_WashGTTOrder(context):
 )
 @pytest.mark.full
 @pytest.mark.orders
-def test_SubmitDistantFutureGTTOrder(context, order_param):
+def test_SubmitDistantFutureGTTOrder(context, order_param, market):
     """
     Limit order is submitted where expiresAt
     is set to couple of years
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     if order_param[0] == "Buy":
         trader = context["traders"][0]
     else:
@@ -287,15 +265,12 @@ def test_SubmitDistantFutureGTTOrder(context, order_param):
 
 @pytest.mark.full
 @pytest.mark.orders
-def test_NoFundsSubmitGTTOrder(context):
+def test_NoFundsSubmitGTTOrder(context, market):
     """
     Trader has no funds in the wallet and submits
     an order. Order is Rejected.
     If sufficient margin cannot be reserved, the order will have a status of REJECTED (0025-OCRE-003)
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     # Place the Order for a trader with zero balance
     ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
         context,
@@ -343,14 +318,11 @@ def test_NoFundsSubmitGTTOrder(context):
 @pytest.mark.parametrize("order_param", ["Buy", "Sell"])
 @pytest.mark.full
 @pytest.mark.orders
-def test_SubmitNegativePriceLimitOrder(context, order_param):
+def test_SubmitNegativePriceLimitOrder(context, order_param, market):
     """
     Limit Order has failed to submit with
     the negative price.
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     # Place the Order with Price < 0
     ordersMod.Limit_Order_Submit_Exception(
         context,
@@ -374,6 +346,7 @@ def test_SubmitNegativePriceLimitOrder(context, order_param):
 def test_AmendZeroPriceGTCOrder(
     context,
     order_param,
+    market,
 ):
     """
     Trader tries to amend order by setting price to 0.
@@ -381,9 +354,6 @@ def test_AmendZeroPriceGTCOrder(
     Order cannot be amended.
     Acceptance Criteria - 0004-AMND-013
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     if order_param[0] == "Buy":
         trader = context["traders"][0]
     else:
@@ -439,15 +409,13 @@ def test_AmendZeroPriceGTCOrder(
 def test_AmendNegPriceGTCOrder(
     context,
     order_param,
+    market,
 ):
     """
     Trader attempts to amend order using negative price.
     Order is not amended.
     Acceptance Criteria - 0004-AMND-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
         context,
         market=context["MarketID"],
@@ -496,7 +464,7 @@ def test_AmendNegPriceGTCOrder(
 @pytest.mark.full
 @pytest.mark.orders
 @pytest.mark.order_amend
-def test_AmendExpiredGTTOrder(context):
+def test_AmendExpiredGTTOrder(context, market):
     """
     0004-AMND-019
     Trader submits Limit order that soon expires.
@@ -504,9 +472,6 @@ def test_AmendExpiredGTTOrder(context):
     Order is not amended.
     Acceptance Criteria - 0004-AMND-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     ord_ref, ord_id = ordersMod.limit_order_submit(
         context,
         market=context["MarketID"],
@@ -547,7 +512,7 @@ def test_AmendExpiredGTTOrder(context):
         orderId=ord_id,
         price=900,
         sizeDelta=20,
-        error_msg="Amend Order - OrderError: Invalid Order ID",
+        error_msg="OrderError: Invalid Order ID",
     )
 
     # Ensure no change after a little time passes (i.e: amend really was rejected)
@@ -572,7 +537,7 @@ def test_AmendExpiredGTTOrder(context):
 
 @pytest.mark.full
 @pytest.mark.order_amend
-def test_AmendSizePartiallyFilledIOCOrder(context):
+def test_AmendSizePartiallyFilledIOCOrder(context, market):
     """
     0004=AMND-001
     Trader submits Limit order.
@@ -582,9 +547,6 @@ def test_AmendSizePartiallyFilledIOCOrder(context):
     and it fails.
     Acceptance Criteria - 0004-AMND-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     ordersMod.limit_order_submit(
         context,
         market=context["MarketID"],
@@ -640,15 +602,12 @@ def test_AmendSizePartiallyFilledIOCOrder(context):
 
 @pytest.mark.full
 @pytest.mark.orders
-def test_PrepSubMrktOrder_NoMarketId(context):
+def test_PrepSubMrktOrder_NoMarketId(context, market):
     """
     Submitting an order with no context["MarketID"]
     specified
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     ordersMod.Sub_Args_Order(
         context,
         marketId=None,
@@ -664,14 +623,11 @@ def test_PrepSubMrktOrder_NoMarketId(context):
 @pytest.mark.parametrize("order_param", ["IOC", "FOK"])
 @pytest.mark.full
 @pytest.mark.orders
-def test_PrepSubMrktOrder_NoSize(context, order_param):
+def test_PrepSubMrktOrder_NoSize(context, order_param, market):
     """
     Submitting a Market order where size is 0
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     ordersMod.Sub_Args_Order(
         context,
         marketId=context["MarketID"],
@@ -687,13 +643,11 @@ def test_PrepSubMrktOrder_NoSize(context, order_param):
 @pytest.mark.parametrize("order_param", ["IOC", "FOK"])
 @pytest.mark.full
 @pytest.mark.orders
-def test_PrepSubMrktOrder_NegSize(context, order_param):
+def test_PrepSubMrktOrder_NegSize(context, order_param, market):
     """
     Submitting an order with negative size
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
     # building submission object will fail at GRPC level with expected error before even reaching the wallet
     ordersMod.create_order_request(
         marketId=context["MarketID"],
@@ -708,14 +662,12 @@ def test_PrepSubMrktOrder_NegSize(context, order_param):
 
 @pytest.mark.full
 @pytest.mark.orders
-def test_PrepSubOrder_NoTiF(context):
+def test_PrepSubOrder_NoTiF(context, market):
     """
     Submitting an order where TimeInForce
     is not specified
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
     ordersMod.Sub_Args_Order(
         context,
         marketId=context["MarketID"],
@@ -742,15 +694,12 @@ def test_PrepSubOrder_NoTiF(context):
 @pytest.mark.parametrize("order_param", ["GTC", "GTT", "GFN", "GFA"], indirect=True)
 @pytest.mark.full
 @pytest.mark.orders
-def test_PrepSubMrktOrder_InvalidTiF(context, order_param):
+def test_PrepSubMrktOrder_InvalidTiF(context, order_param, market):
     """
     Submitting an order where TimeInForce
     for Market order is incorrectly specified
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     ordersMod.Sub_Args_Order(
         context,
         marketId=context["MarketID"],
@@ -781,15 +730,13 @@ def test_PrepSubMrktOrder_InvalidTiF(context, order_param):
 )
 @pytest.mark.full
 @pytest.mark.orders
-def test_PrepSubOrder_UnspecifiedTiF(context, order_param):
+def test_PrepSubOrder_UnspecifiedTiF(context, order_param, market):
     """
     Submitting an order where TimeInForce
     is Unspecified
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    # Reset the Market
     order_type, err_msg = order_param
-    ordersMod.reset_market(context, market=context["MarketID"])
 
     ordersMod.Sub_Args_Order(
         context,
@@ -813,15 +760,12 @@ def test_PrepSubOrder_UnspecifiedTiF(context, order_param):
 )
 @pytest.mark.full
 @pytest.mark.orders
-def test_SubmitInvalidOrderType(context, order_param):
+def test_SubmitInvalidOrderType(context, order_param, market):
     """
     User submits an order where Type is unspecified
     Order is rejected
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     ordersMod.Sub_Args_Order(
         context,
         marketId=context["MarketID"],
@@ -844,14 +788,12 @@ def test_SubmitInvalidOrderType(context, order_param):
 )
 @pytest.mark.full
 @pytest.mark.orders
-def test_SubmitInvalidSideType(context, order_param):
+def test_SubmitInvalidSideType(context, order_param, market):
     """
     User submits an order where Side is unspecified
     Order is rejected
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
     ordersMod.Sub_Args_Order(
         context,
         marketId=context["MarketID"],
@@ -866,15 +808,12 @@ def test_SubmitInvalidSideType(context, order_param):
 
 @pytest.mark.full
 @pytest.mark.orders
-def test_SubmitNetworkOrderType(context):
+def test_SubmitNetworkOrderType(context, market):
     """
     User submits an order where Type is Network
     Order is rejected
     Acceptance Criteria - 0014-ORDT-006
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     ordersMod.Sub_Args_Order(
         context,
         marketId=context["MarketID"],
@@ -889,15 +828,12 @@ def test_SubmitNetworkOrderType(context):
 
 @pytest.mark.full
 @pytest.mark.orders
-def test_SubmitManyInvalidArgs(context):
+def test_SubmitManyInvalidArgs(context, market):
     """
     User submits an order where few args are invalid.
     Order is rejected
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     ordersMod.Sub_Args_Order(
         context,
         marketId=context["MarketID"],
@@ -913,14 +849,12 @@ def test_SubmitManyInvalidArgs(context):
 @pytest.mark.parametrize("order_param", ["Market", "Limit"], indirect=True)
 @pytest.mark.full
 @pytest.mark.orders
-def test_SubmitOrderNoSide(context, order_param):
+def test_SubmitOrderNoSide(context, order_param, market):
     """
     User submits an order where Side is not specified.
     Order is rejected
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
     ordersMod.Sub_Args_Order(
         context,
         marketId=context["MarketID"],
@@ -934,15 +868,12 @@ def test_SubmitOrderNoSide(context, order_param):
 
 @pytest.mark.full
 @pytest.mark.orders
-def test_InvalidTimestampGTT(context):
+def test_InvalidTimestampGTT(context, market):
     """
     GTT order is sent with invalid format of
     the timestamp. Order is Rejected.
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     for tst in ["tsformat", "negts", "hrfmt"]:
         if tst == "tsformat":
             expireAt = str((datetime.datetime.now() + datetime.timedelta(0, 100)).strftime("%Y%m%d%H%M%S"))
@@ -992,15 +923,13 @@ def test_InvalidTimestampGTT(context):
 
 
 @pytest.mark.skip(reason="Some issue - Revisit Muthu")
-def test_NoWash_DifferentMarkets(context):
+def test_NoWash_DifferentMarkets(context, market):
     """
     Trader submits Buy order on one market
     and Sell order on another market.
     Both orders are Active (no Wash Trade).
     """
     # TODO: Revisit this test case
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
 
     ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
         context,
@@ -1091,6 +1020,7 @@ def test_NoWash_DifferentMarkets(context):
 def test_AmendGTC_IOC_FOK_Order(
     context,
     order_param,
+    market,
 ):
     """
     0004-AMND-007
@@ -1098,9 +1028,6 @@ def test_AmendGTC_IOC_FOK_Order(
     Orders cannot be amended.
     Acceptance Criteria - 0004-AMND-additional-tests
     """
-    # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID"])
-
     ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
         context,
         market=context["MarketID"],

@@ -23,7 +23,15 @@ def positions_setup(context, available_stakeholders):
     market = governMod.Market(context, proposer, dec=1, pos_dec=1)
     market.propose(proposer)
     ordersMod.reset_market(context, market=market.id)
+
+    old = context.get("MarketID", None)
     context["MarketID"] = market.id
+    yield
+    # Reset default market
+    if old is not None:
+        context["MarketID"] = old
+    else:
+        context.pop("MarketID")
 
 
 @pytest.fixture()
@@ -34,7 +42,6 @@ def marketId(context):
 @pytest.fixture()
 def tr(context):
     trs = marketsTrading.traders(context, count=3, deposit=True, new_trader_set=True, trader_type="traders")
-    context["cancel_traders"].extend(trs)  # This makes sure we cancel these traders' orders between tests.
     return trs
 
 
@@ -71,11 +78,17 @@ def trade(context, marketId, size=5, party=None, counter_party=None, price=970):
 def test_open_position_size(context, marketId, tr, market):
     """
     Update the open position size (check new open position size is as expected given the rules and the old open position size)
-    Opening and closing positions for multiple traders, maintains position size for all open (non-zero) positions (0006-POSI-013)
-    No active buy orders, a new buy order is added to the order book (0006-POSI-016)
-    Active buy orders, a new buy order is added to the order book (0006-POSI-017)
-    Stores all traders’ net open volume by market in which they have an open position. (0007-POSN-001)
-    Updates the open volumes after a new trade (0007-POSN-002)
+    0007-POSN-001: Stores all traders’ net open volume by market in which they have an open position.
+    0007-POSN-002: Updates the open volumes after a new trade
+    0006-POSI-001: Open long position, trades occur increasing long position
+    0006-POSI-002 Open long position, trades occur decreasing long position
+    0006-POSI-003: Open short position, trades occur increasing (greater abs(size)) short position
+    0006-POSI-004: Open short position, trades occur decreasing (smaller abs(size)) short position
+    0006-POSI-010: No open position, trades occur opening a long position
+    0006-POSI-011: No open position, trades occur opening a short position
+    0006-POSI-013: Opening and closing positions for multiple traders, maintains position size for all open (non-zero) positions
+    0006-POSI-016: No active buy orders, a new buy order is added to the order book
+    0006-POSI-017: Active buy orders, a new buy order is added to the order book
     """
     open_vol = 10
     scaled_open_vol = add_pprec(market=marketId, size=open_vol)
@@ -83,16 +96,16 @@ def test_open_position_size(context, marketId, tr, market):
     sell_party = tr[1]
     openVolume_buyer = int(marketsTrading.GetPartyPosition(context, buy_party, "openVolume"))
     openVolume_seller = int(marketsTrading.GetPartyPosition(context, sell_party, "openVolume"))
-    # No open position, trades occur opening a long position (0006-POSI-010)
-    # No open position, trades occur opening a short position (0006-POSI-011)
+    # No open position, trades occur opening a long position
+    # No open position, trades occur opening a short position
     trade(context, marketId, size=scaled_open_vol, party=buy_party, counter_party=sell_party)
     marketsTrading.wait_for_party_positions(context, buy_party, openVolume=openVolume_buyer + scaled_open_vol)
     marketsTrading.wait_for_party_positions(context, sell_party, openVolume=openVolume_seller - scaled_open_vol)
 
     openVolume_buyer = int(marketsTrading.GetPartyPosition(context, buy_party, "openVolume"))
     openVolume_seller = int(marketsTrading.GetPartyPosition(context, sell_party, "openVolume"))
-    # Open long position, trades occur increasing long position (0006-POSI-001)
-    # Open short position, trades occur increasing (greater abs(size)) short position(0006-POSI-003)
+    # Open long position, trades occur increasing long position
+    # Open short position, trades occur increasing (greater abs(size)) short position
     trade(context, marketId, size=scaled_open_vol, party=buy_party, counter_party=sell_party)
 
     marketsTrading.wait_for_party_positions(context, buy_party, openVolume=openVolume_buyer + scaled_open_vol)
@@ -102,8 +115,8 @@ def test_open_position_size(context, marketId, tr, market):
     scaled_order_size = add_pprec(market=marketId, size=order_size)
     openVolume_buyer = int(marketsTrading.GetPartyPosition(context, buy_party, "openVolume"))
     openVolume_seller = int(marketsTrading.GetPartyPosition(context, sell_party, "openVolume"))
-    # Open long position, trades occur decreasing long position (0006-POSI-002)
-    # Open short position, trades occur decreasing (smaller abs(size)) short position (0006-POSI-004)
+    # Open long position, trades occur decreasing long position
+    # Open short position, trades occur decreasing (smaller abs(size)) short position
     trade(context, marketId, size=scaled_order_size, party=sell_party, counter_party=buy_party)
     marketsTrading.wait_for_party_positions(context, buy_party, openVolume=openVolume_buyer - scaled_order_size)
     marketsTrading.wait_for_party_positions(context, sell_party, openVolume=openVolume_seller + scaled_order_size)
@@ -113,7 +126,10 @@ def test_open_position_size(context, marketId, tr, market):
 @pytest.mark.positions
 def test_short_long_update_position_size_to_zero(context, marketId, tr, market):
     """
-    Active buy orders, a new buy order is added to the order book (0006-POSI-017)
+    0006-POSI-017: Active buy orders, a new buy order is added to the order book
+    0006-POSI-005: Open short position, trades occur taking position to zero (closing it)
+    0006-POSI-007: Open long position, trades occur taking position to zero (closing it)
+    0006-POSI-012: in a separate transaction, trades occur that open a new position
     """
     buy_party_long = tr[0]
     sell_party_long = tr[1]
@@ -124,14 +140,14 @@ def test_short_long_update_position_size_to_zero(context, marketId, tr, market):
     trade(context, marketId, size=scaled_open_vol, party=buy_party_long, counter_party=sell_party_long)
     marketsTrading.wait_for_party_positions(context, buy_party_long, openVolume=openVolume_buyer + scaled_open_vol)
     marketsTrading.wait_for_party_positions(context, sell_party_long, openVolume=openVolume_seller - scaled_open_vol)
-    # Open short position, trades occur taking position to zero (closing it)  (0006-POSI-005)
-    # Open long position, trades occur taking position to zero (closing it)  (0006-POSI-007)
+    # Open short position, trades occur taking position to zero (closing it)
+    # Open long position, trades occur taking position to zero (closing it)
     orders = trade(context, marketId, size=scaled_open_vol, counter_party=buy_party_long, party=sell_party_long)
     marketsTrading.wait_for_trade(marketId, orders[0][1], orders[1][1])
     marketsTrading.wait_for_party_positions(context, buy_party_long, openVolume=0)
     marketsTrading.wait_for_party_positions(context, sell_party_long, openVolume=0)
-    #  in a separate transaction, trades occur that open a new position (0006-POSI-012)
-    open_vol = 11234
+    #  in a separate transaction, trades occur that open a new position
+    open_vol = 12
     scaled_open_vol = add_pprec(market=marketId, size=open_vol)
     orders = trade(context, marketId, size=scaled_open_vol, party=buy_party_long, counter_party=sell_party_long)
     marketsTrading.wait_for_trade(marketId, orders[0][1], orders[1][1])
@@ -143,7 +159,7 @@ def test_short_long_update_position_size_to_zero(context, marketId, tr, market):
 @pytest.mark.positions
 def test_no_position_wash(context, marketId, tr, market):
     """
-    Does not change position size for a wash trade (buyer = seller) (0006-POSI-014)
+    0006-POSI-014: Does not change position size for a wash trade (buyer = seller)
     """
     buy_party_long = tr[0]
     sell_party_long = tr[0]
@@ -160,10 +176,10 @@ def test_no_position_wash(context, marketId, tr, market):
 @pytest.mark.positions_fail
 def test_full_fill_after_amend_buy_order(context, marketId, tr, market):
     """
-    Active buy orders, an existing buy order's price is
-    amended such that it trades in full. (0006-POSI-021)
-    Active buy order, an order initiated by another trader
-    causes the full amount of the existing buy order to trade. (0006-POSI-023)
+    0006-POSI-021: Active buy orders, an existing buy order's price is
+    amended such that it trades in full.
+    0006-POSI-023: Active buy order, an order initiated by another trader
+    causes the full amount of the existing buy order to trade.
     """
     buy_party = tr[1]
     sell_party = tr[0]
@@ -216,11 +232,11 @@ def test_full_fill_after_amend_buy_order(context, marketId, tr, market):
 @pytest.mark.positions
 def test_partial_fill_after_amend_buy_order(context, marketId, tr, market):
     """
-    Active buy orders, an existing buy order's price is amended
-    such that it trades a partial amount. (0006-POSI-020)
-    Active buy order, an order initiated by another trader causes
-    a partial amount of the existing buy order to trade. (0006-POSI-022)
-    Maintains separate position data for each market a trader is active in (0006-POSI-026)
+    0006-POSI-020: Active buy orders, an existing buy order's price is amended
+    such that it trades a partial amount.
+    0006-POSI-022: Active buy order, an order initiated by another trader causes
+    a partial amount of the existing buy order to trade.
+    0006-POSI-026: Maintains separate position data for each market a trader is active in
     """
     buy_party = tr[1]
     sell_party = tr[0]
@@ -301,7 +317,7 @@ def test_cancel_check_position(context, marketId, tr, market):
 @pytest.mark.positions
 def test_expire_check_position(context, marketId, tr, market):
     """
-    Active buy orders, an existing order expires (0006-POSI-025)
+    0006-POSI-025: Active buy orders, an existing order expires
     """
     sell_party = tr[0]
     sell_vol = 5
@@ -332,12 +348,12 @@ def test_expire_check_position(context, marketId, tr, market):
 
 def test_net_positions_for_traders(context, marketId, tr):
     """
-    Stores all traders’ volume weighted average entry prices for the net open volume for every market. (0007-POSN-003)
-    Uses VW methodology to adjust the volume weighted average entry prices for open position. (0007-POSN-004)
-    Stores all traders’ realised PnL for every market. (0007-POSN-005)
-    Uses VW methodology to adjust the realised PnL resulting from any trade that caused volume to have been closed out. (0007-POSN-006)
-    Stores all traders’ realised PnL for every trade that caused volume to have been closed out. (0007-POSN-007)
-    Stores all traders' total realised PnL (0007-POSN-008)
+    0007-POSN-003: Stores all traders’ volume weighted average entry prices for the net open volume for every market.
+    0007-POSN-004: Uses VW methodology to adjust the volume weighted average entry prices for open position.
+    0007-POSN-005: Stores all traders’ realised PnL for every market.
+    0007-POSN-006: Uses VW methodology to adjust the realised PnL resulting from any trade that caused volume to have been closed out.
+    0007-POSN-007: Stores all traders’ realised PnL for every trade that caused volume to have been closed out.
+    0007-POSN-008: Stores all traders' total realised PnL
     """
 
     # get precisions

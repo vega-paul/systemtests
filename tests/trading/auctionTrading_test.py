@@ -2958,7 +2958,7 @@ def test_LiqMonAuction_NoUncrossOnGFA(context):
         enactTimeOffset=20,
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, marketId, traders)
+    ordersMod.submit_price_orders_volume(context, marketId, traders)
     marketsTrading.CheckMarketData(marketId=marketId, state="MonitorAuction")
     # evtBusTypeList = [conftest.busEventTypeDict.get('RiskFactor')['Val'],
     #                   conftest.busEventTypeDict.get('MarketData')['Val']]
@@ -3107,7 +3107,13 @@ def test_LiqMonAuction_SelfTrade(context):
     pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=5000000)
-    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Auction")["Val"],
         conftest.busEventTypeDict.get("Txfer")["Val"],
@@ -3130,7 +3136,7 @@ def test_LiqMonAuction_SelfTrade(context):
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders)
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="MonitorAuction")
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=7)
     ordersMod.limit_order_submit(

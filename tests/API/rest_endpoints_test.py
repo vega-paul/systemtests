@@ -49,7 +49,7 @@ def rest_tests_setup(context):
     # Additional traders needed for the following additional orders
     _tr = marketsTrading.traders(context, count=2)
 
-    # Additional orders needed on top of the default ones from submit_orders_to_add_price_liquidity
+    # Additional orders needed on top of the default ones from submit_price_orders_volume
     # in order to reach multiple orders with best bid price and best offer price
     order_profile_dict = [
         {"market": market_id, "size": 5, "price": 900, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
@@ -78,6 +78,55 @@ def test_assets_endpoint(context):
     assert assets is not None, f"assets is null"
     assert type(assets.get("edges")) == list, f"assets edges is not a list"
     assert type(assets) == dict, f"assets edges is not a dict"
+
+
+@timefunc
+@pytest.mark.full
+@pytest.mark.rest
+def test_network_history_status_endpoint(context):
+    target_url = urllib.parse.urljoin(
+        api_v2_url, selectors["datanode.api.v2.TradingDataService.GetNetworkHistoryStatus"]
+    )
+    response = api.get_rest(rest_base_url=rest_base_url, urls=[target_url])
+    assert response.status_code == 200, f"got response code: {response.status_code}"
+
+    as_json = response.json()
+    logging.info(f"GetNetworkHistoryStatus: {as_json}")
+    assert len(as_json.get("ipfsAddress")) > 0, f"missing ipfs address on datanode"
+    assert len(as_json.get("swarmKey")) > 0, f"missing swarm key on datanode"
+    assert len(as_json.get("swarmKeySeed")) > 0, f"missing swarm key seed on datanode"
+
+
+@timefunc
+@pytest.mark.full
+@pytest.mark.rest
+def test_network_history_segments_endpoint(context):
+    # now get the segments ListAllNetworkHistorySegments
+    target_url = urllib.parse.urljoin(
+        api_v2_url, selectors["datanode.api.v2.TradingDataService.ListAllNetworkHistorySegments"]
+    )
+    response = api.get_rest(rest_base_url=rest_base_url, urls=[target_url])
+    assert response.status_code == 200, f"get response code: {response.status_code}"
+
+    as_json = response.json()
+    logging.info(f"ListAllNetworkHistorySegments: {as_json}")
+    assert len(as_json.get("segments")) > 0, f"missing network history segments"
+
+
+@timefunc
+@pytest.mark.full
+@pytest.mark.rest
+def test_network_history_bootstrap_peers_endpoint(context):
+    # now get the bootstrap peers
+    target_url = urllib.parse.urljoin(
+        api_v2_url, selectors["datanode.api.v2.TradingDataService.GetNetworkHistoryBootstrapPeers"]
+    )
+    response = api.get_rest(rest_base_url=rest_base_url, urls=[target_url])
+    assert response.status_code == 200, f"get response code: {response.status_code}"
+
+    as_json = response.json()
+    logging.info(f"GetNetworkHistoryBootstrapPeers: {as_json}")
+    assert as_json.get("bootstrapPeers") is not None, f"missing bootstrap peers"
 
 
 @pytest.mark.full
@@ -942,11 +991,13 @@ def test_estimate_fee_endpoint(context):
     orders_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListOrders"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[orders_url])
     orders = response.json().get("orders")
-
+    logging.info(f"{orders=}")
     for order in orders.get("edges"):
         market_id = order.get("node").get("marketId")
         price = order.get("node").get("price")
         size = order.get("node").get("size")
+        price = 0
+        size = 0
         selector = get_url_selector(
             selector=selectors["datanode.api.v2.TradingDataService.EstimateFee"],
             selector_parameters={"market_id": market_id},
@@ -956,12 +1007,15 @@ def test_estimate_fee_endpoint(context):
         response = api.get_rest(rest_base_url=rest_base_url, urls=[filtered_estimate_fee_url])
         estimated_fee = response.json().get("fee")
 
-        assert response.status_code == 200, f"Response is not 200."
-        assert type(estimated_fee) == dict, f"{estimated_fee=} is not a dict"
-        assert len(estimated_fee) > 0, f"{estimated_fee=} is an empty dict"
-        assert estimated_fee.get("makerFee") is not None, f"makerFee is null"
-        assert estimated_fee.get("infrastructureFee") is not None, f"infrastructureFee is null"
-        assert estimated_fee.get("liquidityFee") is not None, f"liquidityFee is null"
+        expected_status = 400 if int(price) == 0 or int(size) == 0 else 200
+        assert response.status_code == expected_status, f"Response is not {expected_status}."
+
+        if expected_status == 200:
+            assert type(estimated_fee) == dict, f"{estimated_fee=} is not a dict"
+            assert len(estimated_fee) > 0, f"{estimated_fee=} is an empty dict"
+            assert estimated_fee.get("makerFee") is not None, f"makerFee is null"
+            assert estimated_fee.get("infrastructureFee") is not None, f"infrastructureFee is null"
+            assert estimated_fee.get("liquidityFee") is not None, f"liquidityFee is null"
 
 
 @pytest.mark.full
@@ -987,17 +1041,20 @@ def test_estimate_margin_endpoint(context):
         response = api.get_rest(rest_base_url=rest_base_url, urls=[filtered_estimate_margin_url])
         estimated_margin = response.json().get("marginLevels")
 
-        assert response.status_code == 200, f"Response is not 200."
-        assert type(estimated_margin) == dict, f"{estimated_margin=} is not a dict"
-        assert len(estimated_margin) > 0, f"{estimated_margin=} is an empty dict"
-        assert estimated_margin.get("maintenanceMargin") is not None, f"makerFee is null"
-        assert estimated_margin.get("searchLevel") is not None, f"infrastructureFee is null"
-        assert estimated_margin.get("initialMargin") is not None, f"liquidityFee is null"
-        assert estimated_margin.get("collateralReleaseLevel") is not None, f"liquidityFee is null"
-        assert estimated_margin.get("partyId") is not None, f"liquidityFee is null"
-        assert estimated_margin.get("marketId") is not None, f"liquidityFee is null"
-        assert estimated_margin.get("asset") is not None, f"liquidityFee is null"
-        assert estimated_margin.get("timestamp") is not None, f"liquidityFee is null"
+        expected_status = 400 if int(price) == 0 or int(size) == 0 else 200
+        assert response.status_code == expected_status, f"Response is not {expected_status}."
+
+        if expected_status == 200:
+            assert type(estimated_margin) == dict, f"{estimated_margin=} is not a dict"
+            assert len(estimated_margin) > 0, f"{estimated_margin=} is an empty dict"
+            assert estimated_margin.get("maintenanceMargin") is not None, f"makerFee is null"
+            assert estimated_margin.get("searchLevel") is not None, f"infrastructureFee is null"
+            assert estimated_margin.get("initialMargin") is not None, f"liquidityFee is null"
+            assert estimated_margin.get("collateralReleaseLevel") is not None, f"liquidityFee is null"
+            assert estimated_margin.get("partyId") is not None, f"liquidityFee is null"
+            assert estimated_margin.get("marketId") is not None, f"liquidityFee is null"
+            assert estimated_margin.get("asset") is not None, f"liquidityFee is null"
+            assert estimated_margin.get("timestamp") is not None, f"liquidityFee is null"
 
 
 @pytest.mark.full

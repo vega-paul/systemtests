@@ -29,7 +29,7 @@ def setup_transaction_gas_market(context, proposer):
 
     # we use the non-standard LP because we want at least two shapes on each side
     liquidity_provider = dict()
-    liquidity_provider["commitment"] = astsMod.scale_to_asset_decimal_places(context["AssetID"], 3905000)
+    liquidity_provider["commitment"] = default_lp_commitment
     liquidity_provider["fee"] = "0.3"
     liquidity_provider["buy_shape"] = [
         [2, "bestBidPrice", 1],
@@ -41,16 +41,12 @@ def setup_transaction_gas_market(context, proposer):
     ]
 
     # make the market
-    market = governMod.Market(
-        context, proposer=proposer, liqProv=liquidity_provider, closeTimeOffset=20, enactTimeOffset=25
-    )
+    market = governMod.Market(context, proposer=proposer, liqProv=liquidity_provider)
     market.propose(proposer, state="Enacted")
-    ordersMod.reset_market(context, market.id, keep_orders=True)
+    ordersMod.reset_market(context, market.id)
 
     # shoot in some trades
-    traders = marketsTrading.traders(
-        context, count=3, new_trader_set=True, deposit=True, asset_to_deposit=context["AssetID"]
-    )
+    traders = marketsTrading.traders(context, count=3, new_trader_set=True, deposit=True, asset_to_deposit="AssetID")
     order_profile_dict = [
         {
             "market": market.id,
@@ -116,9 +112,7 @@ def test_transaction_gas_large_limit_accepted(context, setup_transaction_gas_mar
     gm.assert_transaction_gas_calculations()
 
     # now send in an order and make sure it gets into a block somewhere even though its "true" gas cost is higher than the max
-    traders = marketsTrading.traders(
-        context, count=1, new_trader_set=True, deposit=True, asset_to_deposit=context["AssetID"]
-    )
+    traders = marketsTrading.traders(context, count=1, new_trader_set=True, deposit=True, asset_to_deposit="AssetID")
     ordersMod.limit_order_submit(
         context=context,
         market=market_id,

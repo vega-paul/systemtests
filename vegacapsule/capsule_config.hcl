@@ -44,7 +44,7 @@ EOT
       image = "vegaprotocol/ganache:v1.2.4"
       cmd = "ganache-cli"
       args = [
-        "--blockTime", "1",
+        "--blockTime", "0.5",
         "--chainId", "1440",
         "--networkId", "1441",
         "-h", "0.0.0.0",
@@ -115,7 +115,7 @@ EOT
 		"ReplayAttackThreshold": 30
 	  },
 	  "network_parameters": {
-		"blockchains.ethereumConfig": "{\"network_id\": \"{{ .NetworkID }}\", \"chain_id\": \"{{ .ChainID }}\", \"collateral_bridge_contract\": { \"address\": \"{{.GetEthContractAddr "erc20_bridge_1"}}\" }, \"confirmations\": 3, \"staking_bridge_contract\": { \"address\": \"{{.GetEthContractAddr "staking_bridge"}}\", \"deployment_block_height\": 0}, \"token_vesting_contract\": { \"address\": \"{{.GetEthContractAddr "erc20_vesting"}}\", \"deployment_block_height\": 0 }, \"multisig_control_contract\": { \"address\": \"{{.GetEthContractAddr "MultisigControl"}}\", \"deployment_block_height\": 0 }}",
+		"blockchains.ethereumConfig": "{\"network_id\": \"{{ .NetworkID }}\", \"chain_id\": \"{{ .ChainID }}\", \"collateral_bridge_contract\": { \"address\": \"{{.GetEthContractAddr "erc20_bridge_1"}}\" }, \"confirmations\": 1, \"staking_bridge_contract\": { \"address\": \"{{.GetEthContractAddr "staking_bridge"}}\", \"deployment_block_height\": 0}, \"token_vesting_contract\": { \"address\": \"{{.GetEthContractAddr "erc20_vesting"}}\", \"deployment_block_height\": 0 }, \"multisig_control_contract\": { \"address\": \"{{.GetEthContractAddr "MultisigControl"}}\", \"deployment_block_height\": 0 }}",
 		"governance.proposal.asset.minClose": "5s",
 		"governance.proposal.asset.minEnact": "5s",
 		"governance.proposal.asset.requiredParticipation": "0.00000015",
@@ -193,6 +193,7 @@ EOT
 		"market.value.windowLength": "60s",
 		"network.validators.tendermint.number": "5",
 		"network.validators.multisig.numberOfSigners": "5",
+		"network.markPriceUpdateMaximumFrequency": "0s",
 		"snapshot.interval.length": "22",
 		"governance.proposal.freeform.minClose": "5s",
 		"governance.proposal.freeform.requiredParticipation": "0.00000015",
@@ -298,12 +299,13 @@ EOT
 
 [EvtForward]
     Level = "Info"
-	RetryRate = "1s"
+	RetryRate = "500ms"
 	{{if .FaucetPublicKey}}
 	BlockchainQueueAllowlist = ["{{ .FaucetPublicKey }}"]
 	{{end}}
     [EvtForward.Ethereum]
         Level = "Info"
+        PollEventRetryDuration = "500ms"
 [Genesis]
     Level = "Info"
 
@@ -330,6 +332,7 @@ EOT
 
 [Ethereum]
   RPCEndpoint = "{{.ETHEndpoint}}"
+  RetryDelay = "500ms"
 
 [NodeWallet]
     Level = "Info"
@@ -472,11 +475,13 @@ EOT
 
 [EvtForward]
 	Level = "Info"
-	RetryRate = "1s"
+	RetryRate = "500ms"
 	[EvtForward.Ethereum]
 		Level = "Info"
+		PollEventRetryDuration = "500ms"
 [Ethereum]
   RPCEndpoint = "{{.ETHEndpoint}}"
+  RetryDelay = "500ms"
 
 [NodeWallet]
 		Level = "Info"

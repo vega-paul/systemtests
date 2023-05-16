@@ -14,12 +14,6 @@ from settings import network_params, busEventTypeDict
 
 @pytest.fixture(scope="module", autouse=True)
 def fees_setup(context):
-    # Create a new Asset for the fees tests to use
-    if "AssetID" in context:
-        logging.info(f"AssetID before reset in transfer tests is {context['AssetID']}")
-        context.pop("AssetID")
-    astsMod.create_asset(context=context, create_new=True)
-
     # reset fees
     if not governMod.network_param_equals("market.fee.factors.makerFee", "0.004"):
         governMod.param_change(context, "market.fee.factors.makerFee", "0.004")
@@ -46,11 +40,8 @@ def fees_setup(context):
     t3 = marketsTrading.traders(
         context, trader_type="fees_trader_1", deposit=True, update_balance=True, deposit_amount=1
     )[0]
-    # Have to set on class currently, since Prep_data isn't a shared instance. Instances shadow the class variable
-    context["cancel_traders"] = [t0, t1, t2, t3]  # This makes sure we cancel these traders' orders between tests.
 
     # get precisions
-
     asset_precision = int(astsMod.get_asset_by_id(context["AssetID"])["details"]["decimals"])
     market_precision = int(marketsTrading.get_market(marketId=context["MarketID"])["decimalPlaces"])
     position_precision = int(marketsTrading.get_market(marketId=context["MarketID"])["positionDecimalPlaces"])
@@ -61,9 +52,6 @@ def fees_setup(context):
     e_length = networkMod.return_network_param("validators.epoch.length")
     governMod.param_change(context, keyChange="validators.epoch.length", valChange="10s", reset_param=False)
     utils.wait_until_epoch_length_updated(10)
-    yield
-    # Unless prepdata cancel traders to save other tests.
-    context["cancel_traders"] = None
 
 
 @pytest.fixture(autouse=True)
@@ -84,11 +72,6 @@ def fees_test_setup(context):
     yield
     # Tests in this module switch between markets but use the same traders. Let's make sure we cancel these orders after
     # each test.
-    governMod.check_network_param("market.fee.factors.makerFee", context["fee_factors"]["maker_fee"])
-    governMod.check_network_param("market.fee.factors.infrastructureFee", context["fee_factors"]["infrastructure_fee"])
-    governMod.check_network_param(
-        "market.liquidity.maximumLiquidityFeeFactorLevel", context["fee_factors"]["liquidity_fee"]
-    )
     ordersMod.cancel_traders_orders(
         context,
         traders=context["fees_trader_50000"]
@@ -113,12 +96,13 @@ def test_fee_collection(
     Fees earned from liquidity provision are paid in to the general account (0013-ACCT-011)
     """
 
+    assetId = context["AssetID"]
+
     ord_ref, ord_id = ordersMod.limit_order_submit(
         context, market=market, size=1, price=950, side="Buy", trader=context["fees_trader_50000"][0], tforce="GTC"
     )
 
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
-    assetId = context["AssetID"]
     trader0_orders = ordersMod.GetOrdersByParty(pubkey=context["pubkeys"][context["fees_trader_50000"][0]])["orders"]
     logging.info(f"{len(trader0_orders)} order by trader 0 ({context['fees_trader_50000'][0]}): {trader0_orders}")
     trader1_orders = ordersMod.GetOrdersByParty(pubkey=context["pubkeys"][context["fees_trader_40000"][0]])["orders"]
@@ -679,12 +663,8 @@ def test_change_network_params(context, order_param, market):
         "liquidity_fee": float(context[network_params]["market.liquidity.maximumLiquidityFeeFactorLevel"]),
     }
 
-    proposer = context["valid_proposer"][0][0]
-    voter = context["valid_proposer"][1][0]
     governMod.param_change(
         context,
-        proposer=proposer,
-        voter=voter,
         keyChange="market.fee.factors.makerFee",
         valChange=str(order_param[0]),
     )
@@ -692,8 +672,6 @@ def test_change_network_params(context, order_param, market):
 
     governMod.param_change(
         context,
-        proposer=proposer,
-        voter=voter,
         keyChange="market.fee.factors.infrastructureFee",
         valChange=str(order_param[1]),
     )
@@ -701,8 +679,6 @@ def test_change_network_params(context, order_param, market):
 
     governMod.param_change(
         context,
-        proposer=proposer,
-        voter=voter,
         keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
         valChange=str(order_param[2]),
     )
@@ -783,27 +759,6 @@ def test_change_network_params(context, order_param, market):
     assert (
         int(seller_fees["liquidityFee"]) == lfee
     ), f"Liquidity fee - expected {lfee}, got {seller_fees['liquidityFee']}"
-
-    # reset params
-    governMod.param_change(
-        context, "market.fee.factors.makerFee", fee_factors["maker_fee"], proposer, voter, enactTimeOffset=16
-    )
-    governMod.param_change(
-        context,
-        "market.fee.factors.infrastructureFee",
-        fee_factors["infrastructure_fee"],
-        proposer,
-        voter,
-        enactTimeOffset=16,
-    )
-    governMod.param_change(
-        context,
-        "market.liquidity.maximumLiquidityFeeFactorLevel",
-        fee_factors["liquidity_fee"],
-        proposer,
-        voter,
-        enactTimeOffset=16,
-    )
 
 
 @pytest.mark.full

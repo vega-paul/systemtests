@@ -6,6 +6,36 @@ from modules.utils import utils
 from settings import *
 
 
+def get_set_change_epoch(node_id, n_epochs=10):
+    """
+    Find the epoch where the given node changed ranking status i.e when it went
+    from ERSATZ to TENDERMINT
+
+    `n_epochs` defines how many epochs into the past we look in
+    """
+    epoch_seq = int(get_epoch()["seq"])
+    logging.info(f"looking for when {node_id} change status from within epoch {epoch_seq} to {epoch_seq-n_epochs}")
+    for i in range(0, n_epochs):
+        epoch_data = get_epoch(epoch_seq - i)
+        vdata = [v for v in epoch_data["validators"] if v["id"] == node_id]
+
+        if len(vdata) == 0:
+            # validator didn't even exist in this epoch
+            continue
+
+        ranking_score = vdata[0]["rankingScore"]
+        logging.info(
+            f"epoch {epoch_data['seq']}: status {ranking_score['status']} previous: {ranking_score['previousStatus']}"
+        )
+
+        if ranking_score["status"] != ranking_score["previousStatus"]:
+            found = str(int(epoch_data["seq"]) - 1)
+            logging.info(f"node demoted at the end of epoch {found}")
+            return found
+
+    assert False, f"unable to find where {node_id} changed status within {n_epochs} epochs starting from {epoch_seq}"
+
+
 def assert_node_status(pubkey, current, previous, voting_power=None):
     """
     Assert that the rankingScore node status for the node with the given pubkey are as expected

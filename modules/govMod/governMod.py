@@ -201,7 +201,10 @@ class Proposal:
         # return the first proposal event for the reference - this return multiple events and may not be state expected
         # for asset proposals we received STATE_WAITING_FOR_NODE_VOTE event so need to ensure we search for starting state
 
-        self.event_wait_time = vote_closure_time
+        # For reqd proposal rejections the event scan timeout (event_wait_time) needs to be extended a few seconds
+        # to allow for datanode to update and produce event
+        time_to_arrive_on_data_node = 3 if state == "Rejected" else 0
+        self.event_wait_time = vote_closure_time + time_to_arrive_on_data_node
         self.check_event_exception(proposal_exception_expected, event_type="Proposal")
 
         if self.tx_error:
@@ -475,7 +478,7 @@ class Proposal:
         event_thread.start()
         if "txHash" in self.wallet_response:
             tx_thread = utils.ThreadWithResult(
-                target=utils.find_tx_error_event_by_hash,
+                target=utils.find_failed_transaction_by_hash,
                 kwargs={"txHash": self.wallet_response["txHash"], "timeout": 5},
             )
             tx_thread.start()
@@ -908,6 +911,15 @@ class FreeFormProposal(Proposal):
 
 
 class Market(Proposal):
+    """
+    Class param notes
+
+    triggering_ratio - 0.01 - enforce there being some supplied stake.  The supplied stake must be >= 1% of the target
+    stake so if the LP gets cancelled, we'll never be able to leave auction, making issues in other tests quite easy to
+    diagnose
+
+    """
+
     _needs_validation_timestamp = False
 
     def __init__(
@@ -934,16 +946,19 @@ class Market(Proposal):
         rmod_tau=0.00011407711613050422,
         closeTimeOffset=10,
         enactTimeOffset=12,
-        time_window=10,  # core default
-        scaling_factor=5,  # core default
-        triggering_ratio="",  # core default
-        auction_extension=1,  # core default
+        time_window=10,
+        scaling_factor=5,
+        triggering_ratio=0.01,
+        auction_extension=1,
         lp_price_range=1.0,
         lp_provider=None,
-        quadratic_slippage_factor=0.1,
-        linear_slippage_factor=0.1,
+        quadratic_slippage_factor=0,
+        linear_slippage_factor=0.01,
+        submit_lp=True,
     ):
         super().__init__()
+        self.submit_lp = submit_lp
+        self.liq_prov_hash = None
         self.quadratic_slippage_factor = quadratic_slippage_factor
         self.linear_slippage_factor = linear_slippage_factor
         self.lp_price_range = lp_price_range
@@ -1076,12 +1091,13 @@ class Market(Proposal):
             submit_only,
         )
         if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED"] and not self.spam_expected:
-            if not self.exception and not self.wallet_exception and not self.submit_only:
-                logging.info(f"Proposal Enacted - now submitting liquidity provision order")
-                # only submit liquidity if required state is not a rejection or decline
-                if self.cmt_amnt > 0:
-                    self.submit_liquidity_provision()
-                return
+            if not self.exception and not self.wallet_exception:
+                if not self.submit_only and self.submit_lp:
+                    logging.info(f"Proposal Enacted - now submitting liquidity provision order")
+                    # only submit liquidity if required state is not a rejection or decline
+                    if self.cmt_amnt > 0:
+                        self.submit_liquidity_provision()
+                    return
 
     def generate_submission(self):
         return cmd.ProposalSubmission(
@@ -1112,10 +1128,16 @@ class Market(Proposal):
 
     def submit_liquidity_provision(self):
         logging.info(f"[{type(self).__name__.upper()}] submitting liquidity provision {self.id}")
-        asset_name = next((key for key, value in self.context.items() if value == self.assetId))
 
+        asset_name = next((key for key, value in self.context.items() if value == self.assetId))
+        #
         # setup/topup lp_provider if provided
-        lp_provider = self.lp_provider if self.lp_provider is not None else self.proposer
+        #
+        if self.lp_provider is not None:
+            lp_provider = self.lp_provider
+        else:
+            lp_provider = self.proposer
+
         networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
 
         liq_prov = ordersMod.ProvideLiquidity(
@@ -1129,18 +1151,21 @@ class Market(Proposal):
             ref=utils.stringRand(10),
             already_scaled=True,
         )
-        self.liq_prov_hash = liq_prov["transactionHash"]
-        assert (
-            len(
-                utils.scan_events(
-                    "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
-                    marketId=self.id,
-                    tx_hash=liq_prov["transactionHash"],
-                    rows_reqd=1,
+        try:
+            self.liq_prov_hash = liq_prov["transactionHash"]
+            assert (
+                len(
+                    utils.scan_events(
+                        "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
+                        marketId=self.id,
+                        tx_hash=liq_prov["transactionHash"],
+                        rows_reqd=1,
+                    )
                 )
+                == 1
             )
-            == 1
-        )
+        except KeyError:
+            raise AssertionError(f"Liquidity Provision failed - no hash {liq_prov}")
 
 
 class BaseAssetProposal(Proposal):
@@ -2713,16 +2738,19 @@ def market(
     price_monitoring_triggers: dict | list = None,
     proposal_exception_expected=None,
     oracle=None,
+    lp_provider=None,
 ):
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"
     logging.info(f"Create [Market] - {marketKey} - force new {create_new}")
+
+    state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
     if not marketKey in context or create_new:
         if not asset_to_use in context:
             logging.info(f"Create [Market] - No existing asset {asset_to_use}")
             astsMod.create_asset(context, asset_name=asset_to_use)
             # create proposer with threshold tokens (and reuse proposer for voting if necessary)
-        stakeholder_type = ("valid_proposer", 2, int(token_threshold(type="Market")))
+        stakeholder_type = ("valid_proposer", 1, int(token_threshold(type="Market")))
         available_stakeholders = networkMod.stakeholders(
             context, stakeholder_type, force_new=False, asset_to_deposit=asset_to_use
         )
@@ -2751,15 +2779,20 @@ def market(
             logging.info(f"Create [Market] - {marketKey} - resetting market")
             if "traders" not in context:
                 context["traders"] = []
-            ordersMod.reset_market(context, market=context[marketKey], asset_to_use=asset_to_use)
+            ordersMod.reset_market(
+                context,
+                market=context[marketKey],
+                asset_to_use=asset_to_use,
+                state_reqd=state_reqd,
+            )
     else:
         logging.info(f"Create [Market] - {marketKey} - found existing")
         found_market = context[marketKey]
-        state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
-        if continuous and int(marketsTrading.get_market_data(found_market)["suppliedStake"]) == 0:
-            ordersMod.provide_default_liquidity(context, found_market, proposer=context["valid_proposer"][0][0])
+
         if reset or USE_CACHE:  # If we're using the cache, we want to reset the market instead of creating new.
-            logging.info(f"Create [Market] - {marketKey} - resetting order book and price data")
+            logging.info(
+                f"Create [Market] - {marketKey} - resetting order book and price data and then submitting default LP"
+            )
             ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
         md = marketsTrading.get_market_data(marketId=context[marketKey])
         current_state = md["marketTradingMode"]
@@ -2960,13 +2993,7 @@ def is_vote_submitted(tx, proposal_id) -> bool:
         return True
 
     # check if there was an error associated with the transaction
-    found_errs = utils.scan_events(
-        busEventTypeDict.get("TxErrEvent")["Name"],
-        search_list=[tx_hash],
-        tmout=time.time() + 3,
-        prop=proposal_id,
-        rows_reqd=1,
-    )
+    found_errs = utils.find_failed_transaction_by_hash(tx_hash)
 
     # no error found just return
     if len(found_errs) == 0:

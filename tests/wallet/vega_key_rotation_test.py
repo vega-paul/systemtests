@@ -20,16 +20,6 @@ from modules.transferMod import transferMod
 api = get_api()
 
 
-@pytest.fixture
-def reset_network(request):
-    """
-    Reset the network at the end of the test
-    """
-    yield
-    network.Network.reset_network(reason=f"Resetting network as part of teardown for {request.node.name}")
-    networkMod.all_nodes_self_delegate(settings.context)
-
-
 @pytest.mark.network_infra
 @pytest.mark.key_rotation
 def test_vega_hot_key_rotation(context, reset_network):
@@ -237,7 +227,7 @@ def test_ethereum_key_rotation_nodewallet_to_clef(context):
     # restart network to ensure keys are available after restart
     logging.info("Key rotation - now restarting network")
 
-    lnlMod.sync_with_genesis(node_id)
+    lnlMod.sync_genesis_with_network()
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
     network.Network.start_network_from_checkpoint(checkpoint_file)
 
@@ -301,7 +291,7 @@ def test_rotation_require_contract_resolution(context, require_five_nodes, new_n
     # try to rotate again, we expect this to fail
     another_rotator = walletsMod.EthereumKeyRotator(network_node)
     another_rotator.rotate_to_new_key(
-        expected_error="Ethereum Key Rotate Submission - ethereum keys from a previous rotation have not been resolved on the multisig control contract"
+        expected_error="ethereum keys from a previous rotation have not been resolved on the multisig control contract"
     )
 
     # now resolve the contract from the first rotation
@@ -350,7 +340,7 @@ def test_eth_rotation_invalid_signature(context):
     )
 
     # check for the error
-    utils.find_tx_error_event_by_hash(txHash=txHash)
+    utils.find_failed_transaction_by_hash(txHash=txHash)
 
 
 @pytest.mark.network_infra
@@ -464,15 +454,18 @@ def test_delegations_after_rotation(context):
 
     logging.info("self delegating after key-rotation")
     scaled_to_delegate = network.Token().erc20_token_formatter(10)
+
+    # this may be auto delegated which will abort checks and will not be confirmed
     networkMod.self_delegate(context, node_id, scaled_to_delegate, already_scaled=True)
+
     node_detail = networkMod.get_node_details(node_id)
 
     logging.info("self undelegating after key-rotation")
     ruser = utils.inverse_trader_lookup(context, node_detail["pubKey"])
-    networkMod.submit_undelegation_trx(context, node_id, ruser, str(scaled_to_delegate))
+    networkMod.submit_undelegation_trx(context, node_id, ruser, str(scaled_to_delegate), confirm_undelegation=True)
 
     logging.info(f"delegating to another node with node_id {other_node['id']}")
-    networkMod.submit_delegation_trx(context, other_node["id"], ruser, str(scaled_to_delegate))
+    networkMod.submit_delegation_trx(context, other_node["id"], ruser, str(scaled_to_delegate), confirm_delegation=True)
 
 
 @pytest.mark.network_infra
@@ -554,7 +547,7 @@ def test_rewards_after_rotation(context):
     )
     resp = t.transfer_oneoff()
     accountsMod.check_account_balances(
-        [ruser], start_balances=["0"], asset=vega_asset_id, diff=[str(to_transfer)], wait=10
+        [ruser], start_balances=[0], asset=vega_asset_id, diff=[str(to_transfer)], wait=10
     )
     logging.info("TRANSFER SUCCESS")
 

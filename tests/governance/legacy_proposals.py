@@ -84,11 +84,11 @@ prep_data = Prep_Data()
 #
 #
 #
-#     # astsMod.DepositAsset(context,tDict=tradersDict, assetId="VOTE", amount=1000)
+#     # astsMod.DepositAsset(context,tDict=tradersDict, assetId="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2", amount=1000)
 #     # pubKey  = walletsMod.wallet_create_auth("nfg_1", good_pass)
 #     # context["pubkeys"]["nfg_1"] = pubKey
-#     # astsMod.DepositAsset(context,partyId="nfg_1", pubKey=pubKey, assetId="VOTE", amount=0)
-#     # tradersTokenBal[pubKey] = GetAccBalance(market="!", trader="nfg_1", asset="VOTE")
+#     # astsMod.DepositAsset(context,partyId="nfg_1", pubKey=pubKey, assetId="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2", amount=0)
+#     # tradersTokenBal[pubKey] = GetAccBalance(market="!", trader="nfg_1", asset="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2")
 #
 #     # add stakeholders to global vars
 #
@@ -113,10 +113,10 @@ prep_data = Prep_Data()
 #         tradersDict[trader] = pubKey
 #
 #
-#     astsMod.DepositAsset(context,tDict=tradersDict, assetId="VOTE", amount=1)
+#     astsMod.DepositAsset(context,tDict=tradersDict, assetId="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2", amount=1)
 #     pubKey  = walletsMod.wallet_create_auth("stok_1", good_pass)
 #     context["pubkeys"]["stok_1"] = pubKey
-#     astsMod.DepositAsset(context,partyId="stok_1", pubKey=pubKey, assetId="VOTE", amount=1)
+#     astsMod.DepositAsset(context,partyId="stok_1", pubKey=pubKey, assetId="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2", amount=1)
 #
 #     logging.info('Deposit Asset balance for staked wallets')
 #     astsMod.DepositAsset(context,
@@ -147,7 +147,7 @@ prep_data = Prep_Data()
 #         if exist_key.json()["key"].get("tainted"):
 #             pubKey = GenNewWalletKey(trader)
 #         tradersDict[trader] = pubKey
-#     astsMod.DepositAsset(context,tDict=tradersDict, assetId="VOTE", amount=100)
+#     astsMod.DepositAsset(context,tDict=tradersDict, assetId="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2", amount=100)
 #
 #
 # @pytest.fixture(scope="module")

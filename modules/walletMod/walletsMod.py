@@ -292,7 +292,7 @@ class VegaKeyRotator:
             chain_id=self.chain_id,
         )
 
-        tx_error = utils.find_tx_error_event_by_hash(res["transactionHash"])
+        tx_error = utils.find_failed_transaction_by_hash(res["transactionHash"])
         logging.info(f"txerror {tx_error}")
         assert tx_error
 
@@ -327,7 +327,7 @@ class VegaKeyRotator:
                 tx_height=curr_block_height,
                 chain_id=self.chain_id,
             )
-            tx_error = utils.find_tx_error_event_by_hash(res["transactionHash"])
+            tx_error = utils.find_failed_transaction_by_hash(res["transactionHash"])
             logging.info(f"txerror {tx_error}")
             assert tx_error
             assert expected_error in tx_error
@@ -438,8 +438,7 @@ class VegaKeyRotator:
         logging.info(f"undelegating {undelegate} from old public key {self.rotate_from}")
         networkMod.submit_undelegation_trx(context, self.master_key, wallet_name, undelegate, pubKey=self.rotate_from)
 
-        node_idx = networkMod.get_node_idx_for_node(self.master_key)
-        eth_account = networkMod.get_eth_accounts()[node_idx]
+        eth_account = networkMod.get_eth_account_for_node(self.master_key)
 
         staking_bridge = network.StakingBridge()
         balance = staking_bridge.stakingBridgeBalance(eth_account, self.rotate_from)
@@ -508,7 +507,7 @@ class EthereumKeyRotator:
         self.rotate_to = get_w3().toChecksumAddress(output["rotateTo"])
 
         # check for tx-errors
-        tx_error = utils.find_tx_error_event_by_hash(output["txHash"])
+        tx_error = utils.find_failed_transaction_by_hash(output["txHash"])
 
         if expected_error:
             logging.info(f"looking for tx error: {expected_error} in {tx_error}")

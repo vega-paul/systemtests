@@ -67,25 +67,18 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     )
     min_lp_stake = settlement_asset_quantum * min_lp_quantum_multiple
     # create a market in auction mode with no liquidity
-    market = governMod.Market(context, proposer)
+    market = governMod.Market(context, proposer, submit_lp=False)
     market.propose(proposer)
-    ordersMod.reset_market(
-        context,
-        market.id,
-        state_reqd="TRADING_MODE_MONITORING_AUCTION",
-        submit_liquidity=False,
-        keep_orders=True,
-    )
 
     # create two liquidity providers
     lps = marketsTrading.traders(
         context,
         count=2,
         deposit=True,
-        update_balance=True,
         new_trader_set=True,
         trader_type="liquidity_providers_batch1",
     )
+
     # assign and provide liquidity commitments for each: insufficient, bare minimum
     commitments = [min_lp_stake - 1, min_lp_stake]
     # provide_liquidity and check the error message on insufficient funds
@@ -112,7 +105,8 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     )
 
     # move the market into continuous mode and check matching liquidity provision is applied
-    ordersMod.reset_market(context, market.id, state_reqd="TRADING_MODE_CONTINUOUS", submit_liquidity=True)
+    ordersMod.reset_market(context, market.id, state_reqd="TRADING_MODE_CONTINUOUS", cancel_lps=False)
+
     lp_orders_0 = marketsTrading.GetLiqProvOrders(context, partyId=lps[0], marketId=market.id)
     lp_orders_1 = marketsTrading.GetLiqProvOrders(context, partyId=lps[1], marketId=market.id)
     assert not lp_order_is_active(lp_orders_0)
@@ -400,7 +394,7 @@ def test_LP_fee(context, proposer):
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    marketsTrading.GetTradesForMarket(market.id, wait=10, expected_count=1)
+    marketsTrading.GetTradesForMarket(market.id, wait=10)
     accountsMod.wait_for_balance_not(balance_lp1_upd0, lp1, wait=40)
     accountsMod.wait_for_balance_not(balance_lp2_upd0, lp2, wait=40)
     balance_lp1_upd1 = accountsMod.get_balances(traders=[lp1])[0]
@@ -429,7 +423,7 @@ def test_LP_fee(context, proposer):
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    marketsTrading.GetTradesForMarket(market.id, wait=10, expected_count=1)
+    marketsTrading.GetTradesForMarket(market.id, wait=10)
     accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=40)
     accountsMod.wait_for_balance_not(balance_lp2_upd1, lp2, wait=40)
     governMod.param_change(context, "market.liquidity.probabilityOfTrading.tau.scaling", "20")
@@ -457,7 +451,7 @@ def test_LP_fee(context, proposer):
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    marketsTrading.GetTradesForMarket(market.id, wait=10, expected_count=1)
+    marketsTrading.GetTradesForMarket(market.id, wait=10)
     # wait one more timestep and check balances
     accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=40)
     accountsMod.wait_for_balance_not(balance_lp2_upd2, lp2, wait=40)

@@ -3,6 +3,8 @@ import logging
 import time
 
 import pytest
+
+import settings
 from modules.assetsMod import astsMod
 from modules.networkMod import networkMod
 from modules.utils import utils
@@ -100,13 +102,13 @@ def test_product_invalid_settlement_asset(context, roll_epoch):
     market = Market(context, proposer=proposer, assetId=asset.id, product="Future")
     market.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert "assets is not enabled" in market.error_details
-    assert "Proposal - assets is not enabled" in market.tx_error
+    assert "assets is not enabled" in market.tx_error
     # Set the asset id to some invalid value and use that asset as the settlement asset
     asset_id = INVALID_TEST_ASSET_ID
     market = Market(context, proposer=proposer, assetId=asset_id, product="Future")
     market.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert "asset does not exist" in market.error_details
-    assert "Proposal - asset does not exist" in market.tx_error
+    assert "asset does not exist" in market.tx_error
 
 
 @pytest.mark.full
@@ -138,7 +140,7 @@ def test_mkt_ord_events_precision(context):
     proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer, dec=5, pos_dec=5, assetId=context["asset_precision_12"])
     market.propose(proposer)
-    ordersMod.reset_market(context, market.id, asset_to_use="asset_precision_12", traders=context["market_traders"])
+    ordersMod.reset_market(context, market.id, asset_to_use="asset_precision_12")
     tr1 = context["market_traders"][0]
     tr2 = context["market_traders"][1]
     size_array = [100000, 100000, 110000, 110000, 10000, 10000, 112390, 112390]
@@ -190,7 +192,7 @@ def test_user_precision_prices(context):
     proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer, dec=5, pos_dec=5, assetId=context["asset_precision_12"])
     market.propose(proposer)
-    ordersMod.reset_market(context, market.id, asset_to_use="asset_precision_12", traders=context["market_traders"])
+    ordersMod.reset_market(context, market.id, asset_to_use="asset_precision_12")
     tr1 = context["market_traders"][0]
     tr2 = context["market_traders"][1]
 
@@ -242,13 +244,19 @@ def test_user_precision_prices(context):
         astsMod.scale_to_asset_decimal_places(asset=context["asset_precision_12"], amount=4047.228)
     )
     assert md["suppliedStake"] == str(
-        astsMod.scale_to_asset_decimal_places(asset=context["asset_precision_12"], amount=3905000)
+        astsMod.scale_to_asset_decimal_places(
+            asset=context["asset_precision_12"], amount=settings.default_lp_commitment
+        )
     )
     assert md["marketValueProxy"] == str(
-        astsMod.scale_to_asset_decimal_places(asset=context["asset_precision_12"], amount=3905000)
+        astsMod.scale_to_asset_decimal_places(
+            asset=context["asset_precision_12"], amount=settings.default_lp_commitment
+        )
     )
     assert md["liquidityProviderFeeShare"][0]["averageEntryValuation"] == str(
-        astsMod.scale_to_asset_decimal_places(asset=context["asset_precision_12"], amount=3905000)
+        astsMod.scale_to_asset_decimal_places(
+            asset=context["asset_precision_12"], amount=settings.default_lp_commitment
+        )
     )
 
 
@@ -261,7 +269,7 @@ def test_user_offsets_precision(context):
     proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer, dec=6, pos_dec=6, assetId=context["asset_precision_12"])
     market.propose(proposer)
-    ordersMod.reset_market(context, market.id, asset_to_use="asset_precision_12", traders=context["market_traders"])
+    ordersMod.reset_market(context, market.id, asset_to_use="asset_precision_12")
     tr1 = context["market_traders"][0]
     md = marketsTrading.get_market_data(marketId=market.id)
     lp_orders = marketsTrading.GetLiqProvOrders(context, partyId=proposer, marketId=market.id)["liquidityProvisions"][
@@ -292,7 +300,7 @@ def price_bounds_precision_market_and_traders(context):
     )
 
     market.propose(proposer)
-    ordersMod.reset_market(context, market.id, asset_to_use="asset_precision_12", traders=context["market_traders"])
+    ordersMod.reset_market(context, market.id, asset_to_use="asset_precision_12")
     assert marketsTrading.market_check(marketId=market.id) is None
     return market.id, context["market_traders"]
 

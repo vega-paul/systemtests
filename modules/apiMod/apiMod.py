@@ -74,7 +74,7 @@ class API:
     def open_data_channel(self):
         """Opens a channel to a data node."""
         # global data_channel
-        logging.info(f"Establishing grpc connection with {get_base_url()['data_grpc_node']}")
+        logging.info(f"Establishing grpc data channel connection with {get_base_url()['data_grpc_node']}")
         self.data_channel = grpc.insecure_channel(get_base_url()["data_grpc_node"])
         try:
             grpc.channel_ready_future(self.data_channel).result(timeout=10)
@@ -86,6 +86,7 @@ class API:
 
     def open_v2_data_channel(self):
         """Opens a channel to a v2 data node"""
+        logging.info(f"Establishing grpc data channel V2 connection with {get_base_url()['data_grpc_node']}")
         self.data_channel_v2 = grpc.insecure_channel(get_base_url()["data_grpc_node"])
         try:
             grpc.channel_ready_future(self.data_channel_v2).result(timeout=10)
@@ -97,6 +98,7 @@ class API:
 
     def open_core_channel(self):
         """Opens a channel to a core node."""
+        logging.info(f"Establishing grpc core channel connection with {get_base_url()['core_grpc_node']}")
         self.core_channel = grpc.insecure_channel(get_base_url()["core_grpc_node"])
         try:
             grpc.channel_ready_future(self.core_channel).result(timeout=10)
@@ -157,6 +159,12 @@ class API:
         except gqlExceptions.TransportQueryError as error:
             logging.info(f"Error details {error}")
             result = "Error - " + str(error)
+        except gqlExceptions.TransportProtocolError as error:
+            logging.info(f"New Error details {error}")
+            result = "New Error - " + str(error)
+        except gqlExceptions.TransportServerError as error:
+            logging.info(f"New Error details {error}")
+            result = "Error Status Code - " + str(error)
 
         if restored_datanode is not None:
             logging.info(
@@ -340,6 +348,14 @@ def get_graphql_queries_from_file():
         "query ExplorerUpdateAssetSignatureBundle($id: ID!) { erc20SetAssetLimitsBundle(proposalId: $id) { signatures nonce } asset(id: $id)",
         "query ExplorerUpdateAssetSignatureBundle($erc20UpdateProposalId: ID!, $erc20UpdateAssetId: ID!) { erc20SetAssetLimitsBundle(proposalId: $erc20UpdateProposalId) { signatures nonce } asset(id: $erc20UpdateAssetId)",
     )
+    graphql_queries = graphql_queries.replace(
+        "query Fills($filter: TradesFilter, $pagination: Pagination)",
+        "query Fills($tradesfilter: TradesFilter, $pagination: Pagination)",
+    )
+    graphql_queries = graphql_queries.replace(
+        "trades(filter: $filter, pagination: $pagination)",
+        "trades(filter: $tradesfilter, pagination: $pagination)",
+    )
     # Now split the string to produce the individual queries
     graphql_queries = graphql_queries.split("query ")
     return graphql_queries
@@ -405,6 +421,7 @@ def get_graphlql_input_parameters(context=None):
         "erc20AssetId": context["erc20_asset_id"],
         "erc20UpdateAssetId": context["erc20_update_asset_id"],
         "erc20UpdateProposalId": context["erc20_update_proposal_id"],
+        "tradesfilter": {"partyIds": []},
     }
 
     input_params = get_graphql_input_param_values(param_dict=input_params)
@@ -701,3 +718,23 @@ def check_custom_response_headers(resonse_headers=None, block_height=None, vega_
     else:
         assert int(resonse_headers["X-Block-Height"]) < block_height
         assert int(resonse_headers["X-Block-Timestamp"]) < vega_time
+
+
+def check_rate_limiting_response_headers(
+    response_headers=None, rate_limit=None, rate_remaining=None, service_type="rest"
+):
+    if service_type == "grpc":
+        assert int([x[1] for x in response_headers if x[0] == "ratelimit-limit"][0]) == rate_limit
+        assert int([x[1] for x in response_headers if x[0] == "ratelimit-remaining"][0]) <= rate_remaining
+        assert int([x[1] for x in response_headers if x[0] == "ratelimit-reset"][0]) == 1
+    else:
+        assert int(response_headers["Ratelimit-Limit"]) == rate_limit
+        assert int(response_headers["Ratelimit-Remaining"]) <= rate_remaining
+        assert int(response_headers["Ratelimit-Reset"]) == 1
+
+
+def check_user_banned_response_headers(response_headers=None, ban_duration=None, service_type="rest"):
+    if service_type == "grpc":
+        assert int([x[1] for x in response_headers if x[0] == "ratelimit-retry-after"][0]) == ban_duration
+    else:
+        assert int(response_headers["Ratelimit-Retry-After"]) == ban_duration

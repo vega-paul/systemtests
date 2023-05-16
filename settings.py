@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import socket
@@ -27,7 +28,9 @@ VALIDATORS = int(os.getenv("VALIDATOR_NODE_COUNT", 2))
 default_home_path = f"{ROOT_DIR}/../networkdata/testnet"
 NETWORK_HOME_PATH = pathlib.Path(os.getenv("NETWORK_HOME_PATH", default_home_path))
 DEFAULT_HCL_FILE = f"{ROOT_DIR}/vegacapsule/capsule_config.hcl"
-VEGACAPSULE_CONFIG_FILENAME = os.getenv("VEGACAPSULE_CONFIG_FILENAME", DEFAULT_HCL_FILE)
+DEFAULT_NETWORK_INFRA_HCL_FILE = f"{ROOT_DIR}/vegacapsule/capsule_config_network_infra.hcl"
+RESET_NETWORK_CONFIG_FILENAME = os.getenv("VEGACAPSULE_CONFIG_FILENAME", DEFAULT_NETWORK_INFRA_HCL_FILE)
+SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES = json.loads(os.getenv("SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES", "{}"))
 SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{NETWORK_HOME_PATH}/smartcontracts/addresses.json")
 API_TOKEN_PASSPHRASE_FILE = pathlib.Path(f"{ROOT_DIR}/vegacapsule/api-token-passphrase-file")
 MAINNET_TEST_CASE = os.getenv("MAINNET_TEST_CASE", "").lower() == "true"
@@ -37,12 +40,15 @@ DATA_NODE_IMAGE_TAG = os.getenv("DATA_NODE_IMAGE_TAG", "local")
 # Need to save checkpoints somewhere between resets, since all network data is deleted.
 CHECKPOINT_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR)}/checkpoints")
 GENESIS_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR)}/genesis_files")
+MAINNET_GENESIS_FILE = pathlib.Path(f"{ROOT_DIR}/vegacapsule/net_configs/mainnet/genesis.json")
 RESUME_CP_DIR = pathlib.Path(f"{NETWORK_HOME_PATH}/checkpoint")
 USE_CACHE = os.getenv("USE_CACHE", "").lower() == "true"
-WALLET_SERVICE_HOME = pathlib.Path(NETWORK_HOME_PATH, "wallet")
 VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")
 VEGA_BIN = os.getenv("VEGA_BIN", f"{NETWORK_HOME_PATH}/../vega")
 VEGATOOLS_BIN = os.getenv("VEGATOOLS_BIN", f"{NETWORK_HOME_PATH}/../vegatools")
+# Details about the wallet-service
+WALLET_SERVICE_HOME = pathlib.Path(NETWORK_HOME_PATH, "wallet")
+CAPSULE_WALLET_SERVICE_NAME = "testnet-vegawallet"
 # Need to know where vega binary lives to be able to use VEGACAPSULE.
 sys.path.insert(0, str(pathlib.Path(VEGA_BIN).parent.resolve().absolute()))
 VEGACAPSULE_NET_ADDR = os.getenv("VEGACAPSULE_NET_ADDR", "")
@@ -175,7 +181,7 @@ def get_base_urls():
         ports_definition = {
             "data_grpc_node": 3000 + (offset * 10) + 7,
             "data_gql_node": 3000 + (offset * 10) + 8,
-            "data_rest_url": 3000 + (offset * 10) + 9,
+            "data_rest_url": 3000 + (offset * 10) + 8,
             "core_grpc_node": 3002,
             "core_rest_url": 3003,
             "tendermint_node": 26607,
@@ -185,12 +191,12 @@ def get_base_urls():
 
     urls = {
         "data_grpc_node": f"{network_addr}:{ports_definition['data_grpc_node']}",
-        "data_gql_node": f"http://{network_addr}:{ports_definition['data_gql_node']}/query",
-        "data_gql_node_ws": f"ws://{network_addr}:{ports_definition['data_gql_node']}/query",
+        "data_gql_node": f"http://{network_addr}:{ports_definition['data_gql_node']}/graphql",
+        "data_gql_node_ws": f"ws://{network_addr}:{ports_definition['data_gql_node']}/graphql",
         "data_rest_url": f"http://{network_addr}:{ports_definition['data_rest_url']}",
         "core_grpc_node": f"{network_addr}:{ports_definition['core_grpc_node']}",
         "core_rest_url": f"http://{network_addr}:{ports_definition['core_rest_url']}",
-        "core_gql_node": f"http://{network_addr}:{ports_definition['data_gql_node']}/query",
+        "core_gql_node": f"http://{network_addr}:{ports_definition['data_gql_node']}/graphql",
         "tendermint_node": f"http://{network_addr}:{ports_definition['tendermint_node']}",
         "walletserver": f"http://{network_addr}:{ports_definition['walletserver']}",
         "faucetserver": f"http://{network_addr}:{ports_definition['faucetserver']}",
@@ -905,6 +911,10 @@ busEventTypeDict = {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TRADE,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_TRADE),
     },
+    "TransactionResult": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TRANSACTION_RESULT,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_TRANSACTION_RESULT),
+    },
     "Transfer": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TRANSFER,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_TRANSFER),
@@ -1117,11 +1127,14 @@ def get_restored_datanode_url(datanode_index=None, service_type="graphql"):
         restored_datanode_url = f"{datanode_base_url[0]}:{restored_datanode_port}"
     elif service_type == "graphql":
         restored_datanode_port = str(3000 + (10 * datanode_index) + 8)
-        restored_datanode_url = f"{datanode_base_url[0]}:{restored_datanode_port}/query"
+        restored_datanode_url = f"{datanode_base_url[0]}:{restored_datanode_port}/graphql"
     elif service_type == "rest":
-        restored_datanode_port = str(3000 + (10 * datanode_index) + 9)
+        restored_datanode_port = str(3000 + (10 * datanode_index) + 8)
         restored_datanode_url = f"{datanode_base_url[0]}:{restored_datanode_port}"
     return restored_datanode_url
+
+
+default_lp_commitment = 390500
 
 
 def example_liqprov():
@@ -1135,3 +1148,13 @@ def example_liqprov():
         ],
         "sell_shape": [{"proportion": 12, "reference": "bestOfferPrice", "offset": 5}],
     }
+
+
+off_book_status = [
+    "STATUS_FILLED",
+    "STATUS_CANCELLED",
+    "STATUS_REJECTED",
+    "STATUS_STOPPED",
+    "STATUS_EXPIRED",
+    "STATUS_PARTIALLY_FILLED",
+]

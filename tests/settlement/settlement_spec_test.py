@@ -135,6 +135,7 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
     When desired market state receives termination signal/price from oracle, cash settled future accounts balance is
     adjusted as per requirement
     0002-STTL-003: This mechanism does not incur fees to traders that have open positions that are settled at expiry.
+    0002-STTL-004: suspend the market
     0002-STTL-005: This mechanism does not incur fees to traders that have open positions that are settled at expiry.
     Also covers:
     0016-PFUT-007 Settlement at expiry works correctly
@@ -202,7 +203,7 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
         traders, asset=asset, type="Margin", market=_market.id
     )
 
-    # 0002-STTL-004: suspend the market
+    # Suspend the market (0002-STTL-004)
     if desired_market_state == "suspended":
         ordersMod.reset_market(context, _market.id, keep_orders=True, state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
@@ -211,26 +212,36 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
     wait_for_market_terminated(_market.id)
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
-    if desired_market_state == "regular":
-        # margins will change after termination for active market so we need to wait until theny change
-        accountsMod.wait_for_balance_not(buy_margin_pre_trade_termination, traders[0], "Margin", asset=asset)
-        accountsMod.wait_for_balance_not(sell_margin_pre_trade_termination, traders[1], "Margin", asset=asset)
+    # If we haven't yet run an M2M since the trade was made, we can deliberately wait for MTM before we move
+    # forwards with settlement, making sure the margin accounts are adjusted again. If it already occurred, we
+    # can't infer any more here, just wait for final market settlement later.
+    adjusted_price = marketsTrading.apply_market_precision(_market.id, ask)
+    if marketsTrading.get_market_data(_market.id, "markPrice") != str(adjusted_price):
+        if desired_market_state == "regular":
+            marketsTrading.wait_for_market_data_update(_market.id, param="markPrice", exp_value=str(adjusted_price))
+            # margins will change after termination for active market so we need to wait until theny change
+            accountsMod.wait_for_balance_not(
+                buy_margin_pre_trade_termination, traders[0], "Margin", asset=asset, market=_market.id
+            )
+            accountsMod.wait_for_balance_not(
+                sell_margin_pre_trade_termination, traders[1], "Margin", asset=asset, market=_market.id
+            )
 
-        # record the post trade general and margin accounts balances
-        buy_margin_post_trade_termination, sell_margin_post_trade_termination = get_balances(
-            traders, asset=asset, type="Margin", market=_market.id
-        )
+            # record the post trade general and margin accounts balances
+            buy_margin_post_trade_termination, sell_margin_post_trade_termination = get_balances(
+                traders, asset=asset, type="Margin", market=_market.id
+            )
 
-        # check that margin balances have changed as we MTM just pre termination so this will adjust margin as now time based
-        assert buy_margin_pre_trade_termination < buy_margin_post_trade_termination
-        assert sell_margin_pre_trade_termination < sell_margin_post_trade_termination
-    else:
-        buy_margin_post_trade_termination, sell_margin_post_trade_termination = get_balances(
-            traders, asset=asset, type="Margin", market=_market.id
-        )
-        # check that margin balances have changed as we MTM just pre termination so this will adjust margin as now time based
-        assert buy_margin_pre_trade_termination == buy_margin_post_trade_termination
-        assert sell_margin_pre_trade_termination == sell_margin_post_trade_termination
+            # check that margin balances have changed as we MTM just pre termination so this will adjust margin as now time based
+            assert buy_margin_pre_trade_termination < buy_margin_post_trade_termination
+            assert sell_margin_pre_trade_termination < sell_margin_post_trade_termination
+        else:
+            buy_margin_post_trade_termination, sell_margin_post_trade_termination = get_balances(
+                traders, asset=asset, type="Margin", market=_market.id
+            )
+            # margin expected to increase after moving to auction by cancelling existing volume from the book
+            assert buy_margin_pre_trade_termination < buy_margin_post_trade_termination
+            assert sell_margin_pre_trade_termination < sell_margin_post_trade_termination
 
         buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="General")
     # Settle the market. Market requires information about a fair settlement price

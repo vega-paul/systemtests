@@ -9,6 +9,8 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [2087](https://github.com/vegaprotocol/system-tests/pull/2087) - Use one event scanner process for all events. Use `TRANSACTION_RESULT` instead of `TX_ERROR`.
+- [1992](https://github.com/vegaprotocol/system-tests/pull/1992) - Update tests to work with the new orders filter
 - [1872](https://github.com/vegaprotocol/system-tests/pull/1872) - Coverage for VCBS 064
 - [1873](https://github.com/vegaprotocol/system-tests/pull/1873) - Coverage for VCBS 065, 066
 - [1884](https://github.com/vegaprotocol/system-tests/pull/1884) - Output coverage data for any pytest run.
@@ -140,6 +142,7 @@
 - [1554](https://github.com/vegaprotocol/system-tests/pull/1679) - fix: Rename decentralised history  to network history
 - [1895](https://github.com/vegaprotocol/system-tests/pull/1895) - fix: `test_network_proposals_maxClose_maxEnact_param_change_impact`
 - [1924](https://github.com/vegaprotocol/system-tests/pull/1924) - fix: test coverage for `0027-ASSP-019` not marked correctly
+- [2028](https://github.com/vegaprotocol/system-tests/pull/2028) - fix: reset market cancels for all traders. No more cancel traders in context.
 
 ### Tests
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
@@ -240,6 +243,7 @@
 - [1834](https://github.com/vegaprotocol/system-tests/pull/1834) - Test coverage for `0069-VCBS-058`
 - [1844](https://github.com/vegaprotocol/system-tests/pull/1844) - Fix failing test `test_network_parameters_parameter_data_types`
 - [1843](https://github.com/vegaprotocol/system-tests/pull/1843) - Fix test `test_network_parameters_parameter_ranges`
+- [1849](https://github.com/vegaprotocol/system-tests/pull/1849) - Add test case for `0012-POSR-008`
 - [1835](https://github.com/vegaprotocol/system-tests/pull/1835) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`
 - [1856](https://github.com/vegaprotocol/system-tests/pull/1835) - Fix test `test_margins_after_scaling_factors_updated`
 - [1795](https://github.com/vegaprotocol/system-tests/pull/1795) - Partial delivery `0011-NP-CLIE-client-interaction-tests.md`
@@ -251,3 +255,7 @@
 - [1917](https://github.com/vegaprotocol/system-tests/issues/1917) - Fix for `test_ersatz_validators_ownstake`
 - [1906](https://github.com/vegaprotocol/system-tests/issues/1906) - Test for `0069-VCBS-074`
 - [1836](https://github.com/vegaprotocol/system-tests/pull/1836) - Add cover for `0032-PRIM-012` and `0032-PRIM-013` and `0032-PRIM-014`
+- [1993](https://github.com/vegaprotocol/system-tests/pull/1993) - Test coverage for `0069-VCBS-077`
+- [1996](https://github.com/vegaprotocol/system-tests/pull/1996) - Test coverage for `0069-VCBS-078`
+- [2000](https://github.com/vegaprotocol/system-tests/pull/2000) - Fix for `0069-VCBS-058`
+- [1972](https://github.com/vegaprotocol/system-tests/pull/1972) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`

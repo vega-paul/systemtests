@@ -131,7 +131,7 @@ def setup_BuiltIn_Asset_Market_Proposal(context):
         mu=0.1,
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, context["MarketID"], traders)
+    ordersMod.submit_price_orders_volume(context, context["MarketID"], traders)
 
 
 def test_NewAssetProposalNoGovTokens(context):
@@ -247,14 +247,33 @@ def test_Withdraw_VOTE_BuiltIn_Asset(context):
     """
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
-    accs = conftest.acc_sub("!", context["walletsPubKeys"][ruser], "VOTE", "General")
-    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=100)
+    accs = conftest.acc_sub(
+        "!",
+        context["walletsPubKeys"][ruser],
+        "d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        "General",
+    )
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=100,
+    )
     assert (
-        accountsMod.GetSubStreamAcc(accs, "VOTE", "General", 100) is True
+        accountsMod.GetSubStreamAcc(
+            accs, "d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2", "General", 100
+        )
+        is True
     ), "General acc bal for asset VOTE not set to 100"
-    astsMod.WithdrawAsset(context, trader=ruser, assetId="VOTE", amount=100)
+    astsMod.WithdrawAsset(
+        context, trader=ruser, assetId="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2", amount=100
+    )
     assert (
-        accountsMod.GetSubStreamAcc(accs, "VOTE", "General", 0) is True
+        accountsMod.GetSubStreamAcc(
+            accs, "d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2", "General", 0
+        )
+        is True
     ), "General acc bal for asset: VOTE not set to 0"
 
 

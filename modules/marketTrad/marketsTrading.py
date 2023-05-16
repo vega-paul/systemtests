@@ -1,4 +1,3 @@
-import json
 import math
 import time
 from decimal import Decimal
@@ -10,6 +9,7 @@ import requests
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 
+import settings
 from decorators import timefunc
 from modules import exceptionHandler
 from modules.networkMod import networkMod
@@ -64,7 +64,7 @@ def build_liq_profile(
 ):
     # shape=proportion, reference, offset
     assert assetId is not None
-    commitment = 3905000 if commitment is None else commitment
+    commitment = settings.default_lp_commitment if commitment is None else commitment
     fee = "0.3" if fee is None else fee
     sell_shape = [{"proportion": 13, "reference": "bestOfferPrice", "offset": 1}] if sell_shape is None else sell_shape
     buy_shape = [{"proportion": 2, "reference": "bestBidPrice", "offset": 1}] if buy_shape is None else buy_shape
@@ -170,7 +170,7 @@ def CheckTradeByOrderId(
     size=None,
 ):
     logging.info(f"Checking trades by order id: {orderId}")
-    request = trd_v2.ListTradesRequest(order_id=orderId)
+    request = trd_v2.ListTradesRequest(order_ids=[orderId])
     try:
         response = api.grpc_stub_trd_data_v2.ListTrades(request)
         # print(response)
@@ -307,7 +307,7 @@ def CheckFeesForTrade(context, direction=None, order_id=None, buyer=None, seller
     """
     Checks for Fees on the Trade.
     """
-    request = trd_v2.ListTradesRequest(order_id=order_id)
+    request = trd_v2.ListTradesRequest(order_ids=[order_id])
     now = time.time()
     while now + wait > time.time():
         try:
@@ -361,7 +361,7 @@ def AssertLastTrade(context, marketId, price, buyer, seller, size):  # used in o
 
 
 def CheckTradesForParty(context, partyId, direction, nettradeType):  # used in obsolete tests only
-    request = trd_v2.ListTradesRequest(party_id=context["pubkeys"][partyId])
+    request = trd_v2.ListTradesRequest(party_ids=[context["pubkeys"][partyId]])
     response = api.grpc_stub_trd_data_v2.ListTrades(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     # print(jsons)
@@ -449,8 +449,18 @@ def GetPartyPosition(context, trader, posFld=None):
     return positions[0]["node"]
 
 
+def GetAllPositions(market_id):
+    pos_filter = trd_v2.PositionsFilter()
+    pos_filter.market_ids.append(market_id)
+    request = trd_v2.ListAllPositionsRequest(filter=pos_filter)
+    response = api.grpc_stub_trd_data_v2.ListAllPositions(request)
+    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+    positions = [edge for edge in jsons["positions"]["edges"]]
+    return positions
+
+
 def CheckNetworkOrder(context, partyId=None, side=None):  # used in obsolete tests
-    request = trd_v2.ListOrdersRequest(party_id=context["pubkeys"][partyId])
+    request = trd_v2.ListOrdersRequest(filter=trd_v2.OrderFilter(party_ids=[context["pubkeys"][partyId]]))
     response = api.grpc_stub_trd_data_v2.ListOrders(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     net_ords_cnt = 0
@@ -467,7 +477,7 @@ def CheckNetworkOrder(context, partyId=None, side=None):  # used in obsolete tes
 
 
 def GetActiveNetworkOrder():  # used in obsolete tests
-    request = trd_v2.ListOrdersRequest(party_id="network")
+    request = trd_v2.ListOrdersRequest(filter=trd_v2.OrderFilter(party_ids=["network"]))
     response = api.grpc_stub_trd_data_v2.ListOrders(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
 
@@ -477,6 +487,28 @@ def GetActiveNetworkOrder():  # used in obsolete tests
             if jsons["orders"][i]["status"] == statusDict.get("Active")["Name"]:
                 return jsons["orders"][i]["id"]
     return None
+
+
+def get_network_trades(market_id, wait=10):
+    trades = []
+    now = time.time()
+    while now + wait > time.time():
+        try:
+            network_trades = json.loads(
+                MessageToJson(
+                    api.grpc_stub_trd_data_v2.ListTrades(
+                        trd_v2.ListTradesRequest(market_ids=[market_id], party_ids=["network"])
+                    ).trades
+                )
+            )
+            for t in network_trades["edges"]:
+                trades.append(t["node"])
+            return trades
+        except KeyError:
+            time.sleep(0.1)
+            continue
+    logging.info(f"No network party trades found in {wait}s")
+    return trades
 
 
 def MarketDepthLoop(jsons, depth, direction):
@@ -626,7 +658,7 @@ def get_market_data(marketId=None, marketData=None):
 
 
 def GetOrdersByMarket(marketId):
-    request = trd_v2.ListOrdersRequest(market_id=marketId)
+    request = trd_v2.ListOrdersRequest(filter=trd_v2.OrderFilter(market_ids=[marketId]))
     response = None
     now = time.time()
     while time.time() <= now + 20:
@@ -652,7 +684,7 @@ def get_order_by_market_and_state(market_id, state) -> list:
     orders = GetOrdersByMarket(market_id)
 
     filter_by_state = list(state)
-    filtered_orders_list = list(filter(lambda d: d["side"] in filter_by_state, orders))
+    filtered_orders_list = list(filter(lambda d: d["status"] in filter_by_state, orders))
     return filtered_orders_list
 
 
@@ -888,6 +920,7 @@ def market_depth_stream_check_matches(
     try:
         for each_m_depth_l in md_strm:
             each_m_depth_list = json.loads(MessageToJson(each_m_depth_l))
+            logging.info(f"{each_m_depth_list=}")
             for depth in each_m_depth_list[root_key]:
                 if depth not in stream_data:
                     stream_data.append(depth)  # collect unique messages for timeout debugging
@@ -923,15 +956,15 @@ def market_depth_stream_check_matches(
             return False
 
 
-def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False, max_wait=10):
+def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, expected_count=False, max_wait=10):
     start = time.time()
     while time.time() - start <= max_wait:
         try:
             if partyId is None:
-                request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId)
+                request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, live=live)
             elif partyId in context["pubkeys"]:
                 request = trd_v2.ListLiquidityProvisionsRequest(
-                    market_id=marketId, party_id=context["pubkeys"][partyId]
+                    market_id=marketId, party_id=context["pubkeys"][partyId], live=live
                 )
             else:
                 assert False, "party not found in the list"
@@ -1280,7 +1313,7 @@ def CalcAssertTargetStakeForMarket(validate=False, market_events=None, marketId=
 
 def GetTradesForMarket(marketId, wait=5, expected_count=None):
     logging.info(f"Listing trades for {marketId=}")
-    request = trd_v2.ListTradesRequest(market_id=marketId)
+    request = trd_v2.ListTradesRequest(market_ids=[marketId])
     c = 0
     now = time.time()
     while now + wait > time.time():
@@ -1289,7 +1322,7 @@ def GetTradesForMarket(marketId, wait=5, expected_count=None):
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         except grpc.RpcError:
             logging.info(f"TradesByMarket response not ready yet {marketId}")
-            time.sleep(1)
+            time.sleep(0.5)
             continue
         else:
             c += 1
@@ -1297,20 +1330,23 @@ def GetTradesForMarket(marketId, wait=5, expected_count=None):
             found_trades = [trade["node"] for trade in trades]
             if expected_count is not None:
                 if len(found_trades) == expected_count:
-                    logging.info(f"Reached {expected_count=} trades")
+                    end = time.time()
+                    logging.info(f"Reached {expected_count=} trades in {end-now}s")
                     return found_trades
                 else:
                     if c % 5 == 0:
                         logging.info(f"Waiting to reach {expected_count=} trades")
-                        time.sleep(1)
+                        time.sleep(0.5)
                     continue
+            # just return any trades found as we are not waiting for a specific count
             if len(found_trades) > 0:
                 logging.info(f"Returning trades found")
                 return found_trades
-        actual_count = len(found_trades)
-        raise AssertionError(
-            f"Timed out getting trades for market {marketId=} {expected_count=} {actual_count=} {wait=} {found_trades=}"
-        )
+    # failed to reach expected count
+    actual_count = len(found_trades)
+    raise AssertionError(
+        f"Timed out getting trades for market {marketId=} {expected_count=} {actual_count=} {wait=} {found_trades=}"
+    )
 
 
 def check_buy_sell_fees(context, market, test_trade):
@@ -1672,7 +1708,6 @@ def Get_Party_OpenVolume(context, trader):  # not used anywhere
     else:
         return int(vol)
 
-
 def transfers_subscribe_req():  # not used anywhere
     return api.grpc_stub_trd_data_v2.TransferResponsesSubscribe(Empty(), timeout=90)
 
@@ -1964,7 +1999,7 @@ def traders(
     deposit=None,
     update_balance=False,
     asset_to_deposit="AssetID",
-    deposit_amount=100000000,
+    deposit_amount=100_000_000,
     trader_type="traders",
     new_trader_set=False,
 ):
@@ -2055,7 +2090,7 @@ def get_trade_for_orders(orders: list, expected_orders=True, wait_time=5):
     trades = []
     for o in orders:
         order_id = ordersMod.Get_Order_ByRef(o[0])["id"]
-        request = trd_v2.ListTradesRequest(order_id=order_id)
+        request = trd_v2.ListTradesRequest(order_ids=[order_id])
         now = time.time()
         logging.info(f"Waiting for orders to produce trade....")
         while now + wait_time > time.time():

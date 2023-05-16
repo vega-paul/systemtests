@@ -243,18 +243,79 @@ def test_toggle_bridge_trx(context):
     assert receipt.status == 1, f"set_global_stop failed {receipt}"
     # check deposits blocked
     another_amount_to_deposit = 1
-    trader, pubkey = utils.setup_quick_user(context)
+    trader2, pubkey2 = utils.setup_quick_user(context)
     with pytest.raises(AssertionError, match="bridge stopped"):
         bridge.erc20_deposits(context, token, trader, eth_address, another_amount_to_deposit, already_scaled=False)
 
-    # check withdrawals blocked
-    withdrawal_event = bridge.erc20_withdrawals(
-        context, token, trader, eth_address, amount_to_deposit, already_scaled=True, expected_status="STATUS_REJECTED"
+    # Have to wait to know that the bridge stopping has been detected by vega.
+    # vega does not advertise the known state. https://github.com/vegaprotocol/vega/issues/8270
+    # check withdrawals blocked. May take up to a couple seconds for vega to notice. Keep trying until then
+    now = time.time()
+    with pytest.raises(AssertionError, match="withdrawal issuance is disabled when the erc20 is stopped"):
+        while time.time() < now + 5:
+            try:
+                _, error_event = bridge.erc20_withdrawals(
+                    context,
+                    token,
+                    trader,
+                    eth_address,
+                    amount_to_deposit,
+                    already_scaled=True,
+                )
+                raise AssertionError(f"This withdrawal should never succeed!")
+            except exceptions.ContractLogicError:
+                logging.info(f"Ignoring bridge errors. Vega did not notice bridge stop yet.")
+
+    # Try again to be sure it wasn't a fluke. Should now happen on every request.
+    _, error_event = bridge.erc20_withdrawals(
+        context,
+        token,
+        trader,
+        eth_address,
+        amount_to_deposit,
+        already_scaled=True,
+        expected_status=None,
+        tx_err="withdrawal issuance is disabled when the erc20 is stopped",
     )
-    assert "STATUS_REJECTED" in withdrawal_event
+    assert "withdrawal issuance is disabled when the erc20 is stopped" in error_event
 
     receipt, txn_hash = bridge.set_global_resume()
     assert receipt.status == 1, f"set_global_resume failed {receipt}"
+
+    now = time.time()
+    done = False
+    while time.time() < now + 5:
+        try:
+            bridge.erc20_deposits(context, token, trader, eth_address, another_amount_to_deposit, already_scaled=False)
+            done = True
+            break
+        except AssertionError as e:
+            # Deposits will fail until vega noticed bridge has restarted.
+            continue
+
+    assert done, "Bridge did not appear to restart"
+    # check withdrawals now succeed
+    now = time.time()
+    done = False
+    last_exception = None
+    while time.time() < now + 5:
+        try:
+            withdrawal_event = bridge.erc20_withdrawals(
+                context,
+                token,
+                trader,
+                eth_address,
+                amount_to_deposit,
+                already_scaled=True,
+            )
+            done = True
+            break
+        except AssertionError as e:
+            if "withdrawal issuance is disabled when the erc20 is stopped" in str(e):
+                logging.info(f"Bridge not ready yet")
+                last_exception = e
+                continue
+    assert done, f"Withdrawals not possible after bridge reenabled. Last exception: {e}"
 
 
 @pytest.mark.limits

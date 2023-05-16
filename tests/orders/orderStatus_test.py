@@ -12,6 +12,7 @@ from modules.marketTrad import marketsTrading
 import settings
 
 from modules.utils import utils
+from modules.walletMod import walletsMod
 
 
 def add_mprec(amount, market=None, ovr=None):
@@ -27,13 +28,8 @@ def setup(context):
     low_trs = marketsTrading.traders(
         context, count=1, deposit=True, deposit_amount=1, new_trader_set=False, trader_type="order_status_traders_low"
     )
-    # Must cancel traders' orders between tests
-    context["cancel_traders"].extend(o_trs)
-    context["cancel_traders"].extend(low_trs)
     governMod.market(context, create_new=True, prefix="order_status_market", reset=True)
     marketsTrading.context = context
-    yield
-    context["cancel_traders"] = [t for t in context["cancel_traders"] if t not in o_trs and t not in low_trs]
 
 
 @pytest.fixture(autouse=True, scope="module")
@@ -92,7 +88,7 @@ def test_IOC_status(context, filled, resulting_status, system):
     tif = "IOC"
     ref = "test_IOC_status_"
     market_id = context["order_status_market"]
-    ordersMod.reset_market(context, market_id, submit_liquidity=True, traders=context["order_status_traders"])
+    ordersMod.reset_market(context, market_id)
     tr1 = context["order_status_traders"][0]
     tr2 = context["order_status_traders"][1]
     tr3 = context["order_status_traders"][2]
@@ -211,7 +207,7 @@ def test_GTC_status(context, filled, resulting_status):
     tif = "GTC"
     ref = "test_GTC_status_"
     market_id = context["order_status_market"]
-    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"], submit_liquidity=True)
+    ordersMod.reset_market(context, market_id)
     tr1 = context["order_status_traders"][0]
     tr2 = context["order_status_traders"][1]
     tr3 = context["order_status_traders"][2]
@@ -277,7 +273,7 @@ def test_wash_trade_status(context, filled, resulting_status, reason):
     """
     tif = "GTC"
     market_id = context["order_status_market"]
-    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"], submit_liquidity=True)
+    ordersMod.reset_market(context, market_id)
     tr1 = context["order_status_traders"][0]
 
     if filled == "Partial":
@@ -307,7 +303,7 @@ def test_wash_trade_existing_fills_status(context):
     The orders should be both "partially filled" and "rejected to prevent wash trade" (0024-OSTA-006)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
+    ordersMod.reset_market(context, market_id)
     tr1 = context["order_status_traders"][0]
     tr2 = context["order_status_traders"][1]
 
@@ -339,22 +335,24 @@ def test_wash_trade_existing_fills_status(context):
             "tforce": "GTC",
             "ord_ref": "sell_filled_trade_vol_3",
         },
-        {
-            "market": market_id,
-            "size": 2,
-            "price": 1000,
-            "side": "Sell",
-            "trader": tr1,
-            "tforce": "GTC",
-            "ord_ref": "sell_self_trade_vol_2",
-        },
     ]
     results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context=context,
+        market=market_id,
+        size=2,
+        price=1000,
+        side="Sell",
+        trader=tr1,
+        tforce="GTC",
+        ord_ref="sell_self_trade_vol_2",
+    )
+
     ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_ACTIVE")
     ordersMod.wait_for_order_status(order_ref=results[1][0], status="STATUS_FILLED")
     ordersMod.wait_for_order_status(order_ref=results[2][0], status="STATUS_FILLED")
-    ordersMod.wait_for_order_status(order_ref=results[3][0], status="STATUS_STOPPED")
-    assert ordersMod.Get_Order_ByRef(results[3][0])["reason"] == "ORDER_ERROR_SELF_TRADING"
+    ordersMod.wait_for_order_status(order_ref=ord_ref, status="STATUS_STOPPED")
+    assert ordersMod.Get_Order_ByRef(ord_ref)["reason"] == "ORDER_ERROR_SELF_TRADING"
 
 
 @pytest.mark.full
@@ -366,7 +364,7 @@ def test_wash_trade_fok_order(context):
     (0024-OSTA-007)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
+    ordersMod.reset_market(context, market_id)
     tr1 = context["order_status_traders"][0]
     tr2 = context["order_status_traders"][1]
 
@@ -422,9 +420,7 @@ def test_wash_trade_during_auction_uncrossing(context):
     Wash trading is allowed on auction uncrossing. (0024-OSTA-008)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(
-        context, market_id, traders=context["order_status_traders"], state_reqd="TRADING_MODE_MONITORING_AUCTION"
-    )
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_MONITORING_AUCTION")
     tr1 = context["order_status_traders"][0]
 
     order_profile_dict = [
@@ -460,9 +456,7 @@ def test_ioc_order_during_auction(context):
     when trying to send an IOC order during auction (0024-OSTA-014)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(
-        context, market_id, traders=context["order_status_traders"], state_reqd="TRADING_MODE_MONITORING_AUCTION"
-    )
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_MONITORING_AUCTION")
     tr1 = context["order_status_traders"][0]
 
     ordersMod.limit_order_submit(
@@ -473,7 +467,7 @@ def test_ioc_order_during_auction(context):
         trader=tr1,
         tforce="IOC",
         size=10,
-        ord_ref="ioc_order_during_auction",
+        ord_ref="ioc_order_during_auction_10",
     )
     ordersMod.find_and_verify_order_event(
         context,
@@ -483,7 +477,7 @@ def test_ioc_order_during_auction(context):
         price=1000,
         status="Rejected",
         reason="ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION",
-        ordRef="ioc_order_during_auction",
+        ordRef="ioc_order_during_auction_10",
         tforce="IOC",
         ordtype="Limit",
     )
@@ -498,9 +492,7 @@ def test_send_order_during_auction(context):
 
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(
-        context, market_id, traders=context["order_status_traders"], state_reqd="TRADING_MODE_CONTINUOUS"
-    )
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_CONTINUOUS")
     tr1 = context["order_status_traders"][0]
 
     order_profile_dict = [
@@ -531,9 +523,7 @@ def test_gtt_expiry_before_creation(context):
     when sending a GTT with the expiry is before the creation time (0024-OSTA-017)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(
-        context, market_id, traders=context["order_status_traders"], state_reqd="TRADING_MODE_CONTINUOUS"
-    )
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_CONTINUOUS")
     tr1 = context["order_status_traders"][0]
 
     ordersMod.limit_order_submit(
@@ -545,7 +535,7 @@ def test_gtt_expiry_before_creation(context):
         tforce="GTT",
         expireInSecs=-1,
         size=10,
-        ord_ref="gtt_expiry_before_creation",
+        ord_ref="gtt_expiry_before_creation_10",
         confirm_order=True,
     )
     ordersMod.find_and_verify_order_event(
@@ -556,7 +546,7 @@ def test_gtt_expiry_before_creation(context):
         price=1000,
         status="Rejected",
         reason="ORDER_ERROR_INVALID_EXPIRATION_DATETIME",
-        ordRef="gtt_expiry_before_creation",
+        ordRef="gtt_expiry_before_creation_10",
         tforce="GTT",
         ordtype="Limit",
     )
@@ -570,9 +560,7 @@ def test_invalid_order_type(context):
     with a non-valid order type (0024-OSTA-019)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(
-        context, market_id, traders=context["order_status_traders"], state_reqd="TRADING_MODE_CONTINUOUS"
-    )
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_CONTINUOUS")
     tr1 = context["order_status_traders"][0]
 
     wallet_response = ordersMod.limit_order_submit(
@@ -596,9 +584,7 @@ def test_invalid_market_id(context):
     Order reason of "ORDER_ERROR_INVALID_MARKET_ID" when sending an order with an invalid market ID (0024-OSTA-020)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(
-        context, market_id, traders=context["order_status_traders"], state_reqd="TRADING_MODE_CONTINUOUS"
-    )
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_CONTINUOUS")
     tr1 = context["order_status_traders"][0]
 
     wallet_response = ordersMod.limit_order_submit(
@@ -624,9 +610,7 @@ def test_pegged_market_order(context):
     (0024-OSTA-021)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(
-        context, market_id, traders=context["order_status_traders"], state_reqd="TRADING_MODE_CONTINUOUS"
-    )
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_CONTINUOUS")
     tr1 = context["order_status_traders"][0]
     wallet_response = ordersMod.pegged_order_submit(
         context,
@@ -659,7 +643,7 @@ def test_pegged_order_gtc_or_gtt(context, tforce, rejection_reason, state_reqd):
     Order reason of "ORDER_ERROR_MUST_BE_GTT_OR_GTC" pegged order must be either GTC or GTT (0024-OSTA-022)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"], state_reqd=state_reqd)
+    ordersMod.reset_market(context, market_id, state_reqd=state_reqd)
     tr1 = context["order_status_traders"][0]
 
     wallet_response = ordersMod.pegged_order_submit(
@@ -684,9 +668,7 @@ def test_pegged_order_wo_reference_price(context):
     Order reason of "ORDER_ERROR_WITHOUT_REFERENCE_PRICE" pegged order must have a reference field (0024-OSTA-023)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(
-        context, market_id, traders=context["order_status_traders"], state_reqd="TRADING_MODE_CONTINUOUS"
-    )
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_CONTINUOUS")
     tr1 = context["order_status_traders"][0]
     wallet_response = ordersMod.pegged_order_submit(
         context,
@@ -697,7 +679,7 @@ def test_pegged_order_wo_reference_price(context):
         tforce="GTC",
         pegRef="Unspecified",
         pegOffset=10,
-        ord_ref="pegged_order_wo_reference_price",
+        ord_ref="pegged_order_wo_reference_price_10",
         confirm_order=False,
     )
     assert "order_submission.pegged_order.reference" and "is required" in wallet_response
@@ -711,9 +693,7 @@ def test_buy_pegged_order_ask_price(context):
     (0024-OSTA-024)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(
-        context, market_id, traders=context["order_status_traders"], state_reqd="TRADING_MODE_CONTINUOUS"
-    )
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_CONTINUOUS")
     tr1 = context["order_status_traders"][0]
     wallet_response = ordersMod.pegged_order_submit(
         context,
@@ -746,9 +726,7 @@ def test_buy_pegged_order_offset(context, side, peg_ref, reference_type, error_s
     """
 
     market_id = context["order_status_market"]
-    ordersMod.reset_market(
-        context, market_id, traders=context["order_status_traders"], state_reqd="TRADING_MODE_CONTINUOUS"
-    )
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_CONTINUOUS")
     tr1 = context["order_status_traders"][0]
     wallet_response = ordersMod.pegged_order_submit(
         context,
@@ -783,9 +761,7 @@ def test_buy_pegged_order_with_offset_greater_than_zero_mid(context, side, peg_r
     when referencing MID price (0024-OSTA-025)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(
-        context, market_id, traders=context["order_status_traders"], state_reqd="TRADING_MODE_CONTINUOUS"
-    )
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_CONTINUOUS")
     tr1 = context["order_status_traders"][0]
     wallet_response = ordersMod.pegged_order_submit(
         context,
@@ -817,9 +793,7 @@ def test_buy_pegged_order_with_offset_greater_than_zero_bid_offer(context, side,
     when referencing MID price (0024-OSTA-025)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(
-        context, market_id, traders=context["order_status_traders"], state_reqd="TRADING_MODE_CONTINUOUS"
-    )
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_CONTINUOUS")
     tr1 = context["order_status_traders"][0]
     wallet_response = ordersMod.pegged_order_submit(
         context,
@@ -845,9 +819,7 @@ def test_insufficient_asset_balance_not_enough_asset(context):
     user does not have enough of the asset or does not have an account at all (0024-OSTA-027)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(
-        context, market_id, traders=context["order_status_traders_low"], state_reqd="TRADING_MODE_CONTINUOUS"
-    )
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_CONTINUOUS")
     tr1 = context["order_status_traders_low"][0]
     wallet_response = ordersMod.limit_order_submit(
         context=context,
@@ -883,9 +855,7 @@ def test_insufficient_asset_balance_not_enough_collateral(context):
     and the user does not have enough collateral to cover the initial margin requirements (0024-OSTA-011)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(
-        context, market_id, traders=context["order_status_traders_low"], state_reqd="TRADING_MODE_CONTINUOUS"
-    )
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_CONTINUOUS")
     tr1 = context["order_status_traders_low"][0]
     wallet_response = ordersMod.limit_order_submit(
         context=context,
@@ -920,9 +890,7 @@ def test_insufficient_asset_balance_not_enough_margin(context):
     is given if a position is closed out because they do now have enough margin to cover the position (0024-OSTA-010)
     """
     market_id = context["order_status_market"]
-    ordersMod.reset_market(
-        context, market_id, traders=context["order_status_traders"], state_reqd="TRADING_MODE_CONTINUOUS"
-    )
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_CONTINUOUS")
     tr1 = context["order_status_traders_low"][0]
     wallet_response = ordersMod.limit_order_submit(
         context=context,
@@ -966,7 +934,7 @@ def test_missing_general_account(context):
     tr1 = context["order_status_traders"][0]
 
     market_id = context["order_status_market"]
-    ordersMod.reset_market(context, market_id, traders=tr1, state_reqd="TRADING_MODE_CONTINUOUS")
+    ordersMod.reset_market(context, market_id, state_reqd="TRADING_MODE_CONTINUOUS")
 
     wallet_response = ordersMod.limit_order_submit(
         context=context,
@@ -1020,6 +988,7 @@ def test_order_market_closed(context, proposer):
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
+    order_ref = f"market_closed-{utils.stringRand(10)}"
     ordersMod.limit_order_submit(
         context=context,
         market=_market.id,
@@ -1028,7 +997,7 @@ def test_order_market_closed(context, proposer):
         trader=tr1,
         tforce="GTC",
         size=10,
-        ord_ref="market_closed",
+        ord_ref=order_ref,
         confirm_order=True,
     )
     ordersMod.find_and_verify_order_event(
@@ -1039,7 +1008,173 @@ def test_order_market_closed(context, proposer):
         price=1000,
         status="Rejected",
         reason="ORDER_ERROR_MARKET_CLOSED",
-        ordRef="market_closed",
+        ordRef=order_ref,
         tforce="GTC",
         ordtype="Limit",
+    )
+
+
+@pytest.mark.full
+@pytest.mark.orders
+def test_PostReduceOnly_Order(context):
+    """
+    0068-MATC-039;0068-MATC-052;0068-MATC-053;0068-MATC-054;0068-MATC-057;0068-MATC-058;0068-MATC-059;
+    Test when the post-only and reduce orders should be rejected by wallet
+    """
+    # Reset the Market
+    market_id = context["order_status_market"]
+    ordersMod.reset_market(context, market_id)
+    # 0068-MATC-039: FOK LO post-only should be rejected by wallet
+    wallet_response = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=300,
+        price=950,
+        side="Sell",
+        trader=context["order_status_traders"][0],
+        tforce="FOK",
+        confirm_order=False,
+        post_only=True,
+    )
+    assert "order_submission.post_only (only valid for persistent orders" in wallet_response
+
+    # 0068-MATC-054: GTT reduce-only should be rejected by wallet
+    wallet_response = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=300,
+        price=950,
+        side="Sell",
+        trader=context["order_status_traders"][0],
+        tforce="GTT",
+        confirm_order=False,
+        reduce_only=True,
+    )
+    assert "order_submission.reduce_only (only valid for non-persistent orders" in wallet_response
+
+    # 0068-MATC-057: IOC LO post-only should be rejected by wallet
+    wallet_response = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=300,
+        price=950,
+        side="Sell",
+        trader=context["order_status_traders"][0],
+        tforce="IOC",
+        confirm_order=False,
+        post_only=True,
+    )
+    assert "order_submission.post_only (only valid for persistent orders" in wallet_response
+
+    # 0068-MATC-059: IOC LO reduce-only post-only should be rejected by wallet
+    wallet_response = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=300,
+        price=950,
+        side="Sell",
+        trader=context["order_status_traders"][0],
+        tforce="IOC",
+        confirm_order=False,
+        reduce_only=True,
+        post_only=True,
+    )
+    assert (
+        "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only" in wallet_response
+    )
+
+    # 0068-MATC-053: FOK LO reduce-only post-only should be rejected by wallet
+    wallet_response = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=300,
+        price=950,
+        side="Sell",
+        trader=context["order_status_traders"][0],
+        tforce="FOK",
+        confirm_order=False,
+        reduce_only=True,
+        post_only=True,
+    )
+    assert (
+        "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only" in wallet_response
+    )
+
+
+# Test reduce-only pegged order
+@pytest.mark.parametrize(
+    "order_param",
+    (
+        [
+            2,
+            "Buy",
+            "FOK",
+            "midPrice",
+            10,
+            False,
+            True,
+            "is expected to have a time in force of type GTT, GTC or GFN when the order is pegged",
+        ],
+    ),
+    indirect=True,
+)
+# 0068-MATC-052: FOK pegged order reduce-only should be rejected by wallet
+def test_pegged_reduceonly_FOK(context, order_param):
+    ruser = utils.stringRand(10)
+    market_id = context["order_status_market"]
+    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
+    pubKey = walletsMod.wallet_create_auth(ruser, settings.good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    ordersMod.Exception_Pegged_Order_Submit(
+        context,
+        trader=ruser,
+        market=market_id,
+        size=order_param[0],
+        side=order_param[1],
+        tforce=order_param[2],
+        pegRef=order_param[3],
+        pegOffset=order_param[4],
+        ordType="Limit",
+        post_only=order_param[5],
+        reduce_only=order_param[6],
+        errMsg=order_param[7],
+    )
+
+
+@pytest.mark.parametrize(
+    "order_param",
+    (
+        [
+            2,
+            "Buy",
+            "IOC",
+            "midPrice",
+            10,
+            False,
+            True,
+            "is expected to have a time in force of type GTT, GTC or GFN when the order is pegged",
+        ],
+    ),
+    indirect=True,
+)
+# 0068-MATC-058: IOC pegged order reduce-only should be rejected by wallet
+def test_pegged_reduceonly_IOC(context, order_param):
+    ruser = utils.stringRand(10)
+    market_id = context["order_status_market"]
+    ordersMod.reset_market(context, market_id, traders=context["order_status_traders"])
+    pubKey = walletsMod.wallet_create_auth(ruser, settings.good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    ordersMod.Exception_Pegged_Order_Submit(
+        context,
+        trader=ruser,
+        market=market_id,
+        size=order_param[0],
+        side=order_param[1],
+        tforce=order_param[2],
+        pegRef=order_param[3],
+        pegOffset=order_param[4],
+        ordType="Limit",
+        post_only=order_param[5],
+        reduce_only=order_param[6],
+        errMsg=order_param[7],
     )

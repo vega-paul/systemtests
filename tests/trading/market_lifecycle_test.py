@@ -135,7 +135,7 @@ def test_market_lifecycle(context, proposer, asset, unusual_price, tradeprice):
     cross_order1 = ordersMod.limit_order_submit(
         context,
         market=_market.id,
-        size=1,
+        size=100,
         price=1100,
         side="Buy",
         trader=traders[0],
@@ -144,14 +144,14 @@ def test_market_lifecycle(context, proposer, asset, unusual_price, tradeprice):
     cross_order2 = ordersMod.limit_order_submit(
         context,
         market=_market.id,
-        size=1,
+        size=100,
         price=1050,
         side="Sell",
         trader=traders[1],
         tforce="GFA",
     )
     logging.info("\n\nThis is where we add missing orders and get back to normal trading\n")
-    ordersMod.submit_orders_to_add_price_liquidity(context, _market.id)
+    ordersMod.submit_price_orders_volume(context, _market.id)
     wait_for_market_state(_market.id, "STATE_ACTIVE")
     assert get_market(marketId=_market.id)["tradingMode"] == "TRADING_MODE_CONTINUOUS"
 
@@ -175,7 +175,7 @@ def test_market_cancelled(
     0043-MKTL-003 - Market never leaves opening auction, trading terminated trigger rings, market cancelled
     """
     traders = marketsTrading.traders(
-        context, count=3, new_trader_set=True, deposit=True, asset_to_deposit=context["AssetID"]
+        context, count=3, new_trader_set=True, deposit=True, asset_to_deposit="AssetID"
     )  # Only need three traders for this test
     oracle = governMod.Oracle(
         context,
@@ -321,4 +321,4 @@ def test_market_termination_before_voting(
 
     # now vote to get the proposal rejected
     governMod.SubmitVoteForProposal(context, voter_profile=ruser, propID=market.id, vote_profile="N")
-    wait_for_market_state(market.id, "STATE_REJECTED")
+    wait_for_market_state(market.id, "STATE_REJECTED", timeout=20)

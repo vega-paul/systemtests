@@ -65,12 +65,13 @@
 
 [EvtForward]
     Level = "Info"
-	RetryRate = "1s"
+	RetryRate = "500ms"
 	{{if .FaucetPublicKey}}
 	BlockchainQueueAllowlist = ["{{ .FaucetPublicKey }}"]
 	{{end}}
     [EvtForward.Ethereum]
         Level = "Info"
+        PollEventRetryDuration = "500ms"
 [Genesis]
     Level = "Info"
 
@@ -97,6 +98,7 @@
 
 [Ethereum]
   RPCEndpoint = "{{.ETHEndpoint}}"
+  RetryDelay = "500ms"
 
 [NodeWallet]
     Level = "Info"

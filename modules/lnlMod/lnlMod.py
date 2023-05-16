@@ -653,26 +653,32 @@ def store_genesis(genesis_json):
     return new_gen_file
 
 
-def sync_with_genesis(node_id):
+def sync_genesis_with_network():
     """
-    Sync the genesis file for the network with the current information for the given node ready for a checkpoint restore
-    This can happen if a node rotates its vega or ethereum keys, and the genesis file needs to contain the new keys
-    for the network to start
+    Update the validators section of the genesis-file so that they match the current tendermint
+    validator set as seen by the datanode
     """
-    node_detail = networkMod.get_node_details(node=node_id)
-    tm_key = networkMod.get_node_details(node_id)["tmPubKey"]
-    logging.info(f"updating genesis file with key-change details for node_id {node_id} with tmkey {tm_key}")
 
     genesis = network.Network.current_network_genesis_as_json()
-    details = genesis["app_state"]["validators"].get(tm_key)
-    assert details is not None, f"trying to update {node_id} in genesis file but it does not exist"
 
-    # update it
-    details["ethereum_address"] = get_w3().toChecksumAddress(node_detail["ethereumAddress"])
-    details["vega_pub_key"] = node_detail["pubKey"]
+    validators = dict()
+    for n in networkMod.get_node_details():
+        if n["rankingScore"]["status"] != "VALIDATOR_NODE_STATUS_TENDERMINT":
+            logging.info(f"node {n['id']} is has status {n['rankingScore']['status']}, skipping")
+            continue
 
-    # save it
-    genesis["app_state"]["validators"][tm_key] = details
+        details = dict()
+        details["ethereum_address"] = get_w3().toChecksumAddress(n["ethereumAddress"])
+        details["vega_pub_key"] = n["pubKey"]
+        details["tm_pub_key"] = n["tmPubKey"]
+        details["vega_pub_key_index"] = 1
+        details["id"] = n["id"]
+
+        logging.info(f"adding validator entry: {details}")
+        validators[n["tmPubKey"]] = details
+
+    genesis["app_state"]["validators"] = validators
+
     genesis_file = store_genesis(genesis)
     commands.update_network_with_genesis(genesis_file)
     logging.info("genesis file is now in sync with validator keys")

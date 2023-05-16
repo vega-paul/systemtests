@@ -1711,12 +1711,7 @@ def test_protocol_upgrade_nodes_wait_for_consensus(context):
         upgrade_block_height,
     )
 
-    # Confirm no blocks are still being generated, i.e: That processing stops.
-    # Super rare case where sleep isn't so bad, since we genuinely want to allow *time* to prove no further processing
-    # is happening.
-    time.sleep(5)
-    for node in all_nodes:
-        assert node.statistics().block_height == upgrade_block_height
+    check_non_visor_network_waiting_for_upgrade(all_nodes, upgrade_block_height)
 
     # Now manually stop to do the upgrade
     for node in all_nodes:
@@ -1752,3 +1747,200 @@ def test_protocol_upgrade_nodes_wait_for_consensus(context):
     check_proposal_in_datanode(
         upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
     )
+
+
+def check_non_visor_network_waiting_for_upgrade(all_nodes, upgrade_block_height, wait=5):
+    # Confirm no blocks are still being generated, i.e: That processing stops.
+    # Super rare case where sleep isn't so bad, since we genuinely want to allow *time* to prove no further processing
+    # is happening.
+    time.sleep(wait)
+    for node in all_nodes:
+        assert node.statistics().block_height == upgrade_block_height
+
+
+@pytest.mark.network_infra
+def test_oracle_terminate_during_protocol_upgrade(context):
+    """
+    0075-PLUP-041 A market due to expire during an upgrade will terminate and/or settle post-upgrade.
+    """
+    # Need no visor for this network, so that we can stop the network for as long as needed during upgrade.
+    get_non_visor_n_node_network(5)
+
+    # Have to manually create the fixtures we need for this test, since they'll have been wiped by restarting the
+    # network
+    asset = astsMod.create_asset(context)
+    proposer = networkMod.stakeholders(context)[0][0]
+    traders = marketsTrading.traders(context, count=5)
+
+    # Create internal oracle with timestamp for termination
+    # This needs to be far enough away to allow time to place orders, get a new checkpoint, and stop the network
+    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="10m")
+    nodes = network.Network.list_nodes(mode="validator")
+    data_node = network.Network.list_nodes(mode="full")[0]
+    all_nodes = nodes + [data_node]
+
+    tag = FUTURE_VERSION_TAG
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+
+    # Create internal oracle with timestamp for termination
+    time_delta = 120
+    trading_stamp = str(int(time.time()) + time_delta)
+
+    oracle = governMod.OracleInternal(
+        context=context,
+        public_key=proposer,
+        termination_condition="GtThanEqual",
+        termination_value=trading_stamp,
+        settlement_condition="GtThanEqual",
+        settlement_value="130",
+    )
+
+    market = governMod.Market(context, proposer=proposer, oracle=oracle)
+    market.propose(proposer)
+
+    # Take market into continuous trading so that we can open a position for some traders.
+    ordersMod.reset_market(context, market.id, keep_orders=True)
+
+    initial_balances = accountsMod.get_balances(traders[:4], asset=asset)
+
+    # open a position on market
+    order_profile_dict = [
+        {
+            # Trader 1 will have a fully filled order.
+            "market": market.id,
+            "size": 2,
+            "price": 920,
+            "side": "Buy",
+            "trader": traders[0],
+            "tforce": "GTC",
+        },
+        {
+            # Trader 2 will have a partially filled order
+            "market": market.id,
+            "size": 3,
+            "price": 920,
+            "side": "Sell",
+            "trader": traders[1],
+            "tforce": "GTC",
+        },
+        # Traders 3 & 4 will have orders on the book.
+        {
+            "market": market.id,
+            "size": 4,
+            "price": 1300,
+            "side": "Sell",
+            "trader": traders[2],
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 2,
+            "price": 1100,
+            "side": "Sell",
+            "trader": traders[3],
+            "tforce": "GTC",
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    # Record various balances.
+    pre_upgrade_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
+    later_balances = accountsMod.wait_for_balances_not(traders[:4], comparison_balances=initial_balances, asset=asset)
+
+    pre_upgrade_market_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
+    prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
+    pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=asset)
+    pre_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
+    logging.info(f"{pre_restart_treasury_balance=}")
+
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    utils.wait_for_block_height(upgrade_block_height)
+
+    check_non_visor_network_waiting_for_upgrade(all_nodes, upgrade_block_height, wait=2)
+    assert time.time() < int(trading_stamp), "Took too long arranging test. Consider using longer oracle timeout"
+
+    # Now manually stop to do the upgrade
+    for node in all_nodes:
+        node.stop()
+
+    while time.time() < int(trading_stamp) + 5:
+        logging.info(f"Waiting for trading termination time to pass during protocol upgrade")
+        time.sleep(1)
+
+    # Restart all the nodes
+    for node in nodes:
+        node.start(vega_binary_path=VEGA_FUTURE_VERSION_BINARY_PATH, snapshot="local", height=upgrade_block_height)
+
+    # Start the data node. Manually tell it not to wipe history (i.e: Do a PUp case).
+    set_data_node_upgrade_config(data_node, upgrade_block_height)
+    data_node.start(vega_binary_path=VEGA_FUTURE_VERSION_BINARY_PATH, snapshot="local", height=upgrade_block_height)
+
+    # Assert the upgrade now succeeds.
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 5)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    post_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
+    logging.info(f"{post_restart_treasury_balance=}")
+
+    accountsMod.check_account_balances(traders[:4], pre_upgrade_general_balances, wait=10, asset=asset)
+    accountsMod.check_account_balances(traders[:4], pre_upgrade_market_balances, wait=10, asset=asset, type="Margin")
+
+    post_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=asset)
+    post_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
+
+    assert post_restart_liquidity_pool_bal == pre_restart_liquidity_pool_bal
+    assert post_restart_treasury_balance == pre_restart_treasury_balance
+
+    prop_accounts_after = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
+
+    assert not lnlMod.json_compare(prop_accounts_before, prop_accounts_after)
+
+    # Now check that the market is "terminated".
+    marketsTrading.wait_for_market_state(market.id, expected_state="STATE_TRADING_TERMINATED")
+
+    # Prove we can't submit liquidity
+    wallet_response = ordersMod.provide_default_liquidity(market.id, proposer, exception=True)
+    assert "commitment submission not allowed" in utils.find_failed_transaction_by_hash(wallet_response["txHash"])
+
+    # Prove we cannot trade on the market.
+    for o in order_profile_dict:
+        o["confirm_status"] = "Rejected"
+        o["reason"] = "ORDER_ERROR_MARKET_CLOSED"
+
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    # Now settle the market and check that works as expected.
+    market.oracle.send_settlement_data(str(1000))
+    marketsTrading.wait_for_market_settled(market.id)
+
+    # Account for settling. Remaining orders are effectively nulled. Positions make profit/loss
+    # Diff in prize x size of order (less fees).
+    final_expected_balances = initial_balances
+    profit_loss = astsMod.scale_to_asset_decimal_places(asset=asset, amount=(1000 - 920)) * 2
+    buyer_fees = marketsTrading.get_trade_for_orders([orders[0]])[0]["buyerFee"]
+    total_buyer_fees = sum([int(fee) for fee in buyer_fees.values()])
+    seller_fees = marketsTrading.get_trade_for_orders([orders[0]])[0]["sellerFee"]
+    total_seller_fees = sum([int(fee) for fee in seller_fees.values()])
+    final_expected_balances[0] = (
+        final_expected_balances[0] + profit_loss - total_buyer_fees + int(seller_fees["makerFee"])
+    )
+    final_expected_balances[1] = (
+        final_expected_balances[1] - profit_loss - total_seller_fees + int(buyer_fees["makerFee"])
+    )
+    # Check all is as expected
+    accountsMod.check_account_balances(traders[:4], final_expected_balances, wait=5, asset=asset)

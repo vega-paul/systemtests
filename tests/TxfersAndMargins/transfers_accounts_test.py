@@ -29,7 +29,7 @@ def transfers_asset_setup(context):
     if "AssetID" in context:
         logging.info(f"AssetID before reset in transfer tests is {context['AssetID']}")
         context.pop("AssetID")
-    astsMod.create_asset(context=context, create_new=True)
+    astsMod.create_asset(context=context)
 
 
 @pytest.fixture(autouse=True)
@@ -417,7 +417,7 @@ def test_transfer_margin_to_general_oneoff(context, order_param, min_transfer_am
 
     accountsMod.wait_for_balances_greater(
         traders=[transfer_from_account],
-        comparison_balances=[700000000000000000000],
+        comparison_balances=[148726222946876497415],
         type="Margin",
         asset=context["AssetID"],
         wait=5,
@@ -808,9 +808,9 @@ def test_transfer_oneoff_delayed_cancelled(context, min_transfer_amount):
     txn_hash = cancel_resp["txHash"]
 
     # Check for the Tx Error Events for the failed Transfer
-    assert "recurring transfer does not exists" in str(
-        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[txn_hash], tmout=time.time() + 10)
-    ), f"Transfer error not found in TX_ERROR event"
+    assert "recurring transfer does not exists" in utils.find_failed_transaction_by_hash(
+        txn_hash
+    ), f"Transfer error not found in transaction result event"
     # Check Tx Error Events
 
     # Retrieve and check the status of the transfer request
@@ -911,10 +911,6 @@ def test_transfer_recurring_decreasing_amount(context):
     0057-TRAN-051, 0057-TRAN-007
     As a user I can create a recurring transfer that decreases over time
     """
-    # The existing assets leaves behind some crumbs in the global infra and rewards accounts
-    # These mess up the calculations and the numbers in the below test
-    # So create a new asset for the test
-    astsMod.create_asset(context=context, create_new=True)
 
     # Set up the users
     transfer_from_account = context["trader"][0][0]
@@ -1848,7 +1844,7 @@ def test_oneoff_transfer_with_changed_fee_factor(context):
     logging.info(f"{pre_transfer_bal_to_party=}")
     logging.info(f"{pre_transfer_bal_from_party=}")
     utils.reset_epoch(
-        context, "15s"
+        context, "25s"
     )  # this allows the mid recurring window np param change (transfer.fee.factor) to complete fully in one epoch
     transfer_from_account = context["from_accounts_recurr_spam_test"][0]
     transfers_recurring = transferMod.Transfers(
@@ -1873,9 +1869,10 @@ def test_oneoff_transfer_with_changed_fee_factor(context):
     # will ensure no more transfers are made/cancelled
     old_fee_factor = 0.002
     fee_factor = 0.003
-    governMod.param_change(context, "transfer.fee.factor", str(fee_factor))
 
     utils.pause_until_new_epoch(no_epochs=1)  # next epoch we complete
+
+    governMod.param_change(context, "transfer.fee.factor", str(fee_factor))
 
     transfers_list = transferMod.get_transfer_requests_for_party(
         party_id=context["pubkeys"][transfer_from_account],
@@ -1894,6 +1891,18 @@ def test_oneoff_transfer_with_changed_fee_factor(context):
         context=context, trader=context["to_accounts_recurr_spam_test"][0], accType="General", asset=context["AssetID"]
     )
     logging.info(f"{post_transfer_bal_to_party}=")
+
+    # Calculate expected balances after transfer - during epochs where funds were available
+    transfer_fees_calculated = int(old_fee_factor * transfer_amount_scaled)
+    per_epoch_amount = transfer_amount_scaled + transfer_fees_calculated
+
+    traders = [context["from_accounts_recurr_spam_test"][0]]
+    start_balances = [pre_transfer_bal_from_party]
+    diff = [(per_epoch_amount * no_of_epochs_successful) * -1]
+
+    # due to datanode slowness and multi epoch transfers happening lets wait until the transfers are fully settled
+    accountsMod.check_account_balances(traders, start_balances, diff=diff, wait=15)
+
     post_transfer_bal_from_party = accountsMod.GetPartyAccountBal(
         context=context,
         trader=context["from_accounts_recurr_spam_test"][0],
@@ -1901,9 +1910,6 @@ def test_oneoff_transfer_with_changed_fee_factor(context):
         asset=context["AssetID"],
     )
     logging.info(f"{post_transfer_bal_from_party=}")
-    # Calculate expected balances after transfer - during epochs where funds were available
-    transfer_fees_calculated = int(old_fee_factor * transfer_amount_scaled)
-    per_epoch_amount = transfer_amount_scaled + transfer_fees_calculated
 
     logging.info(
         f"{transfer_fees_calculated=} {per_epoch_amount=} {no_of_epochs_successful=} {old_fee_factor=} {fee_factor=}"

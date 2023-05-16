@@ -298,6 +298,11 @@ stop-network: check
 	cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}"
 	@echo "Stop vegacapsule network: End"
 
+.PHONY: restart-network
+restart-network: \
+    cleanup \
+    start-network
+
 .PHONY: build-test-proto
 build-test-proto:
 	@echo "Build test proto: Start"

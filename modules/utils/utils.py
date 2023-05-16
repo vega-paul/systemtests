@@ -131,6 +131,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     now = time.time()
     logging.info(f'epoch_expiry: {datetime.datetime.utcfromtimestamp(epoch_expiry).strftime("%Y-%m-%dT%H:%M:%SZ")}')
     wait_time = max(epoch_expiry, now) + max_wait
+    logging.info(f"Waiting up to {wait_time} seconds for new epoch.")
     while time.time() <= wait_time:
         epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
@@ -150,7 +151,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     new_epoch = int(epoch_data.epoch.seq)
     assert (
         new_epoch == target_epoch
-    ), f"Did not reach epoch CHECK FOR CONSENSUS PANIC!!!!!!!!!!!!!!!!!!!!!{target_epoch}."
+    ), f"Did not reach epoch CHECK FOR CONSENSUS PANIC!!!!!!!!!!!!!!!!!!!!! Expected epoch: {target_epoch}."
 
 
 def pause_for_n_blocks(n_blocks=None, target_block=None):
@@ -159,13 +160,13 @@ def pause_for_n_blocks(n_blocks=None, target_block=None):
     """
     logging.info(f"pausing for {n_blocks} blocks, or until {target_block}....")
     if n_blocks is not None:
-        timeout = time.time() + (2 * n_blocks)  # block time is about a second, waiting twice this should do
+        timeout = time.time() + (3 * n_blocks)  # block time is about a second, waiting 3x this should do
         stats = networkMod.get_api_statistics()
         block_height = int(stats.statistics.block_height) + n_blocks
 
         logging.info(f"waiting until block height {block_height}")
         while time.time() <= timeout and int(stats.statistics.block_height) < block_height:
-            time.sleep(1)
+            time.sleep(0.2)
             stats = networkMod.get_api_statistics()
 
         assert (
@@ -242,6 +243,10 @@ def logger_init(context):
         handler = logger.handlers[0]
         logger.handlers.clear()
         logger.handlers.append(handler)
+        # This might be fine, perhaps we can enable in future. For now, it probably means some initial state the child
+        # threads need wasn't set up, which is probably a better thing to fix, since otherwise each child thread might
+        # be trying to arrange this state, and won't automatically hand that extra state back to the parent.
+        assert queue_listener is not None, "You're recursively launching threads! Probably wasn't intended?"
         return queue_listener.queue
 
     assert queue_listener is None, "Logging handlers not as expected. Someone/something has interfered with them."
@@ -674,8 +679,8 @@ def scan_events(
                                 add_row = True
                                 lets_return = True
 
-                        if event_type == "BUS_EVENT_TYPE_TX_ERROR":
-                            if row_check(row, search_list[0]):
+                        if event_type == "BUS_EVENT_TYPE_TRANSACTION_RESULT":
+                            if all([row_check(row, item) for item in search_list]):
                                 add_row = True
                                 lets_return = True
 
@@ -988,13 +993,21 @@ def pm_market_profile():
     return p
 
 
-def find_tx_error_event_by_hash(txHash, timeout=10):
+def get_transaction_result_by_hash(txHash, timeout=10):
     logging.info("Running TX Error check")
-    ebus_evnts = scan_events(
-        busEventTypeDict.get("TxErrEvent")["Name"],
+    return scan_events(
+        busEventTypeDict.get("TransactionResult")["Name"],
         search_list=[txHash],
         tmout=time.time() + timeout,
     )
+
+
+def find_failed_transaction_by_hash(txHash, timeout=10):
+    ebus_evnts = get_transaction_result_by_hash(txHash, timeout)
+    if len(ebus_evnts) == 1:
+        if "failure" not in json.loads(ebus_evnts[0])["transactionResult"]:
+            logging.info(f"Transaction result found for hash {txHash}, which did not fail.")
+            ebus_evnts = []
     if len(ebus_evnts) == 0:
         logging.info(f"No TX Error events with txHash {txHash}")
         return ""
@@ -1002,11 +1015,16 @@ def find_tx_error_event_by_hash(txHash, timeout=10):
 
 
 def find_tx_errors(search_string):
+    search_list = search_string if type(search_string) == list else [search_string]
     ebus_evnts = scan_events(
-        busEventTypeDict.get("TxErrEvent")["Name"],
-        search_list=[search_string],
+        busEventTypeDict.get("TransactionResult")["Name"],
+        search_list=search_list,
         tmout=time.time() + 10,
     )
+    if len(ebus_evnts) == 1:
+        if "failure" not in json.loads(ebus_evnts[0])["transactionResult"]:
+            logging.info(f"Transaction result found for hash {search_string}, which did not fail.")
+            ebus_evnts = []
     if len(ebus_evnts) == 0:
         logging.info(f"Failed to find TxErrEvent with search string {search_string}")
         return []
@@ -1374,12 +1392,18 @@ def fetch_latest_fe_graphql_queries_file():
     headers["Authorization"] = "Bearer {}".format(token)
     receive = api.get_rest(rest_base_url=download_url, urls=[], headers=headers)
 
-    with open(zip_file_path, "wb") as f:
-        f.write(receive.content)
+    try:
+        with open(zip_file_path, "wb") as f:
+            f.write(receive.content)
+    except Exception:
+        assert False, "Failed to fetch latest graphql queries file from github"
 
-    # Unzip the artifact
-    with zipfile.ZipFile(zip_file_path, "r") as zip_ref:
-        zip_ref.extractall(queries_file_path)
+    try:
+        # Unzip the artifact
+        with zipfile.ZipFile(zip_file_path, "r") as zip_ref:
+            zip_ref.extractall(queries_file_path)
+    except Exception:
+        assert False, "Failed to unzip latest graphql queries file retrieved from github"
 
     # Remove the zip file and clean up after ourselves
     if os.path.exists(zip_file_path):

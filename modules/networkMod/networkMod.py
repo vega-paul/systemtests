@@ -10,6 +10,8 @@ from typing import Tuple
 import grpc
 import json
 import hashlib
+
+import pytest
 from web3 import Web3
 
 from solcx import install_solc, compile_source, set_solc_version
@@ -168,7 +170,14 @@ def map_erc20_deposits(
 
 
 def submit_vega_withdraw_asset(
-    context, trader, erc20_asset_id, amount, trader_eth, already_scaled=False, expected_status="STATUS_FINALIZED"
+    context,
+    trader,
+    erc20_asset_id,
+    amount,
+    trader_eth,
+    already_scaled=False,
+    expected_status="STATUS_FINALIZED",
+    tx_err=None,
 ):
     tx_hash = astsMod.WithdrawAsset(
         context,
@@ -179,12 +188,27 @@ def submit_vega_withdraw_asset(
         already_scaled=already_scaled,
     )
 
+    # If we expected an error, find it.
+    if tx_err is not None:
+        assert not expected_status, "This function currently either expects a tx error, or a withdrawal event"
+        events = utils.find_tx_errors(search_string=tx_hash)
+        assert len(events) == 1
+        assert tx_err in events[0]
+        return None, events[0]
+
+    # Otherwise, check for the withdrawal event.
     pubkey = context["pubkeys"][trader]
 
     wth_id = ""
     # obtain withdrawal Id from event
     state = expected_status
     now = time.time()
+
+    if expected_status == "STATUS_FINALIZED":
+        # Check we got transaction successful result
+        events = utils.get_transaction_result_by_hash(txHash=tx_hash)
+        assert "failure" not in json.loads(events[0])["transactionResult"], f"Withdrawal transaction failed: {events}"
+
     events = utils.scan_events(
         busEventTypeDict.get("Withdrawal")["Name"],
         search_list=[tx_hash],
@@ -529,6 +553,18 @@ def make_nonce():
 
 def get_eth_accounts():
     return get_w3().eth.accounts
+
+
+def get_eth_account_for_node(node_id):
+    """
+    Return an eth account for the given node_id.
+
+    There are only 10 default eth accounts when the network gets big some nodes will
+    have to share.
+    """
+    idx = get_node_idx_for_node(node_id)
+    accounts = get_eth_accounts()
+    return accounts[idx % len(accounts)]
 
 
 def GetNetworkParams():
@@ -899,6 +935,12 @@ def get_vega_time():
     return float(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
 
 
+def get_grpc_response_headers(datanode=None):
+    stub = datanode.datanode_connection()
+    response, call = stub.grpc_stub_trd_data_v2.GetVegaTime.with_call(Empty())
+    return call.initial_metadata()
+
+
 def get_api_key_rotations_for_node(node_id=None):
     now = time.time()
     while time.time() <= now + 10:
@@ -1032,6 +1074,21 @@ def wallet_rpc_network_nodes():
     return wallet_nodes
 
 
+def find_stake_linking_by_hash(stake_linkings, tx_hash):
+    """
+    Return a stake_link proto message as json from `stake_linkings` which has the given ethereum tx_hash.
+    Returns None if one cannot be found
+    """
+
+    # find the one with our transaction hash
+    for stake_link in stake_linkings:
+        as_json = json.loads(MessageToJson(stake_link))
+        if tx_hash == as_json["txHash"]:
+            return as_json
+
+    return None
+
+
 def confirm_stake_linkings(
     pub_wallet,
     int_no_tokens,
@@ -1066,12 +1123,13 @@ def confirm_stake_linkings(
                 # did stake_linking ethereum event occur in or after trx block?
                 if stake_link.block_height >= block_number:
                     if stake_link.ethereum_address == from_ethereum:
-                        found_status = events_pb2.StakeLinking.Status.Name(stake_link.status)
-                        if events_pb2.StakeLinking.Status.STATUS_ACCEPTED == stake_link.status:
-                            if type == stake_link.type:
-                                if stake_link.amount == str(int_no_tokens):
-                                    confirmed_with_datanode = True
-                                    break
+                        if json.loads(MessageToJson(stake_link))["txHash"] == stake_transaction_hash:
+                            found_status = events_pb2.StakeLinking.Status.Name(stake_link.status)
+                            if events_pb2.StakeLinking.Status.STATUS_ACCEPTED == stake_link.status:
+                                if type == stake_link.type:
+                                    if stake_link.amount == str(int_no_tokens):
+                                        confirmed_with_datanode = True
+                                        break
 
             if confirmed_with_datanode:
                 break
@@ -1079,9 +1137,9 @@ def confirm_stake_linkings(
             last_exception = err
             logging.info(f"PartyStake error {err}")
         s += 1
-        time.sleep(1)
-        if s % 2 == 0:
-            logging.info(f"Found {found_status=} sleep {s}s - retrying GetStake...")
+        time.sleep(0.1)
+        if s % 5 == 0:
+            logging.info(f"Found {found_status=}. Will log again in {0.5}s - retrying GetStake...")
 
     if not confirmed_with_datanode:
         # Collect a little more error info. Grab list of nodes first, this call to VC can be slow. Then grab block
@@ -1092,10 +1150,39 @@ def confirm_stake_linkings(
         vega_node_time = datetime.strptime(nodes[0].statistics().vega_time[:-2], "%Y-%m-%dT%H:%M:%S.%f")
         lag = vega_node_time - data_node_time
         time_collecting = time.time() - start
+        assert (
+            confirmed_with_datanode
+        ), f"datanode fails to confirmed staking for trx {block_number=} {stake_transaction_hash=} {pub_wallet=} {int_no_tokens=}. Last exception was: {last_exception}. Data node lag: {str(lag)}. Time calculating data node lag (might account for some lag): {time_collecting}"
 
-    assert (
-        confirmed_with_datanode
-    ), f"datanode fails to confirmed staking for trx {block_number=} {stake_transaction_hash=} {pub_wallet=} {int_no_tokens=}. Last exception was: {last_exception}. Data node lag: {str(lag)}. Time calculating data node lag (might account for some lag): {time_collecting}"
+    # now we check core nodes the wallet service is connected to
+    for network_node in wallet_rpc_network_nodes():
+        logging.info(f"confirming stake linkings with {network_node.get_name()}")
+
+        confirmed_for_node = False
+        now = time.time()
+        while now + 2 > time.time():
+            parties_stake = network_node.stake_linkings(party=pub_wallet)[0]
+            stake_link = find_stake_linking_by_hash(parties_stake.stake_linkings, stake_transaction_hash)
+
+            if stake_link is None:
+                continue
+
+            logging.info(
+                f"found {stake_link['party']=} {stake_link['amount']=}, {stake_link['status']=} trx={stake_link['txHash']=}"
+            )
+            if stake_link["status"] == "STATUS_ACCEPTED":
+                assert stake_link["amount"] == str(
+                    int_no_tokens
+                ), f"found stake linking but with the wrong token amount, want {int_no_tokens} got {stake_link['amount']}"
+                logging.info(f"core node confirms trx with hash: {stake_transaction_hash}")
+                confirmed_for_node = True
+                break
+            time.sleep(0.1)
+
+        if not confirmed_for_node:
+            logging.info(f"{network_node.get_name()} did not see stake linking, it may be dead or very far behind")
+            return False
+
     logging.info(
         f"Stake linkings trx confirmed {found_status=} {block_number=} {stake_transaction_hash=} {pub_wallet=} {int_no_tokens=}"
     )
@@ -1339,8 +1426,7 @@ def all_nodes_undelegate():
 def remove_self_stake(context, node_detail):
     staking_bridge = network.StakingBridge()
     node_wallet_pk = node_detail["pubKey"]
-    node_idx = get_node_idx_for_node(node_detail["id"])
-    account = get_eth_accounts()[node_idx]
+    account = get_eth_account_for_node(node_detail["id"])
 
     current_balance = staking_bridge.stakingBridgeBalance(account, node_wallet_pk)
     if current_balance == 0:
@@ -1441,7 +1527,7 @@ def self_delegate(
     node_pk = node["pubKey"]
 
     # now node associates stake from a random eth index = node index
-    from_eth_account = get_eth_accounts()[get_node_idx_for_node(node_id_to_delegate_to)]
+    from_eth_account = get_eth_account_for_node(node_id_to_delegate_to)
     stakedBy = "stakedByOperator"
     node_operator_nominated = int(node[stakedBy])
     node_current_association = network.StakingBridge().stakingBridgeBalance(from_eth_account, node_pk)
@@ -1484,10 +1570,6 @@ def self_delegate(
     post_stake = network.StakingBridge().stakingBridgeBalance(delegator_node_eth_address, node_pk)
     logging.info(f"Post Stake Node associated balance now {post_stake}")
 
-    if auto_delegation:
-        logging.info(f"Core will auto delegate as we reached auto-delegation% - aborting delegation")
-        return
-
     delegate_amount = scaled_delegation_tokens if scaled_delegation_tokens is not None else scaled_staking_tokens
     logging.info(
         f"{delegator_node_eth_address=} delegates {delegate_amount=} from vega wallet {node_pk=} to {node_id_to_delegate_to=}"
@@ -1496,13 +1578,16 @@ def self_delegate(
     pre_delegate_operator_self_nominated = int(node[stakedBy])
     logging.info(f"Pre nomination Node {stakedBy} {pre_delegate_operator_self_nominated}")
 
-    submit_delegation_trx(
-        context,
-        node_id_to_delegate_to,
-        from_wallet_id,
-        delegate_amount,
-        confirm_delegation=False,
-    )
+    if not auto_delegation:
+        submit_delegation_trx(
+            context,
+            node_id_to_delegate_to,
+            from_wallet_id,
+            delegate_amount,
+            confirm_delegation=False,
+        )
+    else:
+        logging.info(f"Core will auto delegate as we reached auto-delegation% - wait for confirmation anyway")
 
     # submit_delegation_trx waits until the pending delegation is seen by the data-node but does not wait for the epoch in
     # which is is active (the next epoch) a timeout of 30 seconds is fine when the epoch length is small, but in tests
@@ -1757,7 +1842,6 @@ def _process_stake_worker_tasks(context, stake_worker_tasks, processing_list, as
         deposit_balances = astsMod.deposit_assets(context, parties_need_balances, asset=asset_to_deposit)
 
 
-@timefunc
 def top_up_asset_balance(stakeholders, asset, min_required=None, top_up_amount=100000000):
     logging.info(
         f"Checking for top-up for parties={stakeholders} asset={asset} min_required={min_required} top_up_amount={top_up_amount}"
@@ -1879,7 +1963,7 @@ def submit_undelegation_trx(
             txHash = resp["txHash"]
             delegation_event = utils.scan_events(busEventTypeDict.get("Delegation")["Name"], tx_hash=txHash)
         if len(delegation_event) == 0:
-            txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=5)
+            txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=5)
             logging.info(f"tx_error---->{txerr_event}")
             if tx_err:
                 assert tx_err in txerr_event, f"Did not find expected tx error {tx_err} in {txerr_event}"
@@ -1918,7 +2002,7 @@ def submit_delegation_trx(
             txHash = resp["txHash"]
             delegation_event = utils.scan_events(busEventTypeDict.get("Delegation")["Name"], tx_hash=txHash)
         if len(delegation_event) == 0:
-            txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=5)
+            txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=5)
             logging.info(f"tx_error---->{txerr_event}")
             if tx_err is not None:
                 assert tx_err in txerr_event, f"Did not find expected tx error {tx_err} in {txerr_event}"
@@ -2099,7 +2183,7 @@ def issues_signatures_submission(context, node_id, kind, ethereum_address, node_
     except TypeError:
         pass
     else:
-        txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
+        txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=3)
         logging.info(f"Post TX found tx_error---->{txerr_event}")
 
     return resp
@@ -2120,7 +2204,7 @@ def new_issues_signatures_submission(context, submitter, kind, node_id, node_pub
     except TypeError:
         pass
     else:
-        txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
+        txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=3)
         if len(txerr_event) > 0:
             logging.info(f"Post TX found tx_error---->{txerr_event}")
     return resp
@@ -2404,7 +2488,7 @@ def submit_upgrade_proposal(pubkey, block_height, version, confirm_proposal=True
         raise Exception(f"Error submitting upgrade proposal: {resp}")
     else:
         if confirm_proposal:
-            txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
+            txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=3)
             logging.info(f"Post TX found tx_error---->{txerr_event}")
             assert txerr_event == "", f"Error submitting upgrade proposal: {txerr_event}"
             # TODO: Check data node leaves proposal as pending.
@@ -2580,7 +2664,25 @@ def update_datanode_data_retention_config_value(datanode=None, retention_period=
     datanode.write_datanode_config(new_cfg=datanode_config)
 
 
-def wait_for_datanode_to_start(datanode_home=None, wait=180, expect_failure=False, failure_message=None):
+def update_datanode_rate_limiting_config_value(datanode=None):
+    datanode_config = datanode.read_datanode_config()
+    datanode_config["API"]["RateLimit"]["BanFor"] = "45s"
+    datanode_config["API"]["RateLimit"]["Burst"] = 45
+    datanode_config["API"]["RateLimit"]["Enabled"] = True
+    datanode_config["API"]["RateLimit"]["Rate"] = 15.0
+    datanode_config["API"]["RateLimit"]["TTL"] = "1h0m0s"
+
+    datanode_config["Gateway"]["RateLimit"]["BanFor"] = "60s"
+    datanode_config["Gateway"]["RateLimit"]["Burst"] = 50
+    datanode_config["Gateway"]["RateLimit"]["Enabled"] = True
+    datanode_config["Gateway"]["RateLimit"]["Rate"] = 25.0
+    datanode_config["Gateway"]["RateLimit"]["TTL"] = "1h0m0s"
+
+    # Save the config change
+    datanode.write_datanode_config(new_cfg=datanode_config)
+
+
+def wait_for_datanode_to_start(datanode_home=None, wait=60, expect_failure=False, failure_message=None):
     now = time.time()
     while time.time() <= now + wait:
         try:
@@ -2774,7 +2876,12 @@ def get_history_segments_of_all_datanodes():
 
 
 def add_datanode(
-    context, datanode_start_block=None, core_node_start_block=None, datanode_type=None, retention_period="1 day"
+    context,
+    datanode_start_block=None,
+    core_node_start_block=None,
+    datanode_type=None,
+    retention_period="1 day",
+    enable_rate_limiting=False,
 ):
     logging.info("Calling create datanode 5 times")
     datanode = add_and_wait_for_datanode(
@@ -2783,18 +2890,27 @@ def add_datanode(
         core_node_start_block=core_node_start_block,
         datanode_type=datanode_type,
         retention_period=retention_period,
+        enable_rate_limiting=enable_rate_limiting,
     )
     return datanode
 
 
 def add_and_wait_for_datanode(
-    context, datanode_start_block=None, core_node_start_block=None, datanode_type=None, retention_period="1 day"
+    context,
+    datanode_start_block=None,
+    core_node_start_block=None,
+    datanode_type=None,
+    retention_period="1 day",
+    enable_rate_limiting=False,
 ):
-    for i in range(5):
+    for i in range(10):
         logging.info(f"Attempting adding and starting datanode - {i}")
         datanode = Network.add_node(mode="full")
         if datanode_type is not None:
             update_datanode_data_retention_config_value(datanode=datanode, retention_period=retention_period)
+
+        if enable_rate_limiting:
+            update_datanode_rate_limiting_config_value(datanode=datanode)
 
         # Set the dehistory configs
         if datanode_start_block == "FROM_LATEST":
@@ -2821,18 +2937,19 @@ def add_and_wait_for_datanode(
         else:
             datanode.start()
 
+        # Add the new datanode to context to be removed from the network at the end of the test
+        context["restored_datanodes"].append(datanode.get_name())
+
         # Wait for the datanode to start successfully
         datanode_start_status = wait_for_datanode(datanode=datanode)
         if datanode_start_status:
-            context["restored_datanodes"].append(datanode.get_name())
             return datanode
         else:
-            Network.remove_node(node=datanode)
-            dehistory_snapshot_interval = int(return_network_param("snapshot.interval.length"))
-            time.sleep(dehistory_snapshot_interval + 5)
+            # New datanode hasn't started, so wait for the golden node to produce a new history segment
+            utils.wait_for_new_snapshot()
 
-    # Fail the test if the datanode doesn't start successfully after 5 attempts
-    assert False, "Unable to start datanode after 5 attempts"
+    # Fail the test if the datanode doesn't start successfully after 10 attempts
+    assert False, "Unable to start datanode after 10 attempts"
 
 
 def get_datanode_most_recent_history_segment():
@@ -2892,7 +3009,7 @@ def wait_for_node_status(node_id, status, timeout=30):
     ), f"expected status of {status} got {node_details['rankingScore']['status']}"
 
 
-def wait_until_performance_score_non_zero(chosen_node, custom_value):
+def wait_until_performance_score_non_zero(chosen_node, custom_value=None):
     now = time.time()
     while time.time() <= now + 30:
         node_detail = get_node_details(node=chosen_node["id"])
@@ -3020,6 +3137,25 @@ def submit_multiple_delegation_transactions(number_of_txns=None, node_id=None, d
     return delegation_results
 
 
+def set_self_delegation(context, node_details, target):
+    # scale it
+    target = target * 1000000000000000000
+    logging.info(f"aiming for {target}")
+    for node_detail in node_details:
+        to_stake = target - int(node_detail["stakedByOperator"])
+        logging.info(f"aiming for {target} {node_detail['id']} has {node_detail['stakedTotal']}")
+        if to_stake == 0:
+            continue
+
+        if to_stake > 0:
+            self_delegate(context, node_detail["id"], to_stake, already_scaled=True)
+            continue
+
+        if to_stake < 0:
+            self_undelegate(context, node_detail["id"], abs(to_stake), already_scaled=True)
+            continue
+
+
 def check_norm_score_perf_score(scores):
     """
     if performance score are both 1 and the normalisedScore split still isn’t 50/50 thats a bug
@@ -3054,6 +3190,22 @@ def check_norm_score_perf_score(scores):
     # if ersatz perf scores are elements identical - expect norm scores same
     if er_perf_scores.count(er_perf_scores[0]) == len(er_perf_scores):
         assert er_norm_scores.count(er_norm_scores[0]) == len(er_norm_scores)
+
+
+def check_datanode_rate_limiting_config(datanode=None):
+    datanode_config = datanode.read_datanode_config()
+
+    assert datanode_config["API"]["RateLimit"]["BanFor"] is not None
+    assert datanode_config["API"]["RateLimit"]["Burst"] > 0
+    assert datanode_config["API"]["RateLimit"]["Enabled"] is True
+    assert datanode_config["API"]["RateLimit"]["Rate"] > 0
+    assert datanode_config["API"]["RateLimit"]["TTL"] is not None
+
+    assert datanode_config["Gateway"]["RateLimit"]["BanFor"] is not None
+    assert datanode_config["Gateway"]["RateLimit"]["Burst"] > 0
+    assert datanode_config["Gateway"]["RateLimit"]["Enabled"] is True
+    assert datanode_config["Gateway"]["RateLimit"]["Rate"] > 0
+    assert datanode_config["Gateway"]["RateLimit"]["TTL"] is not None
 
 
 def wait_for_voting_ban_to_be_applied(trader_pub_key=None, wait_time=15, raise_error=True):

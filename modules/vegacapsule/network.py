@@ -58,6 +58,13 @@ class Network:
         return None
 
     @staticmethod
+    def get_wallet_service():
+        """
+        Return a `WalletService` which can be used to control and manage the wallet-service running on the network
+        """
+        return WalletService(settings.CAPSULE_WALLET_SERVICE_NAME, settings.WALLET_SERVICE_HOME)
+
+    @staticmethod
     def list_nodes(mode=None, wallet_type=None):
         """
         Return a list of Nodes in the networkMod with the given Mode
@@ -202,6 +209,7 @@ class Network:
 
     @staticmethod
     def wait_for_data_node_ready(timeout):
+        """Waits for a data node to be alive and returning an epoch which is current."""
         start = time.time()
         # Data node can be a little slow catching up on epoch data from during checkpoints. Give it a chance.
         now = int(time.time() * 1000000000)
@@ -226,7 +234,7 @@ class Network:
             time.sleep(0.2)
         assert epoch_start and epoch_expiry, f"Network did not return epoch data in {timeout} seconds."
         assert now > epoch_start and now < epoch_expiry
-        logging.info("Network is ready.")
+        logging.info(f"Network is ready. Current epoch: {epoch['seq']}, expiry: {epoch_expiry}")
 
     @staticmethod
     def wait_for_node_up(node, target_block_height=None, timeout=30):
@@ -318,7 +326,8 @@ class Network:
     @staticmethod
     def current_network_genesis_as_json():
         """Returns the default genesis file used by vegacapsule as json."""
-        current_network_genesis_path = pathlib.Path(f"{NETWORK_HOME_PATH}/tendermint/node0/config/genesis.json")
+        node = Network.list_nodes()[0]
+        current_network_genesis_path = pathlib.Path(node.get_tm_home(), "config/genesis.json")
         return Genesis(genesis_path=current_network_genesis_path).genesis
 
     @staticmethod
@@ -327,7 +336,7 @@ class Network:
         vegacapsule.protocol_upgrade(run_config_path, release_tag)
 
     @staticmethod
-    def reset_network(config=VEGACAPSULE_CONFIG_FILENAME, reason=None):
+    def reset_network(config=RESET_NETWORK_CONFIG_FILENAME, reason=None):
         """Resets the network to the state originally specified in the HCL.
         reason:    Optionally specify the reason the scanners were reset, to include in the event logs to aid in
         traceability.
@@ -364,9 +373,12 @@ class Network:
 
             # Must also init multisig
             vegacapsule.multisig_init()
-            # Wipe context object, since nonoe of those pubkeys apply anymore
+            # Wipe context object, since none of those pubkeys apply anymore
+            # We do, however, want to save the current test name, and put it back in the clean context.
             context = settings.get_context()
+            current_test_name = context["current_test_name"]
             context.clear()
+            context["current_test_name"] = current_test_name
             # Must refresh urls and channels, in case the type of network changed, i.e: Data node ports, etc...
             settings.setup_base_urls()
             api.refresh_channels()
@@ -383,7 +395,6 @@ class Network:
     def context_setup(context):
         """Do this setup in a non-fixture function, so that it can be called again by test code if we need to reset context,
         such as when the network is reset."""
-        context.setdefault("cancel_traders", [])
         context.setdefault("pubkeys", {})
         # store all network params from datanode ListNetworkParameters which are our network startup values
         logging.info(f"Storing startup genesis network params")
@@ -401,6 +412,47 @@ class Network:
         for node in Network.list_nodes(mode="validator"):
             ruser, node_wallet_pk = networkMod.wallet_return_token(node.get_node_id())
             c["pubkeys"][ruser] = node_wallet_pk
+
+
+class WalletService:
+    def __init__(self, job_name, home_path):
+        self.job_name = job_name
+        self.home_path = home_path
+
+    def stop(self):
+        """
+        Stop the wallet-service
+        """
+        vegacapsule.stop_job(self.job_name)
+
+    def start(self):
+        """
+        Start the wallet-service
+        """
+        vegacapsule.start_job(self.job_name)
+
+    def restart(self):
+        """
+        Restart the wallet-service
+        """
+        self.stop()
+        self.start()
+
+    def read_network_config(self):
+        """
+        Return the network config file that wallet-service is run with
+        """
+        network_cfg_path = os.path.join(self.home_path, "config", "wallet-service", "networks", "DV.toml")
+        logging.info(f"getting wallet-service config at: {network_cfg_path}")
+        return toml.load(network_cfg_path)
+
+    def write_network_config(self, new_cfg):
+        """
+        Write `new_cfg` into the network config file the wallet-service is run with
+        """
+        network_cfg_path = os.path.join(self.home_path, "config", "wallet-service", "networks", "DV.toml")
+        with open(network_cfg_path, "w") as f:
+            f.write(toml.dumps(new_cfg))
 
 
 class Node:
@@ -646,6 +698,18 @@ class Node:
         stub = self.datanode_connection()
         response = stub.GetMostRecentNetworkHistorySegment(Empty())
         return json.loads(MessageToJson(response, including_default_value_fields=True))
+
+    def get_datanode_grpc_response_headers(self):
+        stub = self.datanode_connection()
+        try:
+            response, call = stub.GetMostRecentNetworkHistorySegment.with_call(Empty())
+            return call.code, call.initial_metadata()
+        except grpc.RpcError as e:
+            return e.code, e.initial_metadata()
+            if e.code() == grpc.StatusCode.UNAVAILABLE:
+                logging.info(f"Waiting for network ready. Currently: Data node RPC 'UNAVAILABLE' error.")
+            else:
+                logging.exception(f"Datanode not yet ready - Data node RPC error.")
 
     def get_list_of_all_history_segments(self):
         stub = self.datanode_connection()
@@ -1321,6 +1385,7 @@ class ERC20Bridge:
         already_scaled=False,
         expected_status="STATUS_FINALIZED",
         withdraw_retry=False,
+        tx_err=None,
     ):
         logging.info("erc20 Token withdrawals for users - start")
         if "str" in str(type(token)):
@@ -1340,7 +1405,12 @@ class ERC20Bridge:
             trader_eth,
             already_scaled=already_scaled,
             expected_status=expected_status,
+            tx_err=tx_err,
         )
+
+        if tx_err is not None:
+            assert wth_id == None and found_state is not None
+            return wth_id, found_state
 
         if (expected_status == "STATUS_REJECTED" and found_state == "STATUS_REJECTED") or confirm_withdrawal == False:
             return wth_id, found_state

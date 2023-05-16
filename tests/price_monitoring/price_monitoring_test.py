@@ -70,7 +70,6 @@ def test_triggers_available_via_api_and_max_triggers_allowed_is_five(context, pr
     0032-PRIM-001 - Market's price monitoring parameters and triggers (horizon, confidence level, auction extension triplet) can be queried via APIs.
     0032-PRIM-007 - A maximum of 5 price monitoring triggers can be added per market
     """
-    proposer = proposer
     # propose market and verify it has no price mon triggers
     _market = governMod.Market(context, proposer=proposer, assetId=asset)
     _market.propose(proposer)
@@ -223,7 +222,6 @@ def test_change_of_priceMonitoringParameters(context, proposer, asset, lambda_va
     0032-PRIM-016 - Specifying a probability outside the range [0.9,1) results in an error.
     0032-PRIM-017 - Specifying a non-positive auction extension results in an error.
     """
-    proposer = proposer
     # propose market and verify it has no price mon triggers
     _market = governMod.Market(context, proposer=proposer, assetId=asset)
     _market.propose(proposer)
@@ -365,8 +363,6 @@ def test_auction_extends_if_trades_during_it_are_priced_outside_monitoring_bound
     0032-PRIM-013 - When market is in price monitoring auction, change of `priceMonitoringParameters` doesn't affect the previously calculated auction end time,
     any remaining price monitoring bounds cannot extend the auction further. Upon uncrossing price monitoring bounds get reset using the updated parameter values.
     """
-    traders = traders
-    proposer = proposer
     _market = governMod.Market(
         context,
         proposer=proposer,

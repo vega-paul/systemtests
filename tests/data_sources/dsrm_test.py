@@ -16,11 +16,9 @@ from modules.orderMod import ordersMod
 from modules.utils import utils
 
 """
-0046-DSRM-001 - covered in any test that succesfully creates a market with a signed oracle
-0046-DSRM-004 - covered in DSRC-005
-0046-DSRM-005 - covered in DSRC-004
-0046-DSRM-008 - covered in DSRC-006
-0046-DSRM-014 - covered in DSRC-001
+0046-DSRM-001: covered in any test that successfully creates a market with a signed oracle
+0046-DSRM-014: covered in DSRC-001
+0046-DSRM-008: covered in DSRC-006
 """
 
 context = None
@@ -215,6 +213,8 @@ def test_oracles_can_be_signed_with_multiple_keys(
     context, dsrm_available_stakeholders, dsrm_proposer, dsrm_asset, dsrm_traders
 ):
     """
+    0046-DSRM-001: covered in any test that successfully creates a market with a signed oracle
+    0046-DSRM-014: covered by 0046-DSRM-001
     0046-DSRM-016
     Reject any SubmitData tx that is a duplicate (i.e. contains exactly the same data payload and is for the same data
     source), even if it is signed by a different signer (assuming the source has multiple configured signers) or
@@ -442,15 +442,19 @@ def test_open_oracle(context, dsrm_proposer, dsrm_asset, condition, value):
     _market = governMod.Market(
         context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle
     )
-    _market.propose(proposer, state="Enacted")
 
-    # Take market into continuous trading
-    ordersMod.reset_market(context, _market.id, keep_orders=True)
+    if condition in ["LessThan", "LessThanEqual"]:
+        exception = "data source spec time value is used with 'less than' or 'less than equal'"
+        _market.propose(proposer, state="Rejected", proposal_exception_expected=exception)
+    else:
+        _market.propose(proposer)
 
-    # oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(_market.id, timeout=50)
+        # Take market into continuous trading
+        ordersMod.reset_market(context, _market.id, keep_orders=True)
 
-    oracle.send_message(pubkey=proposer, message=MESSAGE)
-    logging.info(f"ORACLE SPEC TERMINATION:{oracle.termination_spec}")
-    logging.info(f"ORACLE SPEC SETTLEMENT:{oracle.settlement_spec}")
-    wait_for_market_settled(_market.id)
+        wait_for_market_terminated(_market.id, timeout=50)
+
+        oracle.send_message(pubkey=proposer, message=MESSAGE)
+        logging.info(f"ORACLE SPEC TERMINATION:{oracle.termination_spec}")
+        logging.info(f"ORACLE SPEC SETTLEMENT:{oracle.settlement_spec}")
+        wait_for_market_settled(_market.id)

@@ -1,5 +1,6 @@
 import time
 
+import settings
 from modules.marketTrad.marketsTrading import *
 from modules.acctsMod import accountsMod
 from modules.genMod import genesis
@@ -13,10 +14,9 @@ from modules.rewardMod import rewardMod
 from modules.vegacapsule import network
 
 current_dir = pathlib.Path(__file__).parent
-mainnet_genesis_path = pathlib.Path(f"{current_dir}/mainnet/genesis.json")
 mainnet_checkpoint_path = pathlib.Path(f"{current_dir}/checkpoint-resume.json")
 new_checkpoint_path = pathlib.Path(f"{current_dir}/after_checkpoint_load.json")
-mnnt_genesis = genesis.Genesis(genesis_path=mainnet_genesis_path)
+mnnt_genesis = genesis.Genesis(genesis_path=settings.MAINNET_GENESIS_FILE)
 
 # Running these tests:
 # Make sure there is a mainnet private networkMod available

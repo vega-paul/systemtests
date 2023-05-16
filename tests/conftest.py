@@ -1,3 +1,4 @@
+import logging
 import time
 import pytest
 import settings
@@ -24,7 +25,8 @@ def setup_module(module):
 @pytest.fixture(scope="session", autouse=True)
 def test_run_setup(request, context):
     session_start_time = time.time()
-    st = f"Setup Test Level Session {request.node.name}"
+    session_start_block = networkMod.get_api_statistics().statistics.block_height
+    st = f"Setup Test Level Session {request.node.name} (block #{session_start_block})"
     logging.info("*" * len(st))
     logging.info(st)
     logging.info("*" * len(st))
@@ -48,7 +50,8 @@ def test_run_setup(request, context):
         utils.reset_epoch(context)
     yield
     session_finish_time = time.time()
-    st_end = f"Teardown Test Level Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s"
+    session_finish_block = networkMod.get_api_statistics().statistics.block_height
+    st_end = f"Teardown Test Level Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s (block #{session_finish_block})"
     logging.info("*" * len(st_end))
     logging.info(st_end)
     logging.info("*" * len(st_end))
@@ -170,7 +173,18 @@ def asset(context):
 
 @pytest.fixture(scope="function")
 def market(context):
-    return governMod.market(context, reset=True)
+    try:
+        return governMod.market(context, reset=True)
+    except Exception as e:
+        # For a very specific kind of failure, if we detect it in this fixture, we'd like to workaround.
+        if "Core did not match orders" in str(e):
+            market = context["MarketID"]
+            market_data = marketsTrading.get_market_data(market)
+            if market_data["extensionTrigger"] == "AUCTION_TRIGGER_LIQUIDITY_TARGET_NOT_MET":
+                # TODO: Fix this rather than grabbing a new market, and/or log the error as a failure at the end,
+                #  perhaps?
+                logging.warning("Previous test left market in unrecoverable state. Creating a new market.")
+                return governMod.market(context, create_new=True)
 
 
 @pytest.fixture(scope="function")
@@ -261,6 +275,19 @@ def ensure_node_is_validator(network_node):
     utils.announce_node_to_pending(network_node, network_node.get_vega_pub_key(), network_node.get_index())
     networkMod.self_delegate(settings.get_context(), node_id, tokens, already_scaled=True)
     networkMod.get_node_details(node=node_id)
+
+
+@pytest.fixture
+def reset_network(request):
+    """
+    Reset the network at the end of the test
+    """
+    yield
+    network.Network.reset_network(
+        config=f"{RESET_NETWORK_CONFIG_FILENAME}",
+        reason=f"Resetting network as part of teardown for {request.node.name}",
+    )
+    networkMod.all_nodes_self_delegate(settings.context)
 
 
 @pytest.fixture
@@ -371,11 +398,12 @@ def with_dropped_nodes(context, require_five_nodes):
 
 
 @pytest.fixture
-def new_node_generator():
+def new_node_generator(available_stakeholders):
     """
     Fixture which returns a function that a test can use to spin up a new node in the network where, regardless
     of the number of nodes create, the fixture will cleanup and remove all nodes at the end of the test
     """
+    # available_stakeholders fixture ensures that props which can be used for network params in yield step are available
 
     context = settings.get_context()
 
@@ -487,6 +515,12 @@ def new_node_generator():
         # we have to do this after everything since if the node we added has ALL OF THE STAKE
         # then when it stops there isn't enough tm voting power between the rest of the nodes for the network
         # to continue, so we make sure it is no more before removing it from vegacapsule
+        all_node_names = [n.get_name() for n in Network.list_nodes()]
         for node in new_nodes:
-            node["network_node"].stop()
-            Network.remove_node(node["network_node"])
+            n = node["network_node"]
+            if n.get_name() in all_node_names:
+                n.stop()
+                Network.remove_node(n)
+            else:
+                logging.info(f"{n.get_name()} already removed")
+        logging.info("_add_new_node teardown not required completed")

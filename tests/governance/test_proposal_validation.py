@@ -190,8 +190,12 @@ def test_multi_vote_yn_open(context):
     0028-GOVE-005
     """
     proposer = context["threshold_proposer_traders"][0]
-    proposal = NetworkParam(context, keyChange="spam.protection.max.votes", valChange="4")
-    proposal.propose(proposer, state="Declined", voter_profile=[proposer, proposer], vote_profile=["Y", "N"])
+    proposal = NetworkParam(
+        context, keyChange="spam.protection.max.votes", valChange="4", closeTimeOffset=20, enactTimeOffset=22
+    )
+    proposal.propose(
+        proposer, state="Declined", voter_profile=[proposer, proposer], vote_profile=["Y", "N"], confirm_vote=True
+    )
 
     wait_for_proposal_state(prop_id=proposal.id, state="STATE_DECLINED")
     assert not governMod.CheckVoteForProposalId(context, proposer, proposal.id, "yes")
@@ -551,9 +555,9 @@ def test_VoteEnactedMarket(context):
     proposal.propose(proposer, state="Enacted", voter_profile=[proposer, voter, voter2], vote_profile=["Y", "Y", "N"])
     wait_for_proposal_state(prop_id=proposal.id, state="STATE_ENACTED")
     proposal.vote(voter_profile=[voter], vote_profile=["N"], vote_closure_time=10)
-    assert "proposal does not exist" in str(
-        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[proposal.id], tmout=time.time() + 30)
-    ), f"Proposal error not found in TX_ERROR event"
+    assert "proposal does not exist" in utils.find_failed_transaction_by_hash(
+        proposal.wallet_response["txHash"]
+    ), f"Proposal error not found in transaction result event"
 
 
 @pytest.mark.full
@@ -576,9 +580,9 @@ def test_VoteDeclinedMarket(context):
     proposal.propose(proposer, vote_profile=["N"], voter_profile=[voter], state="Declined")
 
     proposal.vote(voter_profile=[voter], vote_profile=["Y"], vote_closure_time=10)
-    assert "proposal does not exist" in str(
-        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[proposal.id], tmout=time.time() + 10)
-    ), f"Proposal error not found in TX_ERROR event"
+    assert "proposal does not exist" in utils.find_failed_transaction_by_hash(
+        proposal.wallet_response["txHash"]
+    ), f"Proposal error not found in transaction result event"
 
 
 @pytest.mark.full
@@ -666,8 +670,8 @@ def test_Vote_WithdrawAllDuringVote(context, fix_staking_bridge_instance):
         context,
         keyChange="spam.protection.max.votes",
         valChange=context[network_params]["spam.protection.max.votes"],
-        closeTimeOffset=40,
-        enactTimeOffset=42,
+        closeTimeOffset=30,
+        enactTimeOffset=32,
     )
     now = time.time()
     proposal.propose(proposer, state="Open")
@@ -782,62 +786,75 @@ def test_graphQl_CheckMetaData():
     Checks that metadata values are in New proposals.
     """
     logging.info(f"Validating graphql full proposal query....")
-    query = """
-  {
-  proposalsConnection {
-    edges {
-      node {
-        id
-        reference
-        state
-        party {
-          id
-        }
-        datetime
-        terms {      
-          change{
-            ... on UpdateNetworkParameter {
-              networkParameter {
-                key
-                value
+    proposal_types = ["TYPE_NEW_MARKET", "TYPE_NEW_ASSET", "TYPE_NETWORK_PARAMETERS"]
+    for proposal_type in proposal_types:
+        query = """
+      {
+      proposalsConnection (proposalType: $proposal_types) {
+        edges {
+          node {
+            id
+            reference
+            state
+            party {
+              id
+            }
+            datetime
+            terms {      
+              change{
+                ... on UpdateNetworkParameter {
+                  networkParameter {
+                    key
+                    value
+                  }
+                }
+              }
+              closingDatetime
+              enactmentDatetime
+            }
+            votes {
+              no {
+                totalNumber
+                totalWeight
+                totalTokens
+              }
+              yes {
+                totalNumber
+                totalWeight
+                totalTokens
               }
             }
-          }
-          closingDatetime
-          enactmentDatetime
-        }
-        votes {
-          no {
-            totalNumber
-            totalWeight
-            totalTokens
-          }
-          yes {
-            totalNumber
-            totalWeight
-            totalTokens
+            rejectionReason
+            errorDetails
           }
         }
-        rejectionReason
-        errorDetails
       }
     }
-  }
-}
-    """
-    r = requests.post(get_base_url()["data_gql_node"], json={"query": query})
-    json_data = json.loads(r.text)
-    keyfields = ["id", "reference", "state", "party", "datetime", "terms", "votes", "rejectionReason", "errorDetails"]
-    terms_fields = ["change", "closingDatetime", "enactmentDatetime"]
-    votes_fields = ["totalNumber", "totalWeight", "totalTokens"]
-    for prop in json_data["data"]["proposalsConnection"]["edges"]:
-        prop_node = prop["node"]
-        if prop_node:
-            assert all([prop_node.get(field, "missing") != "missing" for field in keyfields])
-            assert all([prop_node["terms"].get(field, "missing") != "missing" for field in terms_fields])
-            assert all([prop_node["votes"]["no"].get(field, "missing") != "missing" for field in votes_fields])
-            assert all([prop_node["votes"]["yes"].get(field, "missing") != "missing" for field in votes_fields])
-    logging.info(f"graphql query {query} validated")
+        """
+        query = query.replace("$proposal_types", proposal_type)
+        r = requests.post(get_base_url()["data_gql_node"], json={"query": query})
+        json_data = json.loads(r.text)
+        keyfields = [
+            "id",
+            "reference",
+            "state",
+            "party",
+            "datetime",
+            "terms",
+            "votes",
+            "rejectionReason",
+            "errorDetails",
+        ]
+        terms_fields = ["change", "closingDatetime", "enactmentDatetime"]
+        votes_fields = ["totalNumber", "totalWeight", "totalTokens"]
+        for prop in json_data["data"]["proposalsConnection"]["edges"]:
+            prop_node = prop["node"]
+            if prop_node:
+                assert all([prop_node.get(field, "missing") != "missing" for field in keyfields])
+                assert all([prop_node["terms"].get(field, "missing") != "missing" for field in terms_fields])
+                assert all([prop_node["votes"]["no"].get(field, "missing") != "missing" for field in votes_fields])
+                assert all([prop_node["votes"]["yes"].get(field, "missing") != "missing" for field in votes_fields])
+        logging.info(f"graphql query {query} validated")
 
 
 @pytest.mark.proposals
@@ -1356,8 +1373,7 @@ def test_proposal_with_invalid_title_is_rejected(context, proposer, bad_title, e
     All proposals with a title field that is empty, or not between 1 and 100 characters, will be rejected
     """
     # create and propose a new market
-    proposer = proposer
-    market = governMod.Market(context, proposer=proposer)
+    market = governMod.Market(context, proposer)
     market.propose(proposer)
     # update market with bad proposal title
     updated_market = UpdateMarket(context, market.id, proposer, proposal_title=bad_title)
@@ -1507,7 +1523,12 @@ def test_risk_factor_update_agreed_by_consensus(context, proposer, lambda_val, t
     Note: if risk factors update is agreed, a record takes place, hence making this observable in the event bus
     """
     # create a new market with the default risk profile
-    market1 = governMod.Market(context, proposer, ins_name="Risk factor market", ins_code="riskfactor")
+    market1 = governMod.Market(
+        context,
+        proposer,
+        ins_name="Risk factor market",
+        ins_code="riskfactor",
+    )
     market1.propose(proposer)
     # now we upgrade each param to see a new risk factor event
     upgrade_market = governMod.UpdateMarket(
