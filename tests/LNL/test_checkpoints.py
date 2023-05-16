@@ -4,7 +4,7 @@ import settings
 from modules.marketTrad.marketsTrading import *
 from modules.acctsMod import accountsMod
 from modules.genMod import genesis
-from modules.lnlMod.lnlMod import json_compare
+from modules.lnlMod.lnlMod import json_compare, check_duplicated_accounts
 import logging
 import pytest
 
@@ -85,15 +85,13 @@ def check_balances(balances):
         if len(account["accounts"]) < 0:
             assert False, f"No account for party: {party_id} found"
         elif len(account["accounts"]) > 1:
-            assert (
-                False
-            ), f"Found party {party_id} with multiple accounts. This might be fine, but this script is not coded to cope!"
-
-        assert len(account["accounts"]) == 1
-        account = account["accounts"][0]
-        assert account["owner"] == party_id
-        assert account["balance"] == balance
-        assert account["asset"] == asset
+            check_duplicated_accounts(account["accounts"])
+        else:
+            assert len(account["accounts"]) == 1
+            account = account["accounts"][0]
+            assert account["owner"] == party_id
+            assert account["balance"] == balance
+            assert account["asset"] == asset
 
 
 def check_assets(assets):

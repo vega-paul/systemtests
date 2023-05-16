@@ -5,7 +5,7 @@ import os
 import modules.vegacapsule.commands as vegacapsule
 import modules.vegacapsule.vega_commands as vega_commands
 from modules.networkMod import networkMod
-from modules.lnlMod.lnlMod import json_compare
+from modules.lnlMod.lnlMod import json_compare, check_duplicated_accounts
 from modules.vegacapsule import network
 from modules.acctsMod import accountsMod
 from modules.utils import utils
@@ -80,19 +80,6 @@ def test_extended_lnl():
     check_accounts(after_pup_accounts)
 
     # TODO: Compare orders on markets in future when trading is active: https://github.com/vegaprotocol/system-tests/issues/1920
-
-# When asset listing is enabled we can have multiple accounts per party. 
-# However it is important to check if assets are not duplicated
-def check_duplicated_accounts(all_party_accounts):
-    accounts_dict = dict()
-    for account in all_party_accounts:
-        key = "{}_{}_{}".format(account["type"], account['asset'], account['marketId'])
-        assert key not in accounts_dict, "Multiple accounts found for (owner: {}, type: {}, asset: {}, market)".format(
-            account["owner"], account["type"], account["asset"], account['marketId']
-        )
-
-        accounts_dict[key] = True
-    
 
 def check_accounts(api_accounts):
     assert "accounts" in api_accounts, "Invalid accounts from the API given"
