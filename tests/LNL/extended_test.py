@@ -81,6 +81,7 @@ def test_extended_lnl():
 
     # TODO: Compare orders on markets in future when trading is active: https://github.com/vegaprotocol/system-tests/issues/1920
 
+
 def check_accounts(api_accounts):
     assert "accounts" in api_accounts, "Invalid accounts from the API given"
     # check infra account exist
@@ -105,7 +106,6 @@ def check_accounts(api_accounts):
             and account["asset"] == account["asset"]
         ]
         check_duplicated_accounts(all_party_accounts)
-        
 
 
 def compare_markets(before_pup, after_pup):

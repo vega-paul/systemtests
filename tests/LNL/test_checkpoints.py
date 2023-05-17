@@ -110,14 +110,9 @@ def check_assets(assets):
         if not "status" in assets[i]:
             assets[i]["status"] = "STATUS_ENABLED"
 
+    live_assets = sorted(live_assets, key=lambda set: set["id"])
 
-    live_assets = sorted(
-        live_assets, key=lambda set: set["id"]
-    )
-
-    checkpoint_assets = sorted(
-        assets, key=lambda set: set["id"]
-    )
+    checkpoint_assets = sorted(assets, key=lambda set: set["id"])
 
     # Returns whether they mismatch
     assert not json_compare(live_assets, checkpoint_assets)

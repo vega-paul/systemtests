@@ -712,15 +712,15 @@ def convert_json_to_checkpoint_new(checkpoint_binary_file, json_dict):
     os.rename(output_filename, filename)
     return filename
 
-# When asset listing is enabled we can have multiple accounts per party. 
+
+# When asset listing is enabled we can have multiple accounts per party.
 # However it is important to check if accounts are not duplicated
 def check_duplicated_accounts(all_party_accounts):
     accounts_dict = dict()
     for account in all_party_accounts:
-        key = "{}_{}_{}".format(account["type"], account['asset'], account['marketId'])
+        key = "{}_{}_{}".format(account["type"], account["asset"], account["marketId"])
         assert key not in accounts_dict, "Multiple accounts found for (owner: {}, type: {}, asset: {}, market)".format(
-            account["owner"], account["type"], account["asset"], account['marketId']
+            account["owner"], account["type"], account["asset"], account["marketId"]
         )
 
         accounts_dict[key] = True
-    
