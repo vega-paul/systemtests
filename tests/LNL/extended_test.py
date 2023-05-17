@@ -5,7 +5,7 @@ import os
 import modules.vegacapsule.commands as vegacapsule
 import modules.vegacapsule.vega_commands as vega_commands
 from modules.networkMod import networkMod
-from modules.lnlMod.lnlMod import json_compare
+from modules.lnlMod.lnlMod import json_compare, check_duplicated_accounts
 from modules.vegacapsule import network
 from modules.acctsMod import accountsMod
 from modules.utils import utils
@@ -105,10 +105,7 @@ def check_accounts(api_accounts):
             and acc["type"] == account["type"]
             and account["asset"] == account["asset"]
         ]
-
-        assert len(all_party_accounts) == 1, "Multiple accounts found for (owner: {}, type: {}, asset: {})".format(
-            account["owner"], account["type"], account["asset"]
-        )
+        check_duplicated_accounts(all_party_accounts)
 
 
 def compare_markets(before_pup, after_pup):
