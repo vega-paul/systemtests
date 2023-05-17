@@ -422,6 +422,9 @@ def get_graphlql_input_parameters(context=None):
         "erc20UpdateAssetId": context["erc20_update_asset_id"],
         "erc20UpdateProposalId": context["erc20_update_proposal_id"],
         "tradesfilter": {"partyIds": []},
+        "openVolume": "1000000",
+        "orders": [{"side": "SIDE_BUY", "price": "100100000", "isMarketOrder": False, "remaining": "500000"}],
+        "collateralAvailable": "12340000000000000000",
     }
 
     input_params = get_graphql_input_param_values(param_dict=input_params)
