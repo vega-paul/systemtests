@@ -696,8 +696,12 @@ class Node:
 
     def get_most_recent_history_segment(self):
         stub = self.datanode_connection()
-        response = stub.GetMostRecentNetworkHistorySegment(Empty())
-        return json.loads(MessageToJson(response, including_default_value_fields=True))
+        try:
+            response = stub.GetMostRecentNetworkHistorySegment(Empty())
+            return json.loads(MessageToJson(response, including_default_value_fields=True))
+        except grpc.RpcError as e:
+            logging.info(f"get_most_recent_history_segment Exception is {e}")
+            return e
 
     def get_datanode_grpc_response_headers(self):
         stub = self.datanode_connection()
@@ -705,11 +709,11 @@ class Node:
             response, call = stub.GetMostRecentNetworkHistorySegment.with_call(Empty())
             return call.code, call.initial_metadata()
         except grpc.RpcError as e:
-            return e.code, e.initial_metadata()
             if e.code() == grpc.StatusCode.UNAVAILABLE:
                 logging.info(f"Waiting for network ready. Currently: Data node RPC 'UNAVAILABLE' error.")
             else:
                 logging.exception(f"Datanode not yet ready - Data node RPC error.")
+            return e.code, e.initial_metadata()
 
     def get_list_of_all_history_segments(self):
         stub = self.datanode_connection()

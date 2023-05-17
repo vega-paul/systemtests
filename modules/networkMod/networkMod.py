@@ -2642,10 +2642,13 @@ def compare_history_segments_across_nodes(source_hist_segments=None, target_hist
             assert hist_segment in source_hist_segments
 
 
-def update_datanode_configs(datanode=None, to_segment=None, fetch_timeout=None, wipe_on_startup=True):
+def update_datanode_configs(
+    datanode=None, to_segment=None, fetch_timeout=None, wipe_on_startup=True, enable_network_history=True
+):
     dehistory_datanode_config = datanode.read_datanode_config()
     # Make the config changes to initialise datanode from dehistory
     dehistory_datanode_config["AutoInitialiseFromNetworkHistory"] = True
+    dehistory_datanode_config["NetworkHistory"]["Enabled"] = enable_network_history
     if to_segment is not None:
         dehistory_datanode_config["NetworkHistory"]["Initialise"]["ToSegment"] = to_segment
     if fetch_timeout is not None:
@@ -2882,6 +2885,7 @@ def add_datanode(
     datanode_type=None,
     retention_period="1 day",
     enable_rate_limiting=False,
+    enable_network_history=True,
 ):
     logging.info("Calling create datanode 5 times")
     datanode = add_and_wait_for_datanode(
@@ -2891,6 +2895,7 @@ def add_datanode(
         datanode_type=datanode_type,
         retention_period=retention_period,
         enable_rate_limiting=enable_rate_limiting,
+        enable_network_history=enable_network_history,
     )
     return datanode
 
@@ -2902,6 +2907,7 @@ def add_and_wait_for_datanode(
     datanode_type=None,
     retention_period="1 day",
     enable_rate_limiting=False,
+    enable_network_history=True,
 ):
     for i in range(10):
         logging.info(f"Attempting adding and starting datanode - {i}")
@@ -2918,6 +2924,9 @@ def add_and_wait_for_datanode(
         elif datanode_start_block == "FROM_INVALID_SEGMENT":
             invalid_history_segment = "QmdyEP2Jk5DJRyQDJfsGQ3tLuBiTLnUKToR4UxKwJXg6b7"
             update_datanode_configs(datanode=datanode, to_segment=invalid_history_segment, fetch_timeout="1m0s")
+
+        if not enable_network_history:
+            update_datanode_configs(datanode=datanode, enable_network_history=enable_network_history)
 
         # Start the datanode based on the required core node config
         if core_node_start_block == "FROM_LATEST":

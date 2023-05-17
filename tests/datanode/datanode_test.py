@@ -1126,3 +1126,67 @@ def test_datanode_rate_limiting(context):
             query=parties_accounts_query, restored_datanode_client=restored_datanode_client, assert_data_match=False
         )
         assert "Error Status Code - " not in gql_datanode_response
+
+
+@pytest.mark.full
+@pytest.mark.network_history
+@pytest.mark.data_node_panic
+def test_datanode_with_network_history_disabled(context):
+    """
+    Should be able to call network history related grpc end points to a datanode where network history is disabled
+    """
+    # First create a new datanode from latest network history but with network history disabled
+    datanode = networkMod.add_datanode(
+        context=context,
+        enable_network_history=False,
+    )
+
+    # Generate and store the rest and gql urls for the new datanode
+    datanode_rest_url = settings.get_restored_datanode_url(datanode_index=datanode.get_index(), service_type="rest")
+
+    datanode_graphql_url = settings.get_restored_datanode_url(
+        datanode_index=datanode.get_index(), service_type="graphql"
+    )
+
+    # Retrieve and store the block height to compare later in the test
+    datanode_block_height = int(datanode.statistics().block_height)
+    assets_target_url = data_selectors["datanode.api.v2.TradingDataService.ListAssets"]
+
+    # Issue a rest call and ensure the call is successful
+    rest_result = api.get_rest(rest_base_url=datanode_rest_url, urls=[assets_target_url])
+    assert int(rest_result.status_code) == 200
+
+    # Issue a resp call to network history related endpoint
+    # Should return 500 as network history is disabled for this datanode
+    network_history_target_url = data_selectors["datanode.api.v2.TradingDataService.GetNetworkHistoryStatus"]
+    rest_result = api.get_rest(rest_base_url=datanode_rest_url, urls=[network_history_target_url])
+    assert int(rest_result.status_code) == 500
+
+    # Now issue a grpc call to a network history related grpc endpoint
+    # Ensure that the network history not initialised error message is returned
+    response = datanode.get_most_recent_history_segment()
+    assert "network history service not initialised" in str(
+        response.trailing_metadata()[0][1]
+    ), "Expected error message not found."
+
+    # Wait for a couple of blocks to be processed
+    utils.pause_for_n_blocks(n_blocks=2)
+
+    # Now that a network history related grpc end point has been executed, make other calls to the datanode
+    # and make sure the datanode returns data meaning the datanode hasn't crashed and is up and running
+
+    # First make a grpc call to a non network history related endpoint i.e. statistics end point
+    curr_block_height = int(datanode.statistics().block_height)
+    assert curr_block_height > datanode_block_height
+
+    # Then make a rest call
+    rest_result = api.get_rest(rest_base_url=datanode_rest_url, urls=[assets_target_url])
+    assert int(rest_result.status_code) == 200
+
+    # Then make a graphql call
+    datanode_gql_client = apiMod.API.get_graphql_client(url=datanode_graphql_url)
+
+    # Run a graphql query
+    apiMod.execute_and_compare_graphql_query_results(
+        query=parties_query, restored_datanode_client=datanode_gql_client, assert_data_match=True
+    )
