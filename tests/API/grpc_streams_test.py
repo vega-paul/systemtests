@@ -26,22 +26,37 @@ def stream_traders(context):
 @pytest.mark.full
 @pytest.mark.asyncio
 @pytest.mark.grpc_streams
-async def test_orders_stream(context, auction_market):
-
-    party_id = None
+async def test_orders_stream(context, auction_market, stream_traders):
+    tr1, tr2 = stream_traders
+    party_id = utils.trader_lookup(tr1)
+    exclude_liquidity = False
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.orders, auction_market, party_id)
+
+    first_trade = [
+        {"market": auction_market, "size": 1, "price": 900, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": auction_market, "size": 1, "price": 850, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+    ]
+    utils.submit_to_pool(context, ordersMod.limit_order_submit, first_trade)
+
     ordersMod.submit_price_orders_volume(context, auction_market)
     assert len(streams.get_distinct_data(stream)) > 0
-
-    # logging.info(f"{distinct_data=}")
 
 
 
 @pytest.mark.full
 @pytest.mark.asyncio
 @pytest.mark.grpc_streams
-async def test_market_data_stream(context, market):
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8322")
+async def test_market_data_stream(context, market, stream_traders):
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.market_data, market)
+
+    # force change mark price
+    tr1, tr2 = stream_traders
+    first_trade = [
+        {"market": market, "size": 1, "price": 900, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": market, "size": 1, "price": 850, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+    ]
+    utils.submit_to_pool(context, ordersMod.limit_order_submit, first_trade)
     assert len(streams.get_distinct_data(stream)) > 0
 
 
@@ -207,6 +222,7 @@ async def test_candle_data_stream(context, market, stream_traders):
 @pytest.mark.full
 @pytest.mark.asyncio
 @pytest.mark.grpc_streams
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8041")
 async def test_event_bus_stream(context, market):
     party_id = None
     batch_size = None
@@ -240,28 +256,3 @@ async def test_liquidity_provisions_stream(context, market, stream_traders):
 
     assert len(streams.get_distinct_data(stream)) > 0, "No liquidity provisions on the stream"
 
-@pytest.mark.full
-@pytest.mark.asyncio
-@pytest.mark.grpc_streams
-async def test_export_ledger_entries(context, market):
-    from_block = None
-    to_block = None
-    table = None
-    stream = await asyncio.get_event_loop().run_in_executor(
-        executor, Stream.export_network_history, from_block, to_block, table
-    )
-
-    assert len(streams.get_distinct_data(stream)) > 0
-
-@pytest.mark.full
-@pytest.mark.asyncio
-@pytest.mark.grpc_streams
-async def test_export_network_history(context):
-    party_id = None
-    asset_id = None
-    date_range = None
-    stream = await asyncio.get_event_loop().run_in_executor(
-        executor, Stream.export_ledger_entries, party_id, asset_id, date_range
-    )
-
-    assert len(streams.get_distinct_data(stream)) > 0

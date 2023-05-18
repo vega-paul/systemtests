@@ -44,9 +44,9 @@ class Stream:
         return api.grpc_stub_trd_data_v2.ObserveMarketsDepthUpdates(request, timeout=timeout)
 
     @staticmethod
-    def market_data(market_id, timeout=30):
+    def market_data(market_id, timeout=60):
         market_ids = [market_id] if not isinstance(market_id, list) else market_id
-        request = trd_v2.ObserveMarketsDataRequest(market_ids=market_ids)
+        request = trd_v2.ObserveMarketsDataRequest(market_ids=market_id)
         return api.grpc_stub_trd_data_v2.ObserveMarketsData(request, timeout=timeout)
 
     @staticmethod
@@ -55,10 +55,12 @@ class Stream:
         return api.grpc_stub_trd_data_v2.ObserveAccounts(request, timeout=timeout)
 
     @staticmethod
-    def orders(market_ids=None, party_id=None, exclude_liquidity=None, timeout=60):
+    def orders(market_ids=None, party_ids=None, exclude_liquidity=False, timeout=60):
         # todo: exclude_liquidity switch doesn't seem to work
+        market_ids = [market_ids] if not isinstance(market_ids, list) else market_ids
+        party_ids = [party_ids] if not isinstance(party_ids, list) else party_ids
         request = trd_v2.ObserveOrdersRequest(
-            market_ids=market_ids, party_ids=party_id, exclude_liquidity=exclude_liquidity
+            market_ids=market_ids, party_ids=party_ids, exclude_liquidity=exclude_liquidity
         )
         return api.grpc_stub_trd_data_v2.ObserveOrders(request, timeout=timeout)
 
@@ -132,12 +134,12 @@ class Stream:
     def export_network_history(from_block=None, to_block=None, table=None, timeout=30):
         request = trd_v2.ExportNetworkHistoryRequest(
             from_block=from_block, to_block=to_block, table=table)
-        return api.grpc_stub_trd_data_v2.ExportLedgerEntries(request, timeout=timeout)
+        return api.grpc_stub_trd_data_v2.ExportNetworkHistory(request, timeout=timeout)
 
 
 
 
-def get_distinct_data(stream_run) -> List[dict]:
+def get_distinct_data(stream_run, wait_for=5) -> List[dict]:
     """
     Convert stream data object to json and return all unique messages after the deadline is hit.
 
@@ -147,15 +149,19 @@ def get_distinct_data(stream_run) -> List[dict]:
         stream_data = get_distinct_data(stream)
     """
     stream_data = []
-    try:
-        for i in stream_run:
-            data = json.loads(MessageToJson(i))
-            if data not in stream_data:
-                logging.info(f"New stream message received:{data}")
-                stream_data.append(data)
-    except grpc.RpcError as e:
-        if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-            return stream_data
+    now = time.time()
+    while now+wait_for>time.time():
+
+        try:
+            for i in stream_run:
+                data = json.loads(MessageToJson(i))
+                if data not in stream_data:
+                    logging.info(f"New stream message received:{data}")
+                    stream_data.append(data)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                return stream_data
+    return stream_data
 
 
 class CandleDuration:
