@@ -55,10 +55,10 @@ class Stream:
         return api.grpc_stub_trd_data_v2.ObserveAccounts(request, timeout=timeout)
 
     @staticmethod
-    def orders(market_id=None, party_id=None, exclude_liquidity=None, timeout=30):
+    def orders(market_ids=None, party_id=None, exclude_liquidity=None, timeout=60):
         # todo: exclude_liquidity switch doesn't seem to work
         request = trd_v2.ObserveOrdersRequest(
-            market_id=market_id, party_id=party_id, exclude_liquidity=exclude_liquidity
+            market_ids=market_ids, party_ids=party_id, exclude_liquidity=exclude_liquidity
         )
         return api.grpc_stub_trd_data_v2.ObserveOrders(request, timeout=timeout)
 
@@ -78,8 +78,8 @@ class Stream:
         return api.grpc_stub_trd_data_v2.ObserveVotes(request, timeout=timeout)
 
     @staticmethod
-    def trades(market_id=None, party_id=None, timeout=30):
-        request = trd_v2.ObserveTradesRequest(market_id=market_id, party_id=party_id)
+    def trades(market_ids=None, party_ids=None, timeout=30):
+        request = trd_v2.ObserveTradesRequest(market_ids=[market_ids], party_ids=[party_ids])
         return api.grpc_stub_trd_data_v2.ObserveTrades(request, timeout=timeout)
 
     @staticmethod
@@ -119,6 +119,22 @@ class Stream:
     def ledger_movements(timeout=30):
         request = trd_v2.ObserveLedgerMovementsRequest()
         return api.grpc_stub_trd_data_v2.ObserveLedgerMovements(request, timeout=timeout)
+
+    @staticmethod
+    def export_ledger_entries(party_id=None, asset_id=None, date_range=None, timeout=30):
+        request = trd_v2.ExportLedgerEntriesRequest(
+            party_id=party_id, asset_id=asset_id, date_range=date_range
+        )
+        return api.grpc_stub_trd_data_v2.ExportLedgerEntries(request, timeout=timeout)
+
+
+    @staticmethod
+    def export_network_history(from_block=None, to_block=None, table=None, timeout=30):
+        request = trd_v2.ExportNetworkHistoryRequest(
+            from_block=from_block, to_block=to_block, table=table)
+        return api.grpc_stub_trd_data_v2.ExportLedgerEntries(request, timeout=timeout)
+
+
 
 
 def get_distinct_data(stream_run) -> List[dict]:
