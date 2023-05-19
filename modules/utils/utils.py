@@ -31,7 +31,7 @@ from modules.vegacapsule.vega_commands import announce_node, list_wallet_keys
 from modules.transferMod.transferMod import Transfers
 from requests.structures import CaseInsensitiveDict
 import zipfile
-import os
+import os, glob
 import git
 import grpc
 from modules.vegacapsule import network
@@ -1713,3 +1713,8 @@ def check_datanode_history_tables_row_count(golden_dn_index=None, restored_dn_in
 def convert_normal_timestamp_to_unix_timestamp(timestamp=None):
     timestamp = dateutil.parser.parse(timestamp)
     return datetime.datetime.timestamp(timestamp)
+
+
+def clean_up_files(file_path=None):
+    for file in glob.glob(f"{file_path}"):
+        os.remove(f"{file}")

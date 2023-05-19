@@ -2,6 +2,8 @@ import asyncio
 import logging
 import time
 import uuid
+import zipfile
+import glob
 
 import pytest
 import math
@@ -1126,6 +1128,91 @@ def test_datanode_rate_limiting(context):
             query=parties_accounts_query, restored_datanode_client=restored_datanode_client, assert_data_match=False
         )
         assert "Error Status Code - " not in gql_datanode_response
+
+
+@pytest.mark.full
+@pytest.mark.network_history
+def test_datanode_network_history_export_as_csv(context):
+    """
+    All network history retained by a node for a given block span and type must be downloadable in CSV format.(0076-DANO-040)
+    """
+    selectors = api.get_yaml(f"{ROOT_DIR}/tests/API/", "grpc-rest-bindings.yml")
+    rest_base_url = get_base_url()["data_rest_url"]
+
+    # First get the list of network history segment
+    target_url = urllib.parse.urljoin(
+        api_v2_url, selectors["datanode.api.v2.TradingDataService.ListAllNetworkHistorySegments"]
+    )
+
+    response = api.get_rest(rest_base_url=rest_base_url, urls=[target_url])
+    assert response.status_code == 200, f"get response code: {response.status_code}"
+    as_json = response.json()
+
+    # Pick up a network segment and retrieve the end block for the segment and the chain ID
+    to_block = int(as_json["segments"][5]["toHeight"])
+    chain_id = as_json["segments"][5]["chainId"]
+    table_list = [
+        "TABLE_BALANCES",
+        "TABLE_BLOCKS",
+        "TABLE_CHECKPOINTS",
+        "TABLE_LEDGER",
+        "TABLE_ORDERS",
+        "TABLE_MARKET_DATA",
+        "TABLE_POSITIONS",
+        "TABLE_LIQUIDITY_PROVISIONS",
+        "TABLE_MARKETS",
+        "TABLE_DEPOSITS",
+        "TABLE_WITHDRAWALS",
+        "TABLE_BLOCKS",
+        "TABLE_REWARDS",
+    ]
+
+    # Clean up the download directory to make sure there aren't any residual files from previous runs / aborted tests
+    utils.clean_up_files(file_path=f"{NETWORK_HOME_PATH}/{chain_id}*.zip")
+    utils.clean_up_files(file_path=f"{NETWORK_HOME_PATH}/{chain_id}*.csv")
+
+    url = urllib.parse.urljoin(
+        api_v2_url,
+        selectors["datanode.api.v2.TradingDataService.ExportNetworkHistory"],
+    )
+
+    for table_name in table_list:
+        if table_name == "TABLE_BLOCKS":
+            from_block = int(as_json["segments"][5]["fromHeight"])
+            total_blocks = to_block - from_block + 1
+        else:
+            from_block = 1
+
+        target_url = url + f"?fromBlock={from_block}&toBlock={to_block}&table={table_name}"
+        response = api.get_rest(rest_base_url=rest_base_url, urls=[target_url])
+        assert response.status_code == 200, f"get response code: {response.status_code}"
+
+        download_zip_file = response.headers["content-disposition"].split("=")[1]
+        download_csv_file = download_zip_file.split(".")[0] + ".csv"
+
+        with open(f"{NETWORK_HOME_PATH}/{download_zip_file}", "wb") as f:
+            f.write(response.content)
+
+        # Unzip the artifact
+        with zipfile.ZipFile(f"{NETWORK_HOME_PATH}/{download_zip_file}", "r") as zip_ref:
+            zip_ref.extractall(f"{NETWORK_HOME_PATH}")
+
+        # Get the csv file name that's just been unzipped
+        download_csv_file = glob.glob(f"{NETWORK_HOME_PATH}/*.csv")[0]
+
+        # Count the total number of lines downloaded
+        with open(download_csv_file, "r") as fp:
+            line_count = len(fp.readlines())
+
+        if table_name == "TABLE_BLOCKS":
+            # Total number of lines should be equal to total number of blocks plus 1 to cater for the header line
+            assert line_count == total_blocks + 1
+        else:
+            assert line_count > 0
+
+        # Remove the zip file and clean up after ourselves
+        utils.clean_up_files(file_path=f"{NETWORK_HOME_PATH}/{download_zip_file}")
+        utils.clean_up_files(file_path=f"{download_csv_file}")
 
 
 @pytest.mark.full
