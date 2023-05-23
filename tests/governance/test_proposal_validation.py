@@ -73,7 +73,7 @@ def test_list_open_proposals(context):
     0028-GOVE-002
     """
     proposer = context["threshold_proposer_traders"][0]
-    proposal = NetworkParam(context, keyChange="reward.staking.delegation.payoutDelay", valChange="0s")
+    proposal = NetworkParam(context, keyChange="reward.staking.delegation.maxPayoutPerParticipant", valChange="0")
     proposal.propose(proposer, state="Open")
     req = trd_v2.ListGovernanceDataRequest()
     req.proposal_state = 2

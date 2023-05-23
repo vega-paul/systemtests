@@ -138,8 +138,6 @@ EOT
 		"reward.staking.delegation.delegatorShare": "0.883",
 		"reward.staking.delegation.maxPayoutPerParticipant": "0",
 		"reward.staking.delegation.minimumValidatorStake": "0",
-		"reward.staking.delegation.payoutDelay": "0s",
-		"reward.staking.delegation.payoutFraction": ".1",
       	"spam.pow.numberOfTxPerBlock": "100",
 		"spam.protection.delegation.min.tokens": "1000000000000000000",
 		"spam.protection.max.delegations": "3",
