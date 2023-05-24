@@ -1378,9 +1378,9 @@ class ERC20AssetUpdateProposal(BaseAssetUpdateProposal):
 class BaseAsset:
     def __init__(
         self,
-        closeTimeOffSec=5,
-        enactTimeOffSec=5,
-        validTimeOffSec=4,
+        closeTimeOffSec=4,
+        enactTimeOffSec=4,
+        validTimeOffSec=3,
         name="test_asset",
         sym="TAS",
         ref=None,
