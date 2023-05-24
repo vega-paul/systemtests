@@ -398,6 +398,7 @@ moniker = "{{.TendermintNodePrefix}}-{{.NodeNumber}}"
 [consensus]
   skip_timeout_commit = true
   timeout_prevote = "0s"  # The above setting skips this, but tendermint still uses it when nodes fail to propose.
+  timeout_precommit = "0s"  # We also hit this in that case
   create_empty_blocks_interval = "500ms"
   timeout_propose = "500ms"
 
