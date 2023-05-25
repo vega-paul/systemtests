@@ -130,7 +130,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     target_epoch = cur_epoch + no_epochs
     now = time.time()
     logging.info(f'epoch_expiry: {datetime.datetime.utcfromtimestamp(epoch_expiry).strftime("%Y-%m-%dT%H:%M:%SZ")}')
-    wait_time = max(epoch_expiry, now) + max_wait
+    wait_time = (max(epoch_expiry, now) - now) + max_wait
     logging.info(f"Waiting up to {wait_time} seconds for new epoch.")
     while time.time() <= wait_time:
         epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
