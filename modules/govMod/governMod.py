@@ -206,6 +206,7 @@ class Proposal:
         time_to_arrive_on_data_node = 3 if state == "Rejected" else 0
         self.event_wait_time = vote_closure_time + time_to_arrive_on_data_node
         self.check_event_exception(proposal_exception_expected, event_type="Proposal")
+        self.id = self.event.get("proposal").get("id")
 
         if self.tx_error:
             return  # if tx_error occurs then we must return here
@@ -216,7 +217,6 @@ class Proposal:
         # no exception/spam or tx_error
         self.first_state = self.event["proposal"].get("state")
 
-        self.id = self.event["proposal"]["id"]
         logging.info(
             f"[{type(self).__name__.upper()}] proposal event ref {self.ref} at {self.reqd_event_state} proposalId {self.id}"
         )

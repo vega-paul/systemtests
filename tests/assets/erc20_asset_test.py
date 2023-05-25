@@ -760,18 +760,18 @@ def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestam
 
     erc20_asset = astsMod.create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
-    # Create a proposal with closeTimeOffSec==validTimeOffSec
+    # Set validation time too short so that vega has no time to validate.
     erc20_asset.propose(
         proposer,
-        closeTimeOffSec=1,
-        enactTimeOffSec=2,
-        validTimeOffSec=0,
-        state="Rejected",
+        closeTimeOffSec=4,
+        enactTimeOffSec=4,
+        validTimeOffSec=1,
+        state="Declined",
         proposal_exception_expected=True,
     )
 
-    assert "PROPOSAL_ERROR_CLOSE_TIME_TOO_SOON" in erc20_asset.current_proposal.rejection_reason
-    assert "proposal closing time too soon" in erc20_asset.current_proposal.error_details
+    assert "PROPOSAL_ERROR_NODE_VALIDATION_FAILED" in erc20_asset.current_proposal.rejection_reason
+    assert governMod.GetProposalByID(erc20_asset.current_proposal.id).get("data").get("proposal").get("errorDetails") == None
 
 
 @pytest.mark.full
