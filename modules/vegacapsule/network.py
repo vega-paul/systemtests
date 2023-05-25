@@ -1348,8 +1348,8 @@ class ERC20Bridge:
         updated_token_balance = token.getTokenWalletBalance(test_eth_account)
         assert (
             updated_token_balance == pre_issue_eth_token_balance + tokens
-        ), f"Ethereum wallet balance mismatch after issue {pre_issue_eth_token_balance=} {tokens=} {updated_token_balance=}"
-        logging.info(f"Token post-issue balance={updated_token_balance}")
+        ), f"Ethereum wallet {test_eth_account} balance mismatch after issue {pre_issue_eth_token_balance=} {tokens=} {updated_token_balance=}"
+        logging.info(f"Eth address {test_eth_account} post-issue balance={updated_token_balance}")
 
         # use token contract to approve the bridge to spend
         approval_receipt = token.approve_transaction(self.address, tokens, test_eth_account)
