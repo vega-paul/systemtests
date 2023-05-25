@@ -1,4 +1,5 @@
 import time
+import uuid
 
 import pytest
 
@@ -3293,3 +3294,39 @@ def test_graphql_queries(context, traders, proposer):
     # To troubleshoot - print history segments of all data nodes available
     logging.info("Printing history segment at end of test.")
     networkMod.get_history_segments_of_all_datanodes()
+
+
+@pytest.mark.full
+@pytest.mark.trading
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8335")
+def test_invalid_transfer_assets(context):
+    """
+    Ensure wallet does not reject transfer with unknown asset_for_metric assetID
+    But does reject for unknown transfer_asset
+    """
+
+    invalid_id = "111111ed8e65be6317dfc5a169b2d929f89c0992cacbbf232d78b0670a470c9c"
+
+    transfer = transferMod.Transfers()
+    transfer.already_scaled = True
+
+    transfer.recurring = True
+
+    transfer.transfer_to_account = context["AssetID"]
+    transfer.transfer_to_account_type = accTypeDict.get("Reward_MakerPaidFees")["Name"]
+    transfer.transfer_amount = 1 * (10**18)
+
+    transfer.transfer_asset = invalid_id
+    resp = transfer.transfer_to_reward_account(failure_expected=True)
+    assert "could not transfer funds, asset does not exist" in resp
+
+    resp = transfer.transfer_to_reward_account(asset_for_metric="bad_format", failure_expected=True)
+    assert "should be a valid vega ID" in resp
+
+    transfer.transfer_asset = "bad_format"
+    resp = transfer.transfer_to_reward_account(failure_expected=True)
+    assert "should be a valid vega ID" in resp
+
+    transfer.transfer_asset = context["AssetID"]
+    resp = transfer.transfer_to_reward_account(asset_for_metric=invalid_id)
+    assert "should be a valid vega ID" in resp

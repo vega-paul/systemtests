@@ -36,6 +36,7 @@ class Transfers:
         txHash=None,
         recurring=False,
         wallet_response=None,
+        already_scaled=False,
     ):
         self.txHash = None
         self.recurring = recurring
@@ -57,6 +58,7 @@ class Transfers:
         self.transfer_end_epoch = transfer_end_epoch
         self.transfer_fee_factor = transfer_fee_factor
         self.wallet_response = wallet_response
+        self.already_scaled = already_scaled
 
         # test supplied subitter to use
         if transfer_submitter is None:
@@ -309,9 +311,10 @@ class Transfers:
         self.transfer_amount = int(part / total_parts * amount)
 
     def transfer_to_reward_account(self, reward_market_list=None, asset_for_metric=None, failure_expected=False):
-        self.transfer_amount = astsMod.scale_to_asset_decimal_places(
-            asset=self.transfer_asset, amount=self.transfer_amount
-        )
+        if not self.already_scaled:
+            self.transfer_amount = astsMod.scale_to_asset_decimal_places(
+                asset=self.transfer_asset, amount=self.transfer_amount
+            )
 
         if self.recurring is False:
             self.transfer_oneoff()
@@ -334,7 +337,7 @@ class Transfers:
                 logging.info(f"Less than 5s left so we pause until new epoch to submit transfer in new epoch")
                 utils.pause_until_new_epoch()
             curr_epoch = networkMod.getEpochData().epoch.seq
-            self.transfer_recurring_with_dispatch_strategy(
+            resp = self.transfer_recurring_with_dispatch_strategy(
                 transfer_start_epoch=curr_epoch,
                 transfer_number_of_recurrences=3,
                 transfer_factor="1",
@@ -342,6 +345,7 @@ class Transfers:
                 asset_for_metric=asset_for_metric,
                 failure_expected=failure_expected,
             )
+            return resp
 
 
 def get_transfer_requests_for_party(
