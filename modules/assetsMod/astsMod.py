@@ -70,13 +70,7 @@ def GetWithdrawalsForParty(context, partyId=None):
 
 
 def deposit_asset(
-    context=None,
-    t_dict=None,
-    trader_id=None,
-    pubKey=None,
-    asset_id=None,
-    amount=None,
-    add_precision=True,
+    context=None, t_dict=None, trader_id=None, pubKey=None, asset_id=None, amount=None, add_precision=True, eth_index=0
 ):
     if context is None:
         context = get_context()
@@ -94,7 +88,12 @@ def deposit_asset(
     else:
         assert not t_dict, "t_dict not supported for ERC20 assets. Please use deposit_assets() to parallelise."
         return deposit_erc20_asset(
-            trader_id=trader_id, pubKey=pubKey, asset_id=asset_id, amount=amount, add_precision=add_precision
+            trader_id=trader_id,
+            pubKey=pubKey,
+            asset_id=asset_id,
+            amount=amount,
+            add_precision=add_precision,
+            eth_index=eth_index,
         )
 
 
@@ -137,13 +136,7 @@ def deposit_internal_asset(
     return pubKey, asset_id, amount
 
 
-def deposit_erc20_asset(
-    trader_id=None,
-    pubKey=None,
-    asset_id=None,
-    amount=None,
-    add_precision=True,
-):
+def deposit_erc20_asset(trader_id=None, pubKey=None, asset_id=None, amount=None, add_precision=True, eth_index=0):
     assert trader_id or pubKey, "Please specify one of trader id and pubkey."
     if trader_id and pubKey is None:
         pubKey = utils.trader_lookup(trader_id)
@@ -153,7 +146,7 @@ def deposit_erc20_asset(
     from modules.govMod import governMod
 
     asset = governMod.ERC20Asset(vega_asset_id=asset_id, contract_address=contract_address)
-    asset.deposit_asset(pubKey, amount, add_precision=add_precision)
+    asset.deposit_asset(pubKey, amount, add_precision=add_precision, eth_index=eth_index)
 
 
 def deposit_to_treasury_account(pubKey: str, assetId: str, amount: int):
@@ -355,11 +348,13 @@ def deposit_assets(context, partys, asset="AssetID"):
         logging.info(
             f"Deposit [Asset] - in progress processsing={[tuple for tuple in reqd_partys]} asset {context[asset]}"
         )
+
+        # Here we need to ensure unique eth accounts are used to issue tokens to wallets
         deposit_worker_tasks = pool_instance.starmap(
             deposit_asset,
             [
-                (context, None, tuple[0], context["pubkeys"][tuple[0]], context[asset], tuple[1])
-                for tuple in reqd_partys
+                (context, None, tuple[0], context["pubkeys"][tuple[0]], context[asset], tuple[1], True, idx)
+                for idx, tuple in enumerate(reqd_partys)
             ],
         )
         pool_instance.close()

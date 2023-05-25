@@ -72,9 +72,9 @@ def define_price_monitoring_trigger(triggers: list | dict):
                 pmTrigs.extend(
                     [
                         mrkt.PriceMonitoringTrigger(
-                            horizon=trigger["horizon"],
-                            probability=trigger["probability"],
-                            auction_extension=trigger["auctionExtension"],
+                            horizon=int(trigger["horizon"]),
+                            probability=str(trigger["probability"]),
+                            auction_extension=int(trigger["auctionExtension"]),
                         )
                     ]
                 )
@@ -131,6 +131,8 @@ class Proposal:
         self.declined_reason = None
         self.enactTimeOffset = None
         self.closeTimeOffset = None
+        self.enact_time = None
+        self.close_time = None
         self.tx_error = None
         self._submission = None
         self.voter_responses = None
@@ -196,15 +198,13 @@ class Proposal:
         if self.wallet_exception is not None:
             return self.wallet_exception
 
-        enactment_time = self.proposal_submit_time + self.enactTimeOffset
-        vote_closure_time = self.proposal_submit_time + self.closeTimeOffset
         # return the first proposal event for the reference - this return multiple events and may not be state expected
         # for asset proposals we received STATE_WAITING_FOR_NODE_VOTE event so need to ensure we search for starting state
 
         # For reqd proposal rejections the event scan timeout (event_wait_time) needs to be extended a few seconds
         # to allow for datanode to update and produce event
         time_to_arrive_on_data_node = 3 if state == "Rejected" else 0
-        self.event_wait_time = vote_closure_time + time_to_arrive_on_data_node
+        self.event_wait_time = self.vote_closure_time + time_to_arrive_on_data_node
         self.check_event_exception(proposal_exception_expected, event_type="Proposal")
 
         if self.tx_error:
@@ -245,7 +245,7 @@ class Proposal:
             self.vote(
                 voter_profile,
                 vote_profile,
-                vote_closure_time,
+                self.vote_closure_time,
                 confirm_vote,
                 vote_exception_expected,
                 vote_wallet_exception,
@@ -254,7 +254,7 @@ class Proposal:
             # even if vote tx failed at wallet then we need to get the final proposal event for required state
 
             time_to_arrive_on_data_node = 10
-            self.event_wait_time = enactment_time + time_to_arrive_on_data_node
+            self.event_wait_time = self.enactment_time + time_to_arrive_on_data_node
             self.check_event_exception(proposal_exception_expected, event_type="Proposal")
             if self.state == self.reqd_event_state:
                 self.success = True
@@ -374,6 +374,17 @@ class Proposal:
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.proposer, req)
         self.submit_block = networkMod.get_api_statistics().statistics.block_height
         self.proposal_submit_time = time.time()
+
+        # assign close/enactment times based on actual trx send timings
+        if self.close_time is None:
+            self.vote_closure_time = self.proposal_submit_time + int(self.closeTimeOffset)
+        else:
+            self.vote_closure_time = self.submission.terms.closing_timestamp
+        if self.enact_time is None:
+            self.enactment_time = self.proposal_submit_time + int(self.enactTimeOffset)
+        else:
+            self.enactment_time = self.submission.terms.enactment_timestamp
+
         self.wallet_response = wallet_response
 
     def log_balance(self, submitter_id):
@@ -413,14 +424,22 @@ class Proposal:
         timegm = calendar.timegm(time.gmtime())
         if type(self).__name__ == "FreeFormProposal":
             if self.enactTimeOffset is not None:  # supports negative tests
-                self.submission.terms.enactment_timestamp = timegm + self.enactTimeOffset
+                self.submission.terms.enactment_timestamp = timegm + int(self.enactTimeOffset)
             else:
-                self.enactTimeOffset = self.closeTimeOffset  # supports datanode scan timeout
+                self.enactTimeOffset = int(self.closeTimeOffset)  # supports datanode scan timeout
         else:
-            self.submission.terms.enactment_timestamp = timegm + self.enactTimeOffset
-        self.submission.terms.closing_timestamp = timegm + self.closeTimeOffset
+            if self.enact_time is None:
+                self.submission.terms.enactment_timestamp = timegm + int(self.enactTimeOffset)
+            else:
+                self.submission.terms.enactment_timestamp = int(self.enact_time)
+
+        if self.close_time is None:
+            self.submission.terms.closing_timestamp = timegm + int(self.closeTimeOffset)
+        else:
+            self.submission.terms.closing_timestamp = int(self.close_time)
+
         if self._needs_validation_timestamp:
-            self.submission.terms.validation_timestamp = timegm + self.valTimeOffset
+            self.submission.terms.validation_timestamp = timegm + int(self.valTimeOffset)
 
     def check_wallet_exception(self, wallet_exception_expected, caller="Proposal"):
         """
@@ -946,6 +965,8 @@ class Market(Proposal):
         rmod_tau=0.00011407711613050422,
         closeTimeOffset=10,
         enactTimeOffset=12,
+        close_time=None,
+        enact_time=None,
         time_window=10,
         scaling_factor=5,
         triggering_ratio=0.01,
@@ -955,6 +976,8 @@ class Market(Proposal):
         quadratic_slippage_factor=0,
         linear_slippage_factor=0.01,
         submit_lp=True,
+        rationale_title="Market Proposal",
+        rationale_description=f"Proposal submitted to enact a new Market",
     ):
         super().__init__()
         self.submit_lp = submit_lp
@@ -967,6 +990,8 @@ class Market(Proposal):
         self.context = context
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
+        self.close_time = close_time
+        self.enact_time = enact_time
         self.assetId = assetId
         self.proposer = proposer
         self.lp_provider = lp_provider
@@ -1059,6 +1084,8 @@ class Market(Proposal):
             self.fut = CreateFuture(self.context, None, self.ins_quote, self.proposer, self.oracle)
         else:
             self.fut = None
+        self.rationale_title = rationale_title
+        self.rationale_description = rationale_description
 
     def propose(
         self,
@@ -1110,8 +1137,8 @@ class Market(Proposal):
                             tau=self.rmod_tau,
                             params=mrkt.LogNormalModelParams(r=self.rmodp_r, sigma=self.rmodp_sgm, mu=self.rmodp_mu),
                         ),
-                        decimal_places=self.dec,
-                        position_decimal_places=self.pos_dec,
+                        decimal_places=int(self.dec),
+                        position_decimal_places=int(self.pos_dec),
                         metadata=self.tags,
                         price_monitoring_parameters=self.pmParams,
                         lp_price_range=str(self.lp_price_range),
@@ -1121,8 +1148,8 @@ class Market(Proposal):
                 ),
             ),
             rationale=gov.ProposalRationale(
-                title=f"Market Proposal: {self.assetId}",
-                description="New market",
+                title=self.rationale_title,
+                description=self.rationale_description,
             ),
         )
 
@@ -1646,20 +1673,14 @@ class ERC20Asset(BaseAsset):
         assert len(bundle) > 2, f"Bad list asset bundle: {result}"
         return bundle, nonce
 
-    def deposit_asset(
-        self,
-        vega_pubkey,
-        amount,
-        from_eth_acc=None,
-        add_precision=True,
-    ):
+    def deposit_asset(self, vega_pubkey, amount, from_eth_acc=None, add_precision=True, eth_index=0):
         """
         Makes an ERC20 deposit to the asset bridge, for the supplied vega wallet, from the supplied eth account (or
         the account used to deploy the contract if not specified). By default, adds decimal precision to listed amount.
         """
         if from_eth_acc is None:
             from_eth_acc = get_w3().eth.accounts[
-                0
+                eth_index
             ]  # Account we deploy the contract with by default, which is given tokens
         if add_precision:
             amount = astsMod.scale_to_asset_decimal_places(asset=self.vega_asset_id, amount=amount)
