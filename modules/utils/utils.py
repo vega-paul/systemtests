@@ -809,6 +809,28 @@ def row_check(row, filter):
     return True if filter in row else False
 
 
+def get_epoch_for_event(event):
+    """Returns the epoch that a particular event was in."""
+    json_dict = json.loads(event)
+    event_block_height = int(json_dict["id"].split("-")[0])
+    epoch = networkMod.get_api_epoch_data()
+    epoch_num = int(epoch["seq"])
+    epoch_first_block = int(epoch["timestamps"]["firstBlock"])
+    epoch_last_block = int(epoch["timestamps"]["lastBlock"])
+    if event_block_height > epoch_first_block:
+            if epoch_last_block == 0:
+                return epoch_num
+            else:
+                raise AssertionError("Block height is for an epoch we have not seen yet")
+    while event_block_height > epoch_last_block and epoch_num > 0:
+        epoch_num -= 1
+        epoch = networkMod.get_api_epoch_data(id=epoch_num)
+        epoch_first_block = int(epoch["timestamps"]["firstBlock"])
+        if event_block_height > epoch_first_block:
+            return epoch_num
+    raise AssertionError(f"Could not find epoch for event")
+
+
 def pause_until_scanner_ready(event_type, max_wait=10):
     logging.debug(f"waiting for scanner for {event_type} to be ready")
     now = time.time()

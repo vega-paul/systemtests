@@ -391,6 +391,29 @@ def get_positions(party, timeout=10):  # not used anywhere
     raise AssertionError(f"Timed out getting positions for party {party}")
 
 
+def get_position_size_for_market(party, market):
+    """
+    Returns total position size for a market for a given party.
+    Parameters
+    ----------
+    party
+    market
+
+    Returns (int) position_size
+    -------
+
+    """
+    logging.info(f"Looking for position size for party {party} for market {market}")
+    positions = get_positions(party)["positions"]
+    for node in positions["edges"]:
+        if node["node"]["marketId"] == market:
+            position_size = int(node["node"]["openVolume"])
+            logging.info(f"Found position size {position_size}")
+            return position_size
+    logging.info(f"Found no open position for party/market.")
+    return 0
+
+
 def wait_for_party_positions(
     context,
     trader,
@@ -1773,14 +1796,17 @@ def get_oracle_spec(id):
     return api.grpc_stub_trd_data_v2.GetOracleSpec(request)
 
 
+def get_market_precision(market):
+    return int(get_market(marketId=market)["decimalPlaces"])
+
+
 def apply_market_precision(market=None, price=None, market_precision=None, override_market_precision=None):
     if price is not None:
         if override_market_precision is None:
             if market_precision is None:
-                market_details = get_market(marketId=market)
-                if market_details is None:
+                market_precision = get_market_precision(market)
+                if market_precision is None:
                     return price
-                market_precision = market_details["decimalPlaces"]
         else:
             market_precision = override_market_precision
         precision_price = ("%.{0}f".format(market_precision) % float(price)).replace(".", "")
