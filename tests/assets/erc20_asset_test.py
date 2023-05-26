@@ -771,7 +771,10 @@ def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestam
     )
 
     assert "PROPOSAL_ERROR_NODE_VALIDATION_FAILED" in erc20_asset.current_proposal.rejection_reason
-    assert governMod.GetProposalByID(erc20_asset.current_proposal.id).get("data").get("proposal").get("errorDetails") == None
+    assert (
+        governMod.GetProposalByID(erc20_asset.current_proposal.id).get("data").get("proposal").get("errorDetails")
+        == None
+    )
 
 
 @pytest.mark.full
