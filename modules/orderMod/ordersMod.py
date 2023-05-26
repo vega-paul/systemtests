@@ -2335,7 +2335,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
     accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "General", context[asset_name], 0)
     accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "Margin", context[asset_name], 0)
     logging.info(f"Insurance pool value now {insurance_pool_bal} for {market.id}")
-    return market.id, insurance_pool_bal
+    return market, insurance_pool_bal
 
 
 def wait_for_all_lp_status(context, market, status="STATUS_STOPPED", timeout=10):

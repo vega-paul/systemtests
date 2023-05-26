@@ -1,4 +1,4 @@
-from settings import oracleCondOper, oraclePropKeyType, default_lp_commitment
+from settings import oracleCondOper, oraclePropKeyType
 from tests.API.rest_endpoints_test import *
 
 
@@ -271,7 +271,6 @@ def test_load_proposal(context, proposer):
         price_mon_triggers=new_market_changes["priceMonitoringParameters"]["triggers"],
         liq_mon_triggers=liq_mon_formatted,
         maturity=None,
-        liqProv={},
         oracle=oracle,
         product="Future",
         dec=new_market_changes["decimalPlaces"],
@@ -285,33 +284,12 @@ def test_load_proposal(context, proposer):
         lp_provider=None,
         quadratic_slippage_factor=new_market_changes["quadraticSlippageFactor"],
         linear_slippage_factor=new_market_changes["linearSlippageFactor"],
-        submit_lp=False,
+        submit_lp=True,
         rationale_title=proposal["proposalSubmission"]["rationale"]["title"],
         rationale_description=proposal["proposalSubmission"]["rationale"]["description"],
     )
 
     _market.propose(proposer, ref=proposal["proposalSubmission"]["reference"])
-
-    # create liquidity providers
-    lps = marketsTrading.traders(
-        context,
-        count=1,
-        deposit=True,
-        asset_to_deposit="loaded_asset",
-        trader_type="liquidity_providers_batch1",
-    )
-
-    result = ordersMod.ProvideLiquidity(
-        context,
-        _market.id,
-        lps[0],
-        commitment=default_lp_commitment,
-        fee=0.005,
-        already_scaled=False,
-        buyshape=[[2, "bestBidPrice", 1]],
-        sellshape=[[13, "bestOfferPrice", 1]],
-    )
-    assert result.get("txHash") != ""
 
     ordersMod.submit_price_orders_volume(context, _market.id, asset_to_use="loaded_asset")
 
