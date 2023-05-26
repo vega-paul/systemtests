@@ -334,7 +334,6 @@ def wait_for_infra_acc_balance(asset: str, operator: str = "==", balance: int = 
     checked = False
     start = time.time()
     while time.time() - start <= max_wait:
-
         infra_balance = GetInfraAccountBal(assetId=asset)
         if operator == "==":
             if infra_balance == balance:

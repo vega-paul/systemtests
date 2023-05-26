@@ -818,10 +818,10 @@ def get_epoch_for_event(event):
     epoch_first_block = int(epoch["timestamps"]["firstBlock"])
     epoch_last_block = int(epoch["timestamps"]["lastBlock"])
     if event_block_height > epoch_first_block:
-            if epoch_last_block == 0:
-                return epoch_num
-            else:
-                raise AssertionError("Block height is for an epoch we have not seen yet")
+        if epoch_last_block == 0:
+            return epoch_num
+        else:
+            raise AssertionError("Block height is for an epoch we have not seen yet")
     while event_block_height > epoch_last_block and epoch_num > 0:
         epoch_num -= 1
         epoch = networkMod.get_api_epoch_data(id=epoch_num)

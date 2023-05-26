@@ -98,7 +98,9 @@ def test_fee_collection(
     assetId = context["AssetID"]
     accountsMod.wait_for_infra_acc_balance(assetId)
     # Take note of any existing position size in market, since it will also affect margin balance
-    existing_pos = marketsTrading.get_position_size_for_market(utils.trader_lookup(context["fees_trader_50000"][0]), market) / (10 ** marketsTrading.get_market_precision(market))
+    existing_pos = marketsTrading.get_position_size_for_market(
+        utils.trader_lookup(context["fees_trader_50000"][0]), market
+    ) / (10 ** marketsTrading.get_market_precision(market))
 
     ord_ref, ord_id = ordersMod.limit_order_submit(
         context, market=market, size=1, price=950, side="Buy", trader=context["fees_trader_50000"][0], tforce="GTC"
@@ -182,9 +184,9 @@ def test_fee_collection(
     # Check maker fee reaches the passive/price maker
     mtm_price_diff = -26  # MTM price diff from market at start of test to later, which also affects balances.
     mtm_diff = int(existing_pos * astsMod.scale_to_asset_decimal_places(assetId, mtm_price_diff))
-    assert t0_bg_post_trade + t0_bm_post_trade == t0_balance + int(
-        test_trade["sellerFee"]["makerFee"]
-    ) + mtm_diff, "Price maker balance"
+    assert (
+        t0_bg_post_trade + t0_bm_post_trade == t0_balance + int(test_trade["sellerFee"]["makerFee"]) + mtm_diff
+    ), "Price maker balance"
 
     seller_infrastructure_fee = test_trade["sellerFee"]["infrastructureFee"]
     assert infra_balance_latest == infra_balance + int(
@@ -197,7 +199,7 @@ def test_fee_collection(
 
     liq_fees = test_trade["sellerFee"]["liquidityFee"]
 
-    current_epoch = int(networkMod.get_api_epoch_data()['seq'])
+    current_epoch = int(networkMod.get_api_epoch_data()["seq"])
     liq_fees_payout_events = utils.scan_events(
         busEventTypeDict.get("Txfer")["Name"],
         search_list=[
