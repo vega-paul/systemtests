@@ -899,6 +899,7 @@ def test_nodes_agree_on_hash():
     assert all_done, f"Did not find expected checkpoints in all nodes. Check logs for details."
 
 
+@pytest.mark.insurance_fund
 @pytest.mark.parametrize("settled", [True, False])
 def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(context, proposer, asset, traders, settled):
     """
@@ -978,7 +979,7 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     new_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
     asset_name = "AssetID"
     # supply current market oracle to insurance market allowing termination of both markets from one trx
-    ins_market_id, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
+    ins_market, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
         context, proposer, asset_name, market.oracle
     )
     pre_restart_insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Insurance", asset=asset)
@@ -987,7 +988,7 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     # running two markets here so capture pre restart pool bals for both
     pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=asset)
     ins_pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(
-        marketId=ins_market_id, acctype="Liquidity", asset=asset
+        marketId=ins_market.id, acctype="Liquidity", asset=asset
     )
     logging.info(f"{pre_restart_liquidity_pool_bal=} {ins_pre_restart_liquidity_pool_bal=}")
 
@@ -996,7 +997,7 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {market.id=}"
     assert (
         ins_pre_restart_liquidity_pool_bal > 0
-    ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market_id=}"
+    ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market.id=}"
 
     pre_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
     logging.info(f"{pre_restart_treasury_balance=}")
@@ -1014,7 +1015,7 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
         accountsMod.wait_for_balance_not(new_general_balances[2], traders[2], asset=asset)
         accountsMod.wait_for_balance_not(new_general_balances[3], traders[3], asset=asset)
 
-        marketsTrading.wait_for_market_settled(ins_market_id)
+        marketsTrading.wait_for_market_settled(ins_market.id)
         pre_restart_liquidity_pool_bal = 0
         ins_pre_restart_liquidity_pool_bal = 0
 
@@ -1138,6 +1139,7 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)
 
 
+@pytest.mark.insurance_fund
 def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     """
     Markets with internal time trigger for trading terminated that rings between shutdown and restore
@@ -1172,10 +1174,10 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     ordersMod.reset_market(context, market.id)
 
     # supply current market oracle to insurance market allowing termination of both markets from one trx
-    ins_market_id, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
+    ins_market, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
         context, proposer, asset_name, oracle=oracle
     )
-    logging.info(f"{ins_market_id=} {ins_pre_restart_insurance_pool_bal=}")
+    logging.info(f"{ins_market.id=} {ins_pre_restart_insurance_pool_bal=}")
 
     # open a position on market
     order_profile_dict = [
@@ -1224,7 +1226,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     # running two markets here so capture pre restart pool bals for both
     pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=asset)
     ins_pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(
-        marketId=ins_market_id, acctype="Liquidity", asset=asset
+        marketId=ins_market.id, acctype="Liquidity", asset=asset
     )
     logging.info(f"{pre_restart_liquidity_pool_bal=} {ins_pre_restart_liquidity_pool_bal=}")
     assert (
@@ -1232,7 +1234,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {market.id=}"
     assert (
         ins_pre_restart_liquidity_pool_bal > 0
-    ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market_id=}"
+    ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market.id=}"
     pre_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
     logging.info(f"{pre_restart_treasury_balance=}")
 
