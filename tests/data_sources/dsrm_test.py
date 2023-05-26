@@ -376,7 +376,7 @@ def test_open_oracle(context, dsrm_proposer, dsrm_asset, condition, value):
     COINBASE_KEY = "0xfCEAdAFab14d46e20144F48824d0C09B1a03F2BC"
     context["pubkeys"]["coinbase"] = COINBASE_KEY
 
-    timestamp_termination = str(int(time.time() + 60))
+    timestamp_termination = str(int(time.time() + 20))
 
     MESSAGE = {
         "timestamp": "1660832460",
