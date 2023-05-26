@@ -260,9 +260,8 @@ class Proposal:
                 self.success = True
                 self.enacted = True if self.state == "STATE_ENACTED" else False
             else:
-                logging.info(
-                    f"Proposal end state {self.state} is not the required state {self.reqd_event_state}- proposal failure"
-                )
+                error_message = f"Proposal end state {self.state} is not the required state {self.reqd_event_state}- proposal failure"
+                logging.info(error_message)
                 # Log info about balances, etc, since something went wrong.
                 logging.info(f"Logging diagnostics about proposer:")
                 self.log_balance(proposer)
@@ -272,6 +271,7 @@ class Proposal:
                 voter_profile = [voter_profile] if type(voter_profile) != list else voter_profile
                 for voter in voter_profile:
                     self.log_balance(voter)
+                raise AssertionError(error_message)
 
         else:
             raise AssertionError(f"Unknown required proposal state supplied {state}")

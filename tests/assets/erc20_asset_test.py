@@ -758,23 +758,58 @@ def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestam
     test_asset_code = "".join(choices(ascii_uppercase, k=3))
     test_asset_decimals = 18
 
-    erc20_asset = astsMod.create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    # Sadly, this next bit is unreliable, because it involves getting a proposal to finish validation time before
+    # vega has time to do it, so we'll need to loop to catch one like this.
+    case_achieved = False
+    attempts = 0
+    while not case_achieved and attempts < 10:
+        logging.info(f"Attempt {attempts + 1} getting a proposal to fail validation time.")
+        try:
+            erc20_asset = astsMod.create_unlisted_asset(
+                name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals
+            )
+            # Set validation time too short so that vega has no time to validate.
+            erc20_asset.propose(
+                proposer,
+                closeTimeOffSec=4,
+                enactTimeOffSec=4,
+                validTimeOffSec=1,
+                state="Declined",
+                proposal_exception_expected=True,
+            )
 
-    # Set validation time too short so that vega has no time to validate.
-    erc20_asset.propose(
-        proposer,
-        closeTimeOffSec=4,
-        enactTimeOffSec=4,
-        validTimeOffSec=1,
-        state="Declined",
-        proposal_exception_expected=True,
-    )
-
-    assert "PROPOSAL_ERROR_NODE_VALIDATION_FAILED" in erc20_asset.current_proposal.rejection_reason
-    assert (
-        governMod.GetProposalByID(erc20_asset.current_proposal.id).get("data").get("proposal").get("errorDetails")
-        == None
-    )
+            assert "PROPOSAL_ERROR_NODE_VALIDATION_FAILED" in erc20_asset.current_proposal.rejection_reason
+            assert (
+                governMod.GetProposalByID(erc20_asset.current_proposal.id)
+                .get("data")
+                .get("proposal")
+                .get("errorDetails")
+                == None
+            )
+            case_achieved = True
+            break
+        except AssertionError as e:
+            if "Proposal end state STATE_OPEN is not the required state" in str(e):
+                # This is fine. It means that vega was fast. Let's try again
+                # But let's check it wasn't a lie first!
+                prop_time = int(erc20_asset.current_proposal.event["proposal"]["timestamp"]) / 10000000000
+                prop_validation_time = erc20_asset.current_proposal.submission.terms.validation_timestamp
+                assert prop_validation_time > prop_time, f"Proposal should have been rejected!"
+                assert erc20_asset.current_proposal.event["proposal"]["state"] == "STATE_ENACTED"
+                continue
+            if "proposal validation timestamp must be within 1-172800 seconds" in str(e):
+                # This is fine, just means we were slow getting the transaction into vega, so validation time was in the
+                # past.
+                # But let's check it wasn't a lie first!
+                prop_time = int(erc20_asset.current_proposal.event["proposal"]["timestamp"]) / 10000000000
+                prop_validation_time = erc20_asset.current_proposal.submission.terms.validation_timestamp
+                assert prop_validation_time < prop_time, f"Proposal incorrectly rejected!"
+                continue
+            # Anything else is bad.
+            raise
+        assert (
+            case_achieved
+        ), f"Unable to test proposal validation time is respected. See logs for details. Last attempt: {erc20_asset.current_proposal.state}, {erc20_asset.current_proposal.rejection_reason}"
 
 
 @pytest.mark.full
