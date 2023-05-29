@@ -929,6 +929,61 @@ class FreeFormProposal(Proposal):
         return submission
 
 
+class GovernanceTransfer(Proposal):
+    """
+    Class  defintion for governance transfers
+    """
+    def __init__(self, context, proposer, source_type,
+                 source,
+                 transfer_type,
+                 amount,
+                 asset,
+                 fraction_of_balance,
+                 destination_type,
+                 destination,
+                 one_off,
+                 recurring,
+                 closeTimeOffset=10,
+                 enactTimeOffset=12
+     ):
+        super().__init__()
+        self.context = context
+        self.proposer = proposer
+        self.source_type = source_type
+        self.source = source
+        self.transfer_type = transfer_type
+        self.amount = amount
+        self.asset = asset
+        self.fraction_of_balance = fraction_of_balance
+        self.destination_type = destination_type
+        self.destination = destination
+        self.one_off = one_off
+        self.recurring = recurring
+        self.closeTimeOffset = closeTimeOffset
+        self.enactTimeOffset = enactTimeOffset
+
+    def generate_submission(self):
+        submission = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + self.closeTimeOffset,
+                enactment_timestamp=calendar.timegm(time.gmtime()) + self.enactTimeOffset,
+                new_market=gov.NewTransferConfiguration(
+                    source_type=self.source_type,
+                    source=self.source,
+                    transfer_type=self.transfer_type,
+                    amount=self.amount,
+                    asset=self.asset,
+                    fraction_of_balance=self.fraction_of_balance,
+                    destination_type=self.destination_type,
+                    destination=self.destination,
+                    one_off=self.one_off,
+                    recurring=self.recurring
+                )
+            )
+        )
+        return submission
+
+
 class Market(Proposal):
     """
     Class param notes

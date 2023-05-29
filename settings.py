@@ -1108,6 +1108,23 @@ vegaNodeSignatureKind = {
 }
 
 
+
+gov_transfer_type_dict = {
+    "Unspecified": {
+        "Val": gov.GovernanceTransferType.GOVERNANCE_TRANSFER_TYPE_UNSPECIFIED,
+        "Name": gov.GovernanceTransferType.Name(gov.GOVERNANCE_TRANSFER_TYPE_UNSPECIFIED),
+    },
+    "All_Or_Nothing": {
+        "Val": gov.GovernanceTransferType.GOVERNANCE_TRANSFER_TYPE_ALL_OR_NOTHING,
+        "Name": gov.GovernanceTransferType.Name(gov.GOVERNANCE_TRANSFER_TYPE_ALL_OR_NOTHING),
+    },
+    "Best_Effort": {
+        "Val": gov.GovernanceTransferType.GOVERNANCE_TRANSFER_TYPE_BEST_EFFORT,
+        "Name": gov.GovernanceTransferType.Name(gov.GOVERNANCE_TRANSFER_TYPE_BEST_EFFORT),
+    }
+}
+
+
 network_params = "app_state.network_parameters"
 test_level_param_changes = "param_changes"
 
