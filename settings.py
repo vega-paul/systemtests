@@ -1108,7 +1108,6 @@ vegaNodeSignatureKind = {
 }
 
 
-
 gov_transfer_type_dict = {
     "Unspecified": {
         "Val": gov.GovernanceTransferType.GOVERNANCE_TRANSFER_TYPE_UNSPECIFIED,
@@ -1121,7 +1120,7 @@ gov_transfer_type_dict = {
     "Best_Effort": {
         "Val": gov.GovernanceTransferType.GOVERNANCE_TRANSFER_TYPE_BEST_EFFORT,
         "Name": gov.GovernanceTransferType.Name(gov.GOVERNANCE_TRANSFER_TYPE_BEST_EFFORT),
-    }
+    },
 }
 
 
