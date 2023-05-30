@@ -568,12 +568,33 @@ def get_eth_account_for_node(node_id):
 
 
 def GetNetworkParams():
-    req = api.trd_v2.ListNetworkParametersRequest()
-    resp = api.grpc_stub_trd_data_v2.ListNetworkParameters(req)
-    parameters = [
-        MessageToDict(edge.node, including_default_value_fields=True) for edge in resp.network_parameters.edges
-    ]
-    return {"networkParameters": parameters}
+    has_next_page = False
+    end_cursor = None
+    result = []
+
+    while len(result) == 0 or has_next_page:
+        pagination = None
+        if end_cursor != None:
+            pagination = {
+                "after": end_cursor,
+            }
+        req = api.trd_v2.ListNetworkParametersRequest(pagination=pagination)
+        resp = api.grpc_stub_trd_data_v2.ListNetworkParameters(req)
+
+        parameters = [
+            MessageToDict(edge.node, including_default_value_fields=True) for edge in resp.network_parameters.edges
+        ]
+
+        result.extend(parameters)
+
+        if resp.network_parameters.page_info is not None:
+            has_next_page = resp.network_parameters.page_info.has_next_page
+            end_cursor = resp.network_parameters.page_info.end_cursor
+        else:
+            end_cursor = None
+            has_next_page = False
+
+    return {"networkParameters": result}
 
 
 def get_network_param(key):

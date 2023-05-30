@@ -26,8 +26,13 @@ AutoInitialiseFromNetworkHistory = false
   Enabled = true
   WipeOnStartup = false
   [SQLStore.ConnectionConfig]
-    Port = 5532 # todo: fix it later
+    Database = "vega{{.NodeNumber}}"
+    Host = "localhost"
+    Password = "vega"
+    Port = 5532
     UseTransactions = true
+    Username = "vega"
+    MaxConnPoolSize = 20
 
 [API]
   Level = "Info"
@@ -93,7 +98,7 @@ AutoInitialiseFromNetworkHistory = false
     {{- end -}}]
 
     SwarmPort = {{ add .NodeNumber 8000 }}
-    StartWebUI = false
+    StartWebUI = true
     WebUIPort = {{ add .NodeNumber 8300 }}
     SwarmKeyOverride = "{{ .NodeSet.DataNode.UniqueSwarmKey }}"
   [NetworkHistory.Snapshot]

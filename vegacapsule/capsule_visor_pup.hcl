@@ -131,5 +131,28 @@ EOT
     }
   }
 
+  node_set "no_visor_data_node" {
+    // This is intentional to have it 0 at the beginning. We want to run it later for specific use case.
+    count = 0
+    mode = "full"
+    use_data_node = true
+    vega_binary_path = "vega-latest"
+
+    pre_start_probe {
+      postgres {
+        connection = "user=vega dbname=vega{{ .NodeNumber }} password=vega port=5532 sslmode=disable"
+        query = "select 10 + 10"
+      }
+    }
+
+    config_templates {
+      vega_file = "./net_configs/vega_full.tmpl"
+      data_node_file = "./net_configs/visor_pup/data_node_full_multi_db.tmpl"
+      tendermint_file = "./net_configs/tendermint_full.tmpl"
+      visor_run_conf_file = "./net_configs/visor_pup/visor_run_config.tmpl"
+      visor_conf_file = "./net_configs/visor_pup/visor_config.tmpl"
+    }
+  }
+
   smart_contracts_addresses_file = "./smart_contracts_addresses.json"
 }

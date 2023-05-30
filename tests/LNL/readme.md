@@ -18,7 +18,7 @@ To start a Jenkins pipeline, follow the instruction:
 - A powerful machine to run the 14 nodes of vega network
 - Working setup of system tests (see [system-tests `readme.md`](../../README.md))
 - The `devopsscripts` repository compiled(see further chapter)
-- SSH access to the mainnet non-validator(e.g. `api0.vega.xyz`, `api1.mainnet.vega.xyz`, `api2.mainnet.vega.xyz` or `api.mainnet.vega.xyz`)
+- SSH access to the mainnet non-validator(e.g. `api0.vega.community`, `api1.vega.community`, `api2.vega.community`)
 
 ### Getting prerequisites
 
@@ -53,15 +53,14 @@ devopsscripts --help
 
 The mainnet `non-validator` is required to collect the checkpoint from it. For now, just verify you have a SSH access to one of the non-validator:
 
-- `api0.mainnet.vega.xyz`
-- `api1.mainnet.vega.xyz`
-- `api2.mainnet.vega.xyz`
-- `api3.mainnet.vega.xyz`
+- `api0.vega.community`
+- `api1.vega.community`
+- `api2.vega.community`
 
 To verify you have access you can execute the following command:
 
 ```bash
-ssh <USER>@api0.mainnet.vega.xyz
+ssh <USER>@api0.vega.community
 ```
 
 If you do not have access you can add your public key here: https://github.com/vegaprotocol/ansible/blob/master/roles/accounts/defaults/main.yaml and ask @ops for review and merge.
@@ -85,7 +84,13 @@ cd .../workspace/system-tests/scripts
 
 export VEGACAPSULE_CONFIG_FILENAME=<WORKSPACE>/system-tests/vegacapsule/capsule_config_mainnet.hcl
 
-make vegacapsule-generate-network
+# you may need some cleanup
+make cleanup
+
+# sometimes you also may need to rebuild binaries
+make rebuild
+
+make generate-network
 ```
 
 #### 3. Use the `devopsscripts` helper
@@ -98,7 +103,7 @@ mkdir .../workspace/lnl-workdir; # create temporary workdir where temp files are
 
 devopsscripts lnl prepare-network \
     --checkpoint-server-checkpoint-dir  /home/vega/vega_home/state/node/checkpointss \
-    --checkpoint-server-host api2.mainnet.vega.xyz \
+    --checkpoint-server-host api0.vega.community \
     --checkpoint-server-key-file ~/.ssh/id_rsa \
     --checkpoint-server-user <USER> \
     --genesis-uri file://system-tests/vegacapsule/net_configs/mainnet/genesis.json \
@@ -114,7 +119,7 @@ devopsscripts lnl prepare-network \
 ```bash
 devopsscripts lnl prepare-network \
     --checkpoint-server-checkpoint-dir /home/vega/vega_home/state/node/checkpoints \ # folder on the server where we can find the `.cp` files
-    --checkpoint-server-host api2.mainnet.vega.xyz \ # the mainnet non-validator host
+    --checkpoint-server-host api0.vega.community \ # the mainnet non-validator host
     --checkpoint-server-key-file ~/.ssh/id_rsa \ # the ssh key to access the mainnet non-validator 
     --checkpoint-server-user <USER> \ # your user name on the mainnet non-validator server 
     --genesis-uri file://system-tests/vegacapsule/net_configs/mainnet/genesis.json \ # the genesis URI. Must start with `file://` or `http://` or `https://`
@@ -145,7 +150,7 @@ Updating genesis
 
 
 ================= Running the `Get Checkpoint` stage =================
-Connecting to the server: api0.mainnet.vega.xyz
+Connecting to the server: api0.vega.community
 ... connected
 Searching server for a latest checkpoint
 ... checkpoint found
@@ -233,6 +238,8 @@ cp /tmp/checkpoint.json .../workspace/system-tests/tests/LNL/checkpoint-resume.j
 
 ### 5. Run your tests
 
+#### 1. Standard checkpoint LNL test
+
 ```bash
 cd .../workspace/system-tests/scripts
 
@@ -244,4 +251,15 @@ export MAINNET_TEST_CASE=true
 make tests
 ```
 
+#### 2. Extended LNL test - protocol upgrade
 
+```bash
+cd .../workspace/system-tests/scripts
+
+export VEGACAPSULE_CONFIG_FILENAME=<WORKSPACE>/system-tests/vegacapsule/capsule_config_mainnet.hcl
+export TEST_FUNCTION=test_extended_lnl
+export TEST_DIRECTORY=tests/LNL
+export MAINNET_TEST_CASE=true
+
+make tests
+```
