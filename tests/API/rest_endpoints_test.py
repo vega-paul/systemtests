@@ -931,6 +931,8 @@ def test_market_data_latest_endpoint(context, market_id=None):
         if market_id is not None:
             if market.get("node").get("id") != market_id:
                 continue
+            else:
+                logging.info(f"Assert market {market}")
         selector = get_url_selector(
             selector=selectors["datanode.api.v2.TradingDataService.GetLatestMarketData"],
             selector_parameters={"market_id": market.get("node").get("id")},

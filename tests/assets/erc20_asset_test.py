@@ -741,7 +741,10 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
     )
 
     assert "PROPOSAL_ERROR_NODE_VALIDATION_FAILED" in erc20_asset.current_proposal.rejection_reason
-    assert erc20_asset.current_proposal.error_details == "proposal validation timestamp invalid"
+    assert (
+        erc20_asset.current_proposal.error_details
+        == "proposal validation timestamp must be within 1-172800 seconds from submission time"
+    )
 
     # Create a proposal with closeTimeOffSec>validTimeOffSec
     erc20_asset.propose(proposer, closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=11)
