@@ -207,7 +207,11 @@ def swap_nodes(original_node, new_node):
         proposers[0],
     )
     networkMod.issues_signatures_submission(
-        context, new_node.get_node_id(), "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED", eth_address, proposers[1]
+        context,
+        new_node.get_node_id(),
+        "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED",
+        eth_address,
+        proposers[1],
     )
     resp = networkMod.get_erc20_multisig_signer_removed_bundles(original_node.get_node_id(), eth_address, swap_epoch)
     bundle = resp["bundles"]["edges"][0]["node"]
