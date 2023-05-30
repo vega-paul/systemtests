@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1988](https://github.com/vegaprotocol/system-tests/pull/2085) - Improve LNL pipeline tests after mainnet trading is live
 - [1988](https://github.com/vegaprotocol/system-tests/pull/1988) - Coverage for MCAL 013
 - [2087](https://github.com/vegaprotocol/system-tests/pull/2087) - Use one event scanner process for all events. Use `TRANSACTION_RESULT` instead of `TX_ERROR`.
 - [1992](https://github.com/vegaprotocol/system-tests/pull/1992) - Update tests to work with the new orders filter

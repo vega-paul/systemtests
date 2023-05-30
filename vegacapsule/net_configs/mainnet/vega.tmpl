@@ -18,46 +18,46 @@
     Enabled = true
 
 [API]
-  Level = "Debug"
+  Level = "Info"
   Port = {{ add .NodeNumber 3000 }}
   [API.REST]
     Port = {{ add .NodeNumber 3300 }}
 
 [Blockchain]
-  Level = "Debug"
+  Level = "Info"
   [Blockchain.Tendermint]
-    Level = "Debug"
+    Level = "Info"
     RPCAddr = "tcp://127.0.0.1:{{- add .NodeNumber 26000 -}}"
   [Blockchain.Null]
-    Level = "Debug"
+    Level = "Info"
     Port = {{ add .NodeNumber 3600 }}
 
 [Collateral]
-  Level = "Debug"
+  Level = "Info"
 
 [CoreAPI]
-  LogLevel = "Debug"
+  LogLevel = "Info"
 
 [Execution]
-  Level = "Debug"
+  Level = "Info"
   [Execution.Matching]
-    Level = "Debug"
+    Level = "Info"
   [Execution.Risk]
-    Level = "Debug"
+    Level = "Info"
   [Execution.Position]
-    Level = "Debug"
+    Level = "Info"
 {{ if $isDataNode }}
     LogPositionUpdate = true
 {{ end }}
   [Execution.Settlement]
-    Level = "Debug"
+    Level = "Info"
   [Execution.Fee]
-    Level = "Debug"
+    Level = "Info"
   [Execution.Liquidity]
-    Level = "Debug"
+    Level = "Info"
 
 [EvtForward]
-  Level = "Debug"
+  Level = "Info"
   RetryRate = "1s"
 {{ if not $isDataNode }}
   {{ if .FaucetPublicKey }}
@@ -65,96 +65,97 @@
   {{ end }}
 {{ end }}
   [EvtForward.Ethereum]
-    Level = "Debug"
+    Level = "Info"
 
 [Ethereum]
   RPCEndpoint = "{{.ETHEndpoint}}"
 
 [NodeWallet]
-  Level = "Debug"
+  Level = "Info"
   [NodeWallet.ETH]
-    Level = "Debug"
+    Level = "Info"
 
 [Processor]
-  Level = "Debug"
+  Level = "Info"
   [Processor.Ratelimit]
     Requests = 10000
     PerNBlocks = 1
 
 [Oracles]
-  Level = "Debug"
+  Level = "Info"
 
 [Time]
-  Level = "Debug"
+  Level = "Info"
 
 [Epoch]
-  Level = "Debug"
+  Level = "Info"
 
 [Monitoring]
-  Level = "Debug"
+  Level = "Info"
 
 [Metrics]
-  Level = "Debug"
+  Level = "Info"
 
 [Governance]
-  Level = "Debug"
+  Level = "Info"
 
 [Assets]
-  Level = "Debug"
+  Level = "Info"
 
 [Notary]
-  Level = "Debug"
+  Level = "Info"
 
 [Genesis]
-  Level = "Debug"
+  Level = "Info"
 
 [Validators]
-  Level = "Debug"
+  Level = "Info"
 
 [Banking]
-  Level = "Debug"
+  Level = "Info"
 
 [Stats]
-  Level = "Debug"
+  Level = "Info"
 
 [NetworkParameters]
-  Level = "Debug"
+  Level = "Info"
 
 [Limits]
-  Level = "Debug"
+  Level = "Info"
 
 [Checkpoint]
-  Level = "Debug"
+  Level = "Info"
 
 [Staking]
-  Level = "Debug"
+  Level = "Info"
 
 [Broker]
-  Level = "Debug"
+  Level = "Info"
 {{ if $isDataNode }}
   [Broker.Socket]
     Port = {{ add .NodeNumber 5000 }}
     Enabled = true
+    DialTimeout = "4h"
   [Broker.File]
     Enabled = true
     File = "{{.NodeHomeDir}}/eventlog.evt"
 {{ end }}
 
 [Rewards]
-  Level = "Debug"
+  Level = "Info"
 
 [Delegation]
-  Level = "Debug"
+  Level = "Info"
 
 [Spam]
-  Level = "Debug"
+  Level = "Info"
 
 [Snapshot]
-  Level = "Debug"
+  Level = "Info"
   KeepRecent = 10
 
 [StateVar]
-  Level = "Debug"
+  Level = "Info"
 
 [Pprof]
-  Level = "Debug"
+  Level = "Info"
