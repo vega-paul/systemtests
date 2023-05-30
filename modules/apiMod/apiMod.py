@@ -413,6 +413,7 @@ def append_graphql_fragment_with_query(query=None):
 def get_graphlql_input_parameters(context=None):
     input_params = {
         "partyId": context["valid_proposer"][0][1],
+        "partyIds": [context["valid_proposer"][0][1]],
         "marketId": context["MarketID"],
         "assetId": context["AssetID"],
         "proposalId": context["MarketID"],
