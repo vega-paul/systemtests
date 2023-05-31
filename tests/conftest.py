@@ -173,18 +173,7 @@ def asset(context):
 
 @pytest.fixture(scope="function")
 def market(context):
-    try:
-        return governMod.market(context, reset=True)
-    except Exception as e:
-        # For a very specific kind of failure, if we detect it in this fixture, we'd like to workaround.
-        if "Core did not match orders" in str(e):
-            market = context["MarketID"]
-            market_data = marketsTrading.get_market_data(market)
-            if market_data["extensionTrigger"] == "AUCTION_TRIGGER_LIQUIDITY_TARGET_NOT_MET":
-                # TODO: Fix this rather than grabbing a new market, and/or log the error as a failure at the end,
-                #  perhaps?
-                logging.warning("Previous test left market in unrecoverable state. Creating a new market.")
-                return governMod.market(context, create_new=True)
+    return governMod.market(context, reset=True)
 
 
 @pytest.fixture(scope="function")
