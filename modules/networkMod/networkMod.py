@@ -2191,7 +2191,10 @@ def pool_delegations(context, profile, proposers, a_sync=False, pool=None):
     return hash
 
 
-def issues_signatures_submission(context, node_id, kind, ethereum_address, node_wallet_pk):
+def issues_signatures_submission(context, node_id, kind, ethereum_address, node_wallet_pk, confirm=True):
+    """
+    Submit transaction to either add or remove a signature from the multisig contract
+    """
     ruser = utils.inverse_trader_lookup(context, pubkey=node_wallet_pk)
     submission = cmd.IssueSignatures(validator_node_id=node_id, submitter=ethereum_address, kind=kind)
     req = {"issueSignatures": MessageToDict(submission, including_default_value_fields=True)}
@@ -2200,13 +2203,11 @@ def issues_signatures_submission(context, node_id, kind, ethereum_address, node_
     try:
         txHash = resp["txHash"]
     except KeyError:
-        pass
-    except TypeError:
-        pass
-    else:
-        txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=3)
-        logging.info(f"Post TX found tx_error---->{txerr_event}")
+        raise AssertionError(f"No txHash in issueSignatures response {resp}")
 
+    txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=3)
+    if confirm:
+        assert len(txerr_event) == 0, f"Post TX found tx_error---->{txerr_event}"
     return resp
 
 

@@ -130,7 +130,7 @@ def kill_vegatools():
 
 
 def check_scanner_for_errors(popen):
-    timeout = 5
+    timeout = 10
     now = time.time()
     # Scanner opens logs for each file type on the fly. If we can find the being block file, that means we're listening
     # and will create each subsequent file as required.
