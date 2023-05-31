@@ -2,7 +2,7 @@ from modules.govMod.governMod import GovernanceTransfer
 from settings import accTypeDict, gov_transfer_type_dict
 
 
-def test_gov_transfer_recurring(context, proposer, asset):
+def test_gov_transfer_one_off(context, proposer, asset):
     source_type = accTypeDict.get("Insurance")["Val"]
     transfer_type = gov_transfer_type_dict.get("Best_Effort")["Val"]
     source = None

@@ -965,17 +965,16 @@ class GovernanceTransfer(Proposal):
         self.fraction_of_balance = fraction_of_balance
         self.destination_type = destination_type
         self.destination = destination
-        self.one_off = one_off
+        self.one_off = one_off # define a time for delivery
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
-        self.transfer_start_epoch = transfer_start_epoch
+        self.transfer_start_epoch = transfer_start_epoch # define a start epoch and an optional end epoch. In such case
+        # the transfer will be executed every epoch while still active
         self.transfer_end_epoch = transfer_end_epoch
 
     def generate_submission(self):
         submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
-                closing_timestamp=calendar.timegm(time.gmtime()) + self.closeTimeOffset,
-                enactment_timestamp=calendar.timegm(time.gmtime()) + self.enactTimeOffset,
                 new_transfer=gov.NewTransfer(
                     changes=gov.NewTransferConfiguration(
                         source_type=self.source_type,
