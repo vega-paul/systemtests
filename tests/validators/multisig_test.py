@@ -484,6 +484,7 @@ def assert_no_signatures_available(context, node_ids, kind, proposers):
                 kind,
                 eth_address,
                 proposers[i],
+                confirm=False,
             )
             if "transactionHash" in resp:
                 break

@@ -1,12 +1,11 @@
 import conftest
-from google.protobuf.json_format import MessageToJson, MessageToDict
+from google.protobuf.json_format import MessageToDict
 import grpc
 import json
 import logging
 import pathlib
 import subprocess
 import time
-from web3.exceptions import ContractLogicError
 
 import pytest
 
@@ -27,8 +26,7 @@ from modules.walletMod import walletsMod
 from vega.commands.v1 import validator_commands_pb2 as validator_cmd
 
 # Mark all tests in this module as being networkMod tests.
-from settings import network_params, CHECKPOINT_SAVE_DIR
-from settings import VEGA_POOL_ADDR
+from settings import network_params
 
 pytestmark = pytest.mark.protocol_upgrade
 FUTURE_VERSION_BASE_TAG = "vega-v99.99.0+dev"
@@ -1791,13 +1789,13 @@ def test_oracle_terminate_during_protocol_upgrade(context):
     time_delta = 120
     trading_stamp = str(int(time.time()) + time_delta)
 
-    oracle = governMod.OracleInternal(
-        context=context,
-        public_key=proposer,
-        termination_condition="GtThanEqual",
-        termination_value=trading_stamp,
-        settlement_condition="GtThanEqual",
-        settlement_value="130",
+    oracle = governMod.Oracle(
+        term_public_key=proposer,
+        term_data_source_spec_type="internal",
+        term_filter_condition="GtThanEqual",
+        term_filter_value=trading_stamp,
+        settle_filter_condition="GtThanEqual",
+        settle_filter_value="130",
     )
 
     market = governMod.Market(context, proposer=proposer, oracle=oracle)
@@ -1914,8 +1912,9 @@ def test_oracle_terminate_during_protocol_upgrade(context):
     marketsTrading.wait_for_market_state(market.id, expected_state="STATE_TRADING_TERMINATED")
 
     # Prove we can't submit liquidity
-    wallet_response = ordersMod.provide_default_liquidity(market.id, proposer, exception=True)
-    assert "commitment submission not allowed" in utils.find_failed_transaction_by_hash(wallet_response["txHash"])
+    wallet_response = ordersMod.ProvideLiquidity(
+        context, marketId=market.id, trader=proposer, error_msg="commitment submission not allowed"
+    )
 
     # Prove we cannot trade on the market.
     for o in order_profile_dict:

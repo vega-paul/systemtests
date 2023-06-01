@@ -1,11 +1,9 @@
 import time
 import pytest
 
-from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, wait_for_market_state
-from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 
@@ -30,31 +28,6 @@ from modules.orderMod.ordersMod import WaitOrderFilled
 context = None
 
 
-@pytest.fixture(scope="module")
-def dsrf_asset(context):
-    new_asset = astsMod.create_asset(context)
-    return new_asset
-
-
-@pytest.fixture(scope="module")
-def dsrf_available_stakeholders(context):
-    stakeholder_type = "valid_proposer"
-    return networkMod.stakeholders(context, stakeholder_type, force_new=False)
-
-
-@pytest.fixture(scope="module")
-def dsrf_proposer(
-    context,
-    dsrf_available_stakeholders,
-    dsrf_asset,
-):
-    prop = dsrf_available_stakeholders[0][0]
-    # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
-    a = list(context.keys())[list(context.values()).index(dsrf_asset)]
-    networkMod.top_up_asset_balance(stakeholders=[prop], asset=a)
-    return prop
-
-
 @pytest.fixture(scope="function")
 def dsrf_traders(context):
     return marketsTrading.traders(
@@ -64,26 +37,26 @@ def dsrf_traders(context):
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_mixed_oracles(context, dsrf_proposer, dsrf_traders, dsrf_asset):
+def test_mixed_oracles(context, proposer, traders):
     """
     Create two different oracles (external and internal) and propose two markets with the same filters
     0047-DSRF-001 - make sure both oracles filter out invalid data
     0047-DSRF-002 - settle markets with the same message
     """
-    proposer = dsrf_proposer
-    traders = dsrf_traders[:2]
+
     oracle1 = governMod.Oracle(
-        context=context,
-        public_key=proposer,
-        settlement_key_name="oracle.test.settlement",
-        settlement_condition="GtThanEqual",
-        settlement_value="130",
-        termination_key_name="oracle.test.termination",
-        termination_value="True",
+        term_wallet_id=proposer,
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination",
+        settle_filter_value="130",
+        settle_filter_condition="GtThanEqual",
     )
 
+    # propose market
     _market1 = governMod.Market(
-        context, proposer=proposer, assetId=dsrf_asset, liqProv={"assetId": dsrf_asset}, oracle=oracle1
+        context=context,
+        proposer=proposer,
+        oracle=oracle1,
     )
     _market1.propose(proposer, state="Enacted")
 
@@ -106,25 +79,28 @@ def test_mixed_oracles(context, dsrf_proposer, dsrf_traders, dsrf_asset):
     WaitOrderFilled(order2ref)
 
     # create internal oracle with timestamp for termination
-    time_delta = 30  # just enough to place a couple of orders and create a trade
+    time_delta = 40  # just enough to place a couple of orders and create a trade
     trading_stamp = str(int(time.time()) + time_delta)
 
-    oracle2 = governMod.OracleInternal(
-        context=context,
-        public_key=proposer,
-        termination_condition="GtThanEqual",
-        termination_value=trading_stamp,
-        settlement_condition="GtThanEqual",
-        settlement_value="130",
+    oracle2 = governMod.Oracle(
+        term_data_source_spec_type="internal",
+        term_filter_value=trading_stamp,
+        term_filter_condition="GtThanEqual",
+        settle_wallet_id=proposer,
+        settle_filter_value="130",
+        settle_filter_condition="GtThanEqual",
     )
 
+    # propose market
     _market2 = governMod.Market(
-        context, proposer=proposer, assetId=dsrf_asset, liqProv={"assetId": dsrf_asset}, oracle=oracle2
+        context=context,
+        proposer=proposer,
+        oracle=oracle2,
     )
     _market2.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, _market2.id, keep_orders=True)
+    ordersMod.reset_market(context, _market2.id)
 
     # open a position on market 2
     order3 = ordersMod.limit_order_submit(
@@ -142,13 +118,13 @@ def test_mixed_oracles(context, dsrf_proposer, dsrf_traders, dsrf_asset):
     WaitOrderFilled(order4ref)
 
     # terminate market1.
-    oracle1.send_message({oracle1.termination_key_name: "True"})
+    oracle1.send_message({oracle1.term_key_name: "True"})
     wait_for_market_terminated(_market1.id)
     # trading termination on market2 happens automatically at specified time. no need for oracle message
     wait_for_market_terminated(_market2.id, time_delta)
 
     # DSRF-001 - send a value the filter will ignore on both markets
-    oracle1.send_message({oracle1.settlement_key_name: "100"})
+    oracle1.send_message({oracle1.settle_key_name: "100"}, exception_expected=True)
     for market in [_market1.id, _market2.id]:
         try:
             wait_for_market_settled(market.id)
@@ -157,6 +133,6 @@ def test_mixed_oracles(context, dsrf_proposer, dsrf_traders, dsrf_asset):
             wait_for_market_state(_market2.id, "STATE_TRADING_TERMINATED")
 
     # DSRF-002 settle both markets with a valid value in either oracle message
-    oracle1.send_message({oracle1.settlement_key_name: "130"})
+    oracle1.send_settlement_data(130)
     wait_for_market_settled(_market1.id)
     wait_for_market_settled(_market2.id)

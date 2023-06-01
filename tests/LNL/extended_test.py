@@ -117,12 +117,62 @@ def compare_markets(before_pup, after_pup):
     ), "Invalid number of markets before and after protocol upgrade"
 
     markets_before_pup = sorted(before_pup["markets"], key=lambda set: (set["id"]))
-
     markets_after_pup = sorted(after_pup["markets"], key=lambda set: (set["id"]))
 
     assert not json_compare(
-        markets_before_pup, markets_after_pup
+        json1=markets_before_pup,
+        json2=markets_after_pup,
+        exclude=["tradingMode", "state"],
     ), "Markets does not match before and after protocol upgrade"
+
+    # Market tradingMode can change from TRADING_MODE_NO_TRADING to TRADING_MODE_OPENING_AUCTION
+    # and the market state can chcange from STATE_PROPOSED to STATE_PENDING
+    markets_before_pup_dict = {market["id"]: market for market in markets_before_pup}
+    markets_after_pup_dict = {market["id"]: market for market in markets_after_pup}
+    for market_id in markets_before_pup_dict:
+        assert market_id in markets_after_pup_dict
+        market_before_pup = markets_after_pup_dict.get(market_id)
+        market_after_pup = markets_after_pup_dict.get(market_id)
+
+        if market_before_pup["tradingMode"] == "TRADING_MODE_NO_TRADING":
+            logging.info(
+                "Checking market trading mode transition for market {}. {} -> {}".format(
+                    market_id, market_before_pup["tradingMode"], market_after_pup["tradingMode"]
+                )
+            )
+
+            assert market_after_pup["tradingMode"] in [
+                "TRADING_MODE_NO_TRADING",
+                "TRADING_MODE_OPENING_AUCTION",
+            ], "Invalid market tradingMode transition. Mode changed from {} to {}".format(
+                market_before_pup["tradingMode"], market_after_pup["tradingMode"]
+            )
+        elif market_before_pup["tradingMode"] != market_after_pup["tradingMode"]:
+            assert False, "Different market({}) tradingMode beffore and after upgrade: got {}, {} expected".format(
+                market_id, market_after_pup["tradingMode"], market_before_pup["tradingMode"]
+            )
+
+        logging.info("Tradning mode for market {} did not change during the protocol upgrade".format(market_id))
+
+        if market_before_pup["state"] == "STATE_PROPOSED":
+            logging.info(
+                "Checking market state transition. {} -> {}".format(
+                    market_before_pup["state"], market_after_pup["state"]
+                )
+            )
+
+            assert market_after_pup["state"] in [
+                "STATE_PROPOSED",
+                "STATE_PENDING",
+            ], "Invalid market state transition. Canged from {} to {}".format(
+                market_before_pup["state"], market_after_pup["state"]
+            )
+        elif market_before_pup["state"] != market_after_pup["state"]:
+            assert False, "Different market({}) state beffore and after upgrade: got {}, {} expected".format(
+                market_id, market_after_pup["state"], market_before_pup["state"]
+            )
+
+        logging.info("State for market {} did not change during the protocol upgrade".format(market_id))
 
 
 def compare_accounts(before_pup, after_pup):

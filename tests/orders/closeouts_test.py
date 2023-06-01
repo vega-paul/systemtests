@@ -42,7 +42,7 @@ def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
     market3 = governMod.Market(context, proposer=proposer, assetId=assetId)
     market3.propose(proposer)
     ordersMod.reset_market(context, market3.id, asset_to_use=asset_name)
-    market3.oracle.send_message({market3.oracle.termination_key_name: "True"})
+    market3.oracle.send_message({market3.oracle.term_key_name: "True"})
 
     # market4 - pending state
     market4 = governMod.Market(context, proposer=proposer, assetId=assetId)
@@ -57,7 +57,7 @@ def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
     logging.info(f"treasury balance before market terminated: {pre_termination_balance}")
 
     # terminate market1
-    market1.oracle.send_message({market1.oracle.termination_key_name: "True"})
+    market1.oracle.send_message({market1.oracle.term_key_name: "True"})
     marketsTrading.wait_for_market_terminated(market1.id)
     market1.oracle.send_settlement_data(1)
     marketsTrading.wait_for_market_settled(market1.id)

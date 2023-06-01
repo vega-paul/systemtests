@@ -268,7 +268,7 @@ def test_proposed_market_with_votes_not_restored(
     """
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, voting closes in one year, enacted in 2 years.
-    starting_balance = accountsMod.get_balances([proposer])[0]
+    starting_balance = accountsMod.get_balances([proposer], asset=asset)[0]
     market = governMod.Market(
         context, proposer=proposer, closeTimeOffset=24 * 60 * 60, enactTimeOffset=3 * 24 * 60 * 60
     )
@@ -280,7 +280,7 @@ def test_proposed_market_with_votes_not_restored(
     # new balance includes original deposit + LP commitment - this is what is returned to proposer
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.
-    accountsMod.check_account_balances([proposer], [starting_balance], wait=30)
+    accountsMod.check_account_balances([proposer], [starting_balance], asset=asset, wait=30)
     # Expect to not find the proposal.
     governMod.GetProposalByID(market.id, expect_err_message="NotFound error", expect_err_status=5)
 
@@ -295,16 +295,16 @@ def test_rejected_market_proposal_not_restored(
     """
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, voting closes in one year, enacted in 2 years.
-    starting_balance = accountsMod.get_balances([proposer])[0]
+    starting_balance = accountsMod.get_balances([proposer], asset=asset)[0]
     market = governMod.Market(context, proposer=proposer, closeTimeOffset=20, enactTimeOffset=3 * 24 * 60 * 60)
     market.propose(proposer, state="Open")
     # new balance bond includes original deposit + LP commitment - this is what is returned to proposer
     # Wait for the proposal to be rejected.
     governMod.wait_for_proposal_state(market.id, state="STATE_DECLINED", wait=25)  # closeTimeOffset + safety.
-    accountsMod.check_account_balances([proposer], [starting_balance], wait=5)
+    accountsMod.check_account_balances([proposer], [starting_balance], asset=asset, wait=5)
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.
-    accountsMod.check_account_balances([proposer], [starting_balance], wait=30)
+    accountsMod.check_account_balances([proposer], [starting_balance], asset=asset, wait=30)
     # Expect to not find the proposal.
     governMod.GetProposalByID(market.id, expect_err_message="NotFound error", expect_err_status=5)
 
@@ -980,7 +980,7 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     asset_name = "AssetID"
     # supply current market oracle to insurance market allowing termination of both markets from one trx
     ins_market, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
-        context, proposer, asset_name, market.oracle
+        context, proposer, asset_name, oracle=market.oracle
     )
     pre_restart_insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Insurance", asset=asset)
     logging.info(f"{pre_restart_insurance_pool_bal=} {ins_pre_restart_insurance_pool_bal=}")
@@ -1003,12 +1003,11 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     logging.info(f"{pre_restart_treasury_balance=}")
 
     # Terminate and settle market
-    oracle = market.oracle
-    oracle.send_message({oracle.termination_key_name: "True"})
+    market.oracle.send_message({market.oracle.term_key_name: "True"})
     marketsTrading.wait_for_market_terminated(market.id)
 
     if settled:
-        oracle.send_settlement_data(500)
+        market.oracle.send_settlement_data(500)
         marketsTrading.wait_for_market_settled(market.id)
         accountsMod.wait_for_balance_not(new_general_balances[0], traders[0], asset=asset)
         accountsMod.wait_for_balance_not(new_general_balances[1], traders[1], asset=asset)
@@ -1108,7 +1107,7 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
 
     accountsMod.check_account_balances(traders, starting_balances, [-355770704, -1916797216], wait=15, asset=asset)
     # Send oracle message to cause the market to enter Trading Terminated
-    market.oracle.send_message({market.oracle.termination_key_name: "True"})
+    market.oracle.send_message({market.oracle.term_key_name: "True"})
     marketsTrading.wait_for_market_terminated(market.id)
 
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)
@@ -1158,13 +1157,15 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     time_delta = 230
     trading_stamp = str(int(time.time()) + time_delta)
 
-    oracle = governMod.OracleInternal(
-        context=context,
-        public_key=proposer,
-        termination_condition="GtThanEqual",
-        termination_value=trading_stamp,
-        settlement_condition="GtThanEqual",
-        settlement_value="130",
+    oracle = governMod.Oracle(
+        term_data_source_spec_type="external",
+        term_filter_value=trading_stamp,
+        term_filter_condition="GtThanEqual",
+        term_key_name="vegaprotocol.builtin.timestamp",
+        term_wallet_id=proposer,
+        settle_key_name="prices.BTC.value",
+        settle_filter_value="130",
+        settle_filter_condition="GtThanEqual",
     )
 
     market = governMod.Market(context, proposer=proposer, oracle=oracle)
@@ -1276,8 +1277,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
         o["tx_err"] = "Invalid Market ID"
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
-    resp = oracle.send_message({oracle.settlement_key_name: "130"})
-    assert "no one listens to the public keys" in resp or "there are no subscribes to the oracle data" in resp
+    oracle.send_message({oracle.settle_key_name: "130"}, exception_expected=True)
 
 
 @pytest.mark.parametrize("offset", [pytest.param(-10, id="next_epoch"), pytest.param(59, id="same_epoch")])

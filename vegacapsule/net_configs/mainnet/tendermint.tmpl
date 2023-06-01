@@ -8,8 +8,7 @@
 # p2p: 26300 + $nodeIndex
 # rpc: 26000 + $nodeIndex
 
-
-log_level = "debug"
+log_level = "info"
 
 proxy_app = "tcp://127.0.0.1:{{- add .NodeNumber 26600 -}}"
 moniker = "{{.TendermintNodePrefix}}-{{.NodeNumber}}"

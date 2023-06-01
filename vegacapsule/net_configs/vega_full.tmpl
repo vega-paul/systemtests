@@ -112,6 +112,7 @@
 [Broker]
 	Level = "Info"
 	[Broker.Socket]
+    	DialTimeout = "24h"
 		Port = 3{{ printf "%02d" .NodeNumber }}5
 		Enabled = true
 	[Broker.File]

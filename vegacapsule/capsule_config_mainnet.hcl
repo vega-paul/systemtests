@@ -5,10 +5,10 @@ network "vega-mainnet" {
   ethereum {
     chain_id   = "1"
     network_id = "1"
-    endpoint   = "https://mainnet.infura.io/v3/63f0f9cb9e6d4c67aeb84d3a2134e719"
-
     # We have Rate limit for infura. The limit is per key, if it is failing in debugging, you can swap API keys with the one below
-    # endpoint = "https://mainnet.infura.io/v3/68383ed758074388a0a3785821e13d90"
+    // endpoint   = "https://mainnet.infura.io/v3/63f0f9cb9e6d4c67aeb84d3a2134e719"
+    // endpoint = "https://mainnet.infura.io/v3/68383ed758074388a0a3785821e13d90"
+    endpoint = "https://mainnet.infura.io/v3/fac04ddfaf874c49a06a527aa1177d72"
   }
 
   faucet "faucet-1" {
@@ -39,13 +39,17 @@ EOT
 
   pre_start {
     docker_service "postgres-1" {
-      image = "timescale/timescaledb:2.7.1-pg14"
+      image = "vegaprotocol/timescaledb:2.8.0-pg14"
       cmd = "postgres"
-      args = []
+      args = [
+        // We want to log all the queries executed on the postgresql
+        "-c", "log_statement=all",
+        "-c", "log_destination=stderr",
+      ]
       env = {
         POSTGRES_USER="vega"
         POSTGRES_PASSWORD="vega"
-        POSTGRES_DB="vega"
+        POSTGRES_DBS="vega,vega0,vega11,vega12,vega13,vega14,vega15,vega16,vega17,vega18,vega19"
       }
       static_port {
         value = 5532
@@ -82,7 +86,7 @@ EOT
   }
 
   node_set "full" {
-    count = 1
+    count = 3
     mode = "full"
     use_data_node = true
 
@@ -95,6 +99,29 @@ EOT
 
       visor_run_conf_file = "./net_configs/mainnet/visor_run_config.tmpl"
       visor_conf_file = "./net_configs/mainnet/visor_config.tmpl"
+    }
+  }
+
+   node_set "no_visor_data_node" {
+    // This is intentional to have it 0 at the beginning. We want to run it later for specific use case.
+    count = 0
+    mode = "full"
+    use_data_node = true
+
+    // We are using a different binary name because the original binary may not be suitable when protocol upgrade happened on the network.
+    vega_binary_path = "vega-latest"
+
+    pre_start_probe {
+      postgres {
+        connection = "user=vega dbname=vega{{ .NodeNumber }} password=vega port=5532 sslmode=disable"
+        query = "select 10 + 10"
+      }
+    }
+
+    config_templates {
+      vega_file = "./net_configs/mainnet/vega.tmpl"
+      data_node_file = "./net_configs/mainnet/data-node.tmpl"
+      tendermint_file = "./net_configs/mainnet/tendermint.tmpl"
     }
   }
 

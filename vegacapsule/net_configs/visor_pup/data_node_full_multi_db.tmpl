@@ -49,12 +49,14 @@ GatewayEnabled = true
   Level = "Debug"
   Enabled = true
   WipeOnStartup = true
+  FetchRetryMax = 10
+  RetryTimeout = "10s"
   AddSnapshotsToStore = true
   AddSnapshotsInterval = "5s"
   [NetworkHistory.Initialise]
     GrpcAPIPorts = [ 3027, 3037, 3047, 3057, 3067, 3077, 3087, 3097, 3107, 3117]
-    MinimumBlockCount = 157
-    TimeOut = "5m0s"
+    MinimumBlockCount = 1
+    TimeOut = "15m0s"
     ToSegment = ""
   [NetworkHistory.Store]
     UseIpfsDefaultPeers = false
@@ -63,13 +65,14 @@ GatewayEnabled = true
 
     BootstrapPeers = [{{- range $i, $peer := .IPSFPeers -}}
       {{- if ne $i 0 }},{{end -}}
-      "/ip4/127.0.0.1/tcp/{{add 400 $peer.Index}}5/ipfs/{{ $peer.ID }}"
+      "/ip4/127.0.0.1/tcp/{{add 400 $peer.Index}}5/p2p/{{ $peer.ID }}"
     {{- end -}}]
 
     SwarmPort = {{add 400 .NodeNumber}}5
     StartWebUI = false
     WebUIPort = {{add 500 .NodeNumber}}5
-    SwarmKeyOverride = "{{ .NodeSet.DataNode.UniqueSwarmKey }}"
+    SwarmKeyOverride = ""
+
   [NetworkHistory.Snapshot]
     PanicOnSnapshotCreationError = true
-    WaitForCreationLockTimeout = "1h"
+    WaitForCreationLockTimeout = "1m"

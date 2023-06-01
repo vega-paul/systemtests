@@ -196,6 +196,7 @@ prepare-tests:
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-${GOARCH}" "${VEGACAPSULE_BIN}" \
 		&& cp "${VEGA_DIR}/vega-linux" "${VEGA_BIN_LINUX}" \
 		&& cp "${VEGA_DIR}/vega-${GOARCH}" "./vega" \
+		&& cp "${VEGA_DIR}/vega-${GOARCH}" "./vega-latest" \
 		&& cp "${VEGA_DIR}/vega-v99.99.0+dev-${GOARCH}" "./vega-v99.99.0+dev" \
 		&& cp "${VEGA_DIR}/visor-${GOARCH}" "./visor" \
 		&& cp "${VEGATOOLS_DIR}/vegatools-${GOARCH}" "./vegatools"

@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1988](https://github.com/vegaprotocol/system-tests/pull/2085) - Improve LNL pipeline tests after mainnet trading is live
 - [1988](https://github.com/vegaprotocol/system-tests/pull/1988) - Coverage for MCAL 013
 - [2087](https://github.com/vegaprotocol/system-tests/pull/2087) - Use one event scanner process for all events. Use `TRANSACTION_RESULT` instead of `TX_ERROR`.
 - [1992](https://github.com/vegaprotocol/system-tests/pull/1992) - Update tests to work with the new orders filter
@@ -104,6 +105,7 @@
 - [1514](https://github.com/vegaprotocol/system-tests/issues/1514) - Add cover for `0010-MARG-018` margins after scaling factor update
 - [1584](https://github.com/vegaprotocol/system-tests/issues/1584) - Add cover for `0057-TRAN-060`, `0057-TRAN-061`, `0057-TRAN-062`
 - [1824](https://github.com/vegaprotocol/system-tests/pull/1824) - Add extended LNL pipeline with protocol upgrade
+- [1868](https://github.com/vegaprotocol/system-tests/pull/1868) - Separate internal and external data sources for termination
 
 ### 🔨 Chores
 - [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo

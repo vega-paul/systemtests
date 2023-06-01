@@ -49,16 +49,26 @@ def test_settlement_with_simple_oracle(context, proposer, asset, settlement_trad
     logging.info(f"{starting_margins=}")
     # Create a new oracle. Source is the proposer of the market. Add some random chars to the key names to avoid
     # interference with other oracles in other tests in this/other modules.
+    randomstring = utils.stringRand(5)
+
     oracle = governMod.Oracle(
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination" + randomstring,
+        term_filter_value=True,
+        settle_wallet_id=proposer,
+        settle_filter_value="0",
+        settle_filter_condition="GtThanEqual",
+        settle_key_name="oracle.test.settlement" + randomstring,
+        settlement_number_decimal_places=5,
+    )
+
+    # 2/3 create a market
+    _market = governMod.Market(
         context,
         proposer,
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        settlement_condition="GtThanEqual",
-        settlement_value="0",  # We should pay attention to all settlement values from this oracle
-        termination_key_name="oracle.test.termination" + utils.stringRand(5),
-        termination_value="True",
+        assetId=context["settlement_asset"],
+        oracle=oracle,
     )
-    _market = governMod.Market(context, proposer=proposer, assetId=context["settlement_asset"], oracle=oracle)
     _market.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
     ordersMod.reset_market(
@@ -88,7 +98,7 @@ def test_settlement_with_simple_oracle(context, proposer, asset, settlement_trad
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
     # Send oracle message to cause the market to enter Trading Terminated
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.term_key_name: "True"})
     marketsTrading.wait_for_market_terminated(_market.id)
 
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)

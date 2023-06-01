@@ -931,6 +931,8 @@ def test_market_data_latest_endpoint(context, market_id=None):
         if market_id is not None:
             if market.get("node").get("id") != market_id:
                 continue
+            else:
+                logging.info(f"Filtered market assert {market_id=} {market=}")
         selector = get_url_selector(
             selector=selectors["datanode.api.v2.TradingDataService.GetLatestMarketData"],
             selector_parameters={"market_id": market.get("node").get("id")},
@@ -938,6 +940,7 @@ def test_market_data_latest_endpoint(context, market_id=None):
         latest_market_data_url = urllib.parse.urljoin(api_v2_url, selector)
         response = api.get_rest(rest_base_url=rest_base_url, urls=[latest_market_data_url])
         latest_market_data = response.json().get("marketData")
+        logging.info(f"Response assertion {latest_market_data=}")
 
         assert response.status_code == 200, f"Response is not 200."
         assert type(latest_market_data) == dict, f"{latest_market_data=} is not a dict"

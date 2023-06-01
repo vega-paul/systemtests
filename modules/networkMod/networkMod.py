@@ -568,12 +568,33 @@ def get_eth_account_for_node(node_id):
 
 
 def GetNetworkParams():
-    req = api.trd_v2.ListNetworkParametersRequest()
-    resp = api.grpc_stub_trd_data_v2.ListNetworkParameters(req)
-    parameters = [
-        MessageToDict(edge.node, including_default_value_fields=True) for edge in resp.network_parameters.edges
-    ]
-    return {"networkParameters": parameters}
+    has_next_page = False
+    end_cursor = None
+    result = []
+
+    while len(result) == 0 or has_next_page:
+        pagination = None
+        if end_cursor != None:
+            pagination = {
+                "after": end_cursor,
+            }
+        req = api.trd_v2.ListNetworkParametersRequest(pagination=pagination)
+        resp = api.grpc_stub_trd_data_v2.ListNetworkParameters(req)
+
+        parameters = [
+            MessageToDict(edge.node, including_default_value_fields=True) for edge in resp.network_parameters.edges
+        ]
+
+        result.extend(parameters)
+
+        if resp.network_parameters.page_info is not None:
+            has_next_page = resp.network_parameters.page_info.has_next_page
+            end_cursor = resp.network_parameters.page_info.end_cursor
+        else:
+            end_cursor = None
+            has_next_page = False
+
+    return {"networkParameters": result}
 
 
 def get_network_param(key):
@@ -2170,7 +2191,10 @@ def pool_delegations(context, profile, proposers, a_sync=False, pool=None):
     return hash
 
 
-def issues_signatures_submission(context, node_id, kind, ethereum_address, node_wallet_pk):
+def issues_signatures_submission(context, node_id, kind, ethereum_address, node_wallet_pk, confirm=True):
+    """
+    Submit transaction to either add or remove a signature from the multisig contract
+    """
     ruser = utils.inverse_trader_lookup(context, pubkey=node_wallet_pk)
     submission = cmd.IssueSignatures(validator_node_id=node_id, submitter=ethereum_address, kind=kind)
     req = {"issueSignatures": MessageToDict(submission, including_default_value_fields=True)}
@@ -2179,13 +2203,11 @@ def issues_signatures_submission(context, node_id, kind, ethereum_address, node_
     try:
         txHash = resp["txHash"]
     except KeyError:
-        pass
-    except TypeError:
-        pass
-    else:
-        txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=3)
-        logging.info(f"Post TX found tx_error---->{txerr_event}")
+        raise AssertionError(f"No txHash in issueSignatures response {resp}")
 
+    if confirm:
+        txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=3)
+        assert len(txerr_event) == 0, f"Post TX found tx_error---->{txerr_event}"
     return resp
 
 

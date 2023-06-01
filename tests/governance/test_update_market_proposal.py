@@ -34,7 +34,7 @@ def update_market_setup(context):
     context["threshold_voter_traders"] = [x[0] for x in context["threshold_voter"]]
     context["valid_proposer_traders"] = [x[0] for x in context["valid_proposer"]]
     context["less_threshold_voter_traders"] = [x[0] for x in context["less_threshold_voter"]]
-    marketsTrading.traders(context, 2, trader_type="mktupd_traders", deposit=True)
+    marketsTrading.traders(context, 2, trader_type="mktupd_traders", deposit=True, new_trader_set=True)
 
 
 @pytest.mark.full
@@ -95,29 +95,40 @@ def test_upd_mkt_oracle(context):
     assetId = context["AssetID"]
     starting_balances = get_balances(traders, asset=assetId)
     logging.info(f"Starting balances {starting_balances}")
+    randomstring = utils.stringRand(5)
+    settle_key_name = "oracle.test.settlement" + randomstring
+    term_key_name = "oracle.test.termination" + randomstring
+
     oracle = governMod.Oracle(
-        context,
-        proposer,
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        settlement_condition="GtThanEqual",
-        settlement_value="1000",
-        # We should pay attention to all settlement values from this oracle
-        termination_key_name="oracle.test.termination" + utils.stringRand(5),
-        termination_value="False",
+        term_data_source_spec_type="external",
+        term_filter_value=False,
+        term_key_name=term_key_name,
+        term_wallet_id=proposer,
+        settle_key_name=settle_key_name,
+        settle_filter_value="1000",
+        settle_filter_condition="GtThanEqual",
     )
 
-    market = Market(context, proposer, oracle=oracle, assetId=assetId, dec=3, pos_dec=3)
-    market.propose(proposer)
-    market_details = marketsTrading.get_market(marketId=market.id)
+    # propose, terminate and settle first market
+    _market = governMod.Market(
+        context=context,
+        proposer=proposer,
+        assetId=assetId,
+        dec=3,
+        pos_dec=3,
+        oracle=oracle,
+    )
+    _market.propose(proposer)
+    market_details = marketsTrading.get_market(marketId=_market.id)
     assetId = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
 
     check_account_balances(traders, starting_balances, [0, 0], wait=5, asset=assetId)  # commitment removed from balance
-    ordersMod.reset_market(context, market.id)
+    ordersMod.reset_market(context, _market.id)
 
     # send termination trx from oracle - it should fail
     # wait full timeout length to ensure doesnt terminate
-    oracle.send_message({oracle.termination_key_name: "True"})
-    marketsTrading.wait_for_market_state(market.id, "STATE_ACTIVE", timeout=10, wait_timeout=True)
+    oracle.send_message(message={oracle.term_key_name: "True"}, exception_expected=True)
+    marketsTrading.wait_for_market_state(_market.id, "STATE_ACTIVE", timeout=10, wait_timeout=True)
 
     # submit some orders to cross to create position
     tr1 = context["mktupd_traders"][0]
@@ -128,7 +139,7 @@ def test_upd_mkt_oracle(context):
     wrong_price = 2
     order_profile_dict = [
         {
-            "market": market.id,
+            "market": _market.id,
             "price": price,
             "side": "Sell",
             "size": size,
@@ -137,7 +148,7 @@ def test_upd_mkt_oracle(context):
             "already_scaled": False,
         },
         {
-            "market": market.id,
+            "market": _market.id,
             "price": price,
             "side": "Buy",
             "size": size,
@@ -153,36 +164,40 @@ def test_upd_mkt_oracle(context):
     # proposer changes oracle spec condition
     updated_market = UpdateMarket(
         context,
-        market.id,
+        _market.id,
         proposer,
-        oracle_settlement_condition="Equals",
-        oracle_settlement_value=str(
-            marketsTrading.apply_market_precision(override_market_precision=market.dec, price=settlement_data)
+        ds_settlement_condition="Equals",
+        ds_settlement_value=marketsTrading.apply_market_precision(
+            override_market_precision=_market.dec, price=settlement_data
         ),
         # We should pay attention to all settlement values from this oracle which equal 1
-        oracle_termination_value="True",
+        ds_termination_value=True,
     )
+
     updated_market.propose(proposer)
 
-    oracle.send_message({oracle.termination_key_name: "True"})
-    marketsTrading.wait_for_market_terminated(market.id)
+    oracle.send_message(message={oracle.term_key_name: "True"})
+    marketsTrading.wait_for_market_terminated(_market.id)
 
     # proposer attempts settlement with price exceeding updated settlement condition
-    oracle.send_settlement_data(wrong_price, already_scaled=False)
+    oracle.send_settlement_data(price=wrong_price, exception_expected=True)
+
     with pytest.raises(AssertionError):
-        marketsTrading.wait_for_market_settled(market.id)
+        marketsTrading.wait_for_market_settled(_market.id, timeout=10)
     # now send the proper settlement message
-    oracle.send_settlement_data(settlement_data, already_scaled=False)
+    oracle.send_settlement_data(price=settlement_data)
     # Market settles and balances/fees transferred - confirms settlement was successful
-    marketsTrading.wait_for_market_settled(market.id)
+    marketsTrading.wait_for_market_settled(_market.id)
     trade = json.loads(
         utils.scan_events(busEventTypeDict.get("Trade")["Name"], search_list=[orders[0][1], orders[1][1]], rows_reqd=1)[
             0
         ]
     )["trade"]
 
-    set_price = marketsTrading.apply_market_precision(market=market.id, price=settlement_data)
+    set_price = marketsTrading.apply_market_precision(market=_market.id, price=settlement_data)
     buyer_diff, seller_diff = marketsTrading.calc_balance_diffs(assetId, trade, settlement_data=set_price)
+    assert buyer_diff == -5186420050000000000000
+    assert seller_diff == 3989219640000000000000
     check_account_balances(traders, starting_balances, [buyer_diff, seller_diff], wait=35, asset=assetId)
 
 

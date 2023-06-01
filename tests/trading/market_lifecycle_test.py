@@ -1,7 +1,4 @@
-import logging
-
 import pytest
-
 from modules.acctsMod.accountsMod import wait_for_balances_greater
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
@@ -37,17 +34,12 @@ def test_market_rejected(context, proposer, asset):
     )[
         0
     ]  # Only need three traders for this test
-    oracle = governMod.Oracle(
-        context,
-        proposer,
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        # avoid interference with other oracles
-        settlement_condition="GtThanEqual",
-        settlement_value="0",
-        termination_key_name="oracle.test.termination" + utils.stringRand(5),
-        termination_value="True",
+
+    _market = governMod.Market(
+        context=context,
+        proposer=proposer,
+        assetId=context["lifecycle_asset"],
     )
-    _market = governMod.Market(context, proposer=proposer, assetId=context["lifecycle_asset"], oracle=oracle)
     _market.propose(proposer, vote_profile="N", confirm_vote=True, state="Declined")
 
     with pytest.raises(AssertionError, match=r".*Unable to.*"):
@@ -72,17 +64,12 @@ def test_market_lifecycle(context, proposer, asset, unusual_price, tradeprice):
     traders = marketsTrading.traders(
         context, count=3, new_trader_set=True, deposit=True, asset_to_deposit="lifecycle_asset"
     )  # Only need three traders for this test
-    oracle = governMod.Oracle(
-        context,
-        proposer,
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        # avoid interference with other oracles
-        settlement_condition="GtThanEqual",
-        settlement_value="0",
-        termination_key_name="oracle.test.termination" + utils.stringRand(5),
-        termination_value="True",
+
+    _market = governMod.Market(
+        context=context,
+        proposer=proposer,
+        assetId=context["lifecycle_asset"],
     )
-    _market = governMod.Market(context, proposer=proposer, assetId=context["lifecycle_asset"], oracle=oracle)
     _market.propose(proposer, state="Enacted")
     wait_for_market_state(_market.id, "STATE_PENDING")
     assert get_market(marketId=_market.id)["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
@@ -156,11 +143,11 @@ def test_market_lifecycle(context, proposer, asset, unusual_price, tradeprice):
     assert get_market(marketId=_market.id)["tradingMode"] == "TRADING_MODE_CONTINUOUS"
 
     logging.info("Terminate trading")
-    oracle.send_message({oracle.termination_key_name: "True"})
+    _market.oracle.send_message({_market.oracle.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     logging.info("Settle the market")
-    oracle.send_settlement_data("1300")
+    _market.oracle.send_settlement_data(price="1300")
     wait_for_market_settled(_market.id)
 
 
@@ -177,26 +164,15 @@ def test_market_cancelled(
     traders = marketsTrading.traders(
         context, count=3, new_trader_set=True, deposit=True, asset_to_deposit="AssetID"
     )  # Only need three traders for this test
-    oracle = governMod.Oracle(
-        context,
-        proposer,
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        # avoid interference with other oracles
-        settlement_condition="GtThanEqual",
-        settlement_value="0",
-        termination_key_name="oracle.test.termination" + utils.stringRand(5),
-        termination_value="True",
-    )
 
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000)
     market = governMod.Market(
-        context,
+        context=context,
         proposer=ruser,
         assetId=context["AssetID"],
-        oracle=oracle,
         enactTimeOffset=3 * 24 * 60 * 60,
     )
     market.propose(proposer, state="Passed")
@@ -261,7 +237,7 @@ def test_market_cancelled(
     assert get_market(marketId=market.id)["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
 
     # terminate the market prematurely to get it cancelled
-    oracle.send_message({oracle.termination_key_name: "True"})
+    market.oracle.send_message(pubkey=utils.trader_lookup(ruser), message={market.oracle.term_key_name: "True"})
 
     # wait for the market to get cancelled
     wait_for_market_state(market.id, "STATE_CANCELLED", timeout=10)
@@ -286,26 +262,16 @@ def test_market_termination_before_voting(
     """
     Test for panic caused when market is terminated while voting takes place
     """
-    oracle = governMod.Oracle(
-        context,
-        proposer,
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        # avoid interference with other oracles
-        settlement_condition="GtThanEqual",
-        settlement_value="0",
-        termination_key_name="oracle.test.termination" + utils.stringRand(5),
-        termination_value="True",
-    )
+    randomstring = utils.stringRand(5)
 
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000)
     market = governMod.Market(
-        context,
+        context=context,
         proposer=ruser,
         assetId=context["AssetID"],
-        oracle=oracle,
         enactTimeOffset=3 * 60,
     )
     market.propose(proposer, state="Open")
@@ -314,7 +280,7 @@ def test_market_termination_before_voting(
     # the market is in proposed state and the proposal is open
     # now let's terminate the market - we expect this to be ignored
     # terminate the market prematurely to get it cancelled
-    oracle.send_message({oracle.termination_key_name: "True"})
+    market.oracle.send_message({market.oracle.term_key_name: "True"})
 
     # nothing should happen
     wait_for_market_state(market.id, "STATE_PROPOSED")
