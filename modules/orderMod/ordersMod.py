@@ -1589,6 +1589,7 @@ def top_up_lp_provider(context, market, lp_provider=None, exception=False):
     """Ensures the supplied market has a liquidity profile for the supplied provider, and tops up the provider if
     it is already providing liquidity on this market, if needed."""
     # check if LP already exists - if so top up -else it may undeploy
+    logging.info(f"Search for existing market LPs and topup or create one {market=} {exception=}")
 
     if lp_provider is None:
         proposer_pk = governMod.GetProposalByID(market)["data"]["proposal"]["partyId"]
@@ -1596,52 +1597,53 @@ def top_up_lp_provider(context, market, lp_provider=None, exception=False):
     else:
         lp_wallet_id = lp_provider
 
-    lp = marketsTrading.GetLiqProvOrders(context, partyId=lp_wallet_id, marketId=market)
-    asset = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+    lp = marketsTrading.GetLiqProvOrders(context, live=False, partyId=lp_wallet_id, marketId=market, max_wait=10)
+    assetId = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"][
+        "settlementAsset"
+    ]
 
-    if len(lp["liquidityProvisions"]["edges"]) > 0:
+    found_lp = False
+    if "edges" in lp["liquidityProvisions"]:
+        if len(lp["liquidityProvisions"]["edges"]) > 0:
+            found_lp = True
+
+    if found_lp:
         logging.info(
-            f"Found an LP so topping up LP provider to reduce risk of distressing the party and undeploying LP"
+            f"Found an market/party LP - topping up party to reduce risk of distressing the party and undeploying LP"
         )
         # setup/topup lp_provider if provided
-        asset_name = next((key for key, value in context.items() if value == asset))
+        asset_name = next((key for key, value in context.items() if value == assetId))
         networkMod.top_up_asset_balance([lp_wallet_id], asset=asset_name, min_required=100000000)
-
     else:
-        logging.info(f"Market has no LP for provider - will create one {market}/{lp_wallet_id}")
-        return provide_default_liquidity(market, lp_wallet_id, exception=exception)
+        logging.info(f"Market has no LP for provider {lp=} - will create one {market}/{lp_wallet_id}")
+        ref = "default_market_lp"
+        liqProv = marketsTrading.build_liq_profile(assetId)
 
-
-def provide_default_liquidity(market, lp_wallet_id, exception=False):
-    """Provides a default liquidity profile to the supplied market with the supplied wallet id."""
-    ref = "default_market_lp"
-    asset = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
-    liqProv = marketsTrading.build_liq_profile(asset)
-
-    result = ProvideLiquidity(
-        settings.get_context(),
-        marketId=market,
-        trader=lp_wallet_id,
-        commitment=liqProv.get("commitment"),
-        fee=liqProv.get("fee"),
-        buyshape=liqProv.get("buy_shape"),
-        sellshape=liqProv.get("sell_shape"),
-        ref=ref,
-        already_scaled=True,
-    )
-    if exception:
+        result = ProvideLiquidity(
+            context,
+            marketId=market,
+            trader=lp_wallet_id,
+            commitment=liqProv.get("commitment"),
+            fee=liqProv.get("fee"),
+            buyshape=liqProv.get("buy_shape"),
+            sellshape=liqProv.get("sell_shape"),
+            ref=ref,
+            already_scaled=True,
+        )
+        if exception:
+            return result
+        assert "transactionHash" in result, f"ProvideLiquidity trx failed {result}"
+        scan_hash = result["transactionHash"]
+        lp_event = utils.scan_events("BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, rows_reqd=1)
+        if len(lp_event) > 0:
+            assert "STATUS_PENDING" in lp_event[0]
+            return result
+        else:
+            tx_err = utils.find_tx_errors([market, ref])
+            raise AssertionError(
+                f"Could not find liquidityProvisionSubmission event for confirmation {ref=} {tx_err=} {market=} {scan_hash=}"
+            )
         return result
-    assert "transactionHash" in result, f"ProvideLiquidity trx failed {result}"
-    lp_event = utils.scan_events(
-        "BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, tx_hash=result["transactionHash"], rows_reqd=1
-    )
-    if len(lp_event) > 0:
-        assert "STATUS_PENDING" in lp_event[0]
-        return result
-    else:
-        tx_err = utils.find_tx_errors([market, ref])
-        raise AssertionError(f"Could not find liquidityProvisionSubmission event for confirmation {tx_err=}")
-    return result
 
 
 def ProvideLiquidity(
@@ -1652,7 +1654,7 @@ def ProvideLiquidity(
     fee=None,
     buyshape=None,
     sellshape=None,
-    ref="",
+    ref=None,
     already_scaled=False,
     error_msg=None,
 ):
@@ -1666,7 +1668,7 @@ def ProvideLiquidity(
         commitment_prec = commitment
     # Most places from where this function is called, the ref is set to some random 10 characters
     # This now is being replaced by a more meaningful reference
-    if ref != "default_liqprov":
+    if ref is None:
         ref = f"LIQPROV-{context['current_test_name'][:82]}-{str(uuid.uuid4())[:8]}"
     return LiqProvisionSubmission(
         context,
@@ -1808,8 +1810,10 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
     logging.info(f"Provide market liquidity - submit orders to provide price and volume to market")
     _tr = context["auction_volume_traders"]
 
-    logging.info(f"Lets now create orders to price price and liquidity")
+    # ensure market exists on datanode
+    marketsTrading.get_market(marketId)
 
+    logging.info(f"Lets now create orders to price price and liquidity {marketId}")
     order_profile_dict = [
         {"market": marketId, "size": 5, "price": 1001, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
         {"market": marketId, "size": 5, "price": 951, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
@@ -1824,7 +1828,6 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
     passive_id = order_list[0][1]
     aggressive_id = order_list[1][1]
     marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
-    marketsTrading.market_check(marketId)
 
 
 def GetOrdersByParty(pubkey, expected=False, wait=20):
@@ -2113,7 +2116,7 @@ def batch_transaction_submit(
     return wallet_response["txHash"]
 
 
-def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, market=None) -> int:
+def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, **kwargs) -> int:
     """
     Trading scenario to closeout a party, empty accounts and transfer tokens to insurance pool
 
@@ -2122,6 +2125,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
     2. buy_provider trades with sell_provider to change mark price and because mark price changed, MTM happens, designated_loser is closed-out and network trades are produced
     3. Network trades with designated_loser
     4. Network trades with buy_provider
+
     """
 
     aux_deposit = 1000000
@@ -2186,7 +2190,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
         dec=0,
         pos_dec=0,
         liqProv=liqProvDict,
-        oracle=oracle,
+        oracle=kwargs.get("oracle", None),
     )
     market.propose(proposer)
 

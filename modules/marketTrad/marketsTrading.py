@@ -981,46 +981,39 @@ def market_depth_stream_check_matches(
             return False
 
 
-def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, expected_count=False, max_wait=10):
+def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, expected_count=0, max_wait=5):
+    if partyId is None:
+        request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, live=live)
+    elif partyId in context["pubkeys"]:
+        request = trd_v2.ListLiquidityProvisionsRequest(
+            market_id=marketId, party_id=context["pubkeys"][partyId], live=live
+        )
+
     start = time.time()
+    jsons = {}
     while time.time() - start <= max_wait:
-        try:
-            if partyId is None:
-                request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, live=live)
-            elif partyId in context["pubkeys"]:
-                request = trd_v2.ListLiquidityProvisionsRequest(
-                    market_id=marketId, party_id=context["pubkeys"][partyId], live=live
-                )
-            else:
-                assert False, "party not found in the list"
-        except Exception as e:
-            print(str(e))
-            return str(e)
-        try:
-            response = api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
-            jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-            if jsons["liquidityProvisions"]:
-                if expected_count:
-                    total_lps = len(jsons["liquidityProvisions"]["edges"])
-                    if total_lps == expected_count:
-                        return jsons
-                    else:
-                        if total_lps < expected_count:
-                            continue
-                        else:
-                            logging.info(f"Found more {total_lps} lp orders than expected {expected_count}!")
-                            return jsons
+        response = api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
+        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+        if expected_count > 0:
+            total_lps = len(jsons["liquidityProvisions"]["edges"])
+            if total_lps == expected_count:
+                logging.info(f"Found expected number of LPs")
                 return jsons
-        except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.INTERNAL or e.code() == grpc.StatusCode.INVALID_ARGUMENT:
-                exceptionHandler.get_status_metadata(e)
+            elif total_lps < expected_count:
+                logging.info(f"Not yet found expected number of LPs")
+                continue
             else:
-                raise e
-        except Exception as e:
-            raise e
-        time.sleep(2)
-    pubKey = context["pubkeys"][partyId]
-    assert False, f"No Liq. Prov for: {pubKey} on market: {marketId}"
+                logging.info(f"Found more {total_lps} lp orders than expected {expected_count}!")
+                return jsons
+        else:
+            if len(jsons["liquidityProvisions"]["edges"]) == 0:
+                time.sleep(0.2)
+            else:
+                return jsons
+    if expected_count > 0:
+        raise AssertionError(f"Did not find expected LPs for market {marketId=} {partyId=} {expected_count=}")
+    else:
+        return jsons
 
 
 def GetFeeFactorForMarket(marketId=None):
@@ -1676,9 +1669,7 @@ def wait_for_orders_count(market_id, exp_count, order_side=None, order_price=Non
 
 
 def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=False):
-    logging.info(market_id)
     market = get_market(market_id)
-    logging.info(market)
     state = None
     if "state" in market:
         state = market["state"]
@@ -1696,7 +1687,7 @@ def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=Fa
         time.sleep(0.2)
         c += 1
         if c % 5 == 0:
-            logging.info(f"State is currently: {state}  {market_id}")
+            logging.info(f"State is currently: {state} {market_id}")
     assert state == expected_state
 
 

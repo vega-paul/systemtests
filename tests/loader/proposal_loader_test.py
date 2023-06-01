@@ -250,12 +250,15 @@ def test_load_proposal(context, proposer):
     timestamp_termination = str(int(time.time()) + 60)
     s = time.time()
     logging.info(f"start={s}")
-    oracle = governMod.OpenOracle(
+    oracle = governMod.Oracle(
         context,
-        public_key=["coinbase", proposer],
-        termination_value=timestamp_termination,
+        settle_public_key=utils.trader_lookup(proposer),
+        term_data_source_spec_type="open",
+        term_filter_value=timestamp_termination,
+        settle_data_source_spec_type="external",
         settlement_filters=sttl_spec_filters,
-        settlement_number_decimal_places=dps,
+        settlement_number_decimal_places=int(dps),
+        open_oracle_keys=[COINBASE_KEY],
     )
 
     liqmon = new_market_changes["liquidityMonitoringParameters"]
@@ -306,10 +309,7 @@ def test_load_proposal(context, proposer):
 
     marketsTrading.wait_for_market_terminated(_market.id, timeout=30)
 
-    oracle.send_message(pubkey=proposer, message=MESSAGE)
-
-    logging.info(f"ORACLE SPEC TERMINATION:{oracle.termination_spec}")
-    logging.info(f"ORACLE SPEC SETTLEMENT:{oracle.settlement_spec}")
+    oracle.send_message(source="ORACLE_SOURCE_OPEN_ORACLE", message=MESSAGE)
     marketsTrading.wait_for_market_settled(_market.id)
 
     return

@@ -327,7 +327,7 @@ def test_SubmitNegativePriceLimitOrder(context, order_param, market):
     ordersMod.Limit_Order_Submit_Exception(
         context,
         market=context["MarketID"],
-        size=21,
+        size=1,
         price=-1,
         side=order_param,
         tforce="GTC",
@@ -416,6 +416,7 @@ def test_AmendNegPriceGTCOrder(
     Order is not amended.
     Acceptance Criteria - 0004-AMND-additional-tests
     """
+
     ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
         context,
         market=context["MarketID"],
@@ -475,7 +476,7 @@ def test_AmendExpiredGTTOrder(context, market):
     ord_ref, ord_id = ordersMod.limit_order_submit(
         context,
         market=context["MarketID"],
-        size=300,
+        size=3,
         price=950,
         side="Sell",
         trader=context["traders"][1],
@@ -487,7 +488,7 @@ def test_AmendExpiredGTTOrder(context, market):
         context,
         market=context["MarketID"],
         trader=context["traders"][1],
-        size=300,
+        size=3,
         price=950,
         status="Active",
         ordRef=ord_ref,
@@ -498,7 +499,7 @@ def test_AmendExpiredGTTOrder(context, market):
         context,
         market=context["MarketID"],
         trader=context["traders"][1],
-        size=300,
+        size=3,
         price=950,
         status="Expired",
         ordRef=ord_ref,
@@ -511,7 +512,7 @@ def test_AmendExpiredGTTOrder(context, market):
         trader=context["traders"][1],
         orderId=ord_id,
         price=900,
-        sizeDelta=20,
+        sizeDelta=2,
         error_msg="OrderError: Invalid Order ID",
     )
 
@@ -525,9 +526,9 @@ def test_AmendExpiredGTTOrder(context, market):
         id=ord_id,
         marketId=context["MarketID"],
         partyId=context["traders"][1],
-        size="300",
+        size="3",
         price="950",
-        remaining="300",
+        remaining="3",
         tif="GTT",
         # status="Expired",
         side="Sell",
@@ -547,6 +548,7 @@ def test_AmendSizePartiallyFilledIOCOrder(context, market):
     and it fails.
     Acceptance Criteria - 0004-AMND-additional-tests
     """
+
     ordersMod.limit_order_submit(
         context,
         market=context["MarketID"],
@@ -560,7 +562,7 @@ def test_AmendSizePartiallyFilledIOCOrder(context, market):
     ord_ref, ord_id = ordersMod.market_order_submit(
         context,
         market=context["MarketID"],
-        size=16000,
+        size=160,
         side="Sell",
         trader=context["traders"][1],
         tforce="IOC",
@@ -573,7 +575,8 @@ def test_AmendSizePartiallyFilledIOCOrder(context, market):
         tforce="IOC",
         ordtype="Market",
         ordRef=ord_ref,
-        size=16000,
+        size=160,
+        remaining=62.12569,
     )
     ordersMod.amend_order(
         context,
@@ -591,7 +594,7 @@ def test_AmendSizePartiallyFilledIOCOrder(context, market):
         id=ord_id,
         marketId=context["MarketID"],
         partyId=context["traders"][1],
-        size="16000",
+        size=160,
         price="0",
         tif="IOC",
         status="PartiallyFilled",
@@ -1585,7 +1588,7 @@ def test_Submit_Pegged_InsuffBal_Active(order_param, context):
     "order_param",
     [
         {
-            "size": 100,
+            "size": 1,
             "side": "Buy",
             "trader": 2,
             "tif": "GTT",
@@ -1595,7 +1598,7 @@ def test_Submit_Pegged_InsuffBal_Active(order_param, context):
             "amnd_tif": "FOK",
         },
         {
-            "size": 100,
+            "size": 1,
             "side": "Sell",
             "trader": 1,
             "tif": "GTT",
