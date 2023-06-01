@@ -362,38 +362,47 @@ pytest.mark.full
 
 
 @pytest.mark.market_data
-def test_mark_price_calculation(context, dsrm_proposer, traders):
+def test_mark_price_calculation(context, proposer, traders):
     """
     The mark price, if it has been set in the market, is available on APIs returning market data.
     The returned object makes clear if the mark price has not yet been set
     (for example market in opening auction that's not seen any trades yet). (0021-MDAT-007)
     """
 
-    proposer = dsrm_proposer
     oracle = governMod.Oracle(
-        context=context,
-        public_key=proposer,
-        settlement_key_name="oracle.test.settlement",
-        settlement_condition="GtThanEqual",
-        settlement_value="0",
-        termination_key_name="oracle.test.termination",
-        termination_value="True",
+        term_data_source_spec_type="external",
+        term_filter_value=True,
+        term_key_name="oracle.test.termination",
+        term_wallet_id=proposer,
+        settle_key_name="oracle.test.settlement",
+        settle_filter_value="0",
+        settle_filter_condition="GtThanEqual",
     )
 
-    # Create the Market
-    market_id = governMod.market(context, create_new=True, reset=True, continuous=False, oracle=oracle)
+    # Create the market
+    market_id = governMod.market(
+        context,
+        create_new=True,
+        reset=True,
+        continuous=False,
+        oracle=oracle,
+        prefix="test_mark_price_calculation_auction",
+    )
+    auction_m = context["test_mark_price_calculation_auction"]
 
     # Get the newly created market data
-    current_market_data = marketsTrading.get_market_data(market_id)
+    current_market_data = marketsTrading.get_market_data(auction_m)
     logging.info(f"Current market data: {current_market_data}")
 
     # The returned object makes clear if the mark price has not yet been set
     assert current_market_data.get("markPrice") == "0"
 
-    market_id = governMod.market(context, create_new=True, reset=True, continuous=True, oracle=oracle)
+    cont_m = governMod.Market(context, proposer, oracle=oracle)
+    cont_m.propose(proposer)
+    ordersMod.reset_market(context, cont_m.id)
 
     # Get the newly created market data
-    current_market_data = marketsTrading.get_market_data(market_id)
+    current_market_data = marketsTrading.get_market_data(cont_m.id)
     logging.info(f"Current market data: {current_market_data}")
 
     # The mark price, if it has been set in the market, is available on APIs returning market data.
@@ -406,7 +415,7 @@ def test_mark_price_calculation(context, dsrm_proposer, traders):
 
     ordersMod.limit_order_submit(
         context,
-        market=context["MarketID"],
+        market=cont_m.id,
         price=buy_price,
         side="Buy",
         trader=context["traders"][0],
@@ -415,7 +424,7 @@ def test_mark_price_calculation(context, dsrm_proposer, traders):
 
     ordersMod.limit_order_submit(
         context,
-        market=context["MarketID"],
+        market=cont_m.id,
         price=sell_price,
         side="Sell",
         trader=context["traders"][1],
@@ -423,25 +432,24 @@ def test_mark_price_calculation(context, dsrm_proposer, traders):
     )
     utils.pause_until_new_epoch()
 
-    oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(market_id)
+    oracle.send_message(message={oracle.term_key_name: "True"})
+    wait_for_market_terminated(cont_m.id)
 
-    current_market_data = marketsTrading.get_market_data(market_id)
+    current_market_data = marketsTrading.get_market_data(cont_m.id)
     logging.info(f"Current market data: {current_market_data}")
     assert current_market_data.get("markPrice") == "95000000"
 
-    oracle.send_message({oracle.settlement_key_name: 1100})
+    oracle.send_message(message={oracle.settle_key_name: "1100"})
 
     # send the final settlement price which will be used
     settle_price = 1100
-    oracle.send_settlement_data(str(settle_price))
+    oracle.send_settlement_data(price=settle_price)
+    wait_for_market_settled(cont_m.id)
 
-    wait_for_market_settled(market_id)
-
-    current_market_data = marketsTrading.get_market_data(market_id)
+    current_market_data = marketsTrading.get_market_data(cont_m.id)
     logging.info(f"Current market data: {current_market_data}")
 
-    assert current_market_data.get("markPrice") == "110000000"
+    assert current_market_data.get("markPrice") == "110000"
 
 
 @pytest.mark.full

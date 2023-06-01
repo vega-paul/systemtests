@@ -18,7 +18,6 @@ from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
 import settings
-from modules.acctsMod.accountsMod import check_account_balances
 
 
 @pytest.fixture(scope="module")
@@ -86,22 +85,28 @@ def test_oracle_settlement_filters(
     """
     proposer = o_proposer
     traders = o_traders[:2]
+    term_key_name = "oracle.test.termination" + utils.stringRand(5)
+    settl_key_name = "oracle.test.settlement" + utils.stringRand(5)
     oracle = governMod.Oracle(
-        context=context,
-        public_key=proposer,
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        settlement_condition=oracle_set_cond,  # this will filter any settlement prices under 100
-        settlement_value=str(oracle_set_val),
-        termination_key_name="oracle.test.termination" + utils.stringRand(5),
-        termination_value="True",
+        term_wallet_id=proposer,
+        term_data_source_spec_type="external",
+        term_key_name=term_key_name,
+        settle_key_name=settl_key_name,
+        settle_filter_value=str(oracle_set_val),
+        settle_filter_condition=oracle_set_cond,
     )
     # propose market
     _market = governMod.Market(
-        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle
+        context=context,
+        proposer=proposer,
+        assetId=oracle_asset,
+        liqProv={"assetId": oracle_asset},
+        oracle=oracle,
     )
+
     _market.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, _market.id, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
+    ordersMod.reset_market(context, _market.id)
 
     ordersMod.limit_order_submit(
         context,
@@ -120,16 +125,17 @@ def test_oracle_settlement_filters(
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=oracle_asset, market=_market.id)
 
     # Send oracle message to cause the market to enter Trading Terminated
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
     # Settle the market:
     # fail first attempt with a price ignored by the oracle filter
-    oracle.send_message({oracle.settlement_key_name: str(wrong_price)})
-    with pytest.raises(AssertionError):
-        wait_for_market_settled(_market.id)
+    oracle.send_message(
+        message={oracle.settle_key_name: str(wrong_price)},
+        error="the network could not process the transaction: there are no subscribes to the oracle data (ABCI code 70)",
+    )
     assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
     # second attempt with a valid price works
-    oracle.send_message({oracle.settlement_key_name: str(right_price)})
+    oracle.send_message({oracle.settle_key_name: str(right_price)})
     wait_for_market_settled(_market.id)
 
 
@@ -172,18 +178,23 @@ def test_common_roots_with_different_filters(
     proposer = o_proposer
     traders = o_traders[:2]
     randomstring = utils.stringRand(5)
+
     oracle1 = governMod.Oracle(
-        context=context,
-        public_key=proposer,
-        settlement_key_name="oracle.test.settlement" + randomstring,
-        settlement_condition="GtThanEqual",  # this will filter any settlement prices under 100
-        settlement_value=oracle_GtThanEqual,
-        termination_key_name="oracle.test.termination" + randomstring,
-        termination_value="True",
+        term_wallet_id=proposer,
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination" + randomstring,
+        settle_key_name="oracle.test.settlement" + randomstring,
+        settle_filter_condition="GtThanEqual",
+        settle_filter_value=oracle_GtThanEqual,
     )
 
     _market1 = governMod.Market(
-        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle1
+        context=context,
+        proposer=proposer,
+        assetId=oracle_asset,
+        liqProv={"assetId": oracle_asset},
+        # termination_data_source_type="external",
+        oracle=oracle1,
     )
     _market1.propose(proposer, state="Enacted")
 
@@ -206,18 +217,22 @@ def test_common_roots_with_different_filters(
     WaitOrderFilled(order2ref)
 
     # clone the above oracle, but with different filters
+
     oracle2 = governMod.Oracle(
-        context=context,
-        public_key=proposer,
-        settlement_key_name="oracle.test.settlement" + randomstring,
-        settlement_condition="LessThan",  # this will filter any settlement prices over 100
-        settlement_value=oracle_LessThan,
-        termination_key_name="oracle.test.termination" + randomstring,
-        termination_value="True",
+        term_wallet_id=proposer,
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination" + randomstring,
+        settle_key_name="oracle.test.settlement" + randomstring,
+        settle_filter_condition="LessThan",
+        settle_filter_value=oracle_LessThan,
     )
 
     _market2 = governMod.Market(
-        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle2
+        context=context,
+        proposer=proposer,
+        assetId=oracle_asset,
+        liqProv={"assetId": oracle_asset},
+        oracle=oracle2,
     )
     _market2.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
@@ -238,23 +253,23 @@ def test_common_roots_with_different_filters(
     WaitOrderFilled(order4ref)
 
     # Send oracle message to cause both markets to enter Trading Terminated
-    oracle1.send_message({oracle1.termination_key_name: "True"})
+    oracle1.send_message(pubkey=oracle1.term_public_key, message={oracle1.term_key_name: "True"})
     wait_for_market_terminated(_market1.id)
     wait_for_market_terminated(_market2.id)
     if AC == "0045-DSRC-004":
         # Settle the markets:
         # first with a price valid for market1 but ignored by market2 oracle filter
-        oracle1.send_message({oracle1.settlement_key_name: settle_price_market1})
+        oracle1.send_message({oracle1.settle_key_name: settle_price_market1})
         wait_for_market_settled(_market1.id)
         # make sure the second market is still intact
         assert get_market(_market2.id)["state"] == "STATE_TRADING_TERMINATED"
         # second with a valid price for market2 filter
-        oracle2.send_message({oracle2.settlement_key_name: settle_price_market2})
+        oracle2.send_message({oracle2.settle_key_name: settle_price_market2})
         wait_for_market_settled(_market2.id)
     if AC == "0045-DSRC-005":
         # Settle both markets with one settlement message matching both filters:
         # first market with a price caught by the oracle filter
-        oracle1.send_message({oracle1.settlement_key_name: settle_price_market1})
+        oracle1.send_message({oracle1.settle_key_name: settle_price_market1})
         wait_for_market_settled(_market1.id)
         wait_for_market_settled(_market2.id)
 
@@ -272,21 +287,16 @@ def test_oracle_update(context, o_proposer, o_traders, oracle_asset):
     randomstring = utils.stringRand(5)
 
     oracle = governMod.Oracle(
-        context=context,
-        public_key=proposer,
-        settlement_key_name="oracle.test.settlement" + randomstring,
-        settlement_condition="GtThanEqual",  # this will filter any settlement prices under 100
-        settlement_value="100",
-        termination_key_name="oracle.test.termination" + randomstring,
-        termination_value="True",
+        term_wallet_id=proposer,
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination" + randomstring,
+        settle_key_name="oracle.test.settlement" + randomstring,
+        settle_filter_value="100",
+        settle_filter_condition="GtThanEqual",
     )
 
     _market = governMod.Market(
-        context,
-        proposer,
-        assetId=oracle_asset,
-        liqProv={"assetId": oracle_asset},
-        oracle=oracle,
+        context=context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle
     )
     _market.propose(proposer, state="Enacted")
 
@@ -319,24 +329,28 @@ def test_oracle_update(context, o_proposer, o_traders, oracle_asset):
         context,
         _market.id,
         proposer2,
-        oracle_settlement_condition="LessThan",
-        oracle_settlement_value="100",
+        ds_settlement_condition="LessThan",
+        ds_settlement_value="100",
     )
     updated_market.propose(proposer2)
     # todo: add waiting for market update
     # terminate trading
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message(pubkey=oracle.term_public_key, message={oracle.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     # send the message matching the old filter and attempt settle the market
-    oracle.send_message({oracle.settlement_key_name: "180"})
+    oracle.send_message(
+        pubkey=oracle.settle_public_key,
+        message={oracle.settle_key_name: "180"},
+        error="the network could not process the transaction: there are no subscribes to the oracle data",
+    )
     # make sure no settlement happens
     with pytest.raises(AssertionError):
         wait_for_market_settled(_market.id)
     assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
 
     # send the message matching the new filter and settle the market
-    oracle.send_message({oracle.settlement_key_name: "80"})
+    oracle.send_message({oracle.settle_key_name: "80"})
     wait_for_market_settled(_market.id)
 
 
@@ -351,21 +365,16 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
     randomstring = utils.stringRand(5)
 
     oracle = governMod.Oracle(
-        context=context,
-        public_key=proposer,
-        settlement_key_name="oracle.test.settlement" + randomstring,
-        settlement_condition="GtThanEqual",  # this will filter any settlement prices under 100
-        settlement_value="100",
-        termination_key_name="oracle.test.termination" + randomstring,
-        termination_value="True",
+        term_wallet_id=proposer,
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination" + randomstring,
+        settle_key_name="oracle.test.settlement" + randomstring,
+        settle_filter_value="100",
+        settle_filter_condition="GtThanEqual",
     )
 
     _market = governMod.Market(
-        context,
-        proposer,
-        assetId=oracle_asset,
-        liqProv={"assetId": oracle_asset},
-        oracle=oracle,
+        context=context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle
     )
     _market.propose(proposer)
 
@@ -388,11 +397,14 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
     WaitOrderFilled(order2ref)
 
     # terminate trading
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     # attempt to settle with a price not matching filter and get rejection
-    oracle.send_message({oracle.settlement_key_name: "90"})
+    oracle.send_message(
+        {oracle.settle_key_name: "90"},
+        error="network could not process the transaction: there are no subscribes to the oracle data",
+    )
     with pytest.raises(AssertionError):
         wait_for_market_settled(_market.id)
 
@@ -403,8 +415,8 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
         context,
         _market.id,
         proposer,
-        oracle_settlement_condition="LessThan",
-        oracle_settlement_value="100",
+        ds_settlement_condition="LessThan",
+        ds_settlement_value="100",
     )
     updated_market.propose(proposer)
     # make sure no settlement happens retrospectively
@@ -413,7 +425,7 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
     assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
 
     # send the message matching the new filter and settle the market
-    oracle.send_message({oracle.settlement_key_name: "90"})
+    oracle.send_message({oracle.settle_key_name: "90"})
     wait_for_market_settled(_market.id)
 
 
@@ -436,32 +448,32 @@ def test_oracles_available_through_api(context, o_available_stakeholders, o_prop
     datasource_trader = o_traders[2]
     randomstring = utils.stringRand(5)
 
-    datasource_pubkey = context["pubkeys"][datasource_trader]
     oracle = governMod.Oracle(
-        context=context,
-        public_key=datasource_trader,
-        settlement_key_name="oracle.test.settlement" + randomstring,
-        settlement_condition="GtThanEqual",
-        settlement_value="0",
-        termination_key_name="oracle.test.termination" + randomstring,
-        termination_value="True",
+        term_wallet_id=proposer,
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination" + randomstring,
+        settle_key_name="oracle.test.settlement" + randomstring,
+        settle_filter_value="0",
+        settle_filter_condition="GtThanEqual",
     )
 
+    datasource_pubkey = context["pubkeys"][datasource_trader]
+
     _market1 = governMod.Market(
-        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle
+        context=context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle
     )
     _market1.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, _market1.id)
-    termination_oracle, settlement_oracle = networkMod.get_data_sources(_market1.id)
-    assert termination_oracle["status"] == "STATUS_ACTIVE"
-    assert settlement_oracle["status"] == "STATUS_ACTIVE"
+    termination_ds, settlement_ds = networkMod.get_data_sources(_market1.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
 
     # terminate trading and recheck oracle status
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message(pubkey=oracle.term_public_key, message={oracle.term_key_name: "True"})
     wait_for_market_terminated(_market1.id)
     marketsTrading.wait_for_oracle_spec_deactivation(_market1.id)
     # settle and check status again
-    oracle.send_message({oracle.settlement_key_name: "90"})
+    oracle.send_message(pubkey=oracle.settle_public_key, message={oracle.settle_key_name: "90"})
     wait_for_market_settled(_market1.id)
 
     marketsTrading.wait_for_oracle_spec_deactivation(_market1.id, including_settlement=True)
@@ -486,18 +498,24 @@ def test_oracle_decimals_conversion(
     traders = o_traders[:2]
     randomstring = utils.stringRand(5)
     init_bal_buy, init_bal_sell = get_balances(traders, asset=oracle_asset)
+
     oracle = governMod.Oracle(
-        context=context,
-        public_key=proposer,
-        settlement_key_name="oracle.test.settlement" + randomstring,
-        settlement_condition="GtThanEqual",
-        settlement_value="0",
-        termination_key_name="oracle.test.termination" + randomstring,
-        termination_value="True",
+        term_wallet_id=proposer,
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination" + randomstring,
+        settle_key_name="oracle.test.settlement" + randomstring,
+        settle_filter_value="0",
+        settle_filter_condition="GtThanEqual",
         settlement_number_decimal_places=oracle_precision,
     )
+
     _market = governMod.Market(
-        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle, dec=decimals
+        context=context,
+        proposer=proposer,
+        assetId=oracle_asset,
+        liqProv={"assetId": oracle_asset},
+        oracle=oracle,
+        dec=decimals,
     )
     _market.propose(proposer)
 
@@ -520,7 +538,7 @@ def test_oracle_decimals_conversion(
     WaitOrderFilled(order2ref)
 
     # terminate trading
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message(pubkey=oracle.term_public_key, message={oracle.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     # attempt to settle with a price not matching filter and get rejection
@@ -556,32 +574,39 @@ def test_reject_data_source_without_active_references(context, o_proposer, oracl
     datasource_trader = o_traders[1]
 
     datasource_pubkey = context["pubkeys"][datasource_trader]
+
     oracle = governMod.Oracle(
-        context=context,
-        public_key=datasource_trader,
-        settlement_key_name="oracle.test.settlement",
-        settlement_condition="GtThanEqual",
-        settlement_value="100",
-        termination_key_name="oracle.test.termination",
-        termination_value="True",
+        term_wallet_id=proposer,
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination",
+        settle_filter_value="100",
+        settle_filter_condition="GtThanEqual",
     )
 
     _market = governMod.Market(
-        context, proposer=proposer, assetId=oracle_asset, liqProv={"assetId": oracle_asset}, oracle=oracle
+        context,
+        proposer,
+        assetId=oracle_asset,
+        liqProv={"assetId": oracle_asset},
+        # termination_data_source_type="external",
+        oracle=oracle,
     )
+
     _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
     ordersMod.reset_market(context, _market.id, keep_orders=True)
     # terminate and settle market
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
     marketsTrading.wait_for_oracle_spec_deactivation(_market.id)
     # make sure repeated attempts to use the oracle termination spec are rejected
-    resp = oracle.send_message({oracle.termination_key_name: "True"})
-    assert "there are no subscribes to the oracle data" in resp
+    oracle.send_message(
+        {oracle.term_key_name: "True"},
+        error="there are no subscribes to the oracle data",
+    )
     # marketsTrading.wait_for_oracle_spec_deactivation(proposer)
-    oracle.send_message({oracle.settlement_key_name: "130"})
+    oracle.send_message({oracle.settle_key_name: "130"})
     wait_for_market_settled(_market.id)
     marketsTrading.wait_for_oracle_spec_deactivation(_market.id, including_settlement=True)
 
@@ -608,39 +633,44 @@ def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_propos
         context, count=1, deposit=True, trader_type="traders", deposit_amount=2000, new_trader_set=True
     )[0]
     # create external oracle
+
     oracle = governMod.Oracle(
-        context=context,
-        public_key=oracle_signer,
-        termination_key_name="trading.termination",  # first filter reacts to a boolean
-        termination_value="True",
-        settlement_key_name="price.BTC.value",
-        settlement_condition="GtThan",
-        settlement_value="120",
+        term_wallet_id=oracle_signer,
+        term_data_source_spec_type="external",
+        term_key_name="trading.termination",
+        settle_key_name="price.BTC.value",
+        settle_filter_value="120",
+        settle_filter_condition="GtThan",
     )
-    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
+
+    _market = governMod.Market(context, proposer, oracle=oracle)
     _market.propose(proposer)
     # Take market into continuous trading
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     # try duplicating termination and see that it gets rejected
-    resp = oracle.send_message({oracle.termination_key_name: "True"})
-    assert "there are no subscribes to the oracle data" in resp
+    oracle.send_message(
+        {oracle.term_key_name: "True"},
+        error="there are no subscribes to the oracle data",
+    )
 
     # try settling with the wrong filters and see that it gets rejected
-    resp = oracle.send_message({oracle.settlement_key_name: "11"})
-    assert "there are no subscribes to the oracle data" in resp
+    oracle.send_message(
+        {oracle.settle_key_name: "11"},
+        error="there are no subscribes to the oracle data",
+    )
 
     # throw in some repetetitive messages to be ignored/rejected
-    oracle.send_message({oracle.settlement_key_name: "100"})
-    oracle.send_message({oracle.termination_key_name: "True"})
-    oracle.send_message({oracle.termination_key_name: "True"})
-    oracle.send_message({oracle.settlement_key_name: "120"})
+    oracle.send_message({oracle.settle_key_name: "100"}, exception_expected=True)
+    oracle.send_message({oracle.term_key_name: "True"}, exception_expected=True)
+    oracle.send_message({oracle.term_key_name: "True"}, exception_expected=True)
+    oracle.send_message({oracle.settle_key_name: "120"}, exception_expected=True)
 
     # settle with a proper value
-    oracle.send_message({oracle.settlement_key_name: "121"})
+    oracle.send_message({oracle.settle_key_name: "121"})
     wait_for_market_settled(_market.id)
 
     # make sure only valid transactions have appeared in the event bus
@@ -671,17 +701,23 @@ def test_oracle_spec_unregisters_after_trading_termination(context, o_proposer, 
     """
     trader = o_traders[-1]
     proposer = o_proposer
+
     # create external oracle
     oracle = governMod.Oracle(
-        context=context,
-        public_key=trader,
-        termination_key_name="trading.termination",  # first filter reacts to a boolean
-        termination_value="True",
-        settlement_key_name="prices.BTC.value",
-        settlement_condition="GtThan",
-        settlement_value="120",
+        term_wallet_id=trader,
+        term_data_source_spec_type="external",
+        term_key_name="trading.termination",
+        settle_key_name="price.BTC.value",
+        settle_filter_value="120",
+        settle_filter_condition="GtThan",
     )
-    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
+
+    _market = governMod.Market(
+        context,
+        proposer,
+        oracle=oracle,
+    )
+
     _market.propose(proposer)
     # Take market into continuous trading
     ordersMod.reset_market(context, _market.id, keep_orders=True)
@@ -692,7 +728,7 @@ def test_oracle_spec_unregisters_after_trading_termination(context, o_proposer, 
     )
     assert "STATUS_ACTIVE" in termination_registered[0]
 
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     # look up the termination message in the stream
@@ -703,12 +739,12 @@ def test_oracle_spec_unregisters_after_trading_termination(context, o_proposer, 
     )
     assert any("STATUS_DEACTIVATED" in tx for tx in all_termination_messages)
 
-    oracle.send_message({oracle.settlement_key_name: "125"})
+    oracle.send_message({oracle.settle_key_name: "125"})
     wait_for_market_settled(_market.id)
     # look up the settlement message in the stream
     all_termination_messages = utils.scan_events(
         evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
-        search_list=['"name":"prices.BTC.value"'],
+        search_list=['"name":"price.BTC.value"'],
         pubkey=context["pubkeys"][trader],
     )
     assert any("STATUS_DEACTIVATED" in tx for tx in all_termination_messages)
@@ -725,22 +761,27 @@ def test_termination_and_settlement_in_one_message(context, o_proposer, o_trader
     """
     trader = o_traders[-2]
     proposer = o_proposer
-    # create external oracle
+
+    # Create external oracle
     oracle = governMod.Oracle(
-        context=context,
-        public_key=trader,
-        termination_key_name="trading.termination",  # first filter reacts to a boolean
-        termination_value="True",
-        settlement_key_name="price.BTC.value",
-        settlement_condition="GtThan",
-        settlement_value="120",
+        term_wallet_id=trader,
+        term_data_source_spec_type="external",
+        term_key_name="trading.termination",
+        settle_key_name="price.BTC.value",
+        settle_filter_value="120",
+        settle_filter_condition="GtThan",
     )
-    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
+
+    _market = governMod.Market(
+        context,
+        proposer,
+        oracle=oracle,
+    )
     _market.propose(proposer)
     # Take market into continuous trading
     ordersMod.reset_market(context, _market.id, keep_orders=True)
     # terminate and settle in one message
-    oracle.send_message({oracle.termination_key_name: "True", oracle.settlement_key_name: "125"})
+    oracle.send_message({oracle.term_key_name: "True", oracle.settle_key_name: "125"})
     wait_for_market_settled(_market.id)
 
     # make sure both events for spec deactivation are received
@@ -754,9 +795,7 @@ def test_termination_and_settlement_in_one_message(context, o_proposer, o_trader
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_two_markets_with_same_datasource_with_different_termination_but_same_settlement(
-    context, o_proposer, o_traders
-):
+def test_two_markets_with_same_datasource_with_different_termination_but_same_settlement(context, proposer, traders):
     """
     0045-DSRC-003
     If the same complete data source (provider and filters, etc.) is referenced in multiple places (e.g. two separate
@@ -766,46 +805,60 @@ def test_two_markets_with_same_datasource_with_different_termination_but_same_se
     governance action.
     """
     # create external oracle
-    trader = o_traders[-1]
-    proposer = o_proposer
     timestamp = str(int(time.time() + 60))
     # create two oracles with the same settlement but different termination triggers
-    oracle1 = governMod.OracleInternal(
-        context=context,
-        public_key=trader,
-        termination_value=timestamp,
-        settlement_key_name="prices.BTC.value",
-        settlement_condition="GtThan",
-        settlement_value="100",
-    )
-    oracle2 = governMod.Oracle(
-        context=context,
-        public_key=trader,
-        termination_key_name="trading.termination",
-        termination_value="True",
-        settlement_key_name="prices.BTC.value",
-        settlement_condition="GtThan",
-        settlement_value="100",
-    )
-    # create two markets
-    market1 = governMod.Market(context, proposer=proposer, oracle=oracle1)
-    market1.propose(proposer)
-    ordersMod.reset_market(context, market1.id, keep_orders=True)
 
-    market2 = governMod.Market(context, proposer=proposer, oracle=oracle2)
+    oracle1 = governMod.Oracle(
+        term_wallet_id=traders[0],
+        term_data_source_spec_type="external",
+        term_filter_value=timestamp,
+        settle_key_name="price.BTC.value",
+        settle_filter_value="100",
+        settle_filter_condition="GtThan",
+    )
+
+    oracle2 = governMod.Oracle(
+        term_wallet_id=traders[0],
+        term_key_name="trading.termination",
+        term_data_source_spec_type="external",
+        settle_key_name="price.BTC.value",
+        settle_filter_value="100",
+        settle_filter_condition="GtThan",
+    )
+
+    # create two markets
+    market1 = governMod.Market(
+        context=context,
+        proposer=proposer,
+        oracle=oracle1,
+    )
+    market1.propose(proposer)
+    ordersMod.reset_market(context, market1.id)
+
+    market2 = governMod.Market(
+        context,
+        proposer,
+        oracle=oracle2,
+    )
     market2.propose(proposer)
-    ordersMod.reset_market(context, market2.id, keep_orders=True)
+    ordersMod.reset_market(context, market2.id)
 
     # wait until first market is terminated automatically
     wait_for_market_terminated(market1.id, timeout=60)
+
+    # ensure 2nd market is not terminated or settled
+    with pytest.raises(AssertionError):
+        wait_for_market_terminated(market2.id)
+        wait_for_market_settled(market2.id)
+
     # settle first market - precision defaults to 5
-    oracle1.send_message({oracle2.settlement_key_name: "125"})
+    oracle1.send_message(pubkey=oracle1.settle_public_key, message={oracle1.settle_key_name: "125"})
     wait_for_market_settled(market1.id)
     # make sure second market is not settled yet
     with pytest.raises(AssertionError):
         wait_for_market_settled(market2.id)
     # now send termination and settlement for the second market and make sure both happen
-    oracle2.send_message({oracle2.termination_key_name: "True", oracle2.settlement_key_name: "135"})
+    oracle2.send_message({oracle2.term_key_name: "True", oracle2.settle_key_name: "135"})
     wait_for_market_settled(market2.id)
     assert marketsTrading.get_market_data(market1.id)["markPrice"] == "12500"
     assert marketsTrading.get_market_data(market2.id)["markPrice"] == "13500"
@@ -821,19 +874,104 @@ def test_zero_balance_trader_can_terminate_and_settle_market(context, o_proposer
     balance = get_balances(trader)[0]
     assert balance == 0
     proposer = o_proposer
+    # Test the case with external data source that uses the standard "trading.termination" key name for termination
+
     oracle = governMod.Oracle(
-        context=context,
-        public_key=trader,
-        termination_key_name="trading.termination",
-        termination_value="True",
-        settlement_key_name="prices.BTC.value",
-        settlement_condition="GtThan",
-        settlement_value="100",
+        term_wallet_id=trader[0],
+        term_data_source_spec_type="external",
+        term_key_name="trading.termination",
+        settle_key_name="price.BTC.value",
+        settle_filter_value="100",
+        settle_filter_condition="GtThan",
     )
-    market = governMod.Market(context, proposer=proposer, oracle=oracle)
+
+    market = governMod.Market(
+        context,
+        proposer,
+        oracle=oracle,
+    )
+
     market.propose(proposer)
     ordersMod.reset_market(context, market.id, keep_orders=True)
-    oracle.send_message({oracle.termination_key_name: "True", oracle.settlement_key_name: "135"})
+    oracle.send_message(message={oracle.term_key_name: "True", oracle.settle_key_name: "135"})
+    wait_for_market_settled(market.id)
+
+
+@pytest.mark.full
+@pytest.mark.oracles
+def test_zero_balance_trader_can_terminate_with_ext_source_using_key_for_internal_and_settle_market(
+    context, o_proposer
+):
+    """0045-DSRC-018 - Data source transactions can be submitted by a party with zero balance in all assets"""
+    trader = marketsTrading.traders(
+        context, count=1, deposit=False, trader_type="zero_balance", deposit_amount=0, new_trader_set=True
+    )
+    balance = get_balances(trader)[0]
+    assert balance == 0
+    proposer = o_proposer
+    time_delta = 50
+    termination_timestamp = str(int(time.time()) + time_delta)
+
+    # attempt term and settle using an external timestamp based trigger
+    oracle = governMod.Oracle(
+        term_wallet_id=trader[0],
+        term_filter_value=termination_timestamp,
+        term_filter_condition="GtThan",
+        term_data_source_spec_type="external",
+        settle_key_name="price.BTC.value",
+        settle_filter_value="100",
+        settle_filter_condition="GtThan",
+    )
+    market = governMod.Market(
+        context,
+        proposer,
+        oracle=oracle,
+    )
+
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+    wait_for_market_terminated(market.id, timeout=40)
+    oracle.send_message({oracle.settle_key_name: "135"})
+    wait_for_market_settled(market.id)
+
+    # attempt term and settle using an external boolean based trigger
+    oracle = governMod.Oracle(
+        term_data_source_spec_type="external",
+        term_filter_value=True,
+        term_key_name="oracle.test.termination",
+        term_wallet_id=trader[0],
+        settle_filter_value="100",
+        settle_filter_condition="GtThanEqual",
+    )
+    market = governMod.Market(
+        context,
+        proposer,
+        oracle=oracle,
+    )
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+    oracle.send_message({oracle.term_key_name: "True"})
+    wait_for_market_terminated(market.id, timeout=10)
+    oracle.send_message({oracle.settle_key_name: "135"})
+    wait_for_market_settled(market.id)
+
+    # attempt term and settle using an internal timestamp based trigger
+    oracle = governMod.Oracle(
+        term_data_source_spec_type="internal",
+        term_filter_value=int(time.time() + 50),
+        term_wallet_id=trader[0],
+        settle_filter_value="100",
+        settle_filter_condition="GtThanEqual",
+    )
+    market = governMod.Market(
+        context,
+        proposer,
+        oracle=oracle,
+    )
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+    wait_for_market_terminated(market.id, timeout=50)
+    oracle.send_message(message={oracle.settle_key_name: "135"})
     wait_for_market_settled(market.id)
 
 
@@ -844,52 +982,62 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
     # 0048-DSRI-014
     Multiple markets with time based termination are terminated at different times and settled successfully
     """
-    first_termination = str(int(time.time() + 60))
-    second_termination = str(int(time.time() + 90))
+    first_termination = str(int(time.time() + 40))
+    second_termination = str(int(time.time() + 60))
+    third_termination = str(int(time.time() + 80))
 
-    traders = marketsTrading.traders(context, count=3, new_trader_set=True, deposit=True, deposit_amount=20000000000000)
+    oracles = []
 
-    oracle1 = governMod.OracleInternal(
-        context,
-        traders[0],
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        termination_value=first_termination,
+    settle_key_name1 = "oracle.test.settlement" + utils.stringRand(5)
+    oracles.append(
+        governMod.Oracle(
+            term_wallet_id=traders[0],
+            term_data_source_spec_type="external",
+            term_filter_value=first_termination,
+            settle_key_name=settle_key_name1,
+        )
     )
-    oracle2 = governMod.OracleInternal(
-        context,
-        traders[1],
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        termination_value=first_termination,
+    settle_key_name2 = "oracle.test.settlement" + utils.stringRand(5)
+    oracles.append(
+        governMod.Oracle(
+            term_data_source_spec_type="external",
+            term_wallet_id=traders[1],
+            term_filter_value=second_termination,
+            settle_key_name=settle_key_name2,
+        )
     )
-
-    oracle3 = governMod.OracleInternal(
-        context,
-        traders[2],
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        termination_value=second_termination,
+    settl_key_name3 = "oracle.test.settlement" + utils.stringRand(5)
+    oracles.append(
+        governMod.Oracle(
+            term_data_source_spec_type="external",
+            term_wallet_id=traders[2],
+            term_filter_value=third_termination,
+            settle_key_name=settl_key_name3,
+        )
     )
 
     markets = []
-    for oracle in [oracle1, oracle2, oracle3]:
-        m = governMod.Market(context, proposer=proposer, oracle=oracle)
+
+    for m in range(3):
+        logging.info(f"Proposing makret {m}")
+        m = governMod.Market(context, proposer=proposer, oracle=oracles[m])
         m.propose(proposer)
-        ordersMod.reset_market(context, m.id, keep_orders=True)
+        ordersMod.reset_market(context, m.id)
         markets.append(m)
 
     wait_for_market_terminated(markets[0].id, timeout=60)
-    market = get_market(markets[1].id)
-    assert market["state"] == "STATE_TRADING_TERMINATED"
+    marketsTrading.wait_for_market_state(markets[1].id, "STATE_ACTIVE")
+    marketsTrading.wait_for_market_state(markets[2].id, "STATE_ACTIVE")
 
-    market = get_market(markets[2].id)
-    assert market["state"] != "STATE_TRADING_TERMINATED"
+    wait_for_market_terminated(markets[1].id, timeout=60)
+    marketsTrading.wait_for_market_state(markets[2].id, "STATE_ACTIVE")
 
-    # now wait for market3 to terminate
     wait_for_market_terminated(markets[2].id, timeout=60)
 
     # now settle all markets
-    oracle1.send_settlement_data(500)
-    oracle2.send_settlement_data(500)
-    oracle3.send_settlement_data(500)
+    oracles[0].send_settlement_data(500),
+    oracles[1].send_settlement_data(500)
+    oracles[2].send_settlement_data(500)
     marketsTrading.wait_for_market_settled(markets[0].id)
     marketsTrading.wait_for_market_settled(markets[1].id)
     marketsTrading.wait_for_market_settled(markets[2].id)

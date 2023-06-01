@@ -67,17 +67,28 @@ def market_oracle(context, csf_proposer, csf_asset):
         oracle
         market_id
     """
+    term_key_name = "oracle.test.termination" + utils.stringRand(5)
+    settl_key_name = "oracle.test.settlement" + utils.stringRand(5)
+    proposer_pubkey = utils.trader_lookup(csf_proposer)
+
     oracle = governMod.Oracle(
-        context,
-        csf_proposer,
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        settlement_condition="GtThanEqual",
-        settlement_value="950",
-        termination_key_name="oracle.test.termination" + utils.stringRand(5),
-        termination_value="True",
+        term_data_source_spec_type="external",
+        term_filter_value=True,
+        term_key_name=term_key_name,
+        term_public_key=proposer_pubkey,
+        settle_key_name=settl_key_name,
+        settle_public_key=proposer_pubkey,
+        settle_filter_value="950",
+        settle_filter_condition="GtThanEqual",
+        settlement_number_decimal_places=0,
     )
 
-    _market = governMod.Market(context, proposer=csf_proposer, assetId=csf_asset, oracle=oracle)
+    _market = governMod.Market(
+        context,
+        proposer=csf_proposer,
+        assetId=csf_asset,
+        oracle=oracle,
+    )
     _market.propose(csf_proposer, state="Enacted")
     ordersMod.reset_market(context, _market.id)
     return oracle, _market.id
@@ -201,20 +212,19 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
     # 0016-PFUT-010
     if settlement_sent == "before_termination":
         # send two consecutive messages where the SECOND one is expected to match
-        oracle.send_settlement_data(str(bad_settle_value))
+        oracle.send_settlement_data(str(bad_settle_value), exception_expected=True)
         oracle.send_settlement_data(str(good_settle_value))
-
-        oracle.send_message({oracle.termination_key_name: "True"})
+        oracle.send_message(pubkey=oracle.term_public_key, message={oracle.term_key_name: "True"})
         # no need to wait for termination, market will settle immediately
         wait_for_market_settled(market_id)
 
     # 0016-PFUT-008
     if settlement_sent == "after_termination":
-        oracle.send_message({oracle.termination_key_name: "True"})
+        oracle.send_message(pubkey=oracle.term_public_key, message={oracle.term_key_name: "True"})
         wait_for_market_terminated(market_id)
         # send two consecutive messages where the FIRST one is expected to match
         oracle.send_settlement_data(str(good_settle_value))
-        oracle.send_settlement_data(str(bad_settle_value))
+        oracle.send_settlement_data(str(bad_settle_value), exception_expected=True)
         wait_for_market_settled(market_id)
 
     # 0016-PFUT-011
