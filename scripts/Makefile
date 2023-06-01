@@ -203,7 +203,7 @@ prepare-tests:
 	@echo "=== Prepare successful ==="
 	@echo "Preparing directory structure for system-tests in ${TESTS_DIR}: End"
 
-.PHONE: rebuild
+.PHONY: rebuild
 rebuild: check \
 		 vegacapsule-prepare \
 		 build-vegacapsule \
