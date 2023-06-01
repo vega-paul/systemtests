@@ -433,3 +433,13 @@ def test_market_with_no_lp(context):
         )
         == 0
     )
+
+@pytest.mark.markets
+@pytest.mark.full
+def test_successor_market_with_invalid_parent_fails(context):
+    """
+    Ensure successor markets with an invalid parent id are rejected
+    """
+    proposer = context["valid_proposer_traders"][0]
+    market = Market(context, proposer=proposer, parent_market_id="deadbeef")
+    market.propose(proposer, state="Rejected", proposal_exception_expected=True)
