@@ -447,14 +447,28 @@ def test_successor_market_with_invalid_parent_fails(context):
     assert market.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
 
 
+@pytest.mark.successor_markets
+@pytest.mark.markets
+def test_can_enact_and_trade_on_a_successor_market(context, proposer):
+    """
+    Ensure a market can be proposed, specifying a parent market.
+    """
+    # First we need to create a valid parent market
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+    # Now create the child
+    child = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child.propose(proposer)
+
+
+@pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
 @pytest.mark.parametrize("insurance_pool_fraction", ["-1", "100", "ALL", "None", "Some", "1.01"])
-def test_successor_market_with_invalid_insurance_pool_fraction(context, insurance_pool_fraction):
+def test_successor_market_with_invalid_insurance_pool_fraction(context, insurance_pool_fraction, proposer):
     """
     Ensure successor markets with an invalid insurance pool fraction are rejected
     """
-    proposer = context["valid_proposer_traders"][0]
     # First we need to create a valid parent market
     parent = Market(context, proposer)
     parent.propose(proposer)
@@ -465,13 +479,13 @@ def test_successor_market_with_invalid_insurance_pool_fraction(context, insuranc
     assert child.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
 
 
+@pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
-def test_succeessor_market_with_incompatible_settlement_asset(context):
+def test_succeessor_market_with_incompatible_settlement_asset(context, proposer):
     """
     If the successor market specifies a different settlement asset in the product, the proposal is rejected
     """
-    proposer = context["valid_proposer_traders"][0]
     # First we need to create a valid parent market
     parent = Market(context, proposer)
     parent.propose(proposer)
