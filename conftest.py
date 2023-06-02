@@ -19,8 +19,6 @@ from modules.utils import utils
 from modules.apiMod import apiMod
 from modules import govMod
 from modules.networkMod import networkMod
-from modules.vegacapsule.network import Network
-
 
 api = apiMod.get_api()
 
@@ -72,6 +70,9 @@ def pytest_runtest_makereport(item, call):
 def check_for_network_errors():
     """Checks the running network for errors."""
     errors = []
+    # Deliberate late import because conftest is imported too early to happily import this module so early.
+    # Later refactory/tidying may alleviate this issue.
+    from modules.vegacapsule.network import Network
     nodes = Network.list_nodes() + Network.list_nodes(mode="full")
 
     # Check which nodes are responding to API requests
@@ -120,7 +121,6 @@ def find_stack_traces_in_node_logs(node):
     logs_dir = str(pathlib.Path(NETWORK_HOME_PATH, "logs"))
     files = glob.glob(str(pathlib.Path(logs_dir, node.get_name())) + ("/*"))
     stack_traces = []
-    stack_trace_pattern = r"goroutine\s\d+\s\[\w+\]:\n(?:.*\n)*?\tpanic\(.*?\)"
 
     for file in files:
         with open(file, "r") as f:
