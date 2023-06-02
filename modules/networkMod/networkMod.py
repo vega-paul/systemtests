@@ -2205,8 +2205,8 @@ def issues_signatures_submission(context, node_id, kind, ethereum_address, node_
     except KeyError:
         raise AssertionError(f"No txHash in issueSignatures response {resp}")
 
-    txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=3)
     if confirm:
+        txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=3)
         assert len(txerr_event) == 0, f"Post TX found tx_error---->{txerr_event}"
     return resp
 
