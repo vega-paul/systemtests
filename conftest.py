@@ -1,3 +1,4 @@
+from datetime import datetime
 import glob
 import inspect
 import json
@@ -93,7 +94,6 @@ def check_for_network_errors():
     while time.time() < timeout:
         if len(nodes) == 0:
             break
-        from datetime import datetime
 
         # Any node which is now above "current block" is producing new blocks.
         nodes = [n for n in nodes if int(n.statistics(as_json=True)["blockHeight"]) <= current_block]
