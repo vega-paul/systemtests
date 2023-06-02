@@ -19,6 +19,7 @@ from modules.utils import utils
 from modules.apiMod import apiMod
 from modules import govMod
 from modules.networkMod import networkMod
+from modules.vegacapsule.network import Network
 
 
 api = apiMod.get_api()
@@ -62,6 +63,74 @@ def pytest_runtest_makereport(item, call):
         logging.info(f"Marking test as failed for use in tearDown")
         logging.info(f"stderr {rep.failed}")
         item.failed = rep.failed
+        logging.info(f"Checking for network errors.")
+        errors = check_for_network_errors()
+        for i in range(len(errors)):
+            rep.longrepr.addsection(f"STACK FOUND IN VEGA LOGS. STACK {i+1} of {len(errors)}", errors[i])
+
+
+def check_for_network_errors():
+    """Checks the running network for errors."""
+    errors = []
+    nodes = Network.list_nodes() + Network.list_nodes(mode="full")
+
+    # Check which nodes are responding to API requests
+    problem_nodes = []
+    for node in nodes:
+        if Network.node_up(node):
+            logging.info(f"Node: {node.get_name()} is up.")
+        else:
+            logging.info(f"Node: {node.get_name()} is not up.")
+            problem_nodes.append(node)
+
+    nodes = [n for n in nodes if n not in problem_nodes]
+    # Check which nodes still appear to be producing blocks
+    block_heights = [(node, int(node.statistics(as_json=True)["blockHeight"])) for node in nodes]
+    current_block = max([h for n, h in block_heights])
+    timeout = time.time() + 10
+    while time.time() < timeout:
+        if len(nodes) == 0:
+            break
+        from datetime import datetime
+
+        # Any node which is now above "current block" is producing new blocks.
+        nodes = [n for n in nodes if int(n.statistics(as_json=True)["blockHeight"]) <= current_block]
+
+        node_block_times = [
+            (n, datetime.strptime(n.statistics(as_json=True)["vegaTime"][:-2], "%Y-%m-%dT%H:%M:%S.%f").timestamp())
+            for n in nodes
+        ]
+        # If they're all older than 10 seconds, let's assume it has all stopped working and jump this loop (to prevent many tests waiting 10 seconds one after the other if the network has died.
+        hung_nodes = [n for n, t in node_block_times if time.time() - t > 10]
+        if any(hung_nodes):
+            problem_nodes.extend(hung_nodes)
+            break
+
+    logging.info(f"The following nodes do not appear to be producing new blocks: {[n.get_name() for n in nodes]}")
+
+    # Look for errors in the logs to add.
+    for node in problem_nodes:
+        errors.extend(find_stack_traces_in_node_logs(node))
+    return errors
+
+
+def find_stack_traces_in_node_logs(node):
+    """Looks for stack traces in the network logs"""
+
+    logs_dir = str(pathlib.Path(NETWORK_HOME_PATH, "logs"))
+    files = glob.glob(str(pathlib.Path(logs_dir, node.get_name())) + ("/*"))
+    stack_traces = []
+    stack_trace_pattern = r"goroutine\s\d+\s\[\w+\]:\n(?:.*\n)*?\tpanic\(.*?\)"
+
+    for file in files:
+        with open(file, "r") as f:
+            file_contents = f.read()
+            stack_lines = [l for l in file_contents.split("\n") if "panic" in l]
+            stack_traces.extend(stack_lines)
+    # Replace weird newlines
+    stack_traces = [s.replace("\\n\\t", "\n") for s in stack_traces]
+
+    return stack_traces
 
 
 def clean_eventscanner_dir():
