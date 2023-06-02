@@ -327,6 +327,119 @@ def pegged_order_submit(
     return return_params
 
 
+def iceberg_order_submit(
+    context,
+    market=None,
+    size=1,
+    side=None,
+    trader=None,
+    tforce=None,
+    expireInSecs=None,
+    pegRef=None,
+    pegOffset=None,
+    confirm_order=True,
+    confirm_status=None,
+    confirm_datanode=False,
+    ord_ref=None,
+    ordtype="Limit",
+    error_msg=None,
+    initial_peak_size=None,
+    minimum_peak_size=None,
+    already_scaled=False,
+    price=None,
+    post_only: bool = False,
+    reduce_only: bool = False,
+):
+    pubkey = context["pubkeys"][trader]
+    ord_id = None
+
+    if not already_scaled:
+        precision_price = marketsTrading.apply_market_precision(market, price)
+        precision_size = marketsTrading.apply_position_precision(market, size)
+        precision_initial_peak = marketsTrading.apply_position_precision(market, initial_peak_size)
+        precision_minimum_peak = marketsTrading.apply_position_precision(market, minimum_peak_size)
+    else:
+        precision_price = price
+        precision_size = size
+        precision_initial_peak = initial_peak_size
+        precision_minimum_peak = minimum_peak_size
+
+    retry_order_count = 0
+    while retry_order_count < 3:
+        if ord_ref is None:
+            ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
+        submission = cmd.OrderSubmission(market_id=market)
+        submission.type = orderTypeDict.get(ordtype)["Val"]
+        submission.time_in_force = tifDict.get(tforce)["Val"]
+        submission.side = sideDict.get(side)["Val"]
+        submission.size = precision_size
+        submission.reference = ord_ref
+        submission.iceberg_opts.initial_peak_size = precision_initial_peak
+        submission.iceberg_opts.minimum_peak_size = precision_minimum_peak
+        submission.price = str(precision_price)
+        submission.post_only = post_only
+        submission.reduce_only = reduce_only
+
+        if expireInSecs:
+            if isinstance(expireInSecs, int):
+                submission.expires_at = (
+                    int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) + int(expireInSecs) * 1000000000
+                )
+            else:
+                submission.expires_at = int(expireInSecs)
+
+        req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
+        logging.info(f"Submitting iceberg order with ref: {ord_ref} {req}")
+        wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+        if "txHash" not in wallet_response:
+            if confirm_order:
+                raise AssertionError(f"Error submitting iceberg order. Wallet returned: {wallet_response}")
+            return wallet_response
+        if error_msg:
+            txHash = wallet_response["txHash"]
+            tx_error = utils.find_failed_transaction_by_hash(txHash)
+            assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
+            assert (
+                error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+            ), f"Error message mismatch {error_msg} in {tx_error}"
+
+        if confirm_order:
+            logging.info(f"Confirming iceberg order {ord_ref}")
+            try:
+                ord_id = find_and_verify_order_event(
+                    context,
+                    market=market,
+                    trader=trader,
+                    size=precision_size,
+                    pegOrdRef=pegRef,
+                    ordRef=ord_ref,
+                    tforce=tforce,
+                    ordtype=ordtype,
+                    status=confirm_status,
+                    already_scaled=True,
+                )
+            except Exception as e:
+                if "Could not find expected order event" in str(e):
+                    trace_missing_order(ord_ref, pubkey, txHash)
+                raise
+            if ord_id is not None:
+                break
+            retry_order_count += 1
+            logging.info(f"Iceberg Order confirm failed - retrying...{retry_order_count}")
+        else:
+            break
+    if confirm_order:
+        assert ord_id is not None, f"Unable to confirm iceberg order from events after retries"
+        return_params = ord_ref, ord_id
+    else:
+        return_params = ord_ref
+    if confirm_datanode:
+        Get_Order_ByRef(ord_ref)
+    else:
+        set_last_order(ord_ref)
+    return return_params
+
+
 def Exception_Pegged_Order_Submit(
     context,
     trader,
