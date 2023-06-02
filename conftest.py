@@ -73,6 +73,7 @@ def check_for_network_errors():
     # Deliberate late import because conftest is imported too early to happily import this module so early.
     # Later refactory/tidying may alleviate this issue.
     from modules.vegacapsule.network import Network
+
     nodes = Network.list_nodes() + Network.list_nodes(mode="full")
 
     # Check which nodes are responding to API requests
