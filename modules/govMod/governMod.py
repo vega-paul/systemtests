@@ -1051,19 +1051,21 @@ class GovernanceTransfer(Proposal):
         self,
         context,
         proposer,
-        source_type,
-        source,
         transfer_type,
         amount,
         asset,
+        source_type,
         destination_type,
-        destination,
-        one_off,
-        transfer_start_epoch,
-        transfer_end_epoch,
+        source=None,
+        destination=None,
+        one_off=None,
+        transfer_start_epoch=None,
+        transfer_end_epoch=None,
         fraction_of_balance: int = 0,
         closeTimeOffset: int = 10,
         enactTimeOffset: int = 12,
+        transfer_deliver_on=None,
+        already_scaled=False,
     ):
         super().__init__()
         self.context = context
@@ -1071,17 +1073,23 @@ class GovernanceTransfer(Proposal):
         self.source_type = source_type
         self.source = source
         self.transfer_type = transfer_type
+        self.already_scaled = already_scaled
         self.amount = amount
         self.asset = asset
+
+        if not self.already_scaled:
+            self.amount = astsMod.scale_to_asset_decimal_places(asset=self.asset, amount=self.amount)
+
         self.fraction_of_balance = fraction_of_balance
         self.destination_type = destination_type
         self.destination = destination
-        self.one_off = one_off # define a time for delivery
+        self.one_off = one_off  # define a time for delivery
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
-        self.transfer_start_epoch = transfer_start_epoch # define a start epoch and an optional end epoch. In such case
+        self.transfer_start_epoch = transfer_start_epoch  # define a start epoch and an optional end epoch. In such case
         # the transfer will be executed every epoch while still active
         self.transfer_end_epoch = transfer_end_epoch
+        self.transfer_deliver_on = transfer_deliver_on
 
     def generate_submission(self):
         submission = cmd.ProposalSubmission(
@@ -1096,11 +1104,7 @@ class GovernanceTransfer(Proposal):
                         fraction_of_balance=str(self.fraction_of_balance),
                         destination_type=self.destination_type,
                         destination=self.destination,
-                        one_off=self.one_off,
-                        recurring=gov.RecurringTransfer(
-                            start_epoch=self.transfer_start_epoch,
-                            end_epoch=self.transfer_end_epoch,
-                        ),
+                        one_off=gov.OneOffTransfer(deliver_on=self.transfer_deliver_on),
                     )
                 ),
             ),
@@ -1108,6 +1112,11 @@ class GovernanceTransfer(Proposal):
                 title=f"Governance Transfer: {self.transfer_type}", description="Submit Governance Transfer"
             ),
         )
+        # if self.transfer_deliver_on is not None:
+        #     self.submission.terms.new_transfer.changes.one_off = gov.OneOffTransfer(deliver_on=self.transfer_deliver_on)
+        # if self.transfer_start_epoch is not None:
+        #     self.submission.terms.new_transfer.changes.recurring.start_epoch = self.transfer_start_epoch
+        #     self.submission.terms.new_transfer.changes.recurring.end_epoch = self.transfer_end_epoch
         return submission
 
 
