@@ -434,6 +434,7 @@ def test_market_with_no_lp(context):
         == 0
     )
 
+
 @pytest.mark.markets
 @pytest.mark.full
 def test_successor_market_with_invalid_parent_fails(context):
@@ -443,3 +444,41 @@ def test_successor_market_with_invalid_parent_fails(context):
     proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer=proposer, parent_market_id="deadbeef")
     market.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert market.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
+
+
+@pytest.mark.markets
+@pytest.mark.full
+@pytest.mark.parametrize("insurance_pool_fraction", ["-1", "100", "ALL", "None", "Some", "1.01"])
+def test_successor_market_with_invalid_insurance_pool_fraction(context, insurance_pool_fraction):
+    """
+    Ensure successor markets with an invalid insurance pool fraction are rejected
+    """
+    proposer = context["valid_proposer_traders"][0]
+    # First we need to create a valid parent market
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+
+    # Now we create the child and use the parent we created
+    child = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=insurance_pool_fraction)
+    child.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert child.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
+
+
+@pytest.mark.markets
+@pytest.mark.full
+def test_succeessor_market_with_incompatible_settlement_asset(context):
+    """
+    If the successor market specifies a different settlement asset in the product, the proposal is rejected
+    """
+    proposer = context["valid_proposer_traders"][0]
+    # First we need to create a valid parent market
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+
+    asset = Asset(decimals=12)
+    asset.propose(proposer)
+    # Now we create the child and use the parent we created
+    child = Market(context, proposer, assetId=asset.id, parent_market_id=parent.id, insurance_pool_fraction="0.5")
+    child.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert child.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
