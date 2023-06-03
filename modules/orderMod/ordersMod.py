@@ -1646,6 +1646,7 @@ def LiqProvisionSubmission(
 
 
 def LiqProvisionCancellation(context, trader, marketId=None):
+    logging.info(f"Submitting LP order cancellation {marketId=} {trader=}")
     submission = cmd.LiquidityProvisionCancellation(market_id=marketId)
     req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
@@ -1697,6 +1698,23 @@ def LiqProOrderShapes(shapeL=None, market=None, prec=None):
     return ordList
 
 
+def log_and_check_lp_status(lp):
+    if "edges" in lp["liquidityProvisions"]:
+        if len(lp["liquidityProvisions"]["edges"]) > 0:
+            pass
+    else:
+        logging.info(f"No LP data to log")
+
+    lp_commitment = lp["liquidityProvisions"]["edges"][0]["node"]["commitmentAmount"]
+    lp_fee = lp["liquidityProvisions"]["edges"][0]["node"]["fee"]
+    lp_id = lp["liquidityProvisions"]["edges"][0]["node"]["id"]
+    lp_party_id = lp["liquidityProvisions"]["edges"][0]["node"]["partyId"]
+    lp_status = lp["liquidityProvisions"]["edges"][0]["node"]["status"]
+    lp_ref = lp["liquidityProvisions"]["edges"][0]["node"]["reference"]
+    logging.info(f"Market LP {lp_status=} {lp_id=} {lp_ref=} {lp_commitment=} {lp_fee=} {lp_party_id=}")
+    assert lp_status in ["STATUS_PENDING", "STATUS_ACTIVE", "STATUS_UNDEPLOYED"], "LP is not in a recoverable status!!"
+
+
 @timefunc
 def top_up_lp_provider(context, market, lp_provider=None, exception=False):
     """Ensures the supplied market has a liquidity profile for the supplied provider, and tops up the provider if
@@ -1718,15 +1736,21 @@ def top_up_lp_provider(context, market, lp_provider=None, exception=False):
     found_lp = False
     if "edges" in lp["liquidityProvisions"]:
         if len(lp["liquidityProvisions"]["edges"]) > 0:
+            logging.info(f"Found LP for market and provider")
             found_lp = True
 
     if found_lp:
-        logging.info(
-            f"Found an market/party LP - topping up party to reduce risk of distressing the party and undeploying LP"
-        )
+        log_and_check_lp_status(lp)
+
         # setup/topup lp_provider if provided
+        logging.info("Attempting LP party top-up")
         asset_name = next((key for key, value in context.items() if value == assetId))
         networkMod.top_up_asset_balance([lp_wallet_id], asset=asset_name, min_required=100000000)
+
+        # recheck LP
+        lp = marketsTrading.GetLiqProvOrders(context, live=False, partyId=lp_wallet_id, marketId=market, max_wait=10)
+        log_and_check_lp_status(lp)
+
     else:
         logging.info(f"Market has no LP for provider {lp=} - will create one {market}/{lp_wallet_id}")
         ref = "default_market_lp"
@@ -1750,6 +1774,10 @@ def top_up_lp_provider(context, market, lp_provider=None, exception=False):
         lp_event = utils.scan_events("BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, rows_reqd=1)
         if len(lp_event) > 0:
             assert "STATUS_PENDING" in lp_event[0]
+            lp = marketsTrading.GetLiqProvOrders(
+                context, live=False, partyId=lp_wallet_id, marketId=market, max_wait=10
+            )
+            log_and_check_lp_status(lp)
             return result
         else:
             tx_err = utils.find_tx_errors([market, ref])
@@ -1926,6 +1954,10 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
     # ensure market exists on datanode
     marketsTrading.get_market(marketId)
 
+    # check LP state
+    lp = marketsTrading.GetLiqProvOrders(context, live=False, marketId=marketId, max_wait=10)
+    log_and_check_lp_status(lp)
+
     logging.info(f"Lets now create orders to price price and liquidity {marketId}")
     order_profile_dict = [
         {"market": marketId, "size": 5, "price": 1001, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
@@ -1981,8 +2013,13 @@ def reset_market(
     top_up_lp=True,
     cancel_lps=True,
 ):
-    current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
-    logging.info(f"Reset - target state {state_reqd} current state {current_state} {market}")
+    md = marketsTrading.get_market_data(marketId=market)
+    current_state = md["marketTradingMode"]
+    market_state = md["marketState"]
+    supplied_stake = md["suppliedStake"]
+    target_stake = md["targetStake"]
+    lp_fee = md["liquidityProviderFeeShare"]
+    logging.info(f"Current market data {current_state=} {market_state=} {target_stake=} {supplied_stake=} {lp_fee=}")
 
     if cancel_lps:
         # remove all additional LPs if added
