@@ -258,7 +258,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param, min_transfer_a
         context=context, trader=transfer_from_account, accType="General", asset=context["AssetID"]
     )
 
-    bal_before_transfer_to_acc = rewardMod.get_api_asset_reward_pool(asset=context["AssetID"])
+    bal_before_transfer_to_acc = rewardMod.get_api_asset_reward_pool(asset_id=context["AssetID"])
 
     # Retrieve the Network Params of Interest and store
 
@@ -303,7 +303,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param, min_transfer_a
         balance[0] == bal_expected_after_transfer_from_acc
     ), f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc} found {balance[0]}"
 
-    balance = rewardMod.get_api_asset_reward_pool(asset=context["AssetID"])
+    balance = rewardMod.get_api_asset_reward_pool(asset_id=context["AssetID"])
     assert (
         balance == bal_expected_after_transfer_to_acc
     ), f"Balance mismatch in transfer to account - expected {bal_expected_after_transfer_to_acc} found {balance[0]}"
@@ -1594,7 +1594,7 @@ def test_transfer_general_to_rewards_oneoff_vega(context, order_param):
         context=context, trader=transfer_from_account, accType="General", asset=vega_asset_id
     )
 
-    bal_before_transfer_to_acc = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    bal_before_transfer_to_acc = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
 
     # Retrieve the Network Params of Interest and store
     np_transfer_fee_factor = float(networkMod.return_network_param("transfer.fee.factor"))
@@ -1642,7 +1642,7 @@ def test_transfer_general_to_rewards_oneoff_vega(context, order_param):
     ), f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc} found {balance[0]}"
 
     balance = rewardMod.get_api_asset_reward_pool(
-        asset=vega_asset_id, expected_value=bal_expected_after_transfer_to_acc
+        asset_id=vega_asset_id, expected_value=bal_expected_after_transfer_to_acc
     )
     assert (
         balance == bal_expected_after_transfer_to_acc

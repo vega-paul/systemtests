@@ -940,6 +940,7 @@ def reset_epoch(context, epoch_len="5s"):
 
 
 def inverse_trader_lookup(context, pubkey):
+    assert len(pubkey) == 64, "Supplied pubkey is not 64 chars"
     logging.info(f"looking for pubkey: {pubkey}")
     try:
         trader = next(key for key, value in context["pubkeys"].items() if value == pubkey)

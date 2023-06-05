@@ -688,17 +688,24 @@ def assert_party_rewards(
     logging.info(f"{reward_type} reward verified {search_list}")
 
 
-def fund_global_reward_account(context, token_amount=None, timeout=10):
+def fund_global_reward_account(context, token_amount=None, asset_id=None, from_account=None, timeout=10):
     # Fund the global rewards account
-    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
-    transfer_from_account = context["rewards_trader"][0][0]
+    if asset_id is None:
+        treasury_asset_id = networkMod.return_VEGA_asset_details()[1]
+    else:
+        treasury_asset_id = asset_id
+    if from_account is None:
+        transfer_from_account = context[from_account][0][0]
+    else:
+        transfer_from_account = from_account
+
     transfer_to_account = GLOBAL_REWARDS_ACCOUNT_NUMBER
-    wanted_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=token_amount)
+    wanted_amount = astsMod.scale_to_asset_decimal_places(asset=treasury_asset_id, amount=token_amount)
 
     # sometimes a tiny crumb of vega can be left in the rewards account from the previous epoch so we adjust
     # the transfer amount to account because most down stream asserts expect exactly total_amount was added to
     # account
-    current_balance = get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = get_api_asset_reward_pool(asset_id=treasury_asset_id)
     transfer_amount = wanted_amount - current_balance
     logging.info(f"Transferring {transfer_amount} into global account, current balance is {current_balance}")
     assert (
@@ -709,7 +716,7 @@ def fund_global_reward_account(context, token_amount=None, timeout=10):
     transfers = Transfers(
         transfer_submitter=transfer_from_account,
         transfer_to_account=transfer_to_account,
-        transfer_asset=vega_asset_id,
+        transfer_asset=treasury_asset_id,
         transfer_to_account_type="Reward",
         transfer_amount=str(transfer_amount),
     )
@@ -719,7 +726,7 @@ def fund_global_reward_account(context, token_amount=None, timeout=10):
     # Check for Balances after Transfer
     now = time.time()
     while now + timeout > time.time():
-        balance = get_api_asset_reward_pool(asset=vega_asset_id)
+        balance = get_api_asset_reward_pool(asset_id=treasury_asset_id)
         if balance >= wanted_amount:
             break
         time.sleep(0.2)
@@ -753,15 +760,15 @@ def get_api_rewards(partyId=None, asset_id=None):
     return {"rewards": rewards}
 
 
-def get_api_asset_reward_pool(asset=None, expected_value=None, wait=10) -> int:
+def get_api_asset_reward_pool(asset_id=None, expected_value=None, wait=10) -> int:
     """Returns reward account balance for specified asset.
     If asset not specified, returns the balance for ERC20 Vega governance asset"""
     now = time.time()
     while time.time() <= now + wait:
-        if asset is None:
+        if asset_id is None:
             # Assume caller wants the Vega reward pool if unspecified
-            asset = networkMod.return_VEGA_asset_details()[1]
-        accounts = accountsMod.list_accounts(asset_id=asset, account_type="Reward")
+            asset_id = networkMod.return_VEGA_asset_details()[1]
+        accounts = accountsMod.list_accounts(asset_id=asset_id, account_type="Reward")
         assert len(accounts) == 1
         reward_balance = accounts[0].balance
         if expected_value is None or expected_value == int(reward_balance):

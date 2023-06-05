@@ -1,21 +1,26 @@
 import pytest
 
 from modules.acctsMod import accountsMod
-from modules.assetsMod import astsMod
-from modules.govMod import governMod
 from modules.govMod.governMod import GovernanceTransfer
+from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
 from modules.transferMod import transferMod
-from modules.utils import utils
-from settings import accTypeDict, gov_transfer_type_dict
+from settings import accTypeDict
 
 
 
+# @pytest.fixture(autouse=True)
+# def setup_new_reward_asset(context):
+#     """
+#     avoid paying out treasury balances as rewards by setting the reward asset to something else
+#     """
+#     new_reward_asset = astsMod.create_asset(context, asset_name="reward_asset")
+#     governMod.param_change(context, keyChange="reward.asset", valChange=new_reward_asset)
 
 def get_account_balance(type, asset_id, account_id=None, trader=None):
     if type == "Reward":
-        return int(rewardMod.get_api_asset_reward_pool(asset=asset_id))
+        return int(rewardMod.get_api_asset_reward_pool(asset_id=asset_id))
     elif type == "Insurance":
         return int(accountsMod.get_market_accounts(market_id=account_id, acct_type="Insurance", asset_id=asset_id)[
             "balance"
@@ -29,7 +34,8 @@ def get_account_balance(type, asset_id, account_id=None, trader=None):
 
 def test_gov_transfer_proposer_min_reqs(context):
     """
-    The transfer proposer must have at a staking balance which matches or exceeds minProposerBalance network parameter for this proposal type (0028-GOVE-073)
+    The transfer proposer must have at a staking balance which matches or exceeds minProposerBalance network parameter
+    for this proposal type (0028-GOVE-073)
     """
     minProposerBalance = int(networkMod.return_network_param(key="governance.proposal.transfer.minProposerBalance"))-1
     stake_holder_profiles = ("below_min_proposer", 1, minProposerBalance)
@@ -41,12 +47,13 @@ def test_gov_transfer_proposer_min_reqs(context):
         amount=1,
         destination_type=accTypeDict.get("Insurance")["Name"],
     )
-    _transfer.propose(less_min_balance_proposer)
+    _transfer.propose(less_min_balance_proposer, proposal_exception_expected=True)
     assert not _transfer.success
+    assert "proposer have insufficient governance token" in _transfer.error_details
 
 
 @pytest.mark.parametrize(
-    "source_type, destination_type",
+    "source, destination",
     [
         ("Reward", "General"),
         ("Reward", "Insurance"),
@@ -55,68 +62,98 @@ def test_gov_transfer_proposer_min_reqs(context):
         ("Insurance", "Insurance"),
     ],
 )
-def test_gov_transfer_one_off(context, proposer, asset, source_type, destination_type):
+def test_gov_transfer_one_off(context, proposer, source, destination):
     """
-        transfer_amount = min(
-        proposal.fraction_of_balance * source.balance,
-        proposal.amount,
-        NETWORK_MAX_AMOUNT,
-        NETWORK_MAX_FRACTION * source.balance )
-
-        "governance.proposal.transfer.maxAmount": "7000000000000000000000",
-        "governance.proposal.transfer.maxFraction": "1",
-
+    Proposals are either permitted or rejected according to the following source/destination combinations.
+    (0028-GOVE-075)
     """
 
-
-    transfer_type = gov_transfer_type_dict.get("Best_Effort")["Val"]
-
-    if source_type == "Insurance":
-        source = context["governance_transfers"]
-    else:
-        source = None
-
-    if destination_type == "General":
-        destination = utils.trader_lookup(proposer)
-    elif destination_type == "Insurance":
-        destination = context["governance_transfers"]
-    else:
-        destination = None
-
-    transfer_asset = asset
-    amount = 1
-
-    scaled_amount = astsMod.scale_to_asset_decimal_places(asset=transfer_asset, amount=amount)
-
-    fraction_of_balance = 0 # ensure proposal.amount is used
-
-    minClose = networkMod.get_network_param("governance.proposal.transfer.minClose")
-    minEnact = networkMod.get_network_param("governance.proposal.transfer.minEnact")
-    source_type_name = accTypeDict.get(source_type)["Name"]
-    destination_type_name = accTypeDict.get(destination_type)["Name"]
-
-    # Store the balances before transfer
-    pre_balance = get_account_balance(source_type, asset_id=transfer_asset, account_id=source, trader=proposer)
-
+    source_type = accTypeDict.get(source)["Name"]
+    destination_type = accTypeDict.get(destination)["Name"]
     _transfer = GovernanceTransfer(
         context,
         proposer,
-        source_type=source_type_name,
-        source=source,
-        transfer_type=transfer_type,
-        amount=scaled_amount,
-        asset=asset,
-        fraction_of_balance=fraction_of_balance,
-        destination_type=destination_type_name,
-        destination=destination,
-        already_scaled=True
+        source_type=source_type,
+        destination_type=destination_type,
     )
+    pre_source_balance = _transfer.get_account_balance(source_type, _transfer.source)
+    pre_destination_balance = _transfer.get_account_balance(destination_type, _transfer.destination)
 
     _transfer.propose(proposer)
     assert _transfer.success
     transferMod.confirm_transfer(search_id=_transfer.id)
 
     # confirm balances received
-    post_balance = get_account_balance(source_type, asset_id=transfer_asset, market_id=source, trader=proposer)
-    expected_balance = pre_balance + amount
-    assert post_balance == expected_balance
+    post_source_balance = _transfer.get_account_balance(source_type)
+    post_destination_balance = _transfer.get_account_balance(destination_type)
+    assert post_source_balance == pre_source_balance - _transfer.amount
+    assert post_destination_balance == pre_destination_balance + _transfer.amount
+
+def test_gov_transfer_one_off_reward_general(context, proposer):
+    """
+    Proposals are either permitted or rejected according to the following source/destination combinations.
+    (0028-GOVE-075)
+    """
+
+
+    source_type = accTypeDict.get("Reward")["Name"]
+    destination_type = accTypeDict.get("General")["Name"]
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type=source_type,
+        destination_type=destination_type,
+        destination=proposer
+    )
+    pre_source_balance = _transfer.get_source_account_balance(source_type, _transfer.source)
+    pre_destination_balance = _transfer.get_destination_account_balance(destination_type, _transfer.destination)
+
+    _transfer.propose(proposer)
+    assert _transfer.success
+    transferMod.confirm_transfer(search_id=_transfer.id)
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance(source_type)
+    post_destination_balance = _transfer.get_destination_account_balance(destination_type)
+    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+
+
+
+def test_gov_transfer_one_off_reward_insurance(context, proposer, market):
+    """
+    Proposals are either permitted or rejected according to the following source/destination combinations.
+    (0028-GOVE-075)
+    """
+
+    curr_market_details = marketsTrading.get_market(market)
+    market_asset_id = curr_market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+
+
+    curr_market_details = marketsTrading.get_market(market)
+    asset_id = curr_market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+    source_type = accTypeDict.get("Reward")["Name"]
+    destination_type = accTypeDict.get("Insurance")["Name"]
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type=source_type,
+        destination_type=destination_type,
+        destination=market,
+        asset_id=market_asset_id,
+
+    )
+    pre_source_balance = _transfer.get_source_account_balance(source_type)
+    pre_destination_balance = _transfer.get_destination_account_balance(destination_type)
+
+    _transfer.propose(proposer)
+    assert _transfer.success
+    transferMod.confirm_transfer(search_id=_transfer.id)
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance(source_type)
+    post_destination_balance = _transfer.get_destination_account_balance(destination_type)
+    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+
+

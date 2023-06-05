@@ -10,6 +10,7 @@ import time
 from decimal import Decimal
 from types import SimpleNamespace
 import base64
+from typing import Any
 
 import grpc
 import pytest
@@ -1053,12 +1054,12 @@ class GovernanceTransfer(Proposal):
         self,
         context,
         proposer,
-          amount,
         source_type,
         destination_type,
-            asset=None,
-            transfer_type=settings.gov_transfer_type_dict.get("Best_Effort")["Val"],
-            source=None,
+        amount=1,
+        asset_id=None,
+        transfer_type=settings.gov_transfer_type_dict.get("Best_Effort")["Val"],
+        source=None,
         destination=None,
         one_off=None,
         transfer_start_epoch=None,
@@ -1072,22 +1073,24 @@ class GovernanceTransfer(Proposal):
 
     ):
         super().__init__()
+        self.account_balance = 0
         self.context = context
         self.proposer = proposer
         self.source_type = source_type
         self.source = source
         self.transfer_type = transfer_type
         self.already_scaled = already_scaled
-        self.amount = amount
         # use default context asset if not provided
-        if asset is None:
-            self.asset = context["AssetID"]
-        else:
-            self.asset = asset
+        if asset_id is not None:
+            found_assetname = [context_key for context_key in context if asset_id in context[context_key]]
+            assert len(found_assetname) == 1
+            self.assetname = found_assetname[0]
+            self.asset_id = asset_id
 
         if not self.already_scaled:
-            self.amount = astsMod.scale_to_asset_decimal_places(asset=self.asset, amount=self.amount)
-
+            self.amount = astsMod.scale_to_asset_decimal_places(asset=self.asset_id, amount=amount)
+        else:
+            self.amount = amount
         self.fraction_of_balance = fraction_of_balance
         self.destination_type = destination_type
         self.destination = destination
@@ -1100,9 +1103,21 @@ class GovernanceTransfer(Proposal):
         self.transfer_deliver_on = transfer_deliver_on
         self.treasury_balance = treasury_balance
 
-        self.check_reward_funding()
-        self.check_insurance_setup()
-        self.get_account_balance()
+        if self.source_type == "ACCOUNT_TYPE_GLOBAL_REWARD":
+            self.check_reward_funding()
+        if  "ACCOUNT_TYPE_INSURANCE" in [self.source_type, self.destination_type]:
+            self.check_insurance_setup()
+        if self.destination_type == "ACCOUNT_TYPE_GENERAL":
+            if self.destination is None:
+            # destination party needs a general account in the asset transferring else proposal will fail
+                self.destination = self.proposer
+            # deposit tiny amount to just open accounts to allow transfer
+            networkMod.top_up_asset_balance([self.destination], asset=self.assetname, top_up_amount=123)
+            self.destination_pk = self.context["pubkeys"][self.destination]
+
+        if self.asset_id is None:
+            self.assetname = "AssetID"
+            self.asset_id = context[self.assetname]
         self.calc_transfer_amount()
 
 
@@ -1116,10 +1131,10 @@ class GovernanceTransfer(Proposal):
                         source=self.source,
                         transfer_type=self.transfer_type,
                         amount=str(self.amount),
-                        asset=self.asset,
+                        asset=self.asset_id,
                         fraction_of_balance=str(self.fraction_of_balance),
                         destination_type=self.destination_type,
-                        destination=self.destination,
+                        destination=self.destination_pk,
                         one_off=gov.OneOffTransfer(deliver_on=self.transfer_deliver_on),
                     )
                 ),
@@ -1137,32 +1152,68 @@ class GovernanceTransfer(Proposal):
 
     def check_insurance_setup(self):
         """
-        create new destination market for insurance transfer is not supplied
+        FromTo insurance tranfers require a makret Id
+        Create one if not provided
         """
         if self.source_type == "ACCOUNT_TYPE_INSURANCE":
+            if self.source is None:
+                self.source = market(self.context, prefix="governance_transfers")
+                curr_market_details = marketsTrading.get_market(market)
+                self.asset_id =  curr_market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+
+        elif self.destination_type == "ACCOUNT_TYPE_INSURANCE":
             if self.destination is None:
                 self.destination = market(self.context, prefix="governance_transfers")
+                curr_market_details = marketsTrading.get_market(market)
+                self.asset_id = curr_market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+
+
     def check_reward_funding(self):
         """
         fund global reward account if we want to run a transfer from treasury
+        This then becomes the gov transfer asset
         """
-        if self.source_type == "ACCOUNT_TYPE_GLOBAL_REWARD":
-            rewardMod.setup_rewards_trader()
-            rewardMod.fund_global_reward_account(context=self.context, token_amount=100)
+        self.assetname = "treasury_asset"
+        astsMod.create_asset(self.context, asset_name=self.assetname)
+        self.asset_id = self.context[self.assetname]
 
-    def get_account_balance(self):
+        treasury_depositor = marketsTrading.traders(self.context,
+                deposit=True,
+                update_balance=True,
+                asset_to_deposit=self.assetname,
+                deposit_amount=100_000_000,
+                trader_type="treasury_depositor")[0]
+        rewardMod.fund_global_reward_account(context=self.context,
+                                             token_amount=100,
+                                             asset_id=self.context[self.assetname],
+                                             from_account=treasury_depositor)
+        self.treasury_depositor = self.context["pubkeys"][treasury_depositor]
 
-        if self.source_type == "ACCOUNT_TYPE_GLOBAL_REWARD":
-            bal = int(rewardMod.get_api_asset_reward_pool())
+    def get_source_account_balance(self, type):
+        if type == "ACCOUNT_TYPE_GLOBAL_REWARD":
+            bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id))
         elif type == "ACCOUNT_TYPE_INSURANCE":
-            bal = int(accountsMod.get_market_accounts(market_id=self.source, acct_type="Insurance", asset_id=self.asset)[
+            bal = int(accountsMod.get_market_accounts(market_id=self.source, acct_type="Insurance", asset_id=self.asset_id)[
                            "balance"
                        ])
-        elif type == "General":
-            bal = int(accountsMod.get_balances([self.proposer], "General", self.asset))
         else:
             raise AssertionError(f"Invalid type {type}")
-        self.source_account_balance = bal
+        return bal
+
+    def get_destination_account_balance(self, type):
+
+        if type == "ACCOUNT_TYPE_GLOBAL_REWARD":
+            bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id))
+        elif type == "ACCOUNT_TYPE_INSURANCE":
+            bal = int(accountsMod.get_market_accounts(market_id=self.destination, acct_type="Insurance", asset_id=self.asset_id)[
+                           "balance"
+                       ])
+        elif type == "ACCOUNT_TYPE_GENERAL":
+            balances = accountsMod.get_balances([self.destination], "General", self.asset_id)
+            bal = int(balances[0])
+        else:
+            raise AssertionError(f"Invalid type {type}")
+        return bal
 
     def calc_transfer_amount(self):
         """
@@ -1177,10 +1228,10 @@ class GovernanceTransfer(Proposal):
         """
         network_max_amount = int(networkMod.get_network_param("governance.proposal.transfer.maxAmount").network_parameter.value)
         network_max_fraction = int(networkMod.get_network_param("governance.proposal.transfer.maxFraction").network_parameter.value)
-        self.calc_transfer_amount = min(self.fraction_of_balance * self.source_account_balance,
+        self.calc_transfer_amount = min(self.fraction_of_balance * self.get_source_account_balance(self.source_type),
                               self.amount,
                               network_max_amount,
-                              network_max_fraction * self.source_account_balance
+                              network_max_fraction * self.get_source_account_balance(self.source_type)
                               )
 
 
