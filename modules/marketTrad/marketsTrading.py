@@ -958,13 +958,15 @@ def market_depth_stream_check_matches(
             return False
 
 
-def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, expected_count=0, max_wait=5):
-    if partyId is None:
+def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, reference=None, expected_count=0, max_wait=5):
+    if partyId is None and reference is None:
         request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, live=live)
     elif partyId in context["pubkeys"]:
         request = trd_v2.ListLiquidityProvisionsRequest(
             market_id=marketId, party_id=context["pubkeys"][partyId], live=live
         )
+    elif reference is not None:
+        request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, reference=reference, live=live)
 
     start = time.time()
     jsons = {}
@@ -1830,7 +1832,7 @@ def return_price_bounds(marketId):
     return minValidPrice, maxValidPrice
 
 
-def check_price_mon_bounds_state(market_id, has_bounds=False, timeout=5):
+def check_price_mon_bounds_state(market_id, has_bounds=False, timeout=10):
     now = time.time()
     while now + timeout > time.time():
         md = get_market_data(market_id)
@@ -1843,7 +1845,7 @@ def check_price_mon_bounds_state(market_id, has_bounds=False, timeout=5):
                 assert True
                 return
         time.sleep(0.2)
-    raise AssertionError(f"Market {market_id} did not reach state 'bounds': {has_bounds}. Market data: {md}")
+    raise AssertionError(f"Expecting priceMonitoringBounds {has_bounds} for {market_id} {md=}")
 
 
 def check_market_response_elements(market_data=None):

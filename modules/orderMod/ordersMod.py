@@ -1716,19 +1716,17 @@ def log_and_check_lp_status(lp):
 
 
 @timefunc
-def top_up_lp_provider(context, market, lp_provider=None, exception=False):
-    """Ensures the supplied market has a liquidity profile for the supplied provider, and tops up the provider if
-    it is already providing liquidity on this market, if needed."""
-    # check if LP already exists - if so top up -else it may undeploy
-    logging.info(f"Search for existing market LPs and topup or create one {market=} {exception=}")
+def top_up_default_lp_provider(context, market, exception=False):
+    """
+    Checks if a default LP exists for the marketEnsures the supplied market has a liquidity profile for the supplied provider, and tops up the provider if
+    If not we create one using proposer as the LP provider
+    if we find the LP we top the feeShare party from the LP data to avoid the LP cancelling
+    """
+    ref = "default_market_lp"
 
-    if lp_provider is None:
-        proposer_pk = governMod.GetProposalByID(market)["data"]["proposal"]["partyId"]
-        lp_wallet_id = utils.inverse_trader_lookup(context, proposer_pk)
-    else:
-        lp_wallet_id = lp_provider
+    logging.info(f"Search for existing market {ref} LPs and topup or create one {market=} {exception=}")
 
-    lp = marketsTrading.GetLiqProvOrders(context, live=False, partyId=lp_wallet_id, marketId=market, max_wait=10)
+    lp = marketsTrading.GetLiqProvOrders(context, live=False, reference=ref, marketId=market, max_wait=10)
     assetId = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"][
         "settlementAsset"
     ]
@@ -1736,12 +1734,15 @@ def top_up_lp_provider(context, market, lp_provider=None, exception=False):
     found_lp = False
     if "edges" in lp["liquidityProvisions"]:
         if len(lp["liquidityProvisions"]["edges"]) > 0:
-            logging.info(f"Found LP for market and provider")
             found_lp = True
 
     if found_lp:
         log_and_check_lp_status(lp)
-
+        lp_provider = lp["liquidityProvisions"]["edges"][0]["node"]["partyId"]
+        lp_wallet_id = utils.inverse_trader_lookup(context, lp_provider)
+        logging.info(
+            f"Found a Market LP {ref} topping up party to reduce risk of distressing the party and undeploying LP"
+        )
         # setup/topup lp_provider if provided
         logging.info("Attempting LP party top-up")
         asset_name = next((key for key, value in context.items() if value == assetId))
@@ -1752,14 +1753,15 @@ def top_up_lp_provider(context, market, lp_provider=None, exception=False):
         log_and_check_lp_status(lp)
 
     else:
-        logging.info(f"Market has no LP for provider {lp=} - will create one {market}/{lp_wallet_id}")
-        ref = "default_market_lp"
+        proposer = governMod.GetProposalByID(propID=market)["data"]["proposal"]["partyId"]
+        wallet_id = utils.inverse_trader_lookup(context, proposer)
+        logging.info(f"Market has no LP for provider {lp=} - will create one {market} using proposer {wallet_id}")
         liqProv = marketsTrading.build_liq_profile(assetId)
 
         result = ProvideLiquidity(
             context,
             marketId=market,
-            trader=lp_wallet_id,
+            trader=wallet_id,
             commitment=liqProv.get("commitment"),
             fee=liqProv.get("fee"),
             buyshape=liqProv.get("buy_shape"),
@@ -1774,9 +1776,7 @@ def top_up_lp_provider(context, market, lp_provider=None, exception=False):
         lp_event = utils.scan_events("BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, rows_reqd=1)
         if len(lp_event) > 0:
             assert "STATUS_PENDING" in lp_event[0]
-            lp = marketsTrading.GetLiqProvOrders(
-                context, live=False, partyId=lp_wallet_id, marketId=market, max_wait=10
-            )
+            lp = marketsTrading.GetLiqProvOrders(context, live=False, partyId=wallet_id, marketId=market, max_wait=10)
             log_and_check_lp_status(lp)
             return result
         else:
@@ -1799,6 +1799,7 @@ def ProvideLiquidity(
     already_scaled=False,
     error_msg=None,
 ):
+    assert commitment is not None, "Must provide commitment when creating an LP"
     bshp = LiqProOrderShapes(buyshape, market=marketId)
     sshp = LiqProOrderShapes(sellshape, market=marketId)
     if not already_scaled:
@@ -2026,7 +2027,7 @@ def reset_market(
         cancel_additional_lps(context, market)
 
     if top_up_lp:
-        top_up_lp_provider(context, market)
+        top_up_default_lp_provider(context, market)
 
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
