@@ -449,16 +449,39 @@ def test_successor_market_with_invalid_parent_fails(context):
 
 @pytest.mark.successor_markets
 @pytest.mark.markets
-def test_can_enact_and_trade_on_a_successor_market(context, proposer):
+def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
     """
     Ensure a market can be proposed, specifying a parent market.
     """
+    tr1 = traders[0]
+    tr2 = traders[1]
+
     # First we need to create a valid parent market
     parent = Market(context, proposer)
     parent.propose(proposer)
-    # Now create the child
+
+    # Get the market into continuous with some trivial traders
+    ordersMod.reset_market(context, parent.id)
+
+    # Now create the child market.
     child = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
     child.propose(proposer)
+
+    # Get the market into continuous with some trivial traders
+    ordersMod.reset_market(context, child.id, asset_to_use="asset_precision_12")
+    # Do some more trades to prove that things diverge.
+    order_profile_dict = [
+        {"market": child.id, "size": 1, "price": 1, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child.id, "size": 1, "price": 1, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+        {"market": child.id, "size": 1.1, "price": 1.00001, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child.id, "size": 1.1, "price": 1.00001, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+        {"market": child.id, "size": 0.1, "price": 0.00001, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child.id, "size": 0.1, "price": 0.00001, "side": "Sell", "trader": tr1, "tforce": "GTC"},
+        {"market": child.id, "size": 1.1239, "price": 1.1239, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child.id, "size": 1.1239, "price": 1.1239, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+    ]
+    orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    # TODO: Check market states!
 
 
 @pytest.mark.successor_markets
