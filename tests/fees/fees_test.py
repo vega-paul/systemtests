@@ -169,10 +169,6 @@ def test_fee_collection(
 
     logging.info(f"t1_bg_post_trade: {t1_bg_post_trade}, t1_bm_post_trade {t1_bm_post_trade}")
 
-    # Check infrastructure fee reaches the infrastructure account
-    infra_balance_latest = accountsMod.GetInfraAccountBal(assetId=assetId)
-    logging.info(f"Infrastructure account balance after trade: {infra_balance_latest}")
-
     logging.info(
         f"Fees on trade {test_trade['id']}: buyer = {test_trade['buyerFee']}; seller = {test_trade['sellerFee']}"
     )
@@ -189,6 +185,11 @@ def test_fee_collection(
     ), "Price maker balance"
 
     seller_infrastructure_fee = test_trade["sellerFee"]["infrastructureFee"]
+
+    # Check infrastructure fee reaches the infrastructure account
+    infra_balance_latest = accountsMod.GetInfraAccountBal(assetId=assetId)
+    logging.info(f"Infrastructure account balance after trade: {infra_balance_latest}")
+
     assert infra_balance_latest == infra_balance + int(
         seller_infrastructure_fee
     ), f"Infrastructure balance for asset {assetId} does not include the fee from trade {test_trade['id']}"

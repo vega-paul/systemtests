@@ -508,7 +508,7 @@ class Proposal:
         if "txHash" in self.wallet_response:
             if "txHash" in tx_thread.result:  # we don't always get a tx_error event so allow for this case
                 self.tx_error = tx_thread.result
-                logging.info(f"self.tx_error={self.tx_error}")
+                logging.info(f"Transaction failed {self.tx_error}")
         else:
             self.tx_error = None
 
@@ -524,13 +524,14 @@ class Proposal:
             if len(failure_events) > 0:
                 # this event will be the last one emitted so may contain a failure
                 self.event = json.loads(failure_events[-1])
-                self.state = self.event["proposal"]["state"]
-                try:
-                    self.error_details = self.event["proposal"]["errorDetails"]
-                    self.rejection_reason = self.event["proposal"]["reason"]
-                except KeyError:
-                    logging.info(f"Failed to get all error fields from faolure event - this may be ok")
-                    pass
+                if event_type == "Proposal":
+                    self.state = self.event["proposal"]["state"]
+                    try:
+                        self.error_details = self.event["proposal"]["errorDetails"]
+                        self.rejection_reason = self.event["proposal"]["reason"]
+                    except KeyError:
+                        logging.info(f"Failed to get all error fields from faolure event - this may be ok")
+                        pass
         else:
             self.event = json.loads(event_thread.result[0])  # found proposal event at reqd state
             if event_type == "Proposal":

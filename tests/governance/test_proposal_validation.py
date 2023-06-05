@@ -760,6 +760,8 @@ def test_recent_vote_counts(context):
     As a user, I can vote multiple times for the same proposal
     if I have more than 0 governance tokens in my staking account
     Only my most recent vote is counted
+
+    Received votes are updated with totalGovernanceTokenWeight based on the number of votes received and will appear in the vote event after this update
     0028-GOVE-017
     """
 
