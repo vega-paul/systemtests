@@ -11,11 +11,7 @@ from modules.utils import utils
 from settings import accTypeDict, gov_transfer_type_dict
 
 
-@pytest.fixture(autouse=True)
-def setup(context):
-    governMod.market(context, create_new=True, prefix="governance_transfers")
-    rewardMod.setup_rewards_trader()
-    rewardMod.fund_global_reward_account(context=context, token_amount=100)
+
 
 def get_account_balance(type, asset_id, account_id=None, trader=None):
     if type == "Reward":
@@ -28,6 +24,25 @@ def get_account_balance(type, asset_id, account_id=None, trader=None):
         return int(accountsMod.get_balances([trader], "General", asset_id))
     else:
         raise AssertionError(f"Invalid type {type}")
+
+
+
+def test_gov_transfer_proposer_min_reqs(context):
+    """
+    The transfer proposer must have at a staking balance which matches or exceeds minProposerBalance network parameter for this proposal type (0028-GOVE-073)
+    """
+    minProposerBalance = int(networkMod.return_network_param(key="governance.proposal.transfer.minProposerBalance"))-1
+    stake_holder_profiles = ("below_min_proposer", 1, minProposerBalance)
+    less_min_balance_proposer = networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)[0][0]
+    _transfer = GovernanceTransfer(
+        context,
+        less_min_balance_proposer,
+        source_type=accTypeDict.get("Reward")["Name"],
+        amount=1,
+        destination_type=accTypeDict.get("Insurance")["Name"],
+    )
+    _transfer.propose(less_min_balance_proposer)
+    assert not _transfer.success
 
 
 @pytest.mark.parametrize(
@@ -96,6 +111,7 @@ def test_gov_transfer_one_off(context, proposer, asset, source_type, destination
         destination=destination,
         already_scaled=True
     )
+
     _transfer.propose(proposer)
     assert _transfer.success
     transferMod.confirm_transfer(search_id=_transfer.id)

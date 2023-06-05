@@ -15,6 +15,7 @@ import grpc
 import pytest
 from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
+
 from vega import (
     governance_pb2 as gov,
     markets_pb2 as mrkt,
@@ -39,6 +40,7 @@ from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.vegacapsule.network import Token, ERC20Bridge, StakingBridge
 from modules.walletMod import walletsMod
+from modules.rewardMod import rewardMod
 from settings import (
     get_context,
     get_base_url,
@@ -1051,21 +1053,23 @@ class GovernanceTransfer(Proposal):
         self,
         context,
         proposer,
-        transfer_type,
-        amount,
-        asset,
+          amount,
         source_type,
         destination_type,
-        source=None,
+            asset=None,
+            transfer_type=settings.gov_transfer_type_dict.get("Best_Effort")["Val"],
+            source=None,
         destination=None,
         one_off=None,
         transfer_start_epoch=None,
         transfer_end_epoch=None,
-        fraction_of_balance: int = 0,
+        fraction_of_balance: int = 0.01,
         closeTimeOffset: int = 10,
         enactTimeOffset: int = 12,
         transfer_deliver_on=None,
         already_scaled=False,
+            treasury_balance=100,
+
     ):
         super().__init__()
         self.context = context
@@ -1075,7 +1079,11 @@ class GovernanceTransfer(Proposal):
         self.transfer_type = transfer_type
         self.already_scaled = already_scaled
         self.amount = amount
-        self.asset = asset
+        # use default context asset if not provided
+        if asset is None:
+            self.asset = context["AssetID"]
+        else:
+            self.asset = asset
 
         if not self.already_scaled:
             self.amount = astsMod.scale_to_asset_decimal_places(asset=self.asset, amount=self.amount)
@@ -1090,6 +1098,14 @@ class GovernanceTransfer(Proposal):
         # the transfer will be executed every epoch while still active
         self.transfer_end_epoch = transfer_end_epoch
         self.transfer_deliver_on = transfer_deliver_on
+        self.treasury_balance = treasury_balance
+
+        self.check_reward_funding()
+        self.check_insurance_setup()
+        self.get_account_balance()
+        self.calc_transfer_amount()
+
+
 
     def generate_submission(self):
         submission = cmd.ProposalSubmission(
@@ -1118,6 +1134,56 @@ class GovernanceTransfer(Proposal):
         #     self.submission.terms.new_transfer.changes.recurring.start_epoch = self.transfer_start_epoch
         #     self.submission.terms.new_transfer.changes.recurring.end_epoch = self.transfer_end_epoch
         return submission
+
+    def check_insurance_setup(self):
+        """
+        create new destination market for insurance transfer is not supplied
+        """
+        if self.source_type == "ACCOUNT_TYPE_INSURANCE":
+            if self.destination is None:
+                self.destination = market(self.context, prefix="governance_transfers")
+    def check_reward_funding(self):
+        """
+        fund global reward account if we want to run a transfer from treasury
+        """
+        if self.source_type == "ACCOUNT_TYPE_GLOBAL_REWARD":
+            rewardMod.setup_rewards_trader()
+            rewardMod.fund_global_reward_account(context=self.context, token_amount=self.treasury_balance)
+
+    def get_account_balance(self):
+
+        if self.source_type == "ACCOUNT_TYPE_GLOBAL_REWARD":
+            bal = int(rewardMod.get_api_asset_reward_pool())
+        elif type == "ACCOUNT_TYPE_INSURANCE":
+            bal = int(accountsMod.get_market_accounts(market_id=self.source, acct_type="Insurance", asset_id=self.asset)[
+                           "balance"
+                       ])
+        elif type == "General":
+            bal = int(accountsMod.get_balances([self.proposer], "General", self.asset))
+        else:
+            raise AssertionError(f"Invalid type {type}")
+        self.source_account_balance = bal
+
+    def calc_transfer_amount(self):
+        """
+        If the proposal is successful and enacted, the amount will be transferred from the source account to the destination account on the enactment date.
+        The amount is calculated by
+
+          transfer_amount = min(
+            proposal.fraction_of_balance * source.balance,
+            proposal.amount,
+            NETWORK_MAX_AMOUNT,
+            NETWORK_MAX_FRACTION * source.balance )
+        """
+        network_max_amount = int(networkMod.get_network_param("governance.proposal.transfer.maxAmount").network_parameter.value)
+        network_max_fraction = int(networkMod.get_network_param("governance.proposal.transfer.maxFraction").network_parameter.value)
+        self.calc_transfer_amount = min(self.fraction_of_balance * self.source_account_balance,
+                              self.amount,
+                              network_max_amount,
+                              network_max_fraction * self.source_account_balance
+                              )
+
+
 
 
 class Market(Proposal):
