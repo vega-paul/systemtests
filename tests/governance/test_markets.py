@@ -489,7 +489,6 @@ def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
         {"market": child.id, "size": 1.1239, "price": 1.1239, "side": "Sell", "trader": tr2, "tforce": "GTC"},
     ]
     orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-
     # Terminate parent
     parent.oracle.send_termination_value("True")
     marketsTrading.wait_for_market_terminated(parent.id)
