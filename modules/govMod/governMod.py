@@ -1148,7 +1148,7 @@ class GovernanceTransfer(Proposal):
         """
         if self.source_type == "ACCOUNT_TYPE_GLOBAL_REWARD":
             rewardMod.setup_rewards_trader()
-            rewardMod.fund_global_reward_account(context=self.context, token_amount=self.treasury_balance)
+            rewardMod.fund_global_reward_account(context=self.context, token_amount=100)
 
     def get_account_balance(self):
 
