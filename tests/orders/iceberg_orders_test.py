@@ -16,7 +16,16 @@ def setup(context):
 
 @pytest.mark.order_types
 @pytest.mark.iceberg
-def test_iceberg_order_submit(context, market):
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        ("GTC", 0, True),
+        ("GTT", 300, True),
+        ("GFN", 0, True),
+    ],
+    indirect=True,
+)
+def test_iceberg_order_submit(context, market, order_param):
     """
     Submit iceberg order -
     """
@@ -31,9 +40,10 @@ def test_iceberg_order_submit(context, market):
         size=total_size,
         side="Buy",
         trader=context["traders"][0],
-        tforce="GTT",
-        expireInSecs=300,
+        tforce=order_param[0],
+        expireInSecs=order_param[1],
         confirm_order=True,
+        confirm_status=order_param[2],
         initial_peak_size=initial_peak_size,
         minimum_peak_size=minimum_peak_size,
         post_only=False,
@@ -51,3 +61,167 @@ def test_iceberg_order_submit(context, market):
     )
     assert iceberg_details["initialPeakSize"] == str(marketsTrading.apply_position_precision(market, initial_peak_size))
     assert iceberg_details["minimumPeakSize"] == str(marketsTrading.apply_position_precision(market, minimum_peak_size))
+
+
+@pytest.mark.order_types
+@pytest.mark.iceberg
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (True, True, "order_submission.post_only (cannot be true at the same time as order_submission.reduce_only)"),
+        (True, False, None),
+        (
+            False,
+            True,
+            "order_submission.reduce_only (only valid for non-persistent orders, iceberg order must not be reduce-only)",
+        ),
+        (False, False, None),
+    ],
+    indirect=True,
+)
+def test_iceberg_order_execution_flags(context, order_param, market):
+    """
+    Submit iceberg order -
+    """
+    total_size = 100
+    initial_peak_size = 10
+    minimum_peak_size = 5
+
+    post_only = order_param[0]
+    reduce_only = order_param[1]
+    error_message = order_param[2]
+
+    ord_ref, id = ordersMod.iceberg_order_submit(
+        context,
+        market=market,
+        price=950,
+        size=total_size,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTT",
+        expireInSecs=300,
+        confirm_order=True,
+        initial_peak_size=initial_peak_size,
+        minimum_peak_size=minimum_peak_size,
+        post_only=post_only,
+        reduce_only=reduce_only,
+        wallet_error_msg=error_message,
+    )
+
+    if ord_ref:
+        iceberg_order = ordersMod.Get_Order_ByRef(ord_ref)
+        logging.info(iceberg_order["icebergOrder"])
+        iceberg_details = iceberg_order["icebergOrder"]
+
+        assert iceberg_order["size"] == str(marketsTrading.apply_position_precision(market, total_size))
+        assert iceberg_order["remaining"] == str(marketsTrading.apply_position_precision(market, initial_peak_size))
+        assert iceberg_details["reservedRemaining"] == str(
+            marketsTrading.apply_position_precision(market, (total_size - initial_peak_size))
+        )
+        assert iceberg_details["initialPeakSize"] == str(
+            marketsTrading.apply_position_precision(market, initial_peak_size)
+        )
+        assert iceberg_details["minimumPeakSize"] == str(
+            marketsTrading.apply_position_precision(market, minimum_peak_size)
+        )
+
+
+@pytest.mark.order_types
+@pytest.mark.iceberg
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        ("IOC", 0, "order_submission.time_in_force (iceberg order must be a persistent order)"),
+        ("FOK", 0, "order_submission.time_in_force (iceberg order must be a persistent order)"),
+    ],
+    indirect=True,
+)
+def test_iceberg_limit_order_with_non_persistent_tif(context, order_param, market):
+    """
+    Submit iceberg order -
+    """
+    total_size = 100
+    initial_peak_size = 10
+    minimum_peak_size = 5
+
+    tif = order_param[0]
+    expiry = order_param[1]
+    error_message = order_param[2]
+
+    ord_ref, id = ordersMod.iceberg_order_submit(
+        context,
+        market=market,
+        price=950,
+        size=total_size,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce=tif,
+        expireInSecs=expiry,
+        confirm_order=True,
+        initial_peak_size=initial_peak_size,
+        minimum_peak_size=minimum_peak_size,
+        post_only=False,
+        reduce_only=False,
+        wallet_error_msg=error_message,
+    )
+
+
+@pytest.mark.order_types
+@pytest.mark.iceberg
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (
+            "GTC",
+            0,
+            "order_submission.time_in_force (is expected to be of type FOK or IOC when order is of type MARKET)",
+        ),
+        (
+            "GTT",
+            9,
+            "order_submission.time_in_force (is expected to be of type FOK or IOC when order is of type MARKET)",
+        ),
+        (
+            "GFA",
+            0,
+            "order_submission.time_in_force (is expected to be of type FOK or IOC when order is of type MARKET)",
+        ),
+        (
+            "GFN",
+            0,
+            "order_submission.time_in_force (is expected to be of type FOK or IOC when order is of type MARKET)",
+        ),
+        ("IOC", 0, "order_submission.time_in_force (iceberg order must be a persistent order)"),
+        ("IOC", 0, "order_submission.time_in_force (iceberg order must be a persistent order)"),
+    ],
+    indirect=True,
+)
+def test_iceberg_market_order(context, order_param, market):
+    """
+    Submit iceberg order -
+    """
+    total_size = 100
+    initial_peak_size = 10
+    minimum_peak_size = 5
+
+    tif = order_param[0]
+    expiry = order_param[1]
+    error_message = order_param[2]
+
+    ord_ref, id = ordersMod.iceberg_order_submit(
+        context,
+        market=market,
+        price=950,
+        ordtype="Market",
+        size=total_size,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce=tif,
+        expireInSecs=expiry,
+        confirm_order=True,
+        initial_peak_size=initial_peak_size,
+        minimum_peak_size=minimum_peak_size,
+        post_only=False,
+        reduce_only=False,
+        wallet_error_msg=error_message,
+    )

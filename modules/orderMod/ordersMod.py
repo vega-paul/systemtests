@@ -343,6 +343,7 @@ def iceberg_order_submit(
     ord_ref=None,
     ordtype="Limit",
     error_msg=None,
+    wallet_error_msg=None,
     initial_peak_size=None,
     minimum_peak_size=None,
     already_scaled=False,
@@ -391,6 +392,9 @@ def iceberg_order_submit(
         req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
         logging.info(f"Submitting iceberg order with ref: {ord_ref} {req}")
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+        if wallet_error_msg:
+            assert wallet_error_msg in wallet_response
+            return False, False
         if "txHash" not in wallet_response:
             if confirm_order:
                 raise AssertionError(f"Error submitting iceberg order. Wallet returned: {wallet_response}")
@@ -417,6 +421,8 @@ def iceberg_order_submit(
                     ordtype=ordtype,
                     status=confirm_status,
                     already_scaled=True,
+                    post_only=post_only,
+                    reduce_only=reduce_only,
                 )
             except Exception as e:
                 if "Could not find expected order event" in str(e):
