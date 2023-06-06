@@ -983,7 +983,7 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
     """
     wait1, wait2, wait3 = 40, 60, 80
     first_termination = str(int(time.time() + wait1))
-    second_termination = str(int(time.time()+ wait2))
+    second_termination = str(int(time.time() + wait2))
     third_termination = str(int(time.time() + wait3))
 
     oracles = []
@@ -1017,7 +1017,7 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
     )
 
     markets = []
-    timer=[]
+    timer = []
 
     for m in range(3):
         logging.info(f"Proposing makret {m}")
@@ -1027,27 +1027,29 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
         markets.append(m)
         timer.append(int(time.time()))
 
-
-    #expected market state for the markets in above logic. dict values 0,1,2 refers to the markets array
+    # expected market state for the markets in above logic. dict values 0,1,2 refers to the markets array
     expected_market_state = {
-             0 : ["STATE_TRADING_TERMINATED",       "STATE_ACTIVE",             "STATE_ACTIVE", int(first_termination)],
-             1 : ["STATE_TRADING_TERMINATED",       "STATE_TRADING_TERMINATED", "STATE_ACTIVE", int(second_termination)],
-             2 : ["STATE_SETTLED",                  "STATE_SETTLED",            "STATE_TRADING_TERMINATED",int(third_termination)] }
+        0: ["STATE_TRADING_TERMINATED", "STATE_ACTIVE", "STATE_ACTIVE", int(first_termination)],
+        1: ["STATE_TRADING_TERMINATED", "STATE_TRADING_TERMINATED", "STATE_ACTIVE", int(second_termination)],
+        2: ["STATE_SETTLED", "STATE_SETTLED", "STATE_TRADING_TERMINATED", int(third_termination)],
+    }
 
     # verify that right market state is assigned to the markets with time factor to prevent the jenkins nightly fails
 
     for state in expected_market_state:
-         time_difference = (int(time.time()) - int(expected_market_state[state][3]))
-         logging.info(f'Iteration {state} and Expected Outcome {expected_market_state[state]} '
-                      f'and timedifference {time_difference}')
-         if  time_difference <= wait2-wait1 :  # market state follows the logic when time different is lower
-             wait_for_market_terminated(markets[state].id,timeout=60)
-             marketsTrading.wait_for_market_state(markets[state].id, expected_market_state[state][state])
-             marketsTrading.wait_for_market_state(markets[1].id, expected_market_state[state][1])
-             marketsTrading.wait_for_market_state(markets[2].id, expected_market_state[state][2])
-         else: # market goes to TERMINATED state when time difference is higher
-             marketsTrading.wait_for_market_state(markets[state].id,"STATE_TRADING_TERMINATED")
-             marketsTrading.wait_for_market_state(markets[1].id, "STATE_TRADING_TERMINATED")
-             marketsTrading.wait_for_market_state(markets[2].id, expected_market_state[state][2])
-         oracles[state].send_settlement_data(500) #settlement
-         marketsTrading.wait_for_market_settled(markets[state].id)  #settlement state
+        time_difference = int(time.time()) - int(expected_market_state[state][3])
+        logging.info(
+            f"Iteration {state} and Expected Outcome {expected_market_state[state]} "
+            f"and timedifference {time_difference}"
+        )
+        if time_difference <= wait2 - wait1:  # market state follows the logic when time different is lower
+            wait_for_market_terminated(markets[state].id, timeout=60)
+            marketsTrading.wait_for_market_state(markets[state].id, expected_market_state[state][state])
+            marketsTrading.wait_for_market_state(markets[1].id, expected_market_state[state][1])
+            marketsTrading.wait_for_market_state(markets[2].id, expected_market_state[state][2])
+        else:  # market goes to TERMINATED state when time difference is higher
+            marketsTrading.wait_for_market_state(markets[state].id, "STATE_TRADING_TERMINATED")
+            marketsTrading.wait_for_market_state(markets[1].id, "STATE_TRADING_TERMINATED")
+            marketsTrading.wait_for_market_state(markets[2].id, expected_market_state[state][2])
+        oracles[state].send_settlement_data(500)  # settlement
+        marketsTrading.wait_for_market_settled(markets[state].id)  # settlement state
