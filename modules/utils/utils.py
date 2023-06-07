@@ -523,7 +523,10 @@ def scan_events(
                 )
                 while not pathlib.Path(logfilepath).exists() and time.time() < tmout:
                     time.sleep(0.2)
-                logfile = open(logfilepath, "r")
+                if pathlib.Path(logfilepath).exists():
+                    logfile = open(logfilepath, "r")
+                else:
+                    return events_selected
             rows_collected = 0
             while time.time() < tmout:
                 logfile.seek(0)

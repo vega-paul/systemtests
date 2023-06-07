@@ -1790,7 +1790,7 @@ def test_oracle_terminate_during_protocol_upgrade(context):
     trading_stamp = str(int(time.time()) + time_delta)
 
     oracle = governMod.Oracle(
-        term_public_key=proposer,
+        term_wallet_id=proposer,
         term_data_source_spec_type="internal",
         term_filter_condition="GtThanEqual",
         term_filter_value=trading_stamp,
@@ -1913,7 +1913,7 @@ def test_oracle_terminate_during_protocol_upgrade(context):
 
     # Prove we can't submit liquidity
     wallet_response = ordersMod.ProvideLiquidity(
-        context, marketId=market.id, trader=proposer, error_msg="commitment submission not allowed"
+        context, marketId=market.id, trader=proposer, commitment=1, error_msg="commitment submission not allowed"
     )
 
     # Prove we cannot trade on the market.

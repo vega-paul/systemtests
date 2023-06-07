@@ -173,7 +173,16 @@ def asset(context):
 
 @pytest.fixture(scope="function")
 def market(context):
-    return governMod.market(context, reset=True)
+    try:
+        return governMod.market(context, reset=True)
+    except Exception:
+        if "MarketID" in context:
+            logging.error(
+                f"Cleaning market from context in the hope one polluted market doesn't bring down a whole test run"
+            )
+            logging.error(f"Removed market from context: {context.pop('MarketID')}")
+        # Still raise the error. We were only hoping to clean up test state for future tests. We should still raise it.
+        raise
 
 
 @pytest.fixture(scope="function")

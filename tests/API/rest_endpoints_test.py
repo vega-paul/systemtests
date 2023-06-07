@@ -971,16 +971,18 @@ def test_market_data_latest_endpoint(context, market_id=None):
         assert latest_market_data.get("suppliedStake") is not None, f"suppliedStake is null"
         assert latest_market_data.get("priceMonitoringBounds") is not None, f"priceMonitoringBounds is null"
         assert latest_market_data.get("marketValueProxy") is not None, f"marketValueProxy is null"
-        assert latest_market_data.get("liquidityProviderFeeShare") is not None, f"liquidityProviderFeeShare is null"
-        assert (
-            latest_market_data.get("liquidityProviderFeeShare")[0].get("party") is not None
-        ), f"liquidityProviderFeeShare party is null"
-        assert (
-            latest_market_data.get("liquidityProviderFeeShare")[0].get("equityLikeShare") is not None
-        ), f"liquidityProviderFeeShare equityLikeShare is null"
-        assert (
-            latest_market_data.get("liquidityProviderFeeShare")[0].get("averageEntryValuation") is not None
-        ), f"liquidityProviderFeeShare averageEntryValuation is null"
+
+        if latest_market_data.get("marketTradingMode") != "TRADING_MODE_OPENING_AUCTION":
+            assert latest_market_data.get("liquidityProviderFeeShare") is not None, f"liquidityProviderFeeShare is null"
+            assert (
+                latest_market_data.get("liquidityProviderFeeShare")[0].get("party") is not None
+            ), f"liquidityProviderFeeShare party is null"
+            assert (
+                latest_market_data.get("liquidityProviderFeeShare")[0].get("equityLikeShare") is not None
+            ), f"liquidityProviderFeeShare equityLikeShare is null"
+            assert (
+                latest_market_data.get("liquidityProviderFeeShare")[0].get("averageEntryValuation") is not None
+            ), f"liquidityProviderFeeShare averageEntryValuation is null"
 
 
 @pytest.mark.full
