@@ -71,7 +71,7 @@ def general_funding(context):
         deposit=True,
         update_balance=True,
         asset_to_deposit=assetname,
-        deposit_amount=1,
+        deposit_amount=10,
         trader_type="gov_transfer_party",
     )
     return context["gov_transfer_party"][0]
@@ -106,6 +106,7 @@ def test_gov_transfer_one_off_reward_general(context, proposer, general_funding,
     Proposals are either permitted or rejected according to the following source/destination combinations.
     (0028-GOVE-075)
     Governance transfer proposal and all associated data are returned via the governance APIs (0028-GOVE-074)
+    Source can be left blank for a transfer type of Network Treasury (0028-GOVE-079)
     """
 
     _transfer = GovernanceTransfer(
@@ -312,3 +313,67 @@ def test_gov_transfer_invalid_types(context, asset, proposer):
         _transfer.propose(proposer, wallet_exception_expected=True)
         assert any(err in _transfer.wallet_exception for err in ["is required", "is not a valid value"])
         assert any(field in _transfer.wallet_exception for field in ["source_type", "destination_type"])
+
+
+def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
+    """
+    For transfer source types of Market Insurance the source must be a valid market ID else is rejected 0028-GOVE-081
+    """
+    invalid_market_address = context["pubkeys"][proposer]
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=invalid_market_address,
+        destination_type="General",
+        destination=proposer,
+        asset_id=context["gov_transfer_asset"],
+        calc_balances=False,
+    )
+    _transfer.propose(proposer, proposal_exception_expected=True)
+    assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Insurance",
+        destination=invalid_market_address,
+        asset_id=context["gov_transfer_asset"],
+        calc_balances=False,
+    )
+    _transfer.propose(proposer, proposal_exception_expected=True)
+    assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
+
+
+def test_governance_transfer_amounts(context, asset, proposer, transfer_market, general_funding):
+    """
+    Transfer amounts will be accepted and processed in asset precision 0028-GOVE-083
+    """
+    full_precision_amount = 123456789012345678
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        amount=full_precision_amount,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+    )
+    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+
+
+

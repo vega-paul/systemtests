@@ -1229,7 +1229,7 @@ class GovernanceTransfer(Proposal):
         # verify transfer using API
 
         assert len(GetProposalByID(self.id)) > 0
-        assert GetProposalByRef(self.context, self.ref)
+        assert CheckFinalProposalState(self.context, self.ref, max_wait=5, state="Enacted")
         assert GetVoteCountForProposalId(self.context, self.id, "yes") == 1
 
 
