@@ -1056,8 +1056,8 @@ class GovernanceTransfer(Proposal):
         proposer,
         source_type,
         destination_type,
+        asset_id,
         amount=1,
-        asset_id=None,
         transfer_type=settings.gov_transfer_type_dict.get("Best_Effort")["Val"],
         source=None,
         destination=None,
@@ -1069,58 +1069,62 @@ class GovernanceTransfer(Proposal):
         enactTimeOffset: int = 12,
         transfer_deliver_on=None,
         already_scaled=False,
-            treasury_balance=100,
-
     ):
         super().__init__()
+
+        # validation
+        if destination_type in ["Insurance", "General"]:
+            assert destination is not None, f"Must supply destination for this transfer"
+        if source_type in ["Insurance", "General"]:
+            assert source is not None , f"Must supply source for this transfer"
+
         self.account_balance = 0
         self.context = context
         self.proposer = proposer
-        self.source_type = source_type
+
+        try:
+            self.source_type = settings.accTypeDict.get(source_type)["Name"]
+        except TypeError:
+            raise AssertionError(f"Invalid source_type supplied {source_type}")
+        try:
+            self.destination_type = settings.accTypeDict.get(destination_type)["Name"]
+        except TypeError:
+            raise AssertionError(f"Invalid destination_type supplied {destination_type}")
+
+        self.asset_id = asset_id
+        asset_name = next((key for key, value in self.context.items() if value == self.asset_id))
+        assert len(asset_name) > 0
+        self.assetname = asset_name
         self.source = source
         self.transfer_type = transfer_type
         self.already_scaled = already_scaled
-        # use default context asset if not provided
-        if asset_id is not None:
-            found_assetname = [context_key for context_key in context if asset_id in context[context_key]]
-            assert len(found_assetname) == 1
-            self.assetname = found_assetname[0]
-            self.asset_id = asset_id
+        self.fraction_of_balance = fraction_of_balance
+        self.destination = destination
+
+        # handle destination of party_id -> pubkey
+        if self.destination is not None:
+            if len(self.destination) == 10:
+                self.destination_pk = utils.trader_lookup(self.destination)
+            else:
+                self.destination_pk = self.destination
+        else:
+            self.destination_pk = None
+        self.one_off = one_off  # define a time for delivery
+        self.closeTimeOffset = closeTimeOffset
+        self.enactTimeOffset = enactTimeOffset
+        self.transfer_start_epoch = transfer_start_epoch  # define a start epoch and an optional end epoch. In such case
+
+        # the transfer will be executed every epoch while still active
+        self.transfer_end_epoch = transfer_end_epoch
+        self.transfer_deliver_on = transfer_deliver_on
 
         if not self.already_scaled:
             self.amount = astsMod.scale_to_asset_decimal_places(asset=self.asset_id, amount=amount)
         else:
             self.amount = amount
-        self.fraction_of_balance = fraction_of_balance
-        self.destination_type = destination_type
-        self.destination = destination
-        self.one_off = one_off  # define a time for delivery
-        self.closeTimeOffset = closeTimeOffset
-        self.enactTimeOffset = enactTimeOffset
-        self.transfer_start_epoch = transfer_start_epoch  # define a start epoch and an optional end epoch. In such case
-        # the transfer will be executed every epoch while still active
-        self.transfer_end_epoch = transfer_end_epoch
-        self.transfer_deliver_on = transfer_deliver_on
-        self.treasury_balance = treasury_balance
 
-        if self.source_type == "ACCOUNT_TYPE_GLOBAL_REWARD":
-            self.check_reward_funding()
-        if  "ACCOUNT_TYPE_INSURANCE" in [self.source_type, self.destination_type]:
-            self.check_insurance_setup()
-        if self.destination_type == "ACCOUNT_TYPE_GENERAL":
-            if self.destination is None:
-            # destination party needs a general account in the asset transferring else proposal will fail
-                self.destination = self.proposer
-            # deposit tiny amount to just open accounts to allow transfer
-            networkMod.top_up_asset_balance([self.destination], asset=self.assetname, top_up_amount=123)
-            self.destination_pk = self.context["pubkeys"][self.destination]
 
-        if self.asset_id is None:
-            self.assetname = "AssetID"
-            self.asset_id = context[self.assetname]
         self.calc_transfer_amount()
-
-
 
     def generate_submission(self):
         submission = cmd.ProposalSubmission(
@@ -1150,64 +1154,30 @@ class GovernanceTransfer(Proposal):
         #     self.submission.terms.new_transfer.changes.recurring.end_epoch = self.transfer_end_epoch
         return submission
 
-    def check_insurance_setup(self):
-        """
-        FromTo insurance tranfers require a makret Id
-        Create one if not provided
-        """
-        if self.source_type == "ACCOUNT_TYPE_INSURANCE":
-            if self.source is None:
-                self.source = market(self.context, prefix="governance_transfers")
-                curr_market_details = marketsTrading.get_market(market)
-                self.asset_id =  curr_market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
 
-        elif self.destination_type == "ACCOUNT_TYPE_INSURANCE":
-            if self.destination is None:
-                self.destination = market(self.context, prefix="governance_transfers")
-                curr_market_details = marketsTrading.get_market(market)
-                self.asset_id = curr_market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
-
-
-    def check_reward_funding(self):
-        """
-        fund global reward account if we want to run a transfer from treasury
-        This then becomes the gov transfer asset
-        """
-        self.assetname = "treasury_asset"
-        astsMod.create_asset(self.context, asset_name=self.assetname)
-        self.asset_id = self.context[self.assetname]
-
-        treasury_depositor = marketsTrading.traders(self.context,
-                deposit=True,
-                update_balance=True,
-                asset_to_deposit=self.assetname,
-                deposit_amount=100_000_000,
-                trader_type="treasury_depositor")[0]
-        rewardMod.fund_global_reward_account(context=self.context,
-                                             token_amount=100,
-                                             asset_id=self.context[self.assetname],
-                                             from_account=treasury_depositor)
-        self.treasury_depositor = self.context["pubkeys"][treasury_depositor]
 
     def get_source_account_balance(self, type):
         if type == "ACCOUNT_TYPE_GLOBAL_REWARD":
             bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id))
         elif type == "ACCOUNT_TYPE_INSURANCE":
-            bal = int(accountsMod.get_market_accounts(market_id=self.source, acct_type="Insurance", asset_id=self.asset_id)[
-                           "balance"
-                       ])
+            bal = int(
+                accountsMod.get_market_accounts(market_id=self.source, acct_type="Insurance", asset_id=self.asset_id)[
+                    "balance"
+                ]
+            )
         else:
             raise AssertionError(f"Invalid type {type}")
         return bal
 
     def get_destination_account_balance(self, type):
-
         if type == "ACCOUNT_TYPE_GLOBAL_REWARD":
             bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id))
         elif type == "ACCOUNT_TYPE_INSURANCE":
-            bal = int(accountsMod.get_market_accounts(market_id=self.destination, acct_type="Insurance", asset_id=self.asset_id)[
-                           "balance"
-                       ])
+            bal = int(
+                accountsMod.get_market_accounts(
+                    market_id=self.destination, acct_type="Insurance", asset_id=self.asset_id
+                )["balance"]
+            )
         elif type == "ACCOUNT_TYPE_GENERAL":
             balances = accountsMod.get_balances([self.destination], "General", self.asset_id)
             bal = int(balances[0])
@@ -1226,16 +1196,57 @@ class GovernanceTransfer(Proposal):
             NETWORK_MAX_AMOUNT,
             NETWORK_MAX_FRACTION * source.balance )
         """
-        network_max_amount = int(networkMod.get_network_param("governance.proposal.transfer.maxAmount").network_parameter.value)
-        network_max_fraction = int(networkMod.get_network_param("governance.proposal.transfer.maxFraction").network_parameter.value)
-        self.calc_transfer_amount = min(self.fraction_of_balance * self.get_source_account_balance(self.source_type),
-                              self.amount,
-                              network_max_amount,
-                              network_max_fraction * self.get_source_account_balance(self.source_type)
-                              )
+        network_max_amount = int(
+            networkMod.get_network_param("governance.proposal.transfer.maxAmount").network_parameter.value
+        )
+        network_max_fraction = int(
+            networkMod.get_network_param("governance.proposal.transfer.maxFraction").network_parameter.value
+        )
+        self.calc_transfer_amount = Decimal(min(
+            self.fraction_of_balance * self.get_source_account_balance(self.source_type),
+            self.amount,
+            network_max_amount,
+            network_max_fraction * self.get_source_account_balance(self.source_type),
+        ))
 
+    def confirm_transfer(self, status_to_find="STATUS_DONE"):
+        """
+        Search for transfer event usign proposal id
+        """
+        assert self.id is not None
+        logging.info(f"Confirm transfer hash via event...{self.id}")
+        # else:
+        #     if status is not None:
+        #         search_status = status
+        #     else:
+        #         search_status = "STATUS_PENDING"
+        #     search_list = [
+        #         f'"from":"{self.context["pubkeys"][self.transfer_submitter]}"',
+        #         f'"to":"{self.transfer_to_account}',
+        #         f'"toAccountType":"{self.transfer_to_account_type}',
+        #         f'"asset":"{self.transfer_asset}',
+        #         f'"status":"{search_status}',
+        #         f'"amount":"{self.transfer_amount}',
+        #         f'txHash":"{self.tx_hash}',
+        #     ]
+        #     if self.transfer_start_epoch:
+        #         search_list.append('"recurring":{"startEpoch":"' + f"{self.transfer_start_epoch}")
+        transfer_events = utils.scan_events(
+            busEventTypeDict.get("Transfer")["Name"],
+            search_list=[self.id, status_to_find],
+            rows_reqd=1,
+        )
+        if len(transfer_events) == 0:
+            assert len(transfer_events) > 0, f"no transfer events found for {self.id=} {status_to_find=}"
+        if len(transfer_events) > 1:
+            raise AssertionError(f"Expected only STATUS_PENDING transfer event - found {transfer_events}")
+        logging.info(f"Transfer {status_to_find} event found")
 
+        # verify transfer using API
 
+        assert len(GetProposalByID(self.id))>0
+        assert GetProposalByRef(self.context, self.ref)
+        assert GetVoteCountForProposalId(self.context, self.id ,"yes") ==1
 
 class Market(Proposal):
     """

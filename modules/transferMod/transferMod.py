@@ -385,39 +385,3 @@ def get_transfer_requests_for_party(
     raise AssertionError(
         f"ListTransfers failed to produce expected data {expected_no_of_transfers=} {expected_status=}"
     )
-
-
-def confirm_transfer(search_id=None, status_to_find="STATUS_DONE"):
-    """
-    {"id":"4300-41","block":"10E585232A8314A822FEF69A86302DCD943D6901A9EB689B4E2136ABB17FE655","type":"BUS_EVENT_TYPE_TRANSFER","transfer":{"id":"27ea8a93eb4060b05b978700199710451bd2e055e2b137134119056304905341","from":"*","fromAccountType":"ACCOUNT_TYPE_GLOBAL_REWARD","to":"*","toAccountType":"ACCOUNT_TYPE_GLOBAL_REWARD","asset":"7f2bb6329b925222d7d82cfb04cad06c14d1e050de05013010287e0a4986e900","amount":"0","reference":"66D26B3DFE","status":"STATUS_REJECTED","timestamp":"1685699276538345000","reason":"unsupported from account for TransferFunds: ACCOUNT_TYPE_GLOBAL_REWARD","oneOffGovernance":{}},"version":1,"chainId":"testnet-001","txHash":"10E585232A8314A822FEF69A86302DCD943D6901A9EB689B4E2136ABB17FE655"}
-
-    """
-    assert search_id is not None
-    logging.info(f"Confirm transfer hash via event...{search_id}")
-    # else:
-    #     if status is not None:
-    #         search_status = status
-    #     else:
-    #         search_status = "STATUS_PENDING"
-    #     search_list = [
-    #         f'"from":"{self.context["pubkeys"][self.transfer_submitter]}"',
-    #         f'"to":"{self.transfer_to_account}',
-    #         f'"toAccountType":"{self.transfer_to_account_type}',
-    #         f'"asset":"{self.transfer_asset}',
-    #         f'"status":"{search_status}',
-    #         f'"amount":"{self.transfer_amount}',
-    #         f'txHash":"{self.tx_hash}',
-    #     ]
-    #     if self.transfer_start_epoch:
-    #         search_list.append('"recurring":{"startEpoch":"' + f"{self.transfer_start_epoch}")
-    transfer_events = utils.scan_events(
-        busEventTypeDict.get("Transfer")["Name"],
-        search_list=[search_id, status_to_find],
-        rows_reqd=1,
-    )
-    if len(transfer_events) == 0:
-        assert len(transfer_events) > 0, f"no transfer events found for {search_id=} {status_to_find=}"
-    if len(transfer_events) > 1:
-        raise AssertionError(f"Expected only STATUS_PENDING transfer event - found {transfer_events}")
-
-    logging.info(f"Transfer {status_to_find} event found")

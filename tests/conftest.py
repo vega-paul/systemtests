@@ -165,14 +165,14 @@ def trader(traders):
     return traders[0]
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 def asset(context):
     new_asset = astsMod.create_asset(context)
     return new_asset
 
 
 @pytest.fixture(scope="function")
-def  market(context):
+def market(context):
     return governMod.market(context, reset=True)
 
 
@@ -181,13 +181,13 @@ def auction_market(context):
     return governMod.market(context, prefix="MarketAuction", continuous=False, reset=True)
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 def available_stakeholders(context):
     stakeholder_type = "valid_proposer"
     return networkMod.stakeholders(context, stakeholder_type, force_new=False)
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 def proposer(
     context,
     available_stakeholders,
@@ -200,7 +200,7 @@ def proposer(
     return prop
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 def voter(available_stakeholders):
     return available_stakeholders[1][0]
 

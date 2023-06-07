@@ -1,6 +1,9 @@
+import logging
+
 import pytest
 
-from modules.acctsMod import accountsMod
+from modules.assetsMod import astsMod
+from modules.govMod import governMod
 from modules.govMod.governMod import GovernanceTransfer
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
@@ -9,151 +12,283 @@ from modules.transferMod import transferMod
 from settings import accTypeDict
 
 
+@pytest.fixture(autouse=True)
+def check_nps(context):
 
-# @pytest.fixture(autouse=True)
-# def setup_new_reward_asset(context):
-#     """
-#     avoid paying out treasury balances as rewards by setting the reward asset to something else
-#     """
-#     new_reward_asset = astsMod.create_asset(context, asset_name="reward_asset")
-#     governMod.param_change(context, keyChange="reward.asset", valChange=new_reward_asset)
+    minclose = networkMod.get_network_param("governance.proposal.transfer.minClose").network_parameter.value
+    minEnact = networkMod.get_network_param("governance.proposal.transfer.minEnact").network_parameter.value
+    logging.info(f"governance.proposal.transfer.min* {minclose=} {minEnact}")
 
-def get_account_balance(type, asset_id, account_id=None, trader=None):
-    if type == "Reward":
-        return int(rewardMod.get_api_asset_reward_pool(asset_id=asset_id))
-    elif type == "Insurance":
-        return int(accountsMod.get_market_accounts(market_id=account_id, acct_type="Insurance", asset_id=asset_id)[
-            "balance"
-        ])
-    elif type == "General":
-        return int(accountsMod.get_balances([trader], "General", asset_id))
-    else:
-        raise AssertionError(f"Invalid type {type}")
+    assetname = "gov_transfer_asset"
+    astsMod.create_asset(context, asset_name=assetname)
 
 
 
-def test_gov_transfer_proposer_min_reqs(context):
+@pytest.fixture()
+def transfer_asset(context):
+    assetname = "gov_transfer_asset"
+    astsMod.create_asset(context, asset_name=assetname)
+    asset_id = context[assetname]
+    return asset_id
+
+@pytest.fixture()
+def transfer_market(context):
+    return governMod.market(context, prefix="gov_transfer_market", asset_to_use="gov_transfer_asset")
+
+@pytest.fixture()
+def transfer_market2(context):
+    return governMod.market(context, prefix="gov_transfer_market2", asset_to_use="gov_transfer_asset")
+
+@pytest.fixture()
+def treasury_funding(context):
+    """
+    Transfers from global reward will need to run this fuxture to setup an alternative (to VEGA) token for
+    treasury transfers
+    """
+    assetname = "gov_transfer_asset"
+    marketsTrading.traders(
+        context,
+        deposit=True,
+        update_balance=True,
+        asset_to_deposit=assetname,
+        deposit_amount=100_000_000,
+        trader_type="treasury_depositor",
+    )
+
+    rewardMod.fund_global_reward_account(
+        context=context, token_amount=100, asset_id=context[assetname], from_account=context["treasury_depositor"][0]
+    )
+
+
+@pytest.fixture()
+def general_funding(context):
+    assetname = "gov_transfer_asset"
+    marketsTrading.traders(
+        context,
+        deposit=True,
+        update_balance=True,
+        asset_to_deposit=assetname,
+        deposit_amount=1,
+        trader_type="gov_transfer_party",
+    )
+    return context["gov_transfer_party"][0]
+
+
+
+@pytest.mark.gov_transfers
+def test_gov_transfer_proposer_min_reqs(context, transfer_market):
     """
     The transfer proposer must have at a staking balance which matches or exceeds minProposerBalance network parameter
     for this proposal type (0028-GOVE-073)
     """
-    minProposerBalance = int(networkMod.return_network_param(key="governance.proposal.transfer.minProposerBalance"))-1
+    minProposerBalance = int(networkMod.return_network_param(key="governance.proposal.transfer.minProposerBalance")) - 1
     stake_holder_profiles = ("below_min_proposer", 1, minProposerBalance)
     less_min_balance_proposer = networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)[0][0]
     _transfer = GovernanceTransfer(
         context,
         less_min_balance_proposer,
-        source_type=accTypeDict.get("Reward")["Name"],
+        source_type="Reward",
+        asset_id=context["gov_transfer_asset"],
         amount=1,
-        destination_type=accTypeDict.get("Insurance")["Name"],
+        destination_type="Insurance",
+        destination=transfer_market
     )
     _transfer.propose(less_min_balance_proposer, proposal_exception_expected=True)
     assert not _transfer.success
     assert "proposer have insufficient governance token" in _transfer.error_details
 
 
+
+@pytest.mark.gov_transfers
+def test_gov_transfer_one_off_reward_general(context, proposer, general_funding, treasury_funding):
+    """
+    Proposals are either permitted or rejected according to the following source/destination combinations.
+    (0028-GOVE-075)
+    Governance transfer proposal and all associated data are returned via the governance APIs (0028-GOVE-074)
+    """
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+    )
+    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+
+
+@pytest.mark.gov_transfers
+def test_gov_transfer_one_off_insurance_general(context, proposer, transfer_market, general_funding):
+    """
+    Proposals are either permitted or rejected according to the following source/destination combinations.
+    (0028-GOVE-075)
+    """
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+    )
+    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+
+
+
+@pytest.mark.gov_transfers
+def test_gov_transfer_one_off_reward_insurance_reward(context, proposer, transfer_market, treasury_funding):
+    """
+    Proposals are either permitted or rejected according to the following source/destination combinations.
+    (0028-GOVE-075)
+    """
+
+    # transfer from reward to insurance
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=context["gov_transfer_asset"],
+    )
+    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+
+    # now transfer back to insurance
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Reward",
+        asset_id=context["gov_transfer_asset"],
+    )
+    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+
+@pytest.mark.gov_transfers
+def test_gov_transfer_one_off_reward_insurance_insurance(context, proposer, transfer_market, transfer_market2, treasury_funding):
+    """
+    Proposals are either permitted or rejected according to the following source/destination combinations.
+    (0028-GOVE-075)
+    """
+
+    # transfer from reward to insurance
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=context["gov_transfer_asset"],
+    )
+    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+
+    # now transfer back to insurance
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Insurance",
+        destination=transfer_market2,
+        asset_id=context["gov_transfer_asset"],
+
+    )
+    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+
+
+
 @pytest.mark.parametrize(
-    "source, destination",
-    [
-        ("Reward", "General"),
-        ("Reward", "Insurance"),
-        ("Insurance", "General"),
-        ("Insurance", "Reward"),
-        ("Insurance", "Insurance"),
-    ],
+    "type, source_destination",
+    ("Unspecified", "source",
+     "Unspecified", "destination"),
 )
-def test_gov_transfer_one_off(context, proposer, source, destination):
+def test_gov_transfer_invalid_source_def(context, proposer, type, source_destination):
     """
-    Proposals are either permitted or rejected according to the following source/destination combinations.
-    (0028-GOVE-075)
+    Invalid source and destination account types will cause the proposal to reject (0028-GOVE-077)
     """
 
-    source_type = accTypeDict.get(source)["Name"]
-    destination_type = accTypeDict.get(destination)["Name"]
+    source_type == if source_destination == "source":
+
+
     _transfer = GovernanceTransfer(
         context,
         proposer,
-        source_type=source_type,
-        destination_type=destination_type,
+        source_type="Unspecified",
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=context["gov_transfer_asset"],
     )
-    pre_source_balance = _transfer.get_account_balance(source_type, _transfer.source)
-    pre_destination_balance = _transfer.get_account_balance(destination_type, _transfer.destination)
+    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
 
     _transfer.propose(proposer)
-    assert _transfer.success
-    transferMod.confirm_transfer(search_id=_transfer.id)
 
-    # confirm balances received
-    post_source_balance = _transfer.get_account_balance(source_type)
-    post_destination_balance = _transfer.get_account_balance(destination_type)
-    assert post_source_balance == pre_source_balance - _transfer.amount
-    assert post_destination_balance == pre_destination_balance + _transfer.amount
-
-def test_gov_transfer_one_off_reward_general(context, proposer):
-    """
-    Proposals are either permitted or rejected according to the following source/destination combinations.
-    (0028-GOVE-075)
-    """
-
-
-    source_type = accTypeDict.get("Reward")["Name"]
-    destination_type = accTypeDict.get("General")["Name"]
-    _transfer = GovernanceTransfer(
-        context,
-        proposer,
-        source_type=source_type,
-        destination_type=destination_type,
-        destination=proposer
-    )
-    pre_source_balance = _transfer.get_source_account_balance(source_type, _transfer.source)
-    pre_destination_balance = _transfer.get_destination_account_balance(destination_type, _transfer.destination)
-
-    _transfer.propose(proposer)
-    assert _transfer.success
-    transferMod.confirm_transfer(search_id=_transfer.id)
-
-    # confirm balances received
-    post_source_balance = _transfer.get_source_account_balance(source_type)
-    post_destination_balance = _transfer.get_destination_account_balance(destination_type)
-    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
-    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
-
-
-
-def test_gov_transfer_one_off_reward_insurance(context, proposer, market):
-    """
-    Proposals are either permitted or rejected according to the following source/destination combinations.
-    (0028-GOVE-075)
-    """
-
-    curr_market_details = marketsTrading.get_market(market)
-    market_asset_id = curr_market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
-
-
-    curr_market_details = marketsTrading.get_market(market)
-    asset_id = curr_market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
-    source_type = accTypeDict.get("Reward")["Name"]
-    destination_type = accTypeDict.get("Insurance")["Name"]
-    _transfer = GovernanceTransfer(
-        context,
-        proposer,
-        source_type=source_type,
-        destination_type=destination_type,
-        destination=market,
-        asset_id=market_asset_id,
-
-    )
-    pre_source_balance = _transfer.get_source_account_balance(source_type)
-    pre_destination_balance = _transfer.get_destination_account_balance(destination_type)
-
-    _transfer.propose(proposer)
-    assert _transfer.success
-    transferMod.confirm_transfer(search_id=_transfer.id)
-
-    # confirm balances received
-    post_source_balance = _transfer.get_source_account_balance(source_type)
-    post_destination_balance = _transfer.get_destination_account_balance(destination_type)
-    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
-    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
 
 
