@@ -1150,11 +1150,6 @@ class GovernanceTransfer(Proposal):
                 title=f"Governance Transfer: {self.transfer_type}", description="Submit Governance Transfer"
             ),
         )
-        # if self.transfer_deliver_on is not None:
-        #     self.submission.terms.new_transfer.changes.one_off = gov.OneOffTransfer(deliver_on=self.transfer_deliver_on)
-        # if self.transfer_start_epoch is not None:
-        #     self.submission.terms.new_transfer.changes.recurring.start_epoch = self.transfer_start_epoch
-        #     self.submission.terms.new_transfer.changes.recurring.end_epoch = self.transfer_end_epoch
         return submission
 
     def get_source_account_balance(self, type):
@@ -1220,23 +1215,7 @@ class GovernanceTransfer(Proposal):
         """
         assert self.id is not None
         logging.info(f"Confirm transfer hash via event...{self.id}")
-        # else:
-        #     if status is not None:
-        #         search_status = status
-        #     else:
-        #         search_status = "STATUS_PENDING"
-        #     search_list = [
-        #         f'"from":"{self.context["pubkeys"][self.transfer_submitter]}"',
-        #         f'"to":"{self.transfer_to_account}',
-        #         f'"toAccountType":"{self.transfer_to_account_type}',
-        #         f'"asset":"{self.transfer_asset}',
-        #         f'"status":"{search_status}',
-        #         f'"amount":"{self.transfer_amount}',
-        #         f'txHash":"{self.tx_hash}',
-        #     ]
-        #     if self.transfer_start_epoch:
-        #         search_list.append('"recurring":{"startEpoch":"' + f"{self.transfer_start_epoch}")
-        transfer_events = utils.scan_events(
+            transfer_events = utils.scan_events(
             busEventTypeDict.get("Transfer")["Name"],
             search_list=[self.id, status_to_find],
             rows_reqd=1,
