@@ -1166,7 +1166,8 @@ class GovernanceTransfer(Proposal):
                 ]
             )
         else:
-            raise AssertionError(f"Invalid type {type}")
+            bal = 0
+            logging.info(f"Invalid source_type supplied {type=}")
         return bal
 
     def get_destination_account_balance(self, type):
@@ -1182,7 +1183,8 @@ class GovernanceTransfer(Proposal):
             balances = accountsMod.get_balances([self.destination], "General", self.asset_id)
             bal = int(balances[0])
         else:
-            raise AssertionError(f"Invalid type {type}")
+            bal = 0
+            logging.info(f"Invalid destination_type supplied {type=}")
         return bal
 
     def calc_transfer_amount(self):

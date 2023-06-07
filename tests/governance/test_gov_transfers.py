@@ -264,31 +264,36 @@ def test_gov_transfer_one_off_reward_insurance_insurance(context, proposer, tran
 
 
 
-@pytest.mark.parametrize(
-    "type, source_destination",
-    ("Unspecified", "source",
-     "Unspecified", "destination"),
-)
-def test_gov_transfer_invalid_source_def(context, proposer, type, source_destination):
+@pytest.mark.parametrize("type, source_destination",
+                         [("Unspecified", "source"),
+                          ("Unspecified", "destination")])
+def test_gov_transfer_invalid_source_def(context, proposer, type, source_destination, transfer_market):
     """
     Invalid source and destination account types will cause the proposal to reject (0028-GOVE-077)
     """
 
-    source_type == if source_destination == "source":
+    if source_destination == "source":
+        source_type = type
+        source = transfer_market
+        destination_type = "Insurance"
+        destination = transfer_market
+    else:
+        destination_type = type
+        destination = transfer_market
+        source_type = "Insurance"
+        source = transfer_market
 
 
     _transfer = GovernanceTransfer(
         context,
         proposer,
-        source_type="Unspecified",
-        destination_type="Insurance",
-        destination=transfer_market,
+        source_type=source_type,
+        source=source,
+        destination_type=destination_type,
+        destination=destination,
         asset_id=context["gov_transfer_asset"],
     )
-    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
-    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
-
-    _transfer.propose(proposer)
+    _transfer.propose(proposer, wallet_exception_expected=True)
 
 
 
