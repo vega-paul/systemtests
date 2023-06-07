@@ -1,15 +1,17 @@
+import itertools
 import logging
+import uuid
 
 import pytest
+from google.protobuf.json_format import MessageToJson
 
+import settings
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.govMod.governMod import GovernanceTransfer
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
-from modules.transferMod import transferMod
-from settings import accTypeDict
 
 
 @pytest.fixture(autouse=True)
@@ -96,6 +98,7 @@ def test_gov_transfer_proposer_min_reqs(context, transfer_market):
     _transfer.propose(less_min_balance_proposer, proposal_exception_expected=True)
     assert not _transfer.success
     assert "proposer have insufficient governance token" in _transfer.error_details
+
 
 
 
@@ -264,36 +267,54 @@ def test_gov_transfer_one_off_reward_insurance_insurance(context, proposer, tran
 
 
 
-@pytest.mark.parametrize("type, source_destination",
-                         [("Unspecified", "source"),
-                          ("Unspecified", "destination")])
-def test_gov_transfer_invalid_source_def(context, proposer, type, source_destination, transfer_market):
+@pytest.mark.gov_transfers
+def test_gov_transfer_invalid_types(context, asset, proposer):
     """
     Invalid source and destination account types will cause the proposal to reject (0028-GOVE-077)
     """
 
-    if source_destination == "source":
-        source_type = type
-        source = transfer_market
-        destination_type = "Insurance"
-        destination = transfer_market
-    else:
-        destination_type = type
-        destination = transfer_market
-        source_type = "Insurance"
-        source = transfer_market
+    # first identify all the valid combos
+    permitted = [("Reward", "General"),
+                 ("Insurance", "Insurance"),
+                 ("Insurance", "General"),
+                 ("Insurance", "Reward"),
+                  ("Reward", "Insurance")]
+
+    # grab all account types
+    account_types = [type for type in settings.accTypeDict]
+
+    # now iterate over all available account types and build combos
+    all_combos = list(itertools.product(account_types, account_types))
+    invalid_combos = set(all_combos) - set(permitted)
+
+    for invalid_combo in invalid_combos:
+        source_type = invalid_combo[0]
+        destination_type = invalid_combo[1]
+
+        random_uuid = f"{uuid.uuid4()}"
+
+        _transfer = GovernanceTransfer(
+            context,
+            proposer=proposer,
+            asset_id = asset,
+            source_type = source_type,
+            source = random_uuid,
+            destination=random_uuid,
+            destination_type=destination_type,
+            calc_balances=False
+                                            )
 
 
-    _transfer = GovernanceTransfer(
-        context,
-        proposer,
-        source_type=source_type,
-        source=source,
-        destination_type=destination_type,
-        destination=destination,
-        asset_id=context["gov_transfer_asset"],
-    )
-    _transfer.propose(proposer, wallet_exception_expected=True)
+        # sometimes submission does not contain any invalid type - thats ok
+        submission_trx_str = MessageToJson(_transfer.generate_submission(), including_default_value_fields=True)
+        logging.info(f"Submitting {source_type=} {destination_type=}")
+
+        # submission contains both types - lets submit
+        _transfer.propose(proposer, wallet_exception_expected=True)
+        assert any(err in _transfer.wallet_exception for err in ["is required", "is not a valid value"])
+        assert any(field in _transfer.wallet_exception for field in ["source_type", "destination_type"])
+
+
 
 
 

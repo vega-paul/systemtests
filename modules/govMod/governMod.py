@@ -464,7 +464,7 @@ class Proposal:
                 logging.info(f"{self.submission=}")
                 raise AssertionError(f"Unexpected wallet/core response {self.wallet_response=}")
             else:
-                logging.info(f"Wallet exception maybe expected and we found <{self.wallet_exception}>")
+                logging.info(f"Wallet exception expected and we found <{self.wallet_exception}>")
         else:
             self.wallet_exception = None
             if wallet_exception_expected is True:
@@ -1070,6 +1070,7 @@ class GovernanceTransfer(Proposal):
         enactTimeOffset: int = 12,
         transfer_deliver_on=None,
         already_scaled=False,
+        calc_balances=True
     ):
         super().__init__()
 
@@ -1079,7 +1080,6 @@ class GovernanceTransfer(Proposal):
         if source_type in ["Insurance", "General"]:
             assert source is not None , f"Must supply source for this transfer"
 
-        self.account_balance = 0
         self.context = context
         self.proposer = proposer
 
@@ -1094,7 +1094,7 @@ class GovernanceTransfer(Proposal):
 
         self.asset_id = asset_id
         asset_name = next((key for key, value in self.context.items() if value == self.asset_id))
-        assert len(asset_name) > 0
+        assert len(asset_name) > 0, f"Invalid asset supplied"
         self.assetname = asset_name
         self.source = source
         self.transfer_type = transfer_type
@@ -1124,8 +1124,10 @@ class GovernanceTransfer(Proposal):
         else:
             self.amount = amount
 
+        self.calc_balances = calc_balances
 
-        self.calc_transfer_amount()
+        if calc_balances:
+            self.calc_transfer_amount()
 
     def generate_submission(self):
         submission = cmd.ProposalSubmission(
