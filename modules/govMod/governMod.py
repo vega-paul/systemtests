@@ -1070,7 +1070,7 @@ class GovernanceTransfer(Proposal):
         enactTimeOffset: int = 12,
         transfer_deliver_on=None,
         already_scaled=False,
-        calc_balances=True
+        calc_balances=True,
     ):
         super().__init__()
 
@@ -1078,7 +1078,7 @@ class GovernanceTransfer(Proposal):
         if destination_type in ["Insurance", "General"]:
             assert destination is not None, f"Must supply destination for this transfer"
         if source_type in ["Insurance", "General"]:
-            assert source is not None , f"Must supply source for this transfer"
+            assert source is not None, f"Must supply source for this transfer"
 
         self.context = context
         self.proposer = proposer
@@ -1157,8 +1157,6 @@ class GovernanceTransfer(Proposal):
         #     self.submission.terms.new_transfer.changes.recurring.end_epoch = self.transfer_end_epoch
         return submission
 
-
-
     def get_source_account_balance(self, type):
         if type == "ACCOUNT_TYPE_GLOBAL_REWARD":
             bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id))
@@ -1207,12 +1205,14 @@ class GovernanceTransfer(Proposal):
         network_max_fraction = int(
             networkMod.get_network_param("governance.proposal.transfer.maxFraction").network_parameter.value
         )
-        self.calc_transfer_amount = Decimal(min(
-            self.fraction_of_balance * self.get_source_account_balance(self.source_type),
-            self.amount,
-            network_max_amount,
-            network_max_fraction * self.get_source_account_balance(self.source_type),
-        ))
+        self.calc_transfer_amount = Decimal(
+            min(
+                self.fraction_of_balance * self.get_source_account_balance(self.source_type),
+                self.amount,
+                network_max_amount,
+                network_max_fraction * self.get_source_account_balance(self.source_type),
+            )
+        )
 
     def confirm_transfer(self, status_to_find="STATUS_DONE"):
         """
@@ -1249,9 +1249,10 @@ class GovernanceTransfer(Proposal):
 
         # verify transfer using API
 
-        assert len(GetProposalByID(self.id))>0
+        assert len(GetProposalByID(self.id)) > 0
         assert GetProposalByRef(self.context, self.ref)
-        assert GetVoteCountForProposalId(self.context, self.id ,"yes") ==1
+        assert GetVoteCountForProposalId(self.context, self.id, "yes") == 1
+
 
 class Market(Proposal):
     """
