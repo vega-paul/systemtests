@@ -1215,7 +1215,7 @@ class GovernanceTransfer(Proposal):
         """
         assert self.id is not None
         logging.info(f"Confirm transfer hash via event...{self.id}")
-            transfer_events = utils.scan_events(
+        transfer_events = utils.scan_events(
             busEventTypeDict.get("Transfer")["Name"],
             search_list=[self.id, status_to_find],
             rows_reqd=1,
