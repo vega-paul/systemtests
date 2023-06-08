@@ -987,7 +987,7 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
 
     markets = []
     oracles = []
-    time_interval = [int(time.time()) + 65, int(time.time()) + 71, int(time.time()) + 73]
+    time_interval = [int(time.time()) + 70, int(time.time()) + 73, int(time.time()) + 75]
 
     marketsTrading.traders(context)  # to faster the reset_market process traders are created beforehand
 
