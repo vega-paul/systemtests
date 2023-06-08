@@ -982,11 +982,12 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
     Multiple markets with time based termination are terminated at different times and settled successfully
     Submit Market1, Market2, Market3 with time interval of 40,80,120 seconds
     Test Expects the Market to show the status STATE_TRADING_TERMINATED and active markets in STATE_ACTIVE
+    Note: When test fails locally then try to increase time interval 
     """
 
     markets = []
     oracles = []
-    time_interval = 40
+    time_interval = [ int(time.time())+65, int(time.time())+70, int(time.time())+73 ]
     for m in range(3):
         logging.info(f"Proposing makret {m}")
         settl_key_name = "oracle.test.settlement" + utils.stringRand(5)
@@ -994,7 +995,7 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
             governMod.Oracle(
                 term_data_source_spec_type="external",
                 term_wallet_id=traders[m],
-                term_filter_value=str(int(time.time() + time_interval + time_interval * m)),  # increments by 40,80,120
+                term_filter_value=str(time_interval[m]),
                 settle_key_name=settl_key_name,
             )
         )
@@ -1003,14 +1004,16 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
         ordersMod.reset_market(context, m.id)
         markets.append(m)
 
+    marketsTrading.wait_for_market_state(markets[0].id, "STATE_ACTIVE")
+
     wait_for_market_terminated(markets[0].id, timeout=60)
     marketsTrading.wait_for_market_state(markets[1].id, "STATE_ACTIVE")
     marketsTrading.wait_for_market_state(markets[2].id, "STATE_ACTIVE")
 
-    wait_for_market_terminated(markets[1].id, timeout=80)
+    wait_for_market_terminated(markets[1].id, timeout=60)
     marketsTrading.wait_for_market_state(markets[2].id, "STATE_ACTIVE")
 
-    wait_for_market_terminated(markets[2].id, timeout=120)
+    wait_for_market_terminated(markets[2].id, timeout=60)
 
     # now settle all markets
     oracles[0].send_settlement_data(500),
