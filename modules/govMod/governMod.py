@@ -1214,8 +1214,11 @@ class GovernanceTransfer(Proposal):
             )
         )
 
-        logging.info(f"Calculating transfer amount->{self.fraction_of_balance=} {self.amount=} {fraction_of_source_balance=} {source_balance=} {network_max_amount=} {network_max_fraction=} {network_fraction_of_source_balance=}")
+        logging.info(
+            f"Calculating transfer amount->{self.fraction_of_balance=} {self.amount=} {fraction_of_source_balance=} {source_balance=} {network_max_amount=} {network_max_fraction=} {network_fraction_of_source_balance=}"
+        )
         logging.info(f"Calculated transfer amount->{self.calc_transfer_amount}")
+
     def confirm_transfer(self, status_to_find="STATUS_DONE"):
         """
         Search for transfer event using proposal id

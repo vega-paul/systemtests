@@ -362,11 +362,10 @@ def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
     assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
 
 
-@pytest.mark.parametrize(
-    "fraction_of_balance",
-    [0, -0.01, "A"]
-)
-def test_governance_transfer_fraction_of_balance(context, proposer, general_funding, treasury_funding, fraction_of_balance):
+@pytest.mark.parametrize("fraction_of_balance", [0, -0.01, "A"])
+def test_governance_transfer_fraction_of_balance(
+    context, proposer, general_funding, treasury_funding, fraction_of_balance
+):
     """
     Fraction of balance must be submitted as a positive (else will cause the proposal to reject) and will be processed
     as a fraction of the source accounts balance (0028-GOVE-085)
@@ -383,8 +382,13 @@ def test_governance_transfer_fraction_of_balance(context, proposer, general_fund
     )
 
     _transfer.propose(proposer, wallet_exception_expected=True)
-    assert any (err in _transfer.wallet_exception for err in ["proposal_submission.terms.change.new_transfer.changes.fraction_of_balance (must be positive)",
-                "proposal_submission.terms.change.new_transfer.changes.fraction_of_balance (is not a valid value)"])
+    assert any(
+        err in _transfer.wallet_exception
+        for err in [
+            "proposal_submission.terms.change.new_transfer.changes.fraction_of_balance (must be positive)",
+            "proposal_submission.terms.change.new_transfer.changes.fraction_of_balance (is not a valid value)",
+        ]
+    )
 
 
 @pytest.mark.parametrize(
@@ -396,17 +400,19 @@ def test_governance_transfer_fraction_of_balance(context, proposer, general_fund
         (0, 100000000000000000000, 0.23, 100000000000000000000, 0.0005, 50000000000000000000),
     ],
 )
-def test_governance_transfer_amounts(context,
-                                     asset,
-                                     proposer,
-                                     treasury_funding,
-                                     general_funding,
-                                     expected_source_balance,
-                                     amount,
-                                     fraction_of_balance,
-                                     network_max_amount,
-                                     network_max_fraction,
-                                     calc_transfer_amount):
+def test_governance_transfer_amounts(
+    context,
+    asset,
+    proposer,
+    treasury_funding,
+    general_funding,
+    expected_source_balance,
+    amount,
+    fraction_of_balance,
+    network_max_amount,
+    network_max_fraction,
+    calc_transfer_amount,
+):
     """
     Transfer amounts will be accepted and processed in asset precision 0028-GOVE-083
     """
@@ -433,7 +439,9 @@ def test_governance_transfer_amounts(context,
         calc_balances=True,
     )
     # assert _transfer.calc_transfer_amount == transfer_amount
-    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type, expected_value=expected_source_balance)
+    pre_source_balance = _transfer.get_source_account_balance(
+        _transfer.source_type, expected_value=expected_source_balance
+    )
     pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
 
     _transfer.propose(proposer)
@@ -447,7 +455,3 @@ def test_governance_transfer_amounts(context,
     post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
     assert post_source_balance == pre_source_balance - calc_transfer_amount
     assert post_destination_balance == pre_destination_balance + calc_transfer_amount
-
-
-
-
