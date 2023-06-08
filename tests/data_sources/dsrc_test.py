@@ -989,7 +989,8 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
     oracles = []
     time_interval = [int(time.time()) + 70, int(time.time()) + 73, int(time.time()) + 75]
 
-    marketsTrading.traders(context)  # to faster the reset_market process traders are created beforehand
+    # to faster the reset_market process traders are created beforehand
+    marketsTrading.traders(context, trader_type="auction_volume_traders", count=2, asset_to_deposit=asset)
 
     for m in range(3):
         logging.info(f"Proposing makret {m}")
