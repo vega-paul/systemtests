@@ -855,12 +855,16 @@ def test_create_new_market_opening_auction_duration(context):
     _market = governMod.Market(context, proposer, enactTimeOffset=auction_call_duration)
     _market.propose(proposer, state="Passed")
 
-    expected_auction_start = _market.event["proposal"]["timestamp"]
-    expected_auction_end = _market.event["proposal"]["terms"]["enactmentTimestamp"]
+    prop_timestamp = _market.event["proposal"]["timestamp"]
+    expected_auction_start = (int(int(prop_timestamp) / 1_000_000_000) + _market.closeTimeOffset) * 1_000_000_000
+    expected_auction_end = (int(int(prop_timestamp) / 1_000_000_000) + auction_call_duration) * 1_000_000_000
     # Check if data node has been refreshed and the auction start time has been updated
 
     marketsTrading.wait_for_market_data_update(
         market_id=_market.id, param="auctionStart", exp_value=str(expected_auction_start)
+    )
+    marketsTrading.wait_for_market_data_update(
+        market_id=_market.id, param="auctionEnd", exp_value=str(expected_auction_end)
     )
 
     # Now get the updated market data and assert the auction duration
@@ -872,7 +876,7 @@ def test_create_new_market_opening_auction_duration(context):
     # Time difference is in nanoseconds , so covert to seconds before checking
     auction_open_duration = (auction_close_time - auction_open_time) / 1000000000
     assert (
-        auction_call_duration - auction_open_duration <= 5
+        (auction_call_duration - _market.closeTimeOffset) - auction_open_duration <= 5
     ), f"Auction duration not within tolerance of 5, duration is {auction_call_duration - auction_open_duration}"
 
 
