@@ -982,12 +982,15 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
     Multiple markets with time based termination are terminated at different times and settled successfully
     Submit Market1, Market2, Market3 with time interval of 40,80,120 seconds
     Test Expects the Market to show the status STATE_TRADING_TERMINATED and active markets in STATE_ACTIVE
-    Note: When test fails locally then try to increase time interval 
+    Note: When test fails locally then try to increase time interval
     """
 
     markets = []
     oracles = []
-    time_interval = [ int(time.time())+65, int(time.time())+70, int(time.time())+73 ]
+    time_interval = [int(time.time()) + 65, int(time.time()) + 71, int(time.time()) + 77]
+
+    marketsTrading.traders(context)  # to faster the reset_market process traders are created beforehand
+
     for m in range(3):
         logging.info(f"Proposing makret {m}")
         settl_key_name = "oracle.test.settlement" + utils.stringRand(5)
