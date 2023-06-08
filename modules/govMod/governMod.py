@@ -1152,9 +1152,9 @@ class GovernanceTransfer(Proposal):
         )
         return submission
 
-    def get_source_account_balance(self, type):
+    def get_source_account_balance(self, type, expected_value=None):
         if type == "ACCOUNT_TYPE_GLOBAL_REWARD":
-            bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id))
+            bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id, expected_value=expected_value))
         elif type == "ACCOUNT_TYPE_INSURANCE":
             bal = int(
                 accountsMod.get_market_accounts(market_id=self.source, acct_type="Insurance", asset_id=self.asset_id)[
@@ -1193,6 +1193,8 @@ class GovernanceTransfer(Proposal):
             proposal.amount,
             NETWORK_MAX_AMOUNT,
             NETWORK_MAX_FRACTION * source.balance )
+
+        Balances are taken as is from datanode which may yet to be updated by a current transaction
         """
         network_max_amount = int(
             networkMod.get_network_param("governance.proposal.transfer.maxAmount").network_parameter.value
@@ -1200,18 +1202,23 @@ class GovernanceTransfer(Proposal):
         network_max_fraction = int(
             networkMod.get_network_param("governance.proposal.transfer.maxFraction").network_parameter.value
         )
+        source_balance = self.get_source_account_balance(self.source_type)
+        fraction_of_source_balance = self.fraction_of_balance * source_balance
+        network_fraction_of_source_balance = network_max_fraction * source_balance
         self.calc_transfer_amount = Decimal(
             min(
-                self.fraction_of_balance * self.get_source_account_balance(self.source_type),
+                fraction_of_source_balance,
                 self.amount,
                 network_max_amount,
-                network_max_fraction * self.get_source_account_balance(self.source_type),
+                network_fraction_of_source_balance,
             )
         )
 
+        logging.info(f"Calculating transfer amount->{self.fraction_of_balance=} {self.amount=} {fraction_of_source_balance=} {source_balance=} {network_max_amount=} {network_max_fraction=} {network_fraction_of_source_balance=}")
+        logging.info(f"Calculated transfer amount->{self.calc_transfer_amount}")
     def confirm_transfer(self, status_to_find="STATUS_DONE"):
         """
-        Search for transfer event usign proposal id
+        Search for transfer event using proposal id
         """
         assert self.id is not None
         logging.info(f"Confirm transfer hash via event...{self.id}")

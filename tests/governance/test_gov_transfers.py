@@ -1,6 +1,7 @@
 import itertools
 import logging
 import uuid
+from decimal import Decimal
 
 import pytest
 from google.protobuf.json_format import MessageToJson
@@ -24,7 +25,7 @@ def check_nps(context):
     astsMod.create_asset(context, asset_name=assetname)
 
 
-@pytest.fixture()
+@pytest.fixture(scope="session")
 def transfer_asset(context):
     assetname = "gov_transfer_asset"
     astsMod.create_asset(context, asset_name=assetname)
@@ -37,12 +38,12 @@ def transfer_market(context):
     return governMod.market(context, prefix="gov_transfer_market", asset_to_use="gov_transfer_asset")
 
 
-@pytest.fixture()
+@pytest.fixture(scope="session")
 def transfer_market2(context):
     return governMod.market(context, prefix="gov_transfer_market2", asset_to_use="gov_transfer_asset")
 
 
-@pytest.fixture()
+@pytest.fixture(scope="session")
 def treasury_funding(context):
     """
     Transfers from global reward will need to run this fuxture to setup an alternative (to VEGA) token for
@@ -54,7 +55,7 @@ def treasury_funding(context):
         deposit=True,
         update_balance=True,
         asset_to_deposit=assetname,
-        deposit_amount=100_000_000,
+        deposit_amount=100_000,
         trader_type="treasury_depositor",
     )
 
@@ -63,7 +64,7 @@ def treasury_funding(context):
     )
 
 
-@pytest.fixture()
+@pytest.fixture(scope="session")
 def general_funding(context):
     assetname = "gov_transfer_asset"
     marketsTrading.traders(
@@ -318,6 +319,7 @@ def test_gov_transfer_invalid_types(context, asset, proposer):
 def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
     """
     For transfer source types of Market Insurance the source must be a valid market ID else is rejected 0028-GOVE-081
+    Asset specified must be a valid asset address else proposal is rejected (0028-GOVE-084)
     """
     invalid_market_address = context["pubkeys"][proposer]
     _transfer = GovernanceTransfer(
@@ -346,34 +348,106 @@ def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
     _transfer.propose(proposer, proposal_exception_expected=True)
     assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
 
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=invalid_market_address,
+        calc_balances=False,
+    )
+    _transfer.propose(proposer, proposal_exception_expected=True)
+    assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
 
-def test_governance_transfer_amounts(context, asset, proposer, transfer_market, general_funding):
+
+@pytest.mark.parametrize(
+    "fraction_of_balance",
+    [0, -0.01, "A"]
+)
+def test_governance_transfer_fraction_of_balance(context, proposer, general_funding, treasury_funding, fraction_of_balance):
+    """
+    Fraction of balance must be submitted as a positive (else will cause the proposal to reject) and will be processed
+    as a fraction of the source accounts balance (0028-GOVE-085)
+    """
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        fraction_of_balance=fraction_of_balance,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        calc_balances=False,
+    )
+
+    _transfer.propose(proposer, wallet_exception_expected=True)
+    assert any (err in _transfer.wallet_exception for err in ["proposal_submission.terms.change.new_transfer.changes.fraction_of_balance (must be positive)",
+                "proposal_submission.terms.change.new_transfer.changes.fraction_of_balance (is not a valid value)"])
+
+
+@pytest.mark.parametrize(
+    "expected_source_balance, amount, fraction_of_balance, network_max_amount, network_max_fraction, calc_transfer_amount",
+    [
+        (100000000000000000000, 100, 0.1, 100000000000000000000, 1, 100),
+        (99999999999999999900, 100000000000000000000, 0.0001, 100000000000000000000, 1, 9999999999999999),
+        (99989999999999999901, 100000000000000000000, 0.23, 100000000000000000000, 1, 22997699999999999977),
+        (0, 100000000000000000000, 0.23, 100000000000000000000, 0.0005, 50000000000000000000),
+    ],
+)
+def test_governance_transfer_amounts(context,
+                                     asset,
+                                     proposer,
+                                     treasury_funding,
+                                     general_funding,
+                                     expected_source_balance,
+                                     amount,
+                                     fraction_of_balance,
+                                     network_max_amount,
+                                     network_max_fraction,
+                                     calc_transfer_amount):
     """
     Transfer amounts will be accepted and processed in asset precision 0028-GOVE-083
     """
-    full_precision_amount = 123456789012345678
+
+    actual_network_max_amount = int(
+        networkMod.get_network_param("governance.proposal.transfer.maxAmount").network_parameter.value
+    )
+    actual_network_max_fraction = int(
+        networkMod.get_network_param("governance.proposal.transfer.maxFraction").network_parameter.value
+    )
+    assert network_max_amount == actual_network_max_amount
+    assert network_max_fraction == actual_network_max_fraction
 
     _transfer = GovernanceTransfer(
         context,
         proposer,
-        amount=full_precision_amount,
-        source_type="Insurance",
-        source=transfer_market,
+        amount=amount,
+        fraction_of_balance=fraction_of_balance,
+        source_type="Reward",
         destination_type="General",
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
+        already_scaled=True,
+        calc_balances=True,
     )
-    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    # assert _transfer.calc_transfer_amount == transfer_amount
+    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type, expected_value=expected_source_balance)
     pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
 
     _transfer.propose(proposer)
     _transfer.confirm_transfer()
 
-    # confirm balances received
-    post_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
+    # Confirm balances received
+    # We do need to wait for expected global balance here as the test iteration speed sometimes does not allow time
+    # for the datandoe to refresh the global balance after the previous transfer
+
+    post_source_balance = Decimal(_transfer.get_source_account_balance(_transfer.source_type))
     post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
-    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
-    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+    assert post_source_balance == pre_source_balance - calc_transfer_amount
+    assert post_destination_balance == pre_destination_balance + calc_transfer_amount
+
 
 
 

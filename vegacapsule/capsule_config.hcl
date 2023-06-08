@@ -189,7 +189,7 @@ EOT
         "governance.proposal.transfer.minProposerBalance": "2000000000000000000",
         "governance.proposal.transfer.minVoterBalance": "2000000000000000000",
         "governance.proposal.transfer.requiredMajority": "0.66",
-        "governance.proposal.transfer.maxAmount": "7000000000000000000000",
+        "governance.proposal.transfer.maxAmount": "100000000000000000000",
         "governance.proposal.transfer.maxFraction": "1",
 		"market.auction.maximumDuration": "168h0m0s",
 		"market.liquidity.bondPenaltyParameter": "0.1",
