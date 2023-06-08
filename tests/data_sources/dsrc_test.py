@@ -985,12 +985,12 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
     Note: When test fails locally then try to increase time interval
     """
 
-    markets = []
-    oracles = []
-    time_interval = [int(time.time()) + 80, int(time.time()) + 85, int(time.time()) + 90]
-
     # to faster the reset_market process traders are created beforehand
     marketsTrading.traders(context, trader_type="auction_volume_traders", count=2, asset_to_deposit=asset)
+
+    time_interval = [int(time.time()) + 70, int(time.time()) + 75, int(time.time()) + 77]
+    markets = []
+    oracles = []
 
     for m in range(3):
         logging.info(f"Proposing makret {m}")
