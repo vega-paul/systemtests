@@ -1161,10 +1161,10 @@ class GovernanceTransfer(Proposal):
         )
         return submission
 
-    def get_source_account_balance(self, type, expected_value=None):
-        if type == "ACCOUNT_TYPE_GLOBAL_REWARD":
+    def get_source_account_balance(self, expected_value=None):
+        if self.source_type == "ACCOUNT_TYPE_GLOBAL_REWARD":
             bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id, expected_value=expected_value))
-        elif type == "ACCOUNT_TYPE_INSURANCE":
+        elif self.source_type == "ACCOUNT_TYPE_INSURANCE":
             bal = int(
                 accountsMod.get_market_accounts(market_id=self.source, acct_type="Insurance", asset_id=self.asset_id)[
                     "balance"
@@ -1172,24 +1172,24 @@ class GovernanceTransfer(Proposal):
             )
         else:
             bal = 0
-            logging.info(f"Invalid source_type supplied {type=}")
+            logging.info(f"Invalid source_type supplied {self.source_type=}")
         return bal
 
-    def get_destination_account_balance(self, type):
-        if type == "ACCOUNT_TYPE_GLOBAL_REWARD":
+    def get_destination_account_balance(self):
+        if self.destination_type == "ACCOUNT_TYPE_GLOBAL_REWARD":
             bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id))
-        elif type == "ACCOUNT_TYPE_INSURANCE":
+        elif self.destination_type == "ACCOUNT_TYPE_INSURANCE":
             bal = int(
                 accountsMod.get_market_accounts(
                     market_id=self.destination, acct_type="Insurance", asset_id=self.asset_id
                 )["balance"]
             )
-        elif type == "ACCOUNT_TYPE_GENERAL":
+        elif self.destination_type == "ACCOUNT_TYPE_GENERAL":
             balances = accountsMod.get_balances([self.destination], "General", self.asset_id)
             bal = int(balances[0])
         else:
             bal = 0
-            logging.info(f"Invalid destination_type supplied {type=}")
+            logging.info(f"Invalid destination_type supplied {self.destination_type=}")
         return bal
 
     def calculated_transfer_amount(self):
@@ -1211,7 +1211,7 @@ class GovernanceTransfer(Proposal):
         self.network_max_fraction = float(
             networkMod.get_network_param("governance.proposal.transfer.maxFraction").network_parameter.value
         )
-        self.source_balance = self.get_source_account_balance(self.source_type)
+        self.source_balance = self.get_source_account_balance()
 
         mpmath.mp.dps = 18  # Set decimal precision
         self.fraction_of_source_balance = int(mpmath.mpf(str(self.fraction_of_balance)) * Decimal(self.source_balance))
@@ -1256,10 +1256,8 @@ class GovernanceTransfer(Proposal):
             search_list=[self.id, status_to_find],
             rows_reqd=1,
         )
-        if len(transfer_events) == 0:
-            assert len(transfer_events) > 0, f"no transfer events found for {self.id=} {status_to_find=}"
-        if len(transfer_events) > 1:
-            raise AssertionError(f"Expected only STATUS_PENDING transfer event - found {transfer_events}")
+
+        assert len(transfer_events) == 1, f"Expected only {status_to_find} transfer event - found {transfer_events}"
         logging.info(f"Transfer {status_to_find} event found")
 
         self.assert_transfer_event(transfer_events[0])

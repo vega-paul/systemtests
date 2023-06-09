@@ -1,8 +1,6 @@
 import itertools
 import logging
 import uuid
-from decimal import Decimal
-
 import pytest
 from google.protobuf.json_format import MessageToJson
 
@@ -118,15 +116,15 @@ def test_gov_transfer_one_off_reward_general(context, proposer, general_funding,
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
     )
-    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
-    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    pre_source_balance = _transfer.get_source_account_balance()
+    pre_destination_balance = _transfer.get_destination_account_balance()
 
     _transfer.propose(proposer)
     _transfer.confirm_transfer()
 
     # confirm balances received
-    post_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
-    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
     assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
     assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
 
@@ -147,15 +145,15 @@ def test_gov_transfer_one_off_insurance_general(context, proposer, transfer_mark
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
     )
-    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
-    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    pre_source_balance = _transfer.get_source_account_balance()
+    pre_destination_balance = _transfer.get_destination_account_balance()
 
     _transfer.propose(proposer)
     _transfer.confirm_transfer()
 
     # confirm balances received
-    post_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
-    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
     assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
     assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
 
@@ -177,15 +175,15 @@ def test_gov_transfer_one_off_reward_insurance_reward(context, proposer, transfe
         destination=transfer_market,
         asset_id=context["gov_transfer_asset"],
     )
-    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
-    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    pre_source_balance = _transfer.get_source_account_balance()
+    pre_destination_balance = _transfer.get_destination_account_balance()
 
     _transfer.propose(proposer)
     _transfer.confirm_transfer()
 
     # confirm balances received
-    post_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
-    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
     assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
     assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
 
@@ -199,15 +197,15 @@ def test_gov_transfer_one_off_reward_insurance_reward(context, proposer, transfe
         destination_type="Reward",
         asset_id=context["gov_transfer_asset"],
     )
-    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
-    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    pre_source_balance = _transfer.get_source_account_balance()
+    pre_destination_balance = _transfer.get_destination_account_balance()
 
     _transfer.propose(proposer)
     _transfer.confirm_transfer()
 
     # confirm balances received
-    post_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
-    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
     assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
     assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
 
@@ -231,15 +229,15 @@ def test_gov_transfer_one_off_reward_insurance_insurance(
         destination=transfer_market,
         asset_id=context["gov_transfer_asset"],
     )
-    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
-    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    pre_source_balance = _transfer.get_source_account_balance()
+    pre_destination_balance = _transfer.get_destination_account_balance()
 
     _transfer.propose(proposer)
     _transfer.confirm_transfer()
 
     # confirm balances received
-    post_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
-    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
     assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
     assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
 
@@ -254,15 +252,15 @@ def test_gov_transfer_one_off_reward_insurance_insurance(
         destination=transfer_market2,
         asset_id=context["gov_transfer_asset"],
     )
-    pre_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
-    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    pre_source_balance = _transfer.get_source_account_balance()
+    pre_destination_balance = _transfer.get_destination_account_balance()
 
     _transfer.propose(proposer)
     _transfer.confirm_transfer()
 
     # confirm balances received
-    post_source_balance = _transfer.get_source_account_balance(_transfer.source_type)
-    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
     assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
     assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
 
@@ -472,10 +470,8 @@ def test_governance_transfer_amounts_best_effort(
         check_transfer_amount=calc_transfer_amount,
     )
     # assert _transfer.calc_transfer_amount == transfer_amount
-    pre_source_balance = _transfer.get_source_account_balance(
-        _transfer.source_type, expected_value=expected_source_balance
-    )
-    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    pre_source_balance = _transfer.get_source_account_balance(expected_value=expected_source_balance)
+    pre_destination_balance = _transfer.get_destination_account_balance()
 
     _transfer.propose(proposer)
     _transfer.confirm_transfer()
@@ -484,8 +480,8 @@ def test_governance_transfer_amounts_best_effort(
     # We do need to wait for expected global balance here as the test iteration speed sometimes does not allow time
     # for the datandoe to refresh the global balance after the previous transfer
 
-    post_source_balance = Decimal(_transfer.get_source_account_balance(_transfer.source_type))
-    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
     assert post_source_balance == pre_source_balance - calc_transfer_amount
     assert post_destination_balance == pre_destination_balance + calc_transfer_amount
 
@@ -540,10 +536,8 @@ def test_governance_transfer_amounts_all_or_nothing(
         check_transfer_amount=calc_transfer_amount,
     )
     # assert _transfer.calc_transfer_amount == transfer_amount
-    pre_source_balance = _transfer.get_source_account_balance(
-        _transfer.source_type, expected_value=expected_source_balance
-    )
-    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    pre_source_balance = _transfer.get_source_account_balance(expected_value=expected_source_balance)
+    pre_destination_balance = _transfer.get_destination_account_balance()
 
     _transfer.propose(proposer)
     _transfer.confirm_transfer()
@@ -552,7 +546,7 @@ def test_governance_transfer_amounts_all_or_nothing(
     # We do need to wait for expected global balance here as the test iteration speed sometimes does not allow time
     # for the datandoe to refresh the global balance after the previous transfer
 
-    post_source_balance = Decimal(_transfer.get_source_account_balance(_transfer.source_type))
-    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
     assert post_source_balance == pre_source_balance - calc_transfer_amount
     assert post_destination_balance == pre_destination_balance + calc_transfer_amount
