@@ -311,7 +311,6 @@ def test_gov_transfer_invalid_types(context, asset, proposer):
         )
 
         # sometimes submission does not contain any invalid type - thats ok
-        submission_trx_str = MessageToJson(_transfer.generate_submission(), including_default_value_fields=True)
         logging.info(f"Submitting {source_type=} {destination_type=}")
 
         # submission contains both types - lets submit
