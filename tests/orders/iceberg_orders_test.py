@@ -27,7 +27,7 @@ def setup(context):
 )
 def test_iceberg_order_submit(context, market, order_param):
     """
-    Submit iceberg order -
+    A persistent (GTC, GTT, GFA, GFN) iceberg order that is not crossed with the order book is included in the order book with order book volume == initial peak size. No trades are generated (0014-ORDT-007)
     """
     total_size = 100
     initial_peak_size = 10
@@ -81,7 +81,9 @@ def test_iceberg_order_submit(context, market, order_param):
 )
 def test_iceberg_order_execution_flags(context, order_param, market):
     """
-    Submit iceberg order -
+    An iceberg post only order can be submitted (0014-ORDT-009)
+    An iceberg reduce only order is rejected (0014-ORDT-010)
+    A reduce-only iceberg order with any TIF is rejected with a valid error message (0014-ORDT-018)
     """
     total_size = 100
     initial_peak_size = 10
@@ -138,7 +140,7 @@ def test_iceberg_order_execution_flags(context, order_param, market):
 )
 def test_iceberg_limit_order_with_non_persistent_tif(context, order_param, market):
     """
-    Submit iceberg order -
+    An iceberg order with a non persistent TIF (IOC, FOK) is rejected with a valid error message (0014-ORDT-016)
     """
     total_size = 100
     initial_peak_size = 10
@@ -198,7 +200,7 @@ def test_iceberg_limit_order_with_non_persistent_tif(context, order_param, marke
 )
 def test_iceberg_market_order(context, order_param, market):
     """
-    Submit iceberg order -
+    An iceberg market order with any TIF is rejected with a valid error message (0014-ORDT-017)
     """
     total_size = 100
     initial_peak_size = 10
