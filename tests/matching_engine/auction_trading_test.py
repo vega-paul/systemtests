@@ -7,6 +7,7 @@ import dateutil.parser
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
+from modules.marketTrad.marketsTrading import get_market_expected_auction_start
 from modules.govMod import governMod
 from modules.utils import tendermint, utils
 from modules.assetsMod.astsMod import scale_to_asset_decimal_places
@@ -1010,8 +1011,7 @@ def test_opening_auction_opens_after_enactment(context):
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=enactTimeOffset)
     _market.propose(context["valid_proposer"][0][0], state="Passed")
 
-    prop_timestamp = _market.event["proposal"]["timestamp"]
-    expected_auction_start = (int(int(prop_timestamp) / 1_000_000_000) + _market.closeTimeOffset) * 1_000_000_000
+    expected_auction_start = get_market_expected_auction_start(_market)
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
     marketsTrading.wait_for_market_data_update(
