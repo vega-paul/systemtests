@@ -10,7 +10,7 @@ import time
 from decimal import Decimal
 from types import SimpleNamespace
 import base64
-from typing import Any
+import mpmath
 
 import grpc
 import pytest
@@ -1059,7 +1059,7 @@ class GovernanceTransfer(Proposal):
         destination_type,
         asset_id,
         amount=1,
-        transfer_type=settings.gov_transfer_type_dict.get("Best_Effort")["Val"],
+        transfer_type="Best_Effort",
         source=None,
         destination=None,
         one_off=None,
@@ -1069,8 +1069,10 @@ class GovernanceTransfer(Proposal):
         closeTimeOffset: int = 10,
         enactTimeOffset: int = 12,
         transfer_deliver_on=None,
+        expected_status="STATUS_DONE",
         already_scaled=False,
         calc_balances=True,
+        check_transfer_amount=None,
     ):
         super().__init__()
 
@@ -1079,7 +1081,7 @@ class GovernanceTransfer(Proposal):
             assert destination is not None, f"Must supply destination for this transfer"
         if source_type in ["Insurance", "General"]:
             assert source is not None, f"Must supply source for this transfer"
-
+        assert transfer_type in ["Best_Effort", "All_Or_Nothing"], f"Invalid transfer_type for this transfer"
         self.context = context
         self.proposer = proposer
 
@@ -1097,10 +1099,13 @@ class GovernanceTransfer(Proposal):
         assert len(asset_name) > 0, f"Invalid asset supplied"
         self.assetname = asset_name
         self.source = source
-        self.transfer_type = transfer_type
+        self.transfer_type = settings.gov_transfer_type_dict.get(transfer_type)["Val"]
         self.already_scaled = already_scaled
         self.fraction_of_balance = fraction_of_balance
         self.destination = destination
+        self.transfer_type = transfer_type
+        self.expected_status = expected_status
+        self.check_transfer_amount = check_transfer_amount
 
         # handle destination of party_id -> pubkey
         if self.destination is not None:
@@ -1126,8 +1131,12 @@ class GovernanceTransfer(Proposal):
 
         self.calc_balances = calc_balances
 
+        # allow for test to calc and dictate what the actual transfer_amount should be rather
+        # than calculate in the class
         if calc_balances:
-            self.calc_transfer_amount()
+            self.calculated_transfer_amount()
+        elif check_transfer_amount is not None:
+            self.calc_transfer_amount = check_transfer_amount
 
     def generate_submission(self):
         submission = cmd.ProposalSubmission(
@@ -1136,7 +1145,7 @@ class GovernanceTransfer(Proposal):
                     changes=gov.NewTransferConfiguration(
                         source_type=self.source_type,
                         source=self.source,
-                        transfer_type=self.transfer_type,
+                        transfer_type=settings.gov_transfer_type_dict.get(self.transfer_type)["Val"],
                         amount=str(self.amount),
                         asset=self.asset_id,
                         fraction_of_balance=str(self.fraction_of_balance),
@@ -1183,7 +1192,7 @@ class GovernanceTransfer(Proposal):
             logging.info(f"Invalid destination_type supplied {type=}")
         return bal
 
-    def calc_transfer_amount(self):
+    def calculated_transfer_amount(self):
         """
         If the proposal is successful and enacted, the amount will be transferred from the source account to the destination account on the enactment date.
         The amount is calculated by
@@ -1196,27 +1205,44 @@ class GovernanceTransfer(Proposal):
 
         Balances are taken as is from datanode which may yet to be updated by a current transaction
         """
-        network_max_amount = int(
+        self.network_max_amount = int(
             networkMod.get_network_param("governance.proposal.transfer.maxAmount").network_parameter.value
         )
-        network_max_fraction = int(
+        self.network_max_fraction = float(
             networkMod.get_network_param("governance.proposal.transfer.maxFraction").network_parameter.value
         )
-        source_balance = self.get_source_account_balance(self.source_type)
-        fraction_of_source_balance = self.fraction_of_balance * source_balance
-        network_fraction_of_source_balance = network_max_fraction * source_balance
-        self.calc_transfer_amount = Decimal(
-            min(
-                fraction_of_source_balance,
-                self.amount,
-                network_max_amount,
-                network_fraction_of_source_balance,
-            )
-        )
+        self.source_balance = self.get_source_account_balance(self.source_type)
 
-        logging.info(
-            f"Calculating transfer amount->{self.fraction_of_balance=} {self.amount=} {fraction_of_source_balance=} {source_balance=} {network_max_amount=} {network_max_fraction=} {network_fraction_of_source_balance=}"
-        )
+        mpmath.mp.dps = 18  # Set decimal precision
+        self.fraction_of_source_balance = int(mpmath.mpf(str(self.fraction_of_balance)) * Decimal(self.source_balance))
+        self.network_fraction_of_source_balance = self.network_max_fraction * self.source_balance
+
+        # best effort calc
+        if self.transfer_type == "Best_Effort":
+            self.calc_transfer_amount = Decimal(
+                min(
+                    self.fraction_of_source_balance,
+                    self.amount,
+                    self.network_max_amount,
+                    self.network_fraction_of_source_balance,
+                )
+            )
+
+            logging.info(
+                f"Calculating transfer amount->{self.fraction_of_balance=} {self.amount=} {self.fraction_of_source_balance=} {self.source_balance=} {self.network_max_amount=} {self.network_max_fraction=} {self.network_fraction_of_source_balance=}"
+            )
+        else:
+            self.calc_transfer_amount = Decimal(
+                min(
+                    self.fraction_of_source_balance,
+                    self.amount,
+                )
+            )
+
+            logging.info(
+                f"Calculating transfer amount->{self.fraction_of_balance=} {self.amount=} {self.fraction_of_source_balance=} {self.source_balance=}"
+            )
+
         logging.info(f"Calculated transfer amount->{self.calc_transfer_amount}")
 
     def confirm_transfer(self, status_to_find="STATUS_DONE"):
@@ -1236,11 +1262,28 @@ class GovernanceTransfer(Proposal):
             raise AssertionError(f"Expected only STATUS_PENDING transfer event - found {transfer_events}")
         logging.info(f"Transfer {status_to_find} event found")
 
+        self.assert_transfer_event(transfer_events[0])
+
         # verify transfer using API
 
         assert len(GetProposalByID(self.id)) > 0
         assert CheckFinalProposalState(self.context, self.ref, max_wait=5, state="Enacted")
         assert GetVoteCountForProposalId(self.context, self.id, "yes") == 1
+
+    def assert_transfer_event(self, event):
+        """
+        Ensure transfer event data matches expected
+        """
+        logging.info(f"Validating transfer event")
+        dict_event = json.loads(event)
+        transfer_dict = dict_event["transfer"]
+        assert transfer_dict["amount"] == str(self.calc_transfer_amount)
+        assert transfer_dict["asset"] == self.asset_id
+        assert transfer_dict["fromAccountType"] == self.source_type
+        assert transfer_dict["oneOffGovernance"] == {}
+        assert transfer_dict["reference"] == self.ref
+        assert transfer_dict["status"] == self.expected_status
+        assert transfer_dict["toAccountType"] == self.destination_type
 
 
 class Market(Proposal):

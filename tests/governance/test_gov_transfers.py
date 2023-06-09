@@ -392,20 +392,37 @@ def test_governance_transfer_fraction_of_balance(
 
 
 @pytest.mark.parametrize(
-    "expected_source_balance, amount, fraction_of_balance, network_max_amount, network_max_fraction, calc_transfer_amount",
+    "amount_source, expected_source_balance, amount, fraction_of_balance, network_max_amount, network_max_fraction, calc_transfer_amount",
     [
-        (100000000000000000000, 100, 0.1, 100000000000000000000, 1, 100),
-        (99999999999999999900, 100000000000000000000, 0.0001, 100000000000000000000, 1, 9999999999999999),
-        (99989999999999999901, 100000000000000000000, 0.23, 100000000000000000000, 1, 22997699999999999977),
-        (0, 100000000000000000000, 0.23, 100000000000000000000, 0.0005, 50000000000000000000),
+        ("amount", 100000000000000000000, 100, 0.1, 100000000000000000000, 1, 100),
+        (
+            "fraction_of_source_balance",
+            99999999999999999900,
+            100000000000000000000,
+            0.0001,
+            100000000000000000000,
+            1,
+            9999999999999999,
+        ),
+        ("network_max_amount", 99989999999999999901, 100000000000000000000, 0.23, 500000000000000, 1, 500000000000000),
+        (
+            "network_fraction_of_source_balance",
+            99989499999999999901,
+            100000000000000000000,
+            0.23,
+            100000000000000000000,
+            0.0005,
+            49994749999999999,
+        ),
     ],
 )
-def test_governance_transfer_amounts(
+def test_governance_transfer_amounts_best_effort(
     context,
     asset,
     proposer,
     treasury_funding,
     general_funding,
+    amount_source,
     expected_source_balance,
     amount,
     fraction_of_balance,
@@ -415,20 +432,103 @@ def test_governance_transfer_amounts(
 ):
     """
     Transfer amounts will be accepted and processed in asset precision 0028-GOVE-083
+
+    If the type of transfer is “Best effort” then the transfer amount is derived from the minimum of
+    proposal.fraction_of_balance * source.balance, proposal.amount, NETWORK_MAX_AMOUNT, NETWORK_MAX_FRACTION *
+    source.balance. The transfer is recorded in Vega ledger movements even if the amount is derived as zero
+    (0028-GOVE-100)
     """
 
+    # Network Amount may be reqd to change for calcs so check for that
     actual_network_max_amount = int(
         networkMod.get_network_param("governance.proposal.transfer.maxAmount").network_parameter.value
     )
-    actual_network_max_fraction = int(
-        networkMod.get_network_param("governance.proposal.transfer.maxFraction").network_parameter.value
-    )
-    assert network_max_amount == actual_network_max_amount
-    assert network_max_fraction == actual_network_max_fraction
+    if str(network_max_amount) != str(actual_network_max_amount):
+        governMod.param_change(
+            context, keyChange="governance.proposal.transfer.maxAmount", valChange=network_max_amount
+        )
+
+    # Network Fraction may be reqd to change for calcs so check for that
+    actual_network_max_fraction = networkMod.get_network_param(
+        "governance.proposal.transfer.maxFraction"
+    ).network_parameter.value
+    if str(network_max_fraction) != str(actual_network_max_fraction):
+        governMod.param_change(
+            context, keyChange="governance.proposal.transfer.maxFraction", valChange=network_max_fraction
+        )
 
     _transfer = GovernanceTransfer(
         context,
         proposer,
+        amount=amount,
+        transfer_type="Best_Effort",
+        fraction_of_balance=fraction_of_balance,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        already_scaled=True,
+        calc_balances=False,
+        check_transfer_amount=calc_transfer_amount,
+    )
+    # assert _transfer.calc_transfer_amount == transfer_amount
+    pre_source_balance = _transfer.get_source_account_balance(
+        _transfer.source_type, expected_value=expected_source_balance
+    )
+    pre_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer()
+
+    # Confirm balances received
+    # We do need to wait for expected global balance here as the test iteration speed sometimes does not allow time
+    # for the datandoe to refresh the global balance after the previous transfer
+
+    post_source_balance = Decimal(_transfer.get_source_account_balance(_transfer.source_type))
+    post_destination_balance = _transfer.get_destination_account_balance(_transfer.destination_type)
+    assert post_source_balance == pre_source_balance - calc_transfer_amount
+    assert post_destination_balance == pre_destination_balance + calc_transfer_amount
+
+
+@pytest.mark.parametrize(
+    "amount_source, expected_source_balance, amount, fraction_of_balance, network_max_amount, network_max_fraction, calc_transfer_amount",
+    [
+        ("amount", 100000000000000000000, 100, 0.1, 100000000000000000000, 1, 100),
+        (
+            "fraction_of_source_balance",
+            99999999999999999900,
+            100000000000000000000,
+            0.0001,
+            100000000000000000000,
+            1,
+            9999999999999999,
+        ),
+    ],
+)
+def test_governance_transfer_amounts_all_or_nothing(
+    context,
+    asset,
+    proposer,
+    treasury_funding,
+    general_funding,
+    amount_source,
+    expected_source_balance,
+    amount,
+    fraction_of_balance,
+    network_max_amount,
+    network_max_fraction,
+    calc_transfer_amount,
+):
+    """
+    If the type of transfer is “All or nothing” then the minimum of either fraction_of_balance * source_balance and
+    the transfer amount is transfers between accounts. The transfer is recorded in Vega ledger movements even if the
+    amount is derived as zero (0028-GOVE-099)
+    """
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
         amount=amount,
         fraction_of_balance=fraction_of_balance,
         source_type="Reward",
@@ -436,7 +536,8 @@ def test_governance_transfer_amounts(
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
         already_scaled=True,
-        calc_balances=True,
+        calc_balances=False,
+        check_transfer_amount=calc_transfer_amount,
     )
     # assert _transfer.calc_transfer_amount == transfer_amount
     pre_source_balance = _transfer.get_source_account_balance(
