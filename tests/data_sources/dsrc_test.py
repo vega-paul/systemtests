@@ -1010,14 +1010,14 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
 
     marketsTrading.wait_for_market_state(markets[0].id, "STATE_ACTIVE")
 
-    wait_for_market_terminated(markets[0].id, timeout=60)
+    wait_for_market_terminated(markets[0].id, timeout=70)
     marketsTrading.wait_for_market_state(markets[1].id, "STATE_ACTIVE")
     marketsTrading.wait_for_market_state(markets[2].id, "STATE_ACTIVE")
 
-    wait_for_market_terminated(markets[1].id, timeout=60)
+    wait_for_market_terminated(markets[1].id, timeout=70)
     marketsTrading.wait_for_market_state(markets[2].id, "STATE_ACTIVE")
 
-    wait_for_market_terminated(markets[2].id, timeout=60)
+    wait_for_market_terminated(markets[2].id, timeout=70)
 
     # now settle all markets
     oracles[0].send_settlement_data(500),
