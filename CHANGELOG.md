@@ -262,3 +262,4 @@
 - [1996](https://github.com/vegaprotocol/system-tests/pull/1996) - Test coverage for `0069-VCBS-078`
 - [2000](https://github.com/vegaprotocol/system-tests/pull/2000) - Fix for `0069-VCBS-058`
 - [1972](https://github.com/vegaprotocol/system-tests/pull/1972) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`
+- [2125](https://github.com/vegaprotocol/system-tests/pull/2125) - Add support and subset of test coverage for governance transfers
