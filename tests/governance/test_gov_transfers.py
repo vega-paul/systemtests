@@ -99,6 +99,7 @@ def test_gov_transfer_proposer_min_reqs(context, transfer_market):
     assert not _transfer.success
     assert "proposer have insufficient governance token" in _transfer.error_details
 
+
 @pytest.mark.full
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_reward_general(context, proposer, general_funding, treasury_funding):
@@ -129,6 +130,7 @@ def test_gov_transfer_one_off_reward_general(context, proposer, general_funding,
     assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
     assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
 
+
 @pytest.mark.full
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_insurance_general(context, proposer, transfer_market, general_funding):
@@ -157,6 +159,7 @@ def test_gov_transfer_one_off_insurance_general(context, proposer, transfer_mark
     post_destination_balance = _transfer.get_destination_account_balance()
     assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
     assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
@@ -209,6 +212,7 @@ def test_gov_transfer_one_off_reward_insurance_reward(context, proposer, transfe
     post_destination_balance = _transfer.get_destination_account_balance()
     assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
     assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
@@ -265,6 +269,7 @@ def test_gov_transfer_one_off_reward_insurance_insurance(
     assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
     assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
 
+
 @pytest.mark.full
 @pytest.mark.gov_transfers
 def test_gov_transfer_invalid_types(context, asset, proposer):
@@ -314,6 +319,7 @@ def test_gov_transfer_invalid_types(context, asset, proposer):
         assert any(err in _transfer.wallet_exception for err in ["is required", "is not a valid value"])
         assert any(field in _transfer.wallet_exception for field in ["source_type", "destination_type"])
 
+
 @pytest.mark.full
 def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
     """
@@ -360,6 +366,7 @@ def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
     _transfer.propose(proposer, proposal_exception_expected=True)
     assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
 
+
 @pytest.mark.full
 @pytest.mark.parametrize("fraction_of_balance", [0, -0.01, "A"])
 def test_governance_transfer_fraction_of_balance(
@@ -388,6 +395,7 @@ def test_governance_transfer_fraction_of_balance(
             "proposal_submission.terms.change.new_transfer.changes.fraction_of_balance (is not a valid value)",
         ]
     )
+
 
 @pytest.mark.full
 @pytest.mark.parametrize(
@@ -485,6 +493,7 @@ def test_governance_transfer_amounts_best_effort(
     post_destination_balance = _transfer.get_destination_account_balance()
     assert post_source_balance == pre_source_balance - calc_transfer_amount
     assert post_destination_balance == pre_destination_balance + calc_transfer_amount
+
 
 @pytest.mark.full
 @pytest.mark.parametrize(
