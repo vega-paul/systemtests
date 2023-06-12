@@ -375,7 +375,8 @@ class Proposal:
             "proposalSubmission": MessageToDict(self.submission, including_default_value_fields=True),
         }
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.proposer, req)
-        self.submit_block = networkMod.get_api_statistics().statistics.block_height
+        self.proposal_submit_block = int(networkMod.get_api_statistics().statistics.block_height)
+        self.proposal_submit_epoch = int(networkMod.getEpochData().epoch.seq)
         self.proposal_submit_time = time.time()
 
         # assign close/enactment times based on actual trx send timings
@@ -1063,13 +1064,15 @@ class GovernanceTransfer(Proposal):
         source=None,
         destination=None,
         one_off=None,
-        transfer_start_epoch=None,
-        transfer_end_epoch=None,
+        start_offset=None,
+        end_offset=None,
+        start_epoch=None,
+        end_epoch=None,
         fraction_of_balance: int = 0.01,
         closeTimeOffset: int = 10,
         enactTimeOffset: int = 12,
         transfer_deliver_on=None,
-        expected_status="STATUS_DONE",
+        expected_end_status="STATUS_DONE",
         already_scaled=False,
         calc_balances=True,
         check_transfer_amount=None,
@@ -1104,7 +1107,7 @@ class GovernanceTransfer(Proposal):
         self.fraction_of_balance = fraction_of_balance
         self.destination = destination
         self.transfer_type = transfer_type
-        self.expected_status = expected_status
+        self.expected_end_status = expected_end_status
         self.check_transfer_amount = check_transfer_amount
 
         # handle destination of party_id -> pubkey
@@ -1115,13 +1118,24 @@ class GovernanceTransfer(Proposal):
                 self.destination_pk = self.destination
         else:
             self.destination_pk = None
-        self.one_off = one_off  # define a time for delivery
+        self.one_off = one_off
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
-        self.transfer_start_epoch = transfer_start_epoch  # define a start epoch and an optional end epoch. In such case
+        # define a time for delivery
+        if start_offset is not None:
+            self.start_offset = start_offset
+            self.end_offset = end_offset
+            cur_epoch = networkMod.getEpochData().epoch.seq
+            self.start_epoch = cur_epoch + self.start_offset
+            self.end_epoch = self.start_epoch + self.end_offset
+        else:
+            self.start_epoch = start_epoch
+            self.end_epoch = end_epoch
+        logging.info(f"Recurring transfer {self.start_epoch=}")
+        logging.info(f"Recurring transfer {self.end_epoch=}")
 
-        # the transfer will be executed every epoch while still active
-        self.transfer_end_epoch = transfer_end_epoch
+        if transfer_deliver_on is not None:
+            transfer_deliver_on = int(transfer_deliver_on) * 1000000000
         self.transfer_deliver_on = transfer_deliver_on
 
         if not self.already_scaled:
@@ -1138,6 +1152,10 @@ class GovernanceTransfer(Proposal):
         elif check_transfer_amount is not None:
             self.calc_transfer_amount = check_transfer_amount
 
+        self.pre_source_balance = self.get_source_account_balance()
+        self.pre_destination_balance = self.get_destination_account_balance()
+
+
     def generate_submission(self):
         submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
@@ -1152,6 +1170,7 @@ class GovernanceTransfer(Proposal):
                         destination_type=self.destination_type,
                         destination=self.destination_pk,
                         one_off=gov.OneOffTransfer(deliver_on=self.transfer_deliver_on),
+                        recurring=gov.RecurringTransfer(start_epoch=self.start_epoch, end_epoch=self.end_epoch)
                     )
                 ),
             ),
@@ -1219,46 +1238,47 @@ class GovernanceTransfer(Proposal):
 
         # best effort calc
         if self.transfer_type == "Best_Effort":
-            self.calc_transfer_amount = Decimal(
-                min(
-                    self.fraction_of_source_balance,
-                    self.amount,
-                    self.network_max_amount,
-                    self.network_fraction_of_source_balance,
-                )
+            self.calc_transfer_amount = min(
+                self.fraction_of_source_balance,
+                self.amount,
+                self.network_max_amount,
+                self.network_fraction_of_source_balance,
             )
 
             logging.info(
                 f"Calculating transfer amount->{self.fraction_of_balance=} {self.amount=} {self.fraction_of_source_balance=} {self.source_balance=} {self.network_max_amount=} {self.network_max_fraction=} {self.network_fraction_of_source_balance=}"
             )
         else:
-            self.calc_transfer_amount = Decimal(
-                min(
-                    self.fraction_of_source_balance,
-                    self.amount,
-                )
+            self.calc_transfer_amount = min(
+                self.fraction_of_source_balance,
+                self.amount,
             )
 
             logging.info(
                 f"Calculating transfer amount->{self.fraction_of_balance=} {self.amount=} {self.fraction_of_source_balance=} {self.source_balance=}"
             )
-
+        # assert self.calc_transfer_amount > 0, f"Transfer amount is zero {self.calc_transfer_amount}"
         logging.info(f"Calculated transfer amount->{self.calc_transfer_amount}")
 
-    def confirm_transfer(self, status_to_find="STATUS_DONE"):
+    @timefunc
+    def confirm_transfer_persisted(self, status_to_find="STATUS_DONE"):
         """
         Search for transfer event using proposal id
         """
+        self.transfer_status = status_to_find
         assert self.id is not None
         logging.info(f"Confirm transfer hash via event...{self.id}")
         transfer_events = utils.scan_events(
             busEventTypeDict.get("Transfer")["Name"],
-            search_list=[self.id, status_to_find],
+            search_list=[self.id, self.transfer_status ],
             rows_reqd=1,
         )
 
-        assert len(transfer_events) == 1, f"Expected only {status_to_find} transfer event - found {transfer_events}"
-        logging.info(f"Transfer {status_to_find} event found")
+        assert len(transfer_events) == 1, f"Expected only {self.transfer_status } transfer event - found {transfer_events}"
+        logging.info(f"Transfer event found {transfer_events[0]}")
+        self.transfer_status = json.loads(transfer_events[0])["transfer"]["status"]
+        self.transfer_event = json.loads(transfer_events[0])["transfer"]
+
 
         self.assert_transfer_event(transfer_events[0])
 
@@ -1268,6 +1288,14 @@ class GovernanceTransfer(Proposal):
         assert CheckFinalProposalState(self.context, self.ref, max_wait=5, state="Enacted")
         assert GetVoteCountForProposalId(self.context, self.id, "yes") == 1
 
+        # save epoch trx was submitted
+        self.transfer_submit_block = json.loads(transfer_events[0])["id"].split("-")[0]
+        epoch_events = busEventTypeDict.get("EpochUpdate")["Name"]
+        event = utils.scan_events(epoch_events, rows_reqd=1, extra=self.transfer_submit_block) # proposal
+        e_json = json.loads(event[0])
+        self.submitted_epoch = int(e_json["id"].split("-")[0])
+        logging.info(f"Recurring transfer {self.submitted_epoch=}")
+
     def assert_transfer_event(self, event):
         """
         Ensure transfer event data matches expected
@@ -1275,13 +1303,93 @@ class GovernanceTransfer(Proposal):
         logging.info(f"Validating transfer event")
         dict_event = json.loads(event)
         transfer_dict = dict_event["transfer"]
-        assert transfer_dict["amount"] == str(self.calc_transfer_amount)
+        if self.transfer_status == "STATUS_DONE":
+            assert transfer_dict["amount"] == str(self.calc_transfer_amount)
+        else:
+            assert transfer_dict["amount"] == str(0)
         assert transfer_dict["asset"] == self.asset_id
         assert transfer_dict["fromAccountType"] == self.source_type
-        assert transfer_dict["oneOffGovernance"] == {}
+        if self.transfer_deliver_on is not None:
+            assert transfer_dict["oneOffGovernance"]["deliverOn"] == str(self.transfer_deliver_on)
+        else:
+            assert "oneOffGovernance" not in transfer_dict
+        if self.start_epoch is not None:
+            assert transfer_dict["recurringGovernance"].get("startEpoch") == str(self.start_epoch)
+            assert transfer_dict["recurringGovernance"].get("endEpoch") == str(self.end_epoch)
+        else:
+            assert "recurringGovernance" not in transfer_dict
         assert transfer_dict["reference"] == self.ref
-        assert transfer_dict["status"] == self.expected_status
+        assert transfer_dict["status"] == self.transfer_status
         assert transfer_dict["toAccountType"] == self.destination_type
+
+    def wait_for_delivery_time(self):
+        """
+        Wait for time_update block time to exceed deliverOn time for transfer
+        We dont expect transfer to appear until then
+        """
+        if self.transfer_deliver_on <= time.time():
+            logging.info(f"Transfer executed")
+            return
+        else:
+            # loop on time_update event
+            hit_delivery_time = False
+            timeout = 60
+
+            i = 0
+            now = time.time()
+            while not hit_delivery_time and not now + timeout < time.time():
+                block_time = utils.latest_block_time()
+                hit_delivery_time = block_time >= self.transfer_deliver_on
+                if not hit_delivery_time:
+                    i += 1
+                    if i % 30 == 0:
+                        logging.info(f"Waiting for {block_time=} >= {self.transfer_deliver_on=}")
+                    time.sleep(0.2)
+            if not hit_delivery_time:
+                raise AssertionError(
+                    f"Timed out waiting for block time > delivery time {block_time=} {self.transfer_deliver_on}"
+                )
+            else:
+                logging.info(f"Found {block_time=} >= {self.transfer_deliver_on=}")
+                return True
+
+    def confirm_recurring_epochs(self):
+        """
+        iterate over recurring epoch and confirm source/destination balance for each epoch
+        """
+        start_source_balance = self.get_source_account_balance()
+        start_destination_balance = self.get_destination_account_balance()
+        all_epochs_checked = False
+
+        logging.info(f"Recurring transfer {start_source_balance=}")
+        logging.info(f"Recurring transfer {start_destination_balance=}")
+        c = 0
+        while not all_epochs_checked:
+            cur_epoch = int(networkMod.getEpochData().epoch.seq)
+            if  cur_epoch< self.start_epoch:
+                time.sleep(0.2)
+                c += 1
+                if c % 10 == 0:
+                    logging.info(f"Waiting for to reach {self.start_epoch=} currently at {cur_epoch=}")
+            else:
+                if not cur_epoch>confirmed_epoch:
+                    continue
+                new_source_balance = self.get_source_account_balance()
+                new_destination_balance = self.get_destination_account_balance()
+                assert new_source_balance == start_source_balance - self.calc_transfer_amount
+                assert new_destination_balance == start_destination_balance + self.calc_transfer_amount
+
+                # finish if curr epoch > start+end offset
+                if int(networkMod.getEpochData().epoch.seq) > self.end_epoch + 1:
+                    break
+                confirmed_epoch = int(networkMod.getEpochData().epoch.seq)
+
+        logging.info(f"Confirmed recurring transfers across epochs {self.start_epoch} to "
+                     f"{self.end_epoch}")
+        end_source_balance = self.get_source_account_balance()
+        end_destination_balance = self.get_destination_account_balance()
+        logging.info(f"Recurring transfer {end_source_balance=}")
+        logging.info(f"Recurring transfer {end_destination_balance=}")
 
 
 class Market(Proposal):

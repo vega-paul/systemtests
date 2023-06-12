@@ -1,16 +1,17 @@
 import itertools
 import logging
+import time
 import uuid
 import pytest
-from google.protobuf.json_format import MessageToJson
 
 import settings
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
-from modules.govMod.governMod import GovernanceTransfer
+from modules.govMod.governMod import GovernanceTransfer, api
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
+from modules.utils import utils
 
 
 @pytest.fixture(autouse=True)
@@ -118,18 +119,15 @@ def test_gov_transfer_one_off_reward_general(context, proposer, general_funding,
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
     )
-    pre_source_balance = _transfer.get_source_account_balance()
-    pre_destination_balance = _transfer.get_destination_account_balance()
 
     _transfer.propose(proposer)
-    _transfer.confirm_transfer()
+    _transfer.confirm_transfer_persisted()
 
     # confirm balances received
     post_source_balance = _transfer.get_source_account_balance()
     post_destination_balance = _transfer.get_destination_account_balance()
-    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
-    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
-
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
@@ -148,17 +146,15 @@ def test_gov_transfer_one_off_insurance_general(context, proposer, transfer_mark
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
     )
-    pre_source_balance = _transfer.get_source_account_balance()
-    pre_destination_balance = _transfer.get_destination_account_balance()
 
     _transfer.propose(proposer)
-    _transfer.confirm_transfer()
+    _transfer.confirm_transfer_persisted()
 
     # confirm balances received
     post_source_balance = _transfer.get_source_account_balance()
     post_destination_balance = _transfer.get_destination_account_balance()
-    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
-    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
 
 
 @pytest.mark.full
@@ -179,17 +175,15 @@ def test_gov_transfer_one_off_reward_insurance_reward(context, proposer, transfe
         destination=transfer_market,
         asset_id=context["gov_transfer_asset"],
     )
-    pre_source_balance = _transfer.get_source_account_balance()
-    pre_destination_balance = _transfer.get_destination_account_balance()
 
     _transfer.propose(proposer)
-    _transfer.confirm_transfer()
+    _transfer.confirm_transfer_persisted()
 
     # confirm balances received
     post_source_balance = _transfer.get_source_account_balance()
     post_destination_balance = _transfer.get_destination_account_balance()
-    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
-    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
 
     # now transfer back to insurance
 
@@ -201,17 +195,15 @@ def test_gov_transfer_one_off_reward_insurance_reward(context, proposer, transfe
         destination_type="Reward",
         asset_id=context["gov_transfer_asset"],
     )
-    pre_source_balance = _transfer.get_source_account_balance()
-    pre_destination_balance = _transfer.get_destination_account_balance()
 
     _transfer.propose(proposer)
-    _transfer.confirm_transfer()
+    _transfer.confirm_transfer_persisted()
 
     # confirm balances received
     post_source_balance = _transfer.get_source_account_balance()
     post_destination_balance = _transfer.get_destination_account_balance()
-    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
-    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
 
 
 @pytest.mark.full
@@ -234,17 +226,15 @@ def test_gov_transfer_one_off_reward_insurance_insurance(
         destination=transfer_market,
         asset_id=context["gov_transfer_asset"],
     )
-    pre_source_balance = _transfer.get_source_account_balance()
-    pre_destination_balance = _transfer.get_destination_account_balance()
 
     _transfer.propose(proposer)
-    _transfer.confirm_transfer()
+    _transfer.confirm_transfer_persisted()
 
     # confirm balances received
     post_source_balance = _transfer.get_source_account_balance()
     post_destination_balance = _transfer.get_destination_account_balance()
-    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
-    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
 
     # now transfer back to insurance
 
@@ -257,17 +247,14 @@ def test_gov_transfer_one_off_reward_insurance_insurance(
         destination=transfer_market2,
         asset_id=context["gov_transfer_asset"],
     )
-    pre_source_balance = _transfer.get_source_account_balance()
-    pre_destination_balance = _transfer.get_destination_account_balance()
-
     _transfer.propose(proposer)
-    _transfer.confirm_transfer()
+    _transfer.confirm_transfer_persisted()
 
     # confirm balances received
     post_source_balance = _transfer.get_source_account_balance()
     post_destination_balance = _transfer.get_destination_account_balance()
-    assert post_source_balance == pre_source_balance - _transfer.calc_transfer_amount
-    assert post_destination_balance == pre_destination_balance + _transfer.calc_transfer_amount
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
 
 
 @pytest.mark.full
@@ -477,21 +464,19 @@ def test_governance_transfer_amounts_best_effort(
         calc_balances=False,
         check_transfer_amount=calc_transfer_amount,
     )
-    # assert _transfer.calc_transfer_amount == transfer_amount
-    pre_source_balance = _transfer.get_source_account_balance(expected_value=expected_source_balance)
-    pre_destination_balance = _transfer.get_destination_account_balance()
 
     _transfer.propose(proposer)
-    _transfer.confirm_transfer()
+    _transfer.confirm_transfer_persisted()
 
     # Confirm balances received
     # We do need to wait for expected global balance here as the test iteration speed sometimes does not allow time
     # for the datandoe to refresh the global balance after the previous transfer
 
+    # confirm balances received
     post_source_balance = _transfer.get_source_account_balance()
     post_destination_balance = _transfer.get_destination_account_balance()
-    assert post_source_balance == pre_source_balance - calc_transfer_amount
-    assert post_destination_balance == pre_destination_balance + calc_transfer_amount
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
 
 
 @pytest.mark.full
@@ -544,18 +529,112 @@ def test_governance_transfer_amounts_all_or_nothing(
         calc_balances=False,
         check_transfer_amount=calc_transfer_amount,
     )
-    # assert _transfer.calc_transfer_amount == transfer_amount
-    pre_source_balance = _transfer.get_source_account_balance(expected_value=expected_source_balance)
-    pre_destination_balance = _transfer.get_destination_account_balance()
 
     _transfer.propose(proposer)
-    _transfer.confirm_transfer()
+    _transfer.confirm_transfer_persisted()
 
     # Confirm balances received
     # We do need to wait for expected global balance here as the test iteration speed sometimes does not allow time
     # for the datandoe to refresh the global balance after the previous transfer
 
+    # confirm balances received
     post_source_balance = _transfer.get_source_account_balance()
     post_destination_balance = _transfer.get_destination_account_balance()
-    assert post_source_balance == pre_source_balance - calc_transfer_amount
-    assert post_destination_balance == pre_destination_balance + calc_transfer_amount
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+
+
+
+@pytest.mark.gov_transfers
+def test_governance_transfer_one_off_delivery(context, proposer, treasury_funding, general_funding):
+    """
+    If the proposal is one off it can define a time for delivery. Whenever the block time is after the delivery
+    time, the transfer will execute. If there is no delivery time the one off transfer will execute immediately
+    0028-GOVE-106
+    """
+
+    delivery_on = int(time.time() + 60)
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        transfer_deliver_on=delivery_on,
+    )
+
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+
+    # confirm balances not received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance != _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance != _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+
+    _transfer.wait_for_delivery_time()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+
+    # deliverOn less than current time
+
+    delivery_on = 1
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        transfer_deliver_on=delivery_on,
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_REJECTED")
+
+
+
+
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_governance_transfer_recurring(context, proposer, treasury_funding, general_funding):
+    """
+    For a recurring proposal, the proposal is only active from defined start epoch and optional end epoch, the
+    transfer will be executed every epoch while the proposal is active. (0028-GOVE-104)
+    """
+
+    # start epoch before current epoch
+    utils.reset_epoch(context, "15s")
+
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        amount=0.00122,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=5,
+        end_offset=7,
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+    _transfer.confirm_recurring_epochs()
+
+    # end before start
+

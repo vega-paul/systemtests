@@ -689,13 +689,14 @@ def assert_party_rewards(
 
 
 def fund_global_reward_account(context, token_amount=None, asset_id=None, from_account=None, timeout=10):
-    # Fund the global rewards account
+    # Fund the global rewards account, use supplied asset and from_account if supplied
     if asset_id is None:
         treasury_asset_id = networkMod.return_VEGA_asset_details()[1]
     else:
         treasury_asset_id = asset_id
+
     if from_account is None:
-        transfer_from_account = context[from_account][0][0]
+        transfer_from_account = context["rewards_trader"][0][0]
     else:
         transfer_from_account = from_account
 

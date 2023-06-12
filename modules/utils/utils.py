@@ -551,8 +551,8 @@ def scan_events(
                                     continue
 
                         if "EPOCH" in event_type:
-                            block_id_json_row = json.loads(row)["id"].split("-", 1)
-                            if not extra or (block_id_json_row > extra):
+                            block_id_json_row = int(json.loads(row)["id"].split("-", 1)[0])
+                            if not extra or (block_id_json_row > int(extra)):
                                 add_row = True
 
                         # votes - collect single matching proposal vote event
@@ -1722,3 +1722,13 @@ def convert_normal_timestamp_to_unix_timestamp(timestamp=None):
 def clean_up_files(file_path=None):
     for file in glob.glob(f"{file_path}"):
         os.remove(f"{file}")
+
+
+def latest_block_time():
+    log_file = f"{ROOT_DIR}/eventscanner/BUS_EVENT_TYPE_TIME_UPDATE.txt"
+    with open(log_file, "r") as f:
+        lines = f.read().splitlines()
+        last_line = lines[-1]
+    block_ts = json.loads(last_line)["timeUpdate"].get("timestamp")
+    ms_removed = int(float(block_ts) / 1000000000)  # billionths of a second
+    return ms_removed
