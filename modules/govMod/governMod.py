@@ -1035,6 +1035,15 @@ class FreeFormProposal(Proposal):
         self.enactTimeOffset = enactTimeOffset
         self.description = description
 
+    @property
+    def enactment_time(self):
+        """Returns the time the proposal is expected to enact"""
+        # Freeform proposals are special, in that they don't specify an enactment timestamp in the submission, but
+        # instead, enact when the proposal closes.
+        # Times expressed in nanoseconds, but expected auction will be rounded to nearest second.
+        expected_auction_end = utils.seconds_to_nanoseconds(self.submission.terms.closing_timestamp)
+        return expected_auction_end
+
     def generate_submission(self):
         submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
