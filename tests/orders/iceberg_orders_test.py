@@ -231,3 +231,56 @@ def test_iceberg_market_order(context, order_param, market):
         reduce_only=False,
         wallet_error_msg=error_message,
     )
+
+
+@pytest.mark.full
+@pytest.mark.order_types
+@pytest.mark.iceberg
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (
+            1000000,
+            10000000,
+            500000,
+            "order_submission.iceberg_opts.initial_peak_size (must be <= order_submission.size)",
+        ),
+        (10000000, 1000000, -1, "Value out of range:"),
+        (10000000, -1, 500000, "Value out of range:"),
+        (
+            10000000,
+            100000,
+            500000,
+            "order_submission.iceberg_opts.initial_peak_size (must be >= order_submission.iceberg_opts.minimum_peak_size)",
+        ),
+    ],
+    indirect=True,
+)
+def test_iceberg_order_size_validations(context, order_param, market):
+    """
+    An iceberg order with initial peak size greater than the total order size is rejected with a valid error message (0014-ORDT-020)
+    An iceberg order with minimum peak size less than 0 is rejected with a valid error message (0014-ORDT-021)
+    An iceberg order with minimum peak size greater than initial peak size is rejected with a valid error message (0014-ORDT-022)
+    """
+    total_size = order_param[0]
+    initial_peak_size = order_param[1]
+    minimum_peak_size = order_param[2]
+    error_message = order_param[3]
+
+    ord_ref, id = ordersMod.iceberg_order_submit(
+        context,
+        market=market,
+        price=95000000,
+        size=total_size,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTT",
+        expireInSecs=300,
+        confirm_order=True,
+        initial_peak_size=initial_peak_size,
+        minimum_peak_size=minimum_peak_size,
+        post_only=False,
+        reduce_only=False,
+        wallet_error_msg=error_message,
+        already_scaled=True,
+    )
