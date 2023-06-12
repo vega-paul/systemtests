@@ -2178,10 +2178,3 @@ def wait_for_mtm_timestamp_to_be(market, value, timeout=5):
         except:
             time.sleep(1)
     assert mtm_timestamp >= value, "Expect MTM timestamp not found"
-
-
-def get_market_expected_auction_start(market_proposal):
-    """Returns the time the auction is expected to start for the provided market"""
-    # Times expressed in nanoseconds, but expected auction will be rounded to nearest second.
-    expected_auction_start = utils.seconds_to_nanoseconds(market_proposal.submission.terms.closing_timestamp)
-    return expected_auction_start
