@@ -14,6 +14,7 @@ def setup(context):
     governMod.market(context, create_new=True)
 
 
+@pytest.mark.full
 @pytest.mark.order_types
 @pytest.mark.iceberg
 @pytest.mark.parametrize(
@@ -63,6 +64,7 @@ def test_iceberg_order_submit(context, market, order_param):
     assert iceberg_details["minimumPeakSize"] == str(marketsTrading.apply_position_precision(market, minimum_peak_size))
 
 
+@pytest.mark.full
 @pytest.mark.order_types
 @pytest.mark.iceberg
 @pytest.mark.parametrize(
@@ -128,6 +130,7 @@ def test_iceberg_order_execution_flags(context, order_param, market):
         )
 
 
+@pytest.mark.full
 @pytest.mark.order_types
 @pytest.mark.iceberg
 @pytest.mark.parametrize(
@@ -168,6 +171,7 @@ def test_iceberg_limit_order_with_non_persistent_tif(context, order_param, marke
     )
 
 
+@pytest.mark.full
 @pytest.mark.order_types
 @pytest.mark.iceberg
 @pytest.mark.parametrize(

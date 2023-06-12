@@ -1,6 +1,5 @@
 import logging
 import time
-
 import pytest
 
 from modules.assetsMod import astsMod
@@ -981,58 +980,44 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
     """
     # 0048-DSRI-014
     Multiple markets with time based termination are terminated at different times and settled successfully
+    Submit Market1, Market2, Market3 with time interval of 40,80,120 seconds
+    Test Expects the Market to show the status STATE_TRADING_TERMINATED and active markets in STATE_ACTIVE
+    Note: When test fails locally then try to increase time interval
     """
-    first_termination = str(int(time.time() + 40))
-    second_termination = str(int(time.time() + 60))
-    third_termination = str(int(time.time() + 80))
 
-    oracles = []
+    # to faster the reset_market process traders are created beforehand
+    marketsTrading.traders(context, trader_type="auction_volume_traders", count=2, asset_to_deposit=asset)
 
-    settle_key_name1 = "oracle.test.settlement" + utils.stringRand(5)
-    oracles.append(
-        governMod.Oracle(
-            term_wallet_id=traders[0],
-            term_data_source_spec_type="external",
-            term_filter_value=first_termination,
-            settle_key_name=settle_key_name1,
-        )
-    )
-    settle_key_name2 = "oracle.test.settlement" + utils.stringRand(5)
-    oracles.append(
-        governMod.Oracle(
-            term_data_source_spec_type="external",
-            term_wallet_id=traders[1],
-            term_filter_value=second_termination,
-            settle_key_name=settle_key_name2,
-        )
-    )
-    settl_key_name3 = "oracle.test.settlement" + utils.stringRand(5)
-    oracles.append(
-        governMod.Oracle(
-            term_data_source_spec_type="external",
-            term_wallet_id=traders[2],
-            term_filter_value=third_termination,
-            settle_key_name=settl_key_name3,
-        )
-    )
-
+    time_interval = [int(time.time()) + 70, int(time.time()) + 75, int(time.time()) + 77]
     markets = []
+    oracles = []
 
     for m in range(3):
         logging.info(f"Proposing makret {m}")
+        settl_key_name = "oracle.test.settlement" + utils.stringRand(5)
+        oracles.append(
+            governMod.Oracle(
+                term_data_source_spec_type="external",
+                term_wallet_id=traders[m],
+                term_filter_value=str(time_interval[m]),
+                settle_key_name=settl_key_name,
+            )
+        )
         m = governMod.Market(context, proposer=proposer, oracle=oracles[m])
         m.propose(proposer)
         ordersMod.reset_market(context, m.id)
         markets.append(m)
 
-    wait_for_market_terminated(markets[0].id, timeout=60)
+    marketsTrading.wait_for_market_state(markets[0].id, "STATE_ACTIVE")
+
+    wait_for_market_terminated(markets[0].id, timeout=70)
     marketsTrading.wait_for_market_state(markets[1].id, "STATE_ACTIVE")
     marketsTrading.wait_for_market_state(markets[2].id, "STATE_ACTIVE")
 
-    wait_for_market_terminated(markets[1].id, timeout=60)
+    wait_for_market_terminated(markets[1].id, timeout=70)
     marketsTrading.wait_for_market_state(markets[2].id, "STATE_ACTIVE")
 
-    wait_for_market_terminated(markets[2].id, timeout=60)
+    wait_for_market_terminated(markets[2].id, timeout=70)
 
     # now settle all markets
     oracles[0].send_settlement_data(500),
