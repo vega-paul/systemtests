@@ -1743,3 +1743,13 @@ def convert_normal_timestamp_to_unix_timestamp(timestamp=None):
 def clean_up_files(file_path=None):
     for file in glob.glob(f"{file_path}"):
         os.remove(f"{file}")
+
+
+def seconds_to_nanoseconds(timestamp):
+    """Returns the timestamp corrected to nanoseconds."""
+    return int(timestamp) * 1_000_000_000
+
+
+def nanoseconds_to_seconds(timestamp):
+    """Returns the timestamp corrected to seconds."""
+    return int(timestamp) / 1_000_000_000

@@ -634,7 +634,7 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
         logging.info(f"TRX response {r.text}")
         if r.status_code != 200:
             logging.info(f"<{r.status_code}> {r.reason} - failed to sign tx {r.text} request {req}")
-            return r.text  # typically the test will assert response
+            return str(r.json())  # typically the test will assert response
         return r.json()
 
 

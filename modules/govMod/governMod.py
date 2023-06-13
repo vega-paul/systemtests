@@ -143,6 +143,20 @@ class Proposal:
         self.submit_only = False
 
     @property
+    def closing_time(self):
+        """Returns the time the proposal is expected to close"""
+        # Times expressed in nanoseconds, but expected auction will be rounded to nearest second.
+        expected_auction_start = utils.seconds_to_nanoseconds(self.submission.terms.closing_timestamp)
+        return expected_auction_start
+
+    @property
+    def enactment_time(self):
+        """Returns the time the proposal is expected to enact"""
+        # Times expressed in nanoseconds, but expected auction will be rounded to nearest second.
+        expected_auction_end = utils.seconds_to_nanoseconds(self.submission.terms.enactment_timestamp)
+        return expected_auction_end
+
+    @property
     def submission(self):
         if not self._submission:
             self._submission = self.generate_submission()
@@ -381,10 +395,6 @@ class Proposal:
             self.vote_closure_time = self.proposal_submit_time + int(self.closeTimeOffset)
         else:
             self.vote_closure_time = self.submission.terms.closing_timestamp
-        if self.enact_time is None:
-            self.enactment_time = self.proposal_submit_time + int(self.enactTimeOffset)
-        else:
-            self.enactment_time = self.submission.terms.enactment_timestamp
 
         self.wallet_response = wallet_response
 
@@ -1040,6 +1050,15 @@ class FreeFormProposal(Proposal):
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
         self.description = description
+
+    @property
+    def enactment_time(self):
+        """Returns the time the proposal is expected to enact"""
+        # Freeform proposals are special, in that they don't specify an enactment timestamp in the submission, but
+        # instead, enact when the proposal closes.
+        # Times expressed in nanoseconds, but expected auction will be rounded to nearest second.
+        expected_auction_end = utils.seconds_to_nanoseconds(self.submission.terms.closing_timestamp)
+        return expected_auction_end
 
     def generate_submission(self):
         submission = cmd.ProposalSubmission(

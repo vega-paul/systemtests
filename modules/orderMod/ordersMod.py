@@ -364,8 +364,12 @@ def iceberg_order_submit(
     submission.side = sideDict.get(side)["Val"]
     submission.size = precision_size
     submission.reference = ord_ref
-    submission.iceberg_opts.initial_peak_size = precision_initial_peak
-    submission.iceberg_opts.minimum_peak_size = precision_minimum_peak
+    try:
+        submission.iceberg_opts.initial_peak_size = precision_initial_peak
+        submission.iceberg_opts.minimum_peak_size = precision_minimum_peak
+    except ValueError as e:
+        assert wallet_error_msg in str(e)
+        return None, None
     submission.price = str(precision_price)
     submission.post_only = post_only
     submission.reduce_only = reduce_only
