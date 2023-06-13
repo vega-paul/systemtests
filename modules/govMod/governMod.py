@@ -1091,7 +1091,7 @@ class Market(Proposal):
         ins_quote="USD",
         rmod_tau=0.00011407711613050422,
         closeTimeOffset=PROPOSAL_BASE_TIME,
-        enactTimeOffset=PROPOSAL_BASE_TIME,
+        enactTimeOffset=PROPOSAL_BASE_TIME + 1,  # Can make 0 after https://github.com/vegaprotocol/vega/issues/8477
         close_time=None,
         enact_time=None,
         time_window=10,

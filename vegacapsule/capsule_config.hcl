@@ -128,7 +128,7 @@ EOT
 		"governance.proposal.updateNetParam.minClose": "1s",
 		"governance.proposal.updateNetParam.minEnact": "1s",
 		"governance.proposal.updateNetParam.requiredParticipation": "0.00000015",
-		"market.auction.minimumDuration": "0s",
+		"market.auction.minimumDuration": "1s",
 		"market.fee.factors.infrastructureFee": "0.001",
 		"market.fee.factors.makerFee": "0.004",
 		"market.liquidity.stakeToCcyVolume": "0.2",
