@@ -1762,7 +1762,6 @@ class Market(Proposal):
             self.parent_market_id = None
             self.insurance_pool_fraction = None
 
-
     def propose(
         self,
         proposer,
@@ -1803,14 +1802,17 @@ class Market(Proposal):
                     return
 
     def generate_submission(self):
-        parent_market_id = ""
-        insurance_pool_fraction = ""
+        successor = None
 
         if self.parent_market_id is not None:
-            parent_market_id = self.parent_market_id
+            insurance_pool_fraction = ""
+            if self.insurance_pool_fraction is not None:
+                insurance_pool_fraction = str(self.insurance_pool_fraction)
 
-        if self.insurance_pool_fraction is not None:
-            insurance_pool_fraction = str(self.insurance_pool_fraction)
+            successor = gov.SuccessorConfiguration(
+                parent_market_id=self.parent_market_id,
+                insurance_pool_fraction=insurance_pool_fraction,
+            )
 
         return cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
@@ -1829,10 +1831,7 @@ class Market(Proposal):
                         lp_price_range=str(self.lp_price_range),
                         linear_slippage_factor=str(self.linear_slippage_factor),
                         quadratic_slippage_factor=str(self.quadratic_slippage_factor),
-                        successor=gov.SuccessorConfiguration(
-                            parent_market_id=parent_market_id,
-                            insurance_pool_fraction=insurance_pool_fraction,
-                        )
+                        successor=successor,
                     ),
                 ),
             ),
