@@ -187,6 +187,7 @@ def check_network_params(network_params):
         'governance.proposal.transfer.maxAmount',
         'governance.proposal.transfer.maxFraction',
         #### END: https://github.com/vegaprotocol/vega/pull/7466
+        'market.liquidity.successorLaunchWindowLength', # https://github.com/vegaprotocol/vega/pull/8406
     ]
 
     # With that done, we can compare, and keep a list of the different params
