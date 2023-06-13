@@ -4,6 +4,7 @@ import time
 
 import pytest
 
+import grpc
 import settings
 from modules.assetsMod import astsMod
 from modules.networkMod import networkMod
@@ -13,6 +14,8 @@ from modules.govMod import governMod
 from modules.govMod.governMod import Market, Asset
 from modules.orderMod import ordersMod
 from settings import busEventTypeDict, INVALID_TEST_ASSET_ID
+from modules.apiMod import apiMod
+from google.protobuf.json_format import MessageToDict
 
 context = None
 
@@ -22,6 +25,8 @@ context = None
 # minValidPrice = marketsTrading.remove_market_precision(market=None, precision_amount=num, override_market_precision=6)
 # maxValidPrice = marketsTrading.remove_market_precision(market=None, precision_amount=num2, override_market_precision=6)
 # print(minValidPrice, maxValidPrice)
+
+api = apiMod.get_api()
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -435,13 +440,13 @@ def test_market_with_no_lp(context):
     )
 
 
+@pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
-def test_successor_market_with_invalid_parent_fails(context):
+def test_successor_market_with_invalid_parent_fails(context, proposer):
     """
     Ensure successor markets with an invalid parent id are rejected
     """
-    proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer=proposer, parent_market_id="deadbeef")
     market.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert market.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
@@ -449,6 +454,7 @@ def test_successor_market_with_invalid_parent_fails(context):
 
 @pytest.mark.successor_markets
 @pytest.mark.markets
+@pytest.mark.full
 def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
     """
     Ensure a market can be proposed, specifying a parent market.
@@ -498,14 +504,13 @@ def test_successor_market_with_invalid_insurance_pool_fraction(context, insuranc
 
     # Now we create the child and use the parent we created
     child = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=insurance_pool_fraction)
-    child.propose(proposer, state="Rejected", proposal_exception_expected=True)
-    assert child.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
+    child.propose(proposer, state="Rejected", wallet_exception_expected=True)
 
 
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
-def test_succeessor_market_with_incompatible_settlement_asset(context, proposer):
+def test_successor_market_with_incompatible_settlement_asset(context, proposer):
     """
     If the successor market specifies a different settlement asset in the product, the proposal is rejected
     """
@@ -519,3 +524,99 @@ def test_succeessor_market_with_incompatible_settlement_asset(context, proposer)
     child = Market(context, proposer, assetId=asset.id, parent_market_id=parent.id, insurance_pool_fraction="0.5")
     child.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert child.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_list_successor_markets_parent_only(context, proposer):
+    """
+    ListSuccessorMarkets should return the first market in the succession line
+    when there are no child markets.
+    """
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+
+    core_grpc_request = api.trd_v2.ListSuccessorMarketsRequest(market_id=parent.id, include_full_history=True)
+    core_grpc_response = api.grpc_stub_trd_data_v2.ListSuccessorMarkets(core_grpc_request)
+    core_grpc_markets = MessageToDict(core_grpc_response, including_default_value_fields=True)["markets"]
+    assert len(core_grpc_markets["edges"]) == 1
+    assert core_grpc_markets["edges"][0]["node"]["market"]["id"] == parent.id
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_list_successor_markets_parent_and_children(context, proposer):
+    """
+    ListSuccessorMarkets should return the market requested and all its children
+    when include_full_history is False.
+    """
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+
+    child1 = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child1.propose(proposer)
+
+    child2 = Market(context, proposer, parent_market_id=child1.id, insurance_pool_fraction=0.5)
+    child2.propose(proposer)
+
+    child3 = Market(context, proposer, parent_market_id=child2.id, insurance_pool_fraction=0.5)
+    child3.propose(proposer)
+
+    core_grpc_request = api.trd_v2.ListSuccessorMarketsRequest(market_id=child1.id, include_full_history=False)
+    core_grpc_response = api.grpc_stub_trd_data_v2.ListSuccessorMarkets(core_grpc_request)
+    core_grpc_markets = MessageToDict(core_grpc_response, including_default_value_fields=True)["markets"]
+    assert len(core_grpc_markets["edges"]) == 3
+    # by default, if no pagination is provided, the default pagination lists items newest to oldest
+    assert core_grpc_markets["edges"][0]["node"]["market"]["id"] == child3.id
+    assert core_grpc_markets["edges"][1]["node"]["market"]["id"] == child2.id
+    assert core_grpc_markets["edges"][2]["node"]["market"]["id"] == child1.id
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_list_successor_markets_full_history(context, proposer):
+    """
+    ListSuccessorMarkets should return the full succession line the given market is a member of
+    when include_full_history is True.
+    """
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+
+    child1 = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child1.propose(proposer)
+
+    child2 = Market(context, proposer, parent_market_id=child1.id, insurance_pool_fraction=0.5)
+    child2.propose(proposer)
+
+    child3 = Market(context, proposer, parent_market_id=child2.id, insurance_pool_fraction=0.5)
+    child3.propose(proposer)
+
+    core_grpc_request = api.trd_v2.ListSuccessorMarketsRequest(market_id=child1.id, include_full_history=True)
+    core_grpc_response = api.grpc_stub_trd_data_v2.ListSuccessorMarkets(core_grpc_request)
+    core_grpc_markets = MessageToDict(core_grpc_response, including_default_value_fields=True)["markets"]
+    assert len(core_grpc_markets["edges"]) == 4
+    # by default, if no pagination is provided, the default pagination lists items newest to oldest
+    assert core_grpc_markets["edges"][0]["node"]["market"]["id"] == child3.id
+    assert core_grpc_markets["edges"][1]["node"]["market"]["id"] == child2.id
+    assert core_grpc_markets["edges"][2]["node"]["market"]["id"] == child1.id
+    assert core_grpc_markets["edges"][3]["node"]["market"]["id"] == parent.id
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_list_successor_markets_bad_market_id(context, proposer):
+    """
+    ListSuccessorMarkets should return an error if the market_id provided is invalid
+    """
+    core_grpc_request = api.trd_v2.ListSuccessorMarketsRequest(market_id="invalid", include_full_history=False)
+    try:
+        api.grpc_stub_trd_data_v2.ListSuccessorMarkets(core_grpc_request)
+    except grpc.RpcError as e:
+        assert e.args[0].code == grpc.StatusCode.INVALID_ARGUMENT
+        return
+    else:
+        assert False, "Expected RpcError"
