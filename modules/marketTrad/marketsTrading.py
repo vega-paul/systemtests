@@ -2196,11 +2196,9 @@ def get_trade_values(market_id):
 def wait_for_mtm_timestamp_to_be(market, value, timeout=5):
     now = time.time()
     while time.time() <= now + timeout:
-        try:
-            market_data = get_market_data(market)
-            mtm_timestamp = int(int(market_data["nextMarkToMarket"]) / 10**9)
-            if mtm_timestamp == value:
-                return
-        except:
-            time.sleep(1)
+        market_data = get_market_data(market)
+        mtm_timestamp = int(int(market_data["nextMarkToMarket"]) / 10**9)
+        if mtm_timestamp == value:
+            return
+        time.sleep(0.2)  # standard sleep time for system-tests
     assert mtm_timestamp >= value, "Expect MTM timestamp not found"
