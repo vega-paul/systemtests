@@ -1293,8 +1293,8 @@ class GovernanceTransfer(Proposal):
         epoch_events = busEventTypeDict.get("EpochUpdate")["Name"]
         event = utils.scan_events(epoch_events, rows_reqd=1, extra=self.transfer_submit_block) # proposal
         e_json = json.loads(event[0])
-        self.submitted_epoch = int(e_json["id"].split("-")[0])
-        logging.info(f"Recurring transfer {self.submitted_epoch=}")
+        self.submitted_block= int(e_json["id"].split("-")[0])
+        logging.info(f"Recurring transfer {self.submitted_block=}")
 
     def assert_transfer_event(self, event):
         """
@@ -1357,32 +1357,59 @@ class GovernanceTransfer(Proposal):
         """
         iterate over recurring epoch and confirm source/destination balance for each epoch
         """
-        start_source_balance = self.get_source_account_balance()
-        start_destination_balance = self.get_destination_account_balance()
+        old_source_balance = self.get_source_account_balance()
+        old_destination_balance = self.get_destination_account_balance()
         all_epochs_checked = False
 
-        logging.info(f"Recurring transfer {start_source_balance=}")
-        logging.info(f"Recurring transfer {start_destination_balance=}")
+        logging.info(f"Recurring transfer {self.start_epoch=} {self.end_epoch=} {old_source_balance=} {old_destination_balance=}")
         c = 0
+        started = False
+        confirmed_epoch_transfers = 0
         while not all_epochs_checked:
-            cur_epoch = int(networkMod.getEpochData().epoch.seq)
-            if  cur_epoch< self.start_epoch:
-                time.sleep(0.2)
-                c += 1
-                if c % 10 == 0:
-                    logging.info(f"Waiting for to reach {self.start_epoch=} currently at {cur_epoch=}")
+            if not started:
+                cur_epoch = int(networkMod.getEpochData().epoch.seq)
+                if cur_epoch< self.start_epoch:
+                    time.sleep(0.2)
+                    c += 1
+                    if c % 20 == 0:
+                        logging.info(f"Waiting to reach {self.start_epoch=} currently at {cur_epoch=}")
+                else:
+                    started = True
+                    prev_epoch = cur_epoch
             else:
-                if not cur_epoch>confirmed_epoch:
-                    continue
-                new_source_balance = self.get_source_account_balance()
-                new_destination_balance = self.get_destination_account_balance()
-                assert new_source_balance == start_source_balance - self.calc_transfer_amount
-                assert new_destination_balance == start_destination_balance + self.calc_transfer_amount
+                new_epoch = int(networkMod.getEpochData().epoch.seq)
 
-                # finish if curr epoch > start+end offset
-                if int(networkMod.getEpochData().epoch.seq) > self.end_epoch + 1:
-                    break
-                confirmed_epoch = int(networkMod.getEpochData().epoch.seq)
+                # now in a recurring epoch so wait for balance increase
+
+                if new_epoch > prev_epoch:
+                    logging.info(f"Now in epoch {new_epoch} {self.start_epoch=} {self.end_epoch=}")
+
+                    source_balance = self.get_source_account_balance()
+                    destination_balance = self.get_destination_account_balance()
+
+                    logging.info(f"Balances in new epoch {new_epoch=} {source_balance=} {destination_balance=}")
+                    # keep checking balances until epoch_changes
+                    if source_balance == old_source_balance - self.calc_transfer_amount:
+                        if destination_balance == old_destination_balance + self.calc_transfer_amount:
+                            confirmed_epoch_transfers += 1
+                            old_source_balance = source_balance
+                            old_destination_balance = destination_balance
+                            prev_epoch = new_epoch
+                            logging.info(f"Confirmed recurring transfer on new epoch {new_epoch}")
+                    if new_epoch > self.end_epoch:
+                        break
+
+                else:
+                    prev_epoch == new_epoch
+
+
+        if self.end_epoch == self.start_epoch:
+            number_of_confirmed_epochs_expected = 1
+        else:
+            number_of_confirmed_epochs_expected = self.end_epoch-self.start_epoch
+        assert confirmed_epoch_transfers == number_of_confirmed_epochs_expected, f"Failed to confirm all the recurring epochs for transferred amount"
+
+
 
         logging.info(f"Confirmed recurring transfers across epochs {self.start_epoch} to "
                      f"{self.end_epoch}")

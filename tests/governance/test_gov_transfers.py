@@ -616,20 +616,20 @@ def test_governance_transfer_recurring(context, proposer, treasury_funding, gene
     """
 
     # start epoch before current epoch
-    utils.reset_epoch(context, "15s")
+    utils.reset_epoch(context, "5s")
 
 
     _transfer = GovernanceTransfer(
         context,
         proposer,
         transfer_type="All_Or_Nothing",
-        amount=0.00122,
+        amount=0.5,
         source_type="Reward",
         destination_type="General",
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
-        start_offset=5,
-        end_offset=7,
+        start_offset=2,
+        end_offset=3,
     )
 
     _transfer.propose(proposer)
