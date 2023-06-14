@@ -195,7 +195,7 @@ def test_batch_price_auction_enters_mid_batch(context, marketId):
     )
     _market.propose(context["valid_proposer"][0][0], state="Enacted")
 
-    expected_auction_start = _market.event["proposal"]["timestamp"]
+    expected_auction_start = _market.closing_time
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 

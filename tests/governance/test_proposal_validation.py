@@ -52,11 +52,11 @@ def test_reached_threshold_proposer(context):
     0028-GOVE-001
     """
     proposer = context["threshold_proposer_traders"][0]
-    proposal = NetworkParam(context, keyChange="governance.proposal.updateNetParam.minEnact", valChange="5s")
+    proposal = NetworkParam(context, keyChange="governance.proposal.updateNetParam.maxEnact", valChange="8759h0m0s")
     proposal.propose(proposer)
     assert proposal.enacted
     utils.pause_until_new_epoch()
-    governMod.check_network_param("governance.proposal.updateNetParam.minEnact", "5s")
+    governMod.check_network_param("governance.proposal.updateNetParam.maxEnact", "8759h0m0s")
 
     low_proposer = context["less_stake_proposer_traders"][0]
     proposal = NetworkParam(context, keyChange="reward.staking.delegation.maxPayoutPerParticipant", valChange="0")

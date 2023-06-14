@@ -163,6 +163,8 @@ def test_validator_announce_duplicate_nodes(context, require_five_nodes, new_nod
         keyChange="reward.staking.delegation.minimumValidatorStake",
         valChange=str(Token().erc20_token_formatter(1)),
     )
+    # Must wait for node to catch up, or it may attempt to announce using out of date net param and fail.
+    new_node["network_node"].wait_until_ready()
     from_epoch = int(networkMod.getEpochData().epoch.seq) + 2
     code, _, stderr = announce_node(new_node["network_node"], from_epoch)
     assert code != 0, f"expected CLI call `vega announce_node` to fail"

@@ -54,6 +54,7 @@ from settings import (
     max_wait,
     proposalErrDict,
     USE_CACHE,
+    PROPOSAL_BASE_TIME,
 )
 
 api = get_api()
@@ -220,6 +221,7 @@ class Proposal:
         time_to_arrive_on_data_node = 3 if state == "Rejected" else 0
         self.event_wait_time = self.vote_closure_time + time_to_arrive_on_data_node
         self.check_event_exception(proposal_exception_expected, event_type="Proposal")
+        self.id = self.event.get("proposal").get("id")
 
         if self.tx_error:
             return  # if tx_error occurs then we must return here
@@ -230,7 +232,6 @@ class Proposal:
         # no exception/spam or tx_error
         self.first_state = self.event["proposal"].get("state")
 
-        self.id = self.event["proposal"]["id"]
         logging.info(
             f"[{type(self).__name__.upper()}] proposal event ref {self.ref} at {self.reqd_event_state} proposalId {self.id}"
         )
@@ -274,9 +275,8 @@ class Proposal:
                 self.success = True
                 self.enacted = True if self.state == "STATE_ENACTED" else False
             else:
-                logging.info(
-                    f"Proposal end state {self.state} is not the required state {self.reqd_event_state}- proposal failure"
-                )
+                error_message = f"Proposal end state {self.state} is not the required state {self.reqd_event_state}- proposal failure"
+                logging.info(error_message)
                 # Log info about balances, etc, since something went wrong.
                 logging.info(f"Logging diagnostics about proposer:")
                 self.log_balance(proposer)
@@ -286,6 +286,7 @@ class Proposal:
                 voter_profile = [voter_profile] if type(voter_profile) != list else voter_profile
                 for voter in voter_profile:
                     self.log_balance(voter)
+                raise AssertionError(error_message)
 
         else:
             raise AssertionError(f"Unknown required proposal state supplied {state}")
@@ -599,7 +600,14 @@ def just_submit_vote(context, id, voter, vote_yn):
 class NetworkParam(Proposal):
     _needs_validation_timestamp = False
 
-    def __init__(self, context, closeTimeOffset=12, enactTimeOffset=14, keyChange=None, valChange=None):
+    def __init__(
+        self,
+        context,
+        closeTimeOffset=PROPOSAL_BASE_TIME,
+        enactTimeOffset=PROPOSAL_BASE_TIME,
+        keyChange=None,
+        valChange=None,
+    ):
         super().__init__()
         self.context = context
         self.closeTimeOffset = closeTimeOffset
@@ -654,9 +662,8 @@ class UpdateMarket(Proposal):
         triggering_ratio=None,  # core default
         auction_extension=None,  # core default
         ins_code="CRYPTO:VEGA CORE SYS TEST",
-        closeTimeOffset=12,
-        enactTimeOffset=13,
-        valTimeOffset=0,
+        closeTimeOffset=PROPOSAL_BASE_TIME,
+        enactTimeOffset=PROPOSAL_BASE_TIME,
         proposal_title=None,
         lp_price_range=None,
         quadratic_slippage_factor=None,
@@ -1025,7 +1032,16 @@ class FreeFormProposal(Proposal):
 
     _needs_validation_timestamp = False
 
-    def __init__(self, context, proposer, voter, ref=None, closeTimeOffset=10, enactTimeOffset=None, description=None):
+    def __init__(
+        self,
+        context,
+        proposer,
+        voter,
+        ref=None,
+        closeTimeOffset=PROPOSAL_BASE_TIME,
+        enactTimeOffset=None,
+        description=None,
+    ):
         super().__init__()
         self.context = context
         self.proposer = proposer
@@ -1093,8 +1109,8 @@ class Market(Proposal):
         ins_base="GBP",
         ins_quote="USD",
         rmod_tau=0.00011407711613050422,
-        closeTimeOffset=10,
-        enactTimeOffset=12,
+        closeTimeOffset=PROPOSAL_BASE_TIME,
+        enactTimeOffset=PROPOSAL_BASE_TIME + 1,  # Can make 0 after https://github.com/vegaprotocol/vega/issues/8477
         close_time=None,
         enact_time=None,
         time_window=10,
@@ -1343,9 +1359,9 @@ class BaseAssetProposal(Proposal):
     def __init__(
         self,
         context,
-        closeTimeOffSec=12,
-        enactTimeOffSec=13,
-        validTimeOffSec=10,
+        closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        validTimeOffSec=PROPOSAL_BASE_TIME + 1,
         name="test_asset",
         sym="TAS",
         ref=None,
@@ -1550,9 +1566,9 @@ class ERC20AssetUpdateProposal(BaseAssetUpdateProposal):
 class BaseAsset:
     def __init__(
         self,
-        closeTimeOffSec=12,
-        enactTimeOffSec=13,
-        validTimeOffSec=11,
+        closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        validTimeOffSec=PROPOSAL_BASE_TIME,
         name="test_asset",
         sym="TAS",
         ref=None,
@@ -2924,7 +2940,7 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, reset
     return proposal
 
 
-def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=12, **kwargs):
+def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=PROPOSAL_BASE_TIME, **kwargs):
     _market = Market(context, proposer=proposer, enactTimeOffset=enactTimeOffset)
     _market.spam_expected = kwargs.get("proposal_exception_expected", False) == "Spam"
     _market.propose(

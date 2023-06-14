@@ -369,22 +369,19 @@ def wait_for_infra_acc_balance(asset: str, operator: str = "==", balance: int = 
     checked = False
     start = time.time()
     while time.time() - start <= max_wait:
-        accounts = list_accounts(asset, None, "Infra")
-        assert len(accounts) <= 1, f"multiple accounts found for {asset}/Infra"
-        if len(accounts) == 1:
-            node_balance = int(accounts[0].balance)
-            if operator == "==":
-                if node_balance == balance:
-                    return node_balance
-            if operator == "<":
-                if node_balance < balance:
-                    return node_balance
-            if operator == ">":
-                if node_balance > balance:
-                    return node_balance
-            if operator == "!=":
-                if node_balance != balance:
-                    return node_balance
+        infra_balance = GetInfraAccountBal(assetId=asset)
+        if operator == "==":
+            if infra_balance == balance:
+                return infra_balance
+        if operator == "<":
+            if infra_balance < balance:
+                return infra_balance
+        if operator == ">":
+            if infra_balance > balance:
+                return infra_balance
+        if operator == "!=":
+            if infra_balance != balance:
+                return infra_balance
         time.sleep(0.2)
 
     assert checked, f"Failed to find Infra {operator=} {balance=}"
