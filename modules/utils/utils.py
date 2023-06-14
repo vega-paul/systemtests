@@ -1755,6 +1755,7 @@ def latest_block_time():
     ms_removed = int(float(block_ts) / 1000000000)  # billionths of a second
     return ms_removed
 
+
 def seconds_to_nanoseconds(timestamp):
     """Returns the timestamp corrected to nanoseconds."""
     return int(timestamp) * 1_000_000_000
@@ -1763,4 +1764,3 @@ def seconds_to_nanoseconds(timestamp):
 def nanoseconds_to_seconds(timestamp):
     """Returns the timestamp corrected to seconds."""
     return int(timestamp) / 1_000_000_000
-

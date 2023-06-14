@@ -129,6 +129,7 @@ def test_gov_transfer_one_off_reward_general(context, proposer, general_funding,
     assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
     assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
 
+
 @pytest.mark.full
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_insurance_general(context, proposer, transfer_market, general_funding):
@@ -544,7 +545,6 @@ def test_governance_transfer_amounts_all_or_nothing(
     assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
 
 
-
 @pytest.mark.gov_transfers
 def test_governance_transfer_one_off_delivery(context, proposer, treasury_funding, general_funding):
     """
@@ -565,7 +565,6 @@ def test_governance_transfer_one_off_delivery(context, proposer, treasury_fundin
         asset_id=context["gov_transfer_asset"],
         transfer_deliver_on=delivery_on,
     )
-
 
     _transfer.propose(proposer)
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
@@ -603,22 +602,14 @@ def test_governance_transfer_one_off_delivery(context, proposer, treasury_fundin
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_REJECTED")
 
 
-
-
-
-
-@pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_recurring(context, proposer, treasury_funding, general_funding):
+def test_governance_transfer_recurring_negative(context, proposer, treasury_funding, general_funding):
     """
     For a recurring proposal, the proposal is only active from defined start epoch and optional end epoch, the
     transfer will be executed every epoch while the proposal is active. (0028-GOVE-104)
     """
 
     # start epoch before current epoch
-    utils.reset_epoch(context, "5s")
-
-
     _transfer = GovernanceTransfer(
         context,
         proposer,
@@ -629,12 +620,148 @@ def test_governance_transfer_recurring(context, proposer, treasury_funding, gene
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
         start_offset=2,
-        end_offset=3,
+        end_offset=-1,
+    )
+
+    _transfer.propose(proposer, wallet_exception_expected=True)
+    assert "Invalid params" in _transfer.wallet_exception
+
+    # start epoch too early
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=-5,
+        end_offset=0,
+    )
+
+    _transfer.propose(proposer, wallet_exception_expected=True)
+    assert "Invalid params" in _transfer.wallet_exception
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_governance_transfer_recurring_postive(context, proposer, treasury_funding, general_funding):
+    """
+    For a recurring proposal, the proposal is only active from defined start epoch and optional end epoch, the
+    transfer will be executed every epoch while the proposal is active. (0028-GOVE-104)
+
+    No fees are incurred by the transfer and therefore the the number of tokens deducted from the source account
+    should always equal the tokens added to the destination account (0028-GOVE-101)
+    """
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=3,
+        end_offset=4,
     )
 
     _transfer.propose(proposer)
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
     _transfer.confirm_recurring_epochs()
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
 
-    # end before start
+    # new transfer to ensure funds are exhausted in one epoch
+    # reward will have 100_000 tokens less 0.5 tokens
+    # force 100% of source balance using fraction of 1 and amount is source balance so 100% should be attempted
 
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        fraction_of_balance=1,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=3,
+        end_offset=3,
+        already_scaled=True,
+    )
+    _transfer.amount = _transfer.get_source_account_balance()
+    _transfer.calculated_transfer_amount()
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+    _transfer.confirm_recurring_epochs(expected_last_epoch=1)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
+
+
+def test_governance_transfer_missing_acount(context, proposer, general_funding, asset):
+
+    """
+    Attempt proposal with missing source account
+    """
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["AssetID"],
+        start_offset=4,
+        end_offset=4,
+    )
+    _transfer.propose(proposer, proposal_exception_expected=True)
+    assert "account does not exist" in _transfer.error_details
+
+
+def test_governance_transfer_recurring_no_tokens_available_at_enactment(context, proposer, treasury_funding, general_funding):
+    """
+    When insufficient tokens are found in the source account at time of transfer (enactment) a transaction result
+    event will show the transfer failing with an appropriate message (0028-GOVE-095)
+    """
+
+    # empty reward account
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        fraction_of_balance=0.1,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=4,
+        end_offset=10,
+        already_scaled=True,
+    )
+    _transfer.amount = _transfer.get_source_account_balance()
+    _transfer.calculated_transfer_amount()
+    _transfer.propose(proposer)
+
+    # transfer is proposed and enacted but wait for epoch to start
+    # now empty the reward balance immediately after enactment
+
+    _transfer_to_empty = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Reward",
+        fraction_of_balance=0.1,
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+    )
+
+    _transfer_to_empty.amount = _transfer_to_empty.get_source_account_balance()
+    _transfer_to_empty.propose(proposer)
+    _transfer_to_empty.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    assert post_source_balance == 0
+
+    # now check first transfer fails as no source funds
+    _transfer.confirm_transfer_persisted(status_to_find="Rejected")

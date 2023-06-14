@@ -1104,8 +1104,8 @@ class GovernanceTransfer(Proposal):
         start_epoch=None,
         end_epoch=None,
         fraction_of_balance: int = 0.01,
-        closeTimeOffset: int = 10,
-        enactTimeOffset: int = 12,
+        closeTimeOffset=PROPOSAL_BASE_TIME,
+        enactTimeOffset=PROPOSAL_BASE_TIME + 1,  # Can make 0 after https://github.com/vegaprotocol/vega/issues/8477
         transfer_deliver_on=None,
         expected_end_status="STATUS_DONE",
         already_scaled=False,
@@ -1190,7 +1190,6 @@ class GovernanceTransfer(Proposal):
         self.pre_source_balance = self.get_source_account_balance()
         self.pre_destination_balance = self.get_destination_account_balance()
 
-
     def generate_submission(self):
         submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
@@ -1205,7 +1204,7 @@ class GovernanceTransfer(Proposal):
                         destination_type=self.destination_type,
                         destination=self.destination_pk,
                         one_off=gov.OneOffTransfer(deliver_on=self.transfer_deliver_on),
-                        recurring=gov.RecurringTransfer(start_epoch=self.start_epoch, end_epoch=self.end_epoch)
+                        recurring=gov.RecurringTransfer(start_epoch=self.start_epoch, end_epoch=self.end_epoch),
                     )
                 ),
             ),
@@ -1305,15 +1304,16 @@ class GovernanceTransfer(Proposal):
         logging.info(f"Confirm transfer hash via event...{self.id}")
         transfer_events = utils.scan_events(
             busEventTypeDict.get("Transfer")["Name"],
-            search_list=[self.id, self.transfer_status ],
+            search_list=[self.id, self.transfer_status],
             rows_reqd=1,
         )
 
-        assert len(transfer_events) == 1, f"Expected only {self.transfer_status } transfer event - found {transfer_events}"
+        assert (
+            len(transfer_events) == 1
+        ), f"Expected only {self.transfer_status } transfer event - found {transfer_events}"
         logging.info(f"Transfer event found {transfer_events[0]}")
         self.transfer_status = json.loads(transfer_events[0])["transfer"]["status"]
         self.transfer_event = json.loads(transfer_events[0])["transfer"]
-
 
         self.assert_transfer_event(transfer_events[0])
 
@@ -1326,9 +1326,9 @@ class GovernanceTransfer(Proposal):
         # save epoch trx was submitted
         self.transfer_submit_block = json.loads(transfer_events[0])["id"].split("-")[0]
         epoch_events = busEventTypeDict.get("EpochUpdate")["Name"]
-        event = utils.scan_events(epoch_events, rows_reqd=1, extra=self.transfer_submit_block) # proposal
+        event = utils.scan_events(epoch_events, rows_reqd=1, extra=self.transfer_submit_block)  # proposal
         e_json = json.loads(event[0])
-        self.submitted_block= int(e_json["id"].split("-")[0])
+        self.submitted_block = int(e_json["id"].split("-")[0])
         logging.info(f"Recurring transfer {self.submitted_block=}")
 
     def assert_transfer_event(self, event):
@@ -1388,7 +1388,7 @@ class GovernanceTransfer(Proposal):
                 logging.info(f"Found {block_time=} >= {self.transfer_deliver_on=}")
                 return True
 
-    def confirm_recurring_epochs(self):
+    def confirm_recurring_epochs(self, expected_last_epoch=None):
         """
         iterate over recurring epoch and confirm source/destination balance for each epoch
         """
@@ -1396,14 +1396,16 @@ class GovernanceTransfer(Proposal):
         old_destination_balance = self.get_destination_account_balance()
         all_epochs_checked = False
 
-        logging.info(f"Recurring transfer {self.start_epoch=} {self.end_epoch=} {old_source_balance=} {old_destination_balance=}")
+        logging.info(
+            f"Recurring transfer {self.start_epoch=} {self.end_epoch=} {old_source_balance=} {old_destination_balance=}"
+        )
         c = 0
         started = False
         confirmed_epoch_transfers = 0
         while not all_epochs_checked:
             if not started:
                 cur_epoch = int(networkMod.getEpochData().epoch.seq)
-                if cur_epoch< self.start_epoch:
+                if cur_epoch < self.start_epoch:
                     time.sleep(0.2)
                     c += 1
                     if c % 20 == 0:
@@ -1423,31 +1425,46 @@ class GovernanceTransfer(Proposal):
                     destination_balance = self.get_destination_account_balance()
 
                     logging.info(f"Balances in new epoch {new_epoch=} {source_balance=} {destination_balance=}")
-                    # keep checking balances until epoch_changes
-                    if source_balance == old_source_balance - self.calc_transfer_amount:
-                        if destination_balance == old_destination_balance + self.calc_transfer_amount:
-                            confirmed_epoch_transfers += 1
-                            old_source_balance = source_balance
-                            old_destination_balance = destination_balance
-                            prev_epoch = new_epoch
-                            logging.info(f"Confirmed recurring transfer on new epoch {new_epoch}")
+
+                    if source_balance != old_source_balance - self.calc_transfer_amount:
+                        raise AssertionError(
+                            f"{source_balance=} != {old_source_balance=} - {self.calc_transfer_amount=}"
+                        )
+
+                    if destination_balance != old_destination_balance + self.calc_transfer_amount:
+                        raise AssertionError(
+                            f"{destination_balance=} != {old_destination_balance=} + {self.calc_transfer_amount=}"
+                        )
+
+                    # if source_balance == old_source_balance - self.calc_transfer_amount:
+                    #     if destination_balance == old_destination_balance + self.calc_transfer_amount:
+                    confirmed_epoch_transfers += 1
+
+                    # keep checking balances until epoch_changes or stop
+                    if confirmed_epoch_transfers == expected_last_epoch:
+                        # reached the expected end, expect source balance to be zero on epoch after end_epoch
+                        assert self.get_source_account_balance() == 0
+                        break
+
+                    old_source_balance = source_balance
+                    old_destination_balance = destination_balance
+                    prev_epoch = new_epoch
+                    logging.info(f"Confirmed recurring transfer on new epoch {new_epoch}")
                     if new_epoch > self.end_epoch:
                         break
 
                 else:
                     prev_epoch == new_epoch
 
-
         if self.end_epoch == self.start_epoch:
             number_of_confirmed_epochs_expected = 1
         else:
-            number_of_confirmed_epochs_expected = self.end_epoch-self.start_epoch
-        assert confirmed_epoch_transfers == number_of_confirmed_epochs_expected, f"Failed to confirm all the recurring epochs for transferred amount"
+            number_of_confirmed_epochs_expected = (self.end_epoch - self.start_epoch) + 1
+        assert (
+            confirmed_epoch_transfers == number_of_confirmed_epochs_expected
+        ), f"Failed to confirm all the recurring epochs for transferred amount"
 
-
-
-        logging.info(f"Confirmed recurring transfers across epochs {self.start_epoch} to "
-                     f"{self.end_epoch}")
+        logging.info(f"Confirmed recurring transfers across epochs {self.start_epoch} to " f"{self.end_epoch}")
         end_source_balance = self.get_source_account_balance()
         end_destination_balance = self.get_destination_account_balance()
         logging.info(f"Recurring transfer {end_source_balance=}")
