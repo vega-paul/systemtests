@@ -213,14 +213,20 @@ def swap_nodes(original_node, new_node):
         eth_address,
         proposers[1],
     )
-    resp = networkMod.get_erc20_multisig_signer_removed_bundles(original_node.get_node_id(), eth_address, swap_epoch)
+    resp = networkMod.get_erc20_multisig_signer_removed_bundles(
+        original_node.get_node_id(), eth_address, swap_epoch, confirm_sig_length=True
+    )
+    logging.info(f"Returned removed bundles is = {resp}")
     bundle = resp["bundles"]["edges"][0]["node"]
 
     signer_to_remove = original_node.get_ethereum_address()
     contract.remove_signer(signer_to_remove, bundle["nonce"], bundle["signatures"])
     assert not contract.is_valid_signer(signer_to_remove)
 
-    resp = networkMod.get_erc20_multisig_signer_added_bundles(new_node.get_node_id(), eth_address, swap_epoch)
+    resp = networkMod.get_erc20_multisig_signer_added_bundles(
+        new_node.get_node_id(), eth_address, swap_epoch, confirm_sig_length=True
+    )
+    logging.info(f"Returned added bundles is = {resp}")
     bundle = resp["bundles"]["edges"][0]["node"]
 
     signer_to_add = new_node.get_ethereum_address()

@@ -49,6 +49,7 @@ def test_mixed_oracles(context, proposer, traders):
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination",
         settle_filter_value="130",
+        settle_key_name="test_mixed_oracles",
         settle_filter_condition="GtThanEqual",
     )
 
@@ -88,6 +89,7 @@ def test_mixed_oracles(context, proposer, traders):
         term_filter_condition="GtThanEqual",
         settle_wallet_id=proposer,
         settle_filter_value="130",
+        settle_key_name="test_mixed_oracles",
         settle_filter_condition="GtThanEqual",
     )
 
