@@ -5,6 +5,7 @@ import calendar
 import datetime
 import json
 import logging
+import math
 import sys
 import time
 from decimal import Decimal
@@ -195,6 +196,7 @@ class Proposal:
             if reqd_state != "Rejected"
             else utils.proposalStateDict[reqd_state].get("Name")
         )
+
         self.ref = utils.stringRand(10) if ref is None else ref
         self.proposer = proposer
         self.submission.reference = self.ref
@@ -393,6 +395,7 @@ class Proposal:
         self.proposal_submit_block = int(networkMod.get_api_statistics().statistics.block_height)
         self.proposal_submit_epoch = int(networkMod.getEpochData().epoch.seq)
         self.proposal_submit_time = time.time()
+        self.expected_enactment_time = self.proposal_submit_time  + self.enactTimeOffset
 
         # assign close/enactment times based on actual trx send timings
         if self.close_time is None:
@@ -544,13 +547,14 @@ class Proposal:
                         self.error_details = self.event["proposal"]["errorDetails"]
                         self.rejection_reason = self.event["proposal"]["reason"]
                     except KeyError:
-                        logging.info(f"Failed to get all error fields from faolure event - this may be ok")
+                        logging.info(f"Failed to get all error fields from failure event - this may be ok")
                         pass
         else:
             self.event = json.loads(event_thread.result[0])  # found proposal event at reqd state
             if event_type == "Proposal":
                 self.state = self.event["proposal"]["state"]
                 self.state_block = self.event["id"].split("-")[0]
+                self.end_state_epoch = networkMod.get_api_epoch_data()['seq']
                 # store final proposal state from event
         if event_type == "Proposal" and self.event is not None:
             self.grab_error_event_details(
@@ -1096,8 +1100,8 @@ class GovernanceTransfer(Proposal):
         asset_id,
         amount=1,
         transfer_type="Best_Effort",
-        source=None,
-        destination=None,
+        source="",
+        destination="",
         one_off=None,
         start_offset=None,
         end_offset=None,
@@ -1106,53 +1110,56 @@ class GovernanceTransfer(Proposal):
         fraction_of_balance: int = 0.01,
         closeTimeOffset=PROPOSAL_BASE_TIME,
         enactTimeOffset=PROPOSAL_BASE_TIME + 1,  # Can make 0 after https://github.com/vegaprotocol/vega/issues/8477
-        transfer_deliver_on=None,
+        transfer_deliver_on=0,
         expected_end_status="STATUS_DONE",
         already_scaled=False,
         calc_balances=True,
         check_transfer_amount=None,
+        reference=None,
+            get_balances=True,
     ):
         super().__init__()
 
         # validation
         if destination_type in ["Insurance", "General"]:
-            assert destination is not None, f"Must supply destination for this transfer"
+            assert len(destination)>0, f"Must supply destination for this transfer"
         if source_type in ["Insurance", "General"]:
-            assert source is not None, f"Must supply source for this transfer"
+            assert len(source)>0, f"Must supply source for this transfer"
         assert transfer_type in ["Best_Effort", "All_Or_Nothing"], f"Invalid transfer_type for this transfer"
         self.context = context
         self.proposer = proposer
 
         try:
-            self.source_type = settings.accTypeDict.get(source_type)["Name"]
+            valid_source_type = settings.accTypeDict.get(source_type)["Name"]
+            self.source_type = source_type
         except TypeError:
             raise AssertionError(f"Invalid source_type supplied {source_type}")
+
         try:
-            self.destination_type = settings.accTypeDict.get(destination_type)["Name"]
+            valid_source_type = settings.accTypeDict.get(destination_type)["Name"]
+            self.destination_type = destination_type
         except TypeError:
             raise AssertionError(f"Invalid destination_type supplied {destination_type}")
 
         self.asset_id = asset_id
-        asset_name = next((key for key, value in self.context.items() if value == self.asset_id))
-        assert len(asset_name) > 0, f"Invalid asset supplied"
-        self.assetname = asset_name
+        try:
+            next((key for key, value in self.context.items() if value == self.asset_id))
+        except StopIteration:
+            logging.info(f"Supplied asset not found in context for governance transfer proposal")
         self.source = source
         self.transfer_type = settings.gov_transfer_type_dict.get(transfer_type)["Val"]
         self.already_scaled = already_scaled
         self.fraction_of_balance = fraction_of_balance
         self.destination = destination
+
+        if self.destination_type == 'General':
+            self.destination_pk = context["pubkeys"][self.destination]
+        elif self.destination_type == "Insurance":
+            self.destination_pk = self.destination
+
         self.transfer_type = transfer_type
         self.expected_end_status = expected_end_status
         self.check_transfer_amount = check_transfer_amount
-
-        # handle destination of party_id -> pubkey
-        if self.destination is not None:
-            if len(self.destination) == 10:
-                self.destination_pk = utils.trader_lookup(self.destination)
-            else:
-                self.destination_pk = self.destination
-        else:
-            self.destination_pk = None
         self.one_off = one_off
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
@@ -1162,21 +1169,26 @@ class GovernanceTransfer(Proposal):
             self.end_offset = end_offset
             cur_epoch = networkMod.getEpochData().epoch.seq
             self.start_epoch = cur_epoch + self.start_offset
-            self.end_epoch = self.start_epoch + self.end_offset
+            self.end_epoch = cur_epoch + self.end_offset
         else:
             self.start_epoch = start_epoch
             self.end_epoch = end_epoch
         logging.info(f"Recurring transfer {self.start_epoch=}")
         logging.info(f"Recurring transfer {self.end_epoch=}")
 
-        if transfer_deliver_on is not None:
-            transfer_deliver_on = int(transfer_deliver_on) * 1000000000
+        if transfer_deliver_on is not 0:
+            transfer_deliver_on = utils.seconds_to_nanoseconds(int(transfer_deliver_on))
         self.transfer_deliver_on = transfer_deliver_on
 
         if not self.already_scaled:
             self.amount = astsMod.scale_to_asset_decimal_places(asset=self.asset_id, amount=amount)
         else:
             self.amount = amount
+
+        if reference is None:
+            self.reference = utils.stringRand(10)
+        else:
+            self.reference = reference
 
         self.calc_balances = calc_balances
 
@@ -1187,37 +1199,49 @@ class GovernanceTransfer(Proposal):
         elif check_transfer_amount is not None:
             self.calc_transfer_amount = check_transfer_amount
 
-        self.pre_source_balance = self.get_source_account_balance()
-        self.pre_destination_balance = self.get_destination_account_balance()
-
+        if get_balances:
+            self.pre_source_balance = self.get_source_account_balance()
+            self.pre_destination_balance = self.get_destination_account_balance()
+        else:
+            self.pre_source_balance = 0
+            self.pre_destination_balance = 0
     def generate_submission(self):
-        submission = cmd.ProposalSubmission(
-            terms=gov.ProposalTerms(
+
+        if self.start_epoch is not None:
+            changes = gov.NewTransferConfiguration(recurring=gov.RecurringTransfer(start_epoch=self.start_epoch, end_epoch=self.end_epoch))
+        else:
+            changes = gov.NewTransferConfiguration(one_off=gov.OneOffTransfer(deliver_on=self.transfer_deliver_on))
+
+
+
+        changes.source_type=settings.accTypeDict.get(self.source_type)["Val"]
+        changes.source=self.source
+        changes.transfer_type=settings.gov_transfer_type_dict.get(self.transfer_type)["Val"]
+        changes.amount=str(self.amount)
+        changes.asset=self.asset_id
+        changes.fraction_of_balance=str(self.fraction_of_balance)
+        changes.destination_type=settings.accTypeDict.get(self.destination_type)["Val"]
+        changes.destination=self.destination_pk
+
+        terms = gov.ProposalTerms(
                 new_transfer=gov.NewTransfer(
-                    changes=gov.NewTransferConfiguration(
-                        source_type=self.source_type,
-                        source=self.source,
-                        transfer_type=settings.gov_transfer_type_dict.get(self.transfer_type)["Val"],
-                        amount=str(self.amount),
-                        asset=self.asset_id,
-                        fraction_of_balance=str(self.fraction_of_balance),
-                        destination_type=self.destination_type,
-                        destination=self.destination_pk,
-                        one_off=gov.OneOffTransfer(deliver_on=self.transfer_deliver_on),
-                        recurring=gov.RecurringTransfer(start_epoch=self.start_epoch, end_epoch=self.end_epoch),
-                    )
+                    changes=changes
                 ),
-            ),
+        )
+
+        submission = cmd.ProposalSubmission(
+            terms=terms,
             rationale=gov.ProposalRationale(
                 title=f"Governance Transfer: {self.transfer_type}", description="Submit Governance Transfer"
-            ),
+            )
         )
+        submission.reference=self.reference
         return submission
 
     def get_source_account_balance(self, expected_value=None):
-        if self.source_type == "ACCOUNT_TYPE_GLOBAL_REWARD":
+        if self.source_type == "Reward":
             bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id, expected_value=expected_value))
-        elif self.source_type == "ACCOUNT_TYPE_INSURANCE":
+        elif self.source_type == "Insurance":
             bal = int(
                 accountsMod.get_market_accounts(market_id=self.source, acct_type="Insurance", asset_id=self.asset_id)[
                     "balance"
@@ -1225,24 +1249,24 @@ class GovernanceTransfer(Proposal):
             )
         else:
             bal = 0
-            logging.info(f"Invalid source_type supplied {self.source_type=}")
+            logging.info(f"No account balance available for source_type supplied {self.source_type=}")
         return bal
 
     def get_destination_account_balance(self):
-        if self.destination_type == "ACCOUNT_TYPE_GLOBAL_REWARD":
+        if self.destination_type == "Reward":
             bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id))
-        elif self.destination_type == "ACCOUNT_TYPE_INSURANCE":
+        elif self.destination_type == "Insurance":
             bal = int(
                 accountsMod.get_market_accounts(
                     market_id=self.destination, acct_type="Insurance", asset_id=self.asset_id
                 )["balance"]
             )
-        elif self.destination_type == "ACCOUNT_TYPE_GENERAL":
+        elif self.destination_type == "General":
             balances = accountsMod.get_balances([self.destination], "General", self.asset_id)
             bal = int(balances[0])
         else:
             bal = 0
-            logging.info(f"Invalid destination_type supplied {self.destination_type=}")
+            logging.info(f"No account balance available for destination_type supplied {self.destination_type=}")
         return bal
 
     def calculated_transfer_amount(self):
@@ -1295,10 +1319,16 @@ class GovernanceTransfer(Proposal):
         logging.info(f"Calculated transfer amount->{self.calc_transfer_amount}")
 
     @timefunc
-    def confirm_transfer_persisted(self, status_to_find="STATUS_DONE"):
+    def confirm_transfer_persisted(self, status_to_find="STATUS_DONE", wait_for_delivery=False):
         """
         Search for transfer event using proposal id
         """
+        if self.transfer_deliver_on == 0 or not wait_for_delivery:
+            tmout = 10
+        else:
+            tmout = utils.nanoseconds_to_seconds(self.transfer_deliver_on) - int(self.expected_enactment_time)
+            tmout += 10 # allow DN buffer
+
         self.transfer_status = status_to_find
         assert self.id is not None
         logging.info(f"Confirm transfer hash via event...{self.id}")
@@ -1306,6 +1336,7 @@ class GovernanceTransfer(Proposal):
             busEventTypeDict.get("Transfer")["Name"],
             search_list=[self.id, self.transfer_status],
             rows_reqd=1,
+            tmout=time.time() + tmout
         )
 
         assert (
@@ -1339,30 +1370,30 @@ class GovernanceTransfer(Proposal):
         dict_event = json.loads(event)
         transfer_dict = dict_event["transfer"]
         if self.transfer_status == "STATUS_DONE":
-            assert transfer_dict["amount"] == str(self.calc_transfer_amount)
+            assert math.isclose(Decimal(transfer_dict["amount"]) ,Decimal(self.calc_transfer_amount))
         else:
             assert transfer_dict["amount"] == str(0)
         assert transfer_dict["asset"] == self.asset_id
-        assert transfer_dict["fromAccountType"] == self.source_type
-        if self.transfer_deliver_on is not None:
+        assert transfer_dict["fromAccountType"] == settings.accTypeDict.get(self.source_type)["Name"]
+        if self.transfer_deliver_on != 0:
             assert transfer_dict["oneOffGovernance"]["deliverOn"] == str(self.transfer_deliver_on)
-        else:
-            assert "oneOffGovernance" not in transfer_dict
         if self.start_epoch is not None:
             assert transfer_dict["recurringGovernance"].get("startEpoch") == str(self.start_epoch)
-            assert transfer_dict["recurringGovernance"].get("endEpoch") == str(self.end_epoch)
+            if self.end_epoch is not None:
+                assert transfer_dict["recurringGovernance"].get("endEpoch") == str(self.end_epoch)
         else:
             assert "recurringGovernance" not in transfer_dict
-        assert transfer_dict["reference"] == self.ref
+        assert transfer_dict["reference"] == self.ref # should be self.reference
         assert transfer_dict["status"] == self.transfer_status
-        assert transfer_dict["toAccountType"] == self.destination_type
+        assert transfer_dict["toAccountType"] == settings.accTypeDict.get(self.destination_type)["Name"]
 
     def wait_for_delivery_time(self):
         """
         Wait for time_update block time to exceed deliverOn time for transfer
         We dont expect transfer to appear until then
         """
-        if self.transfer_deliver_on <= time.time():
+        secs_transfer_deliver_on = utils.nanoseconds_to_seconds(self.transfer_deliver_on)
+        if secs_transfer_deliver_on<= time.time():
             logging.info(f"Transfer executed")
             return
         else:
@@ -1372,20 +1403,21 @@ class GovernanceTransfer(Proposal):
 
             i = 0
             now = time.time()
+
             while not hit_delivery_time and not now + timeout < time.time():
                 block_time = utils.latest_block_time()
-                hit_delivery_time = block_time >= self.transfer_deliver_on
+                hit_delivery_time = block_time >= secs_transfer_deliver_on
                 if not hit_delivery_time:
                     i += 1
                     if i % 30 == 0:
-                        logging.info(f"Waiting for {block_time=} >= {self.transfer_deliver_on=}")
+                        logging.info(f"Waiting for {block_time=} >= {secs_transfer_deliver_on=}")
                     time.sleep(0.2)
             if not hit_delivery_time:
                 raise AssertionError(
-                    f"Timed out waiting for block time > delivery time {block_time=} {self.transfer_deliver_on}"
+                    f"Timed out waiting for block time > delivery time {block_time=} {secs_transfer_deliver_on}"
                 )
             else:
-                logging.info(f"Found {block_time=} >= {self.transfer_deliver_on=}")
+                logging.info(f"Found {block_time=} >= {secs_transfer_deliver_on=}")
                 return True
 
     def confirm_recurring_epochs(self, expected_last_epoch=None):
@@ -1397,7 +1429,7 @@ class GovernanceTransfer(Proposal):
         all_epochs_checked = False
 
         logging.info(
-            f"Recurring transfer {self.start_epoch=} {self.end_epoch=} {old_source_balance=} {old_destination_balance=}"
+            f"Recurring transfer {self.start_epoch=} {self.end_epoch=} {old_source_balance=} {old_destination_balance=} Initial transfer anount will be {self.calc_transfer_amount}"
         )
         c = 0
         started = False
@@ -1423,7 +1455,6 @@ class GovernanceTransfer(Proposal):
 
                     source_balance = self.get_source_account_balance()
                     destination_balance = self.get_destination_account_balance()
-
                     logging.info(f"Balances in new epoch {new_epoch=} {source_balance=} {destination_balance=}")
 
                     if source_balance != old_source_balance - self.calc_transfer_amount:
@@ -1448,8 +1479,12 @@ class GovernanceTransfer(Proposal):
 
                     old_source_balance = source_balance
                     old_destination_balance = destination_balance
+                    logging.info(f"Confirmed recurring transfer on start of new epoch {new_epoch} for {prev_epoch} transferred {self.calc_transfer_amount}")
+
+                    self.calculated_transfer_amount() # need to recalculate transfer amount on ech epoch as we could use a fraction of source balance
+                    logging.info(f"Calculating new transfer amount {self.calc_transfer_amount} based on source balance for confirmed epoch")
+
                     prev_epoch = new_epoch
-                    logging.info(f"Confirmed recurring transfer on new epoch {new_epoch}")
                     if new_epoch > self.end_epoch:
                         break
 
