@@ -263,4 +263,5 @@
 - [1996](https://github.com/vegaprotocol/system-tests/pull/1996) - Test coverage for `0069-VCBS-078`
 - [2000](https://github.com/vegaprotocol/system-tests/pull/2000) - Fix for `0069-VCBS-058`
 - [1972](https://github.com/vegaprotocol/system-tests/pull/1972) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`
-- [2144](https://github.com/vegaprotocol/system-tests/pull/2144) - Fix the failing test `test_terminating_multiple_time_based_markets`   
+- [2144](https://github.com/vegaprotocol/system-tests/pull/2144) - Fix the failing test `test_terminating_multiple_time_based_markets`
+- [2181](https://github.com/vegaprotocol/system-tests/pull/2181) - Fix for failing test `test_mtm_frequency`
