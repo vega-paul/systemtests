@@ -2104,7 +2104,7 @@ class Oracle:
         settle_filter_condition="GtThanEqual",
         settle_filter_key_type="Integer",
         settle_filter_value="0",
-        settle_key_name="prices.BTC.value",
+        settle_key_name: str = None,
         settlement_number_decimal_places: int = 3,
         open_oracle_keys: list = [],
         settlement_filters=None,
@@ -2123,7 +2123,11 @@ class Oracle:
         self.settle_data_source_spec_type = settle_data_source_spec_type
         self.settle_wallet_id = settle_wallet_id
         self.settle_public_key = settle_public_key
-        self.settle_key_name = settle_key_name
+        if settle_key_name is None:
+            # ensure key_name is unique for oracle object
+            self.settle_key_name = "prices.BTC.value" + utils.stringRand(5)
+        else:
+            self.settle_key_name = settle_key_name
         self.settle_filter_value = settle_filter_value
         self.settle_filter_condition = settle_filter_condition
         self.settle_filter_key_type = settle_filter_key_type
