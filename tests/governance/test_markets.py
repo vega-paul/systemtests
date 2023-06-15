@@ -537,11 +537,9 @@ def test_list_successor_markets_parent_only(context, proposer):
     parent = Market(context, proposer)
     parent.propose(proposer)
 
-    core_grpc_request = api.trd_v2.ListSuccessorMarketsRequest(market_id=parent.id, include_full_history=True)
-    core_grpc_response = api.grpc_stub_trd_data_v2.ListSuccessorMarkets(core_grpc_request)
-    core_grpc_markets = MessageToDict(core_grpc_response, including_default_value_fields=True)["markets"]
-    assert len(core_grpc_markets["edges"]) == 1
-    assert core_grpc_markets["edges"][0]["node"]["market"]["id"] == parent.id
+    markets = marketsTrading.list_successor_markets(parent.id, True)["markets"]["edges"]
+    assert len(markets) == 1
+    assert markets[0]["node"]["market"]["id"] == parent.id
 
 
 @pytest.mark.successor_markets
@@ -564,14 +562,12 @@ def test_list_successor_markets_parent_and_children(context, proposer):
     child3 = Market(context, proposer, parent_market_id=child2.id, insurance_pool_fraction=0.5)
     child3.propose(proposer)
 
-    core_grpc_request = api.trd_v2.ListSuccessorMarketsRequest(market_id=child1.id, include_full_history=False)
-    core_grpc_response = api.grpc_stub_trd_data_v2.ListSuccessorMarkets(core_grpc_request)
-    core_grpc_markets = MessageToDict(core_grpc_response, including_default_value_fields=True)["markets"]
-    assert len(core_grpc_markets["edges"]) == 3
+    markets = marketsTrading.list_successor_markets(child1.id, False)["markets"]["edges"]
+    assert len(markets) == 3
     # by default, if no pagination is provided, the default pagination lists items newest to oldest
-    assert core_grpc_markets["edges"][0]["node"]["market"]["id"] == child3.id
-    assert core_grpc_markets["edges"][1]["node"]["market"]["id"] == child2.id
-    assert core_grpc_markets["edges"][2]["node"]["market"]["id"] == child1.id
+    assert markets[0]["node"]["market"]["id"] == child3.id
+    assert markets[1]["node"]["market"]["id"] == child2.id
+    assert markets[2]["node"]["market"]["id"] == child1.id
 
 
 @pytest.mark.successor_markets
@@ -594,15 +590,13 @@ def test_list_successor_markets_full_history(context, proposer):
     child3 = Market(context, proposer, parent_market_id=child2.id, insurance_pool_fraction=0.5)
     child3.propose(proposer)
 
-    core_grpc_request = api.trd_v2.ListSuccessorMarketsRequest(market_id=child1.id, include_full_history=True)
-    core_grpc_response = api.grpc_stub_trd_data_v2.ListSuccessorMarkets(core_grpc_request)
-    core_grpc_markets = MessageToDict(core_grpc_response, including_default_value_fields=True)["markets"]
-    assert len(core_grpc_markets["edges"]) == 4
+    markets = marketsTrading.list_successor_markets(child1.id, True)["markets"]["edges"]
+    assert len(markets) == 4
     # by default, if no pagination is provided, the default pagination lists items newest to oldest
-    assert core_grpc_markets["edges"][0]["node"]["market"]["id"] == child3.id
-    assert core_grpc_markets["edges"][1]["node"]["market"]["id"] == child2.id
-    assert core_grpc_markets["edges"][2]["node"]["market"]["id"] == child1.id
-    assert core_grpc_markets["edges"][3]["node"]["market"]["id"] == parent.id
+    assert markets[0]["node"]["market"]["id"] == child3.id
+    assert markets[1]["node"]["market"]["id"] == child2.id
+    assert markets[2]["node"]["market"]["id"] == child1.id
+    assert markets[3]["node"]["market"]["id"] == parent.id
 
 
 @pytest.mark.successor_markets
@@ -612,9 +606,8 @@ def test_list_successor_markets_bad_market_id(context, proposer):
     """
     ListSuccessorMarkets should return an error if the market_id provided is invalid
     """
-    core_grpc_request = api.trd_v2.ListSuccessorMarketsRequest(market_id="invalid", include_full_history=False)
     try:
-        api.grpc_stub_trd_data_v2.ListSuccessorMarkets(core_grpc_request)
+        marketsTrading.list_successor_markets("invalid", True)
     except grpc.RpcError as e:
         assert e.args[0].code == grpc.StatusCode.INVALID_ARGUMENT
         return
