@@ -1153,9 +1153,14 @@ class GovernanceTransfer(Proposal):
         self.destination = destination
 
         if self.destination_type == 'General':
-            self.destination_pk = context["pubkeys"][self.destination]
+            try:
+                self.destination_pk = context["pubkeys"][self.destination]
+            except KeyError:
+                self.destination_pk = self.destination
         elif self.destination_type == "Insurance":
             self.destination_pk = self.destination
+        else:
+            self.destination_pk = ""
 
         self.transfer_type = transfer_type
         self.expected_end_status = expected_end_status

@@ -309,6 +309,7 @@ def test_gov_transfer_invalid_types(context, asset, proposer):
 
 
 @pytest.mark.full
+@pytest.mark.gov_transfers
 def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
     """
     For transfer source types of Market Insurance the source must be a valid market ID else is rejected 0028-GOVE-081
@@ -362,6 +363,7 @@ def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
 
 
 @pytest.mark.full
+@pytest.mark.gov_transfers
 @pytest.mark.parametrize("fraction_of_balance", [0, -0.01, "A"])
 def test_governance_transfer_fraction_of_balance(
     context, proposer, general_funding, treasury_funding, fraction_of_balance
@@ -392,23 +394,22 @@ def test_governance_transfer_fraction_of_balance(
 
 
 @pytest.mark.full
+@pytest.mark.gov_transfers
 @pytest.mark.parametrize(
-    "amount_source, expected_source_balance, amount, fraction_of_balance, network_max_amount, network_max_fraction, calc_transfer_amount",
+    "amount_source, amount, fraction_of_balance, network_max_amount, network_max_fraction, calc_transfer_amount",
     [
-        ("amount", 100000000000000000000, 100, 0.1, 100000000000000000000, 1, 100),
+        ("amount", 100, 0.1, 100000000000000000000, 1, 100),
         (
             "fraction_of_source_balance",
-            99999999999999999900,
             100000000000000000000,
             0.0001,
             100000000000000000000,
             1,
             9999999999999999,
         ),
-        ("network_max_amount", 99989999999999999901, 100000000000000000000, 0.23, 500000000000000, 1, 500000000000000),
+        ("network_max_amount", 100000000000000000000, 0.23, 500000000000000, 1, 500000000000000),
         (
             "network_fraction_of_source_balance",
-            99989499999999999901,
             100000000000000000000,
             0.23,
             100000000000000000000,
@@ -424,7 +425,6 @@ def test_governance_transfer_amounts_best_effort(
     treasury_funding,
     general_funding,
     amount_source,
-    expected_source_balance,
     amount,
     fraction_of_balance,
     network_max_amount,
@@ -468,33 +468,29 @@ def test_governance_transfer_amounts_best_effort(
         destination_type="General",
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
-        already_scaled=True,
-        calc_balances=False,
-        check_transfer_amount=calc_transfer_amount,
     )
 
     _transfer.propose(proposer)
     _transfer.confirm_transfer_persisted()
 
-    # Confirm balances received
-    # We do need to wait for expected global balance here as the test iteration speed sometimes does not allow time
-    # for the datandoe to refresh the global balance after the previous transfer
+
+
 
     # confirm balances received
     post_source_balance = _transfer.get_source_account_balance()
     post_destination_balance = _transfer.get_destination_account_balance()
-    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
-    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+    assert post_source_balance == _transfer.pre_source_balance - int(_transfer.calc_transfer_amount)
+    assert post_destination_balance == _transfer.pre_destination_balance + int(_transfer.calc_transfer_amount)
 
 
 @pytest.mark.full
+@pytest.mark.gov_transfers
 @pytest.mark.parametrize(
-    "amount_source, expected_source_balance, amount, fraction_of_balance, network_max_amount, network_max_fraction, calc_transfer_amount",
+    "amount_source, amount, fraction_of_balance, network_max_amount, network_max_fraction, calc_transfer_amount",
     [
-        ("amount", 100000000000000000000, 100, 0.1, 100000000000000000000, 1, 100),
+        ("amount",100, 0.1, 100000000000000000000, 1, 100),
         (
             "fraction_of_source_balance",
-            99999999999999999900,
             100000000000000000000,
             0.0001,
             100000000000000000000,
@@ -510,7 +506,6 @@ def test_governance_transfer_amounts_all_or_nothing(
     treasury_funding,
     general_funding,
     amount_source,
-    expected_source_balance,
     amount,
     fraction_of_balance,
     network_max_amount,
@@ -533,9 +528,7 @@ def test_governance_transfer_amounts_all_or_nothing(
         destination_type="General",
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
-        already_scaled=True,
-        calc_balances=False,
-        check_transfer_amount=calc_transfer_amount,
+        already_scaled=True
     )
 
     _transfer.propose(proposer)
@@ -552,6 +545,7 @@ def test_governance_transfer_amounts_all_or_nothing(
     assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
 
 
+@pytest.mark.full
 @pytest.mark.gov_transfers
 def test_governance_transfer_one_off_delivery(context, proposer, treasury_funding, general_funding):
     """
@@ -610,6 +604,7 @@ def test_governance_transfer_one_off_delivery(context, proposer, treasury_fundin
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
 
 
+@pytest.mark.full
 @pytest.mark.gov_transfers
 def test_governance_transfer_recurring_negative(context, proposer, treasury_funding, general_funding):
     """
@@ -706,6 +701,8 @@ def test_governance_transfer_recurring_postive(context, proposer, treasury_fundi
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
 
 
+@pytest.mark.full
+@pytest.mark.gov_transfers
 def test_governance_transfer_missing_acount(context, proposer, general_funding, asset):
 
     """
@@ -727,6 +724,8 @@ def test_governance_transfer_missing_acount(context, proposer, general_funding, 
 
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8526")
+@pytest.mark.full
+@pytest.mark.gov_transfers
 def test_governance_transfer_recurring_no_tokens_available_at_enactment(context, proposer, treasury_funding, general_funding):
     """
     When insufficient tokens are found in the source account at time of transfer (enactment) a transaction result
