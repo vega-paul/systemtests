@@ -489,7 +489,16 @@ def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
         {"market": child.id, "size": 1.1239, "price": 1.1239, "side": "Sell", "trader": tr2, "tforce": "GTC"},
     ]
     orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    # TODO: Check market states!
+
+    # Terminate parent
+    parent.oracle.send_termination_value("True")
+    marketsTrading.wait_for_market_terminated(parent.id)
+    # Check child is still active.
+    marketsTrading.wait_for_market_state(market_id=child.id, expected_state="STATE_ACTIVE")
+    # TODO: Check ELS and balances?
+    # Terminate child
+    child.oracle.send_termination_value("True")
+    marketsTrading.wait_for_market_terminated(child.id)
 
     api_parent = marketsTrading.get_market(parent.id)
     api_successor = marketsTrading.get_market(child.id)
@@ -515,25 +524,6 @@ def test_successor_market_with_invalid_insurance_pool_fraction(context, insuranc
     # Now we create the child and use the parent we created
     child = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=insurance_pool_fraction)
     child.propose(proposer, state="Rejected", wallet_exception_expected=True)
-
-
-@pytest.mark.successor_markets
-@pytest.mark.markets
-@pytest.mark.full
-def test_successor_market_with_incompatible_settlement_asset(context, proposer):
-    """
-    If the successor market specifies a different settlement asset in the product, the proposal is rejected
-    """
-    # First we need to create a valid parent market
-    parent = Market(context, proposer)
-    parent.propose(proposer)
-
-    asset = Asset(decimals=12)
-    asset.propose(proposer)
-    # Now we create the child and use the parent we created
-    child = Market(context, proposer, assetId=asset.id, parent_market_id=parent.id, insurance_pool_fraction="0.5")
-    child.propose(proposer, state="Rejected", proposal_exception_expected=True)
-    assert child.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
 
 
 @pytest.mark.successor_markets

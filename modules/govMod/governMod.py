@@ -3035,6 +3035,10 @@ class Oracle:
             exception_expected=exception_expected,
         )
 
+    def send_termination_value(self, value):
+        """Sends the oracle termination value"""
+        self.send_message({self.term_key_name: value})
+
 
 def create_future_product(context, f_asset, ins_quote, settl_spec, term_spec, binding_spec):
     if f_asset is not None:
