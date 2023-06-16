@@ -304,7 +304,10 @@ def test_gov_transfer_invalid_types(context, asset, proposer):
         # submission contains both types - lets submit
 
         _transfer.propose(proposer, wallet_exception_expected=True)
-        assert any(err in _transfer.wallet_exception for err in ["Insurance not found for market", "is required", "is not a valid value"])
+        assert any(
+            err in _transfer.wallet_exception
+            for err in ["Insurance not found for market", "is required", "is not a valid value"]
+        )
         assert any(field in _transfer.wallet_exception for field in ["source_type", "destination_type"])
 
 
@@ -325,7 +328,7 @@ def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
         destination=proposer,
         asset_id=context["gov_transfer_asset"],
         calc_balances=False,
-        get_balances=False
+        get_balances=False,
     )
     _transfer.propose(proposer, proposal_exception_expected=True)
     assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
@@ -345,18 +348,17 @@ def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
     assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
-            context,
-            proposer,
-            source_type="Insurance",
-            source=transfer_market,
-            destination_type="Insurance",
-            destination=transfer_market,
-            asset_id=invalid_market_address,
-            calc_balances=False,
-            already_scaled=True,
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=invalid_market_address,
+        calc_balances=False,
+        already_scaled=True,
         get_balances=False,
     )
-
 
     _transfer.propose(proposer, proposal_exception_expected=True)
     assert f"account does not exist: {transfer_market}*{invalid_market_address}" in _transfer.error_details
@@ -473,9 +475,6 @@ def test_governance_transfer_amounts_best_effort(
     _transfer.propose(proposer)
     _transfer.confirm_transfer_persisted()
 
-
-
-
     # confirm balances received
     post_source_balance = _transfer.get_source_account_balance()
     post_destination_balance = _transfer.get_destination_account_balance()
@@ -488,7 +487,7 @@ def test_governance_transfer_amounts_best_effort(
 @pytest.mark.parametrize(
     "amount_source, amount, fraction_of_balance, network_max_amount, network_max_fraction, calc_transfer_amount",
     [
-        ("amount",100, 0.1, 100000000000000000000, 1, 100),
+        ("amount", 100, 0.1, 100000000000000000000, 1, 100),
         (
             "fraction_of_source_balance",
             100000000000000000000,
@@ -528,7 +527,7 @@ def test_governance_transfer_amounts_all_or_nothing(
         destination_type="General",
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
-        already_scaled=True
+        already_scaled=True,
     )
 
     _transfer.propose(proposer)
@@ -704,7 +703,6 @@ def test_governance_transfer_recurring_postive(context, proposer, treasury_fundi
 @pytest.mark.full
 @pytest.mark.gov_transfers
 def test_governance_transfer_missing_acount(context, proposer, general_funding, asset):
-
     """
     Attempt proposal with missing source account
     """
@@ -723,16 +721,17 @@ def test_governance_transfer_missing_acount(context, proposer, general_funding, 
     assert "account does not exist" in _transfer.error_details
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8526")
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_recurring_no_tokens_available_at_enactment(context, proposer, treasury_funding, general_funding):
+def test_governance_transfer_recurring_no_tokens_available_at_enactment(
+    context, proposer, treasury_funding, general_funding
+):
     """
     When insufficient tokens are found in the source account at time of transfer (enactment) a transaction result
     event will show the transfer failing with an appropriate message (0028-GOVE-095)
     """
 
-    utils.reset_epoch(context, '5s')
+    utils.reset_epoch(context, "5s")
     # empty reward account
     _transfer = GovernanceTransfer(
         context,
@@ -747,7 +746,7 @@ def test_governance_transfer_recurring_no_tokens_available_at_enactment(context,
         end_offset=7,
         already_scaled=True,
     )
-    _transfer.amount = _transfer.get_source_account_balance() # force 100% of balance each epoch
+    _transfer.amount = _transfer.get_source_account_balance()  # force 100% of balance each epoch
     _transfer.calculated_transfer_amount()
     _transfer.propose(proposer)
     _transfer.confirm_recurring_epochs()
@@ -768,6 +767,6 @@ def test_governance_transfer_recurring_no_tokens_available_at_enactment(context,
     )
 
     _transfer_to_empty.propose(proposer)
-    _transfer.confirm_transfer_persisted(status_to_find="Rejected")
 
-
+    # prove the transfer with source balance zero does not reject
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")

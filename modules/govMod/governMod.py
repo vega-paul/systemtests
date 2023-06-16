@@ -395,7 +395,7 @@ class Proposal:
         self.proposal_submit_block = int(networkMod.get_api_statistics().statistics.block_height)
         self.proposal_submit_epoch = int(networkMod.getEpochData().epoch.seq)
         self.proposal_submit_time = time.time()
-        self.expected_enactment_time = self.proposal_submit_time  + self.enactTimeOffset
+        self.expected_enactment_time = self.proposal_submit_time + self.enactTimeOffset
 
         # assign close/enactment times based on actual trx send timings
         if self.close_time is None:
@@ -498,6 +498,7 @@ class Proposal:
         logging.info(
             f"Running post [{type(self).__name__.upper()}] [{event_type}] event-exception checks (exception expected? {exception_expected})"
         )
+        p = networkMod.get_network_param("market.auction.minimumDuration")
         assert event_type in ["Vote", "Proposal"]
         self.exception = False
 
@@ -554,7 +555,7 @@ class Proposal:
             if event_type == "Proposal":
                 self.state = self.event["proposal"]["state"]
                 self.state_block = self.event["id"].split("-")[0]
-                self.end_state_epoch = networkMod.get_api_epoch_data()['seq']
+                self.end_state_epoch = networkMod.get_api_epoch_data()["seq"]
                 # store final proposal state from event
         if event_type == "Proposal" and self.event is not None:
             self.grab_error_event_details(
@@ -1116,15 +1117,15 @@ class GovernanceTransfer(Proposal):
         calc_balances=True,
         check_transfer_amount=None,
         reference=None,
-            get_balances=True,
+        get_balances=True,
     ):
         super().__init__()
 
         # validation
         if destination_type in ["Insurance", "General"]:
-            assert len(destination)>0, f"Must supply destination for this transfer"
+            assert len(destination) > 0, f"Must supply destination for this transfer"
         if source_type in ["Insurance", "General"]:
-            assert len(source)>0, f"Must supply source for this transfer"
+            assert len(source) > 0, f"Must supply source for this transfer"
         assert transfer_type in ["Best_Effort", "All_Or_Nothing"], f"Invalid transfer_type for this transfer"
         self.context = context
         self.proposer = proposer
@@ -1152,7 +1153,7 @@ class GovernanceTransfer(Proposal):
         self.fraction_of_balance = fraction_of_balance
         self.destination = destination
 
-        if self.destination_type == 'General':
+        if self.destination_type == "General":
             try:
                 self.destination_pk = context["pubkeys"][self.destination]
             except KeyError:
@@ -1210,37 +1211,35 @@ class GovernanceTransfer(Proposal):
         else:
             self.pre_source_balance = 0
             self.pre_destination_balance = 0
-    def generate_submission(self):
 
+    def generate_submission(self):
         if self.start_epoch is not None:
-            changes = gov.NewTransferConfiguration(recurring=gov.RecurringTransfer(start_epoch=self.start_epoch, end_epoch=self.end_epoch))
+            changes = gov.NewTransferConfiguration(
+                recurring=gov.RecurringTransfer(start_epoch=self.start_epoch, end_epoch=self.end_epoch)
+            )
         else:
             changes = gov.NewTransferConfiguration(one_off=gov.OneOffTransfer(deliver_on=self.transfer_deliver_on))
 
-
-
-        changes.source_type=settings.accTypeDict.get(self.source_type)["Val"]
-        changes.source=self.source
-        changes.transfer_type=settings.gov_transfer_type_dict.get(self.transfer_type)["Val"]
-        changes.amount=str(self.amount)
-        changes.asset=self.asset_id
-        changes.fraction_of_balance=str(self.fraction_of_balance)
-        changes.destination_type=settings.accTypeDict.get(self.destination_type)["Val"]
-        changes.destination=self.destination_pk
+        changes.source_type = settings.accTypeDict.get(self.source_type)["Val"]
+        changes.source = self.source
+        changes.transfer_type = settings.gov_transfer_type_dict.get(self.transfer_type)["Val"]
+        changes.amount = str(self.amount)
+        changes.asset = self.asset_id
+        changes.fraction_of_balance = str(self.fraction_of_balance)
+        changes.destination_type = settings.accTypeDict.get(self.destination_type)["Val"]
+        changes.destination = self.destination_pk
 
         terms = gov.ProposalTerms(
-                new_transfer=gov.NewTransfer(
-                    changes=changes
-                ),
+            new_transfer=gov.NewTransfer(changes=changes),
         )
 
         submission = cmd.ProposalSubmission(
             terms=terms,
             rationale=gov.ProposalRationale(
                 title=f"Governance Transfer: {self.transfer_type}", description="Submit Governance Transfer"
-            )
+            ),
         )
-        submission.reference=self.reference
+        submission.reference = self.reference
         return submission
 
     def get_source_account_balance(self, expected_value=None):
@@ -1332,7 +1331,7 @@ class GovernanceTransfer(Proposal):
             tmout = 10
         else:
             tmout = utils.nanoseconds_to_seconds(self.transfer_deliver_on) - int(self.expected_enactment_time)
-            tmout += 10 # allow DN buffer
+            tmout += 10  # allow DN buffer
 
         self.transfer_status = status_to_find
         assert self.id is not None
@@ -1341,7 +1340,7 @@ class GovernanceTransfer(Proposal):
             busEventTypeDict.get("Transfer")["Name"],
             search_list=[self.id, self.transfer_status],
             rows_reqd=1,
-            tmout=time.time() + tmout
+            tmout=time.time() + tmout,
         )
 
         assert (
@@ -1375,7 +1374,7 @@ class GovernanceTransfer(Proposal):
         dict_event = json.loads(event)
         transfer_dict = dict_event["transfer"]
         if self.transfer_status == "STATUS_DONE":
-            assert math.isclose(Decimal(transfer_dict["amount"]) ,Decimal(self.calc_transfer_amount))
+            assert math.isclose(Decimal(transfer_dict["amount"]), Decimal(self.calc_transfer_amount))
         else:
             assert transfer_dict["amount"] == str(0)
         assert transfer_dict["asset"] == self.asset_id
@@ -1388,7 +1387,7 @@ class GovernanceTransfer(Proposal):
                 assert transfer_dict["recurringGovernance"].get("endEpoch") == str(self.end_epoch)
         else:
             assert "recurringGovernance" not in transfer_dict
-        assert transfer_dict["reference"] == self.ref # should be self.reference
+        assert transfer_dict["reference"] == self.ref  # should be self.reference
         assert transfer_dict["status"] == self.transfer_status
         assert transfer_dict["toAccountType"] == settings.accTypeDict.get(self.destination_type)["Name"]
 
@@ -1398,7 +1397,7 @@ class GovernanceTransfer(Proposal):
         We dont expect transfer to appear until then
         """
         secs_transfer_deliver_on = utils.nanoseconds_to_seconds(self.transfer_deliver_on)
-        if secs_transfer_deliver_on<= time.time():
+        if secs_transfer_deliver_on <= time.time():
             logging.info(f"Transfer executed")
             return
         else:
@@ -1484,10 +1483,14 @@ class GovernanceTransfer(Proposal):
 
                     old_source_balance = source_balance
                     old_destination_balance = destination_balance
-                    logging.info(f"Confirmed recurring transfer on start of new epoch {new_epoch} for {prev_epoch} transferred {self.calc_transfer_amount}")
+                    logging.info(
+                        f"Confirmed recurring transfer on start of new epoch {new_epoch} for {prev_epoch} transferred {self.calc_transfer_amount}"
+                    )
 
-                    self.calculated_transfer_amount() # need to recalculate transfer amount on ech epoch as we could use a fraction of source balance
-                    logging.info(f"Calculating new transfer amount {self.calc_transfer_amount} based on source balance for confirmed epoch")
+                    self.calculated_transfer_amount()  # need to recalculate transfer amount on ech epoch as we could use a fraction of source balance
+                    logging.info(
+                        f"Calculating new transfer amount {self.calc_transfer_amount} based on source balance for confirmed epoch"
+                    )
 
                     prev_epoch = new_epoch
                     if new_epoch > self.end_epoch:
