@@ -568,10 +568,7 @@ def test_withdrawal_and_deposit(context, trader, proposer):
     post_cp = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
     assert post_cp == post_withdrawal
     market = governMod.Market(
-        context,
-        proposer=proposer,
-        closeTimeOffset=24 * 60 * 60,
-        enactTimeOffset=3 * 24 * 60 * 60
+        context, proposer=proposer, closeTimeOffset=24 * 60 * 60, enactTimeOffset=3 * 24 * 60 * 60
     )
     market.propose(proposer, state="Open")
     governMod.wait_for_proposal_votes(market.id, no=0)
