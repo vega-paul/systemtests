@@ -494,6 +494,9 @@ def scan_events(
     if tmout is None:
         tmout = time.time() + 10
 
+    # avoid very large timeout loops
+    if tmout - time.time() > 60*10:
+        raise AssertionError(f"Timeout supplied above acceptable limit - failing")
     # collect events from txt and filter if provided
     if search_list is None:
         search_list = []
