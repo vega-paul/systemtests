@@ -99,12 +99,20 @@ def check_for_network_errors():
         nodes = [n for n in nodes if int(n.statistics(as_json=True)["blockHeight"]) <= current_block]
 
         try:
+            desired_date_precision = 26  # Vega sometimes strips/adds precision
             node_block_times = [
-                (n, datetime.strptime(n.statistics(as_json=True)["vegaTime"][:-2], "%Y-%m-%dT%H:%M:%S.%f").timestamp())
+                (
+                    n,
+                    datetime.strptime(
+                        n.statistics(as_json=True)["vegaTime"][:desired_date_precision], "%Y-%m-%dT%H:%M:%S.%f"
+                    ).timestamp(),
+                )
                 for n in nodes
             ]
         except ValueError as e:
-            logging.exception(f"Something went wrong attempting to parse the above block times: {[n.statistics(as_json=True)['vegaTime'] for n in nodes]}")
+            logging.exception(
+                f"Something went wrong attempting to parse the above block times: {[n.statistics(as_json=True)['vegaTime'] for n in nodes]}"
+            )
             raise
         # If they're all older than 10 seconds, let's assume it has all stopped working and jump this loop (to prevent many tests waiting 10 seconds one after the other if the network has died.
         hung_nodes = [n for n, t in node_block_times if time.time() - t > 10]
