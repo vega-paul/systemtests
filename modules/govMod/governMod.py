@@ -271,8 +271,14 @@ class Proposal:
 
             # even if vote tx failed at wallet then we need to get the final proposal event for required state
 
-            time_to_arrive_on_data_node = 10
-            self.event_wait_time = utils.nanoseconds_to_seconds(self.enactment_time) + time_to_arrive_on_data_node
+            time_to_arrive_on_data_node = 5
+            if state == "Enacted":
+                self.event_wait_time = utils.nanoseconds_to_seconds(self.enactment_time) + time_to_arrive_on_data_node
+            elif state == "Passed":
+                self.event_wait_time = self.close_time + time_to_arrive_on_data_node
+            elif state == "Declined":
+                self.event_wait_time = self.proposal_submit_time + time_to_arrive_on_data_node
+
             self.check_event_exception(proposal_exception_expected, event_type="Proposal")
             if self.state == self.reqd_event_state:
                 self.success = True
