@@ -416,17 +416,21 @@ def test_all_validators_upgrade_when_not_all_vote():
     networkMod.submit_upgrade_proposal_for_nodes(nodes[:4], upgrade_block_height, tag)
     with pytest.raises((grpc.RpcError, grpc.FutureTimeoutError)):
         now = time.time()
-        while time.time() < now + upgrade_wait_blocks:
+        # Allow some time for the node to reach the upgrade block and shut down. Should be > 1 block/sec on average.
+        while time.time() < now + upgrade_wait_blocks + 10:
             nodes[4].statistics()
             time.sleep(0.1)
         # TODO: Make test not use visor later, in which case, it should stop at this point. For now, visor should at
         # least auto shut down this node, since it should flag the upgrade as being ready.
-        raise AssertionError("Node did not appear top producing blocks.")
+        raise AssertionError("Node did not appear to stop producing blocks.")
 
     networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
 
     # Confirm blocks being generated, and new version active.
     utils.wait_for_block_height(upgrade_block_height + 1)
+
+    # Check this node is responsive.
+    assert network.Network.node_up(nodes[4], target_block_height=upgrade_block_height + 1)
 
 
 # @pytest.mark.skip("https://github.com/vegaprotocol/devops-infra/issues/1521")
@@ -1913,7 +1917,7 @@ def test_oracle_terminate_during_protocol_upgrade(context):
 
     # Prove we can't submit liquidity
     wallet_response = ordersMod.ProvideLiquidity(
-        context, marketId=market.id, trader=proposer, error_msg="commitment submission not allowed"
+        context, marketId=market.id, trader=proposer, commitment=1, error_msg="commitment submission not allowed"
     )
 
     # Prove we cannot trade on the market.

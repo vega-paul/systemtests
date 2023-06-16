@@ -391,6 +391,29 @@ def get_positions(party, timeout=10):  # not used anywhere
     raise AssertionError(f"Timed out getting positions for party {party}")
 
 
+def get_position_size_for_market(party, market):
+    """
+    Returns total position size for a market for a given party.
+    Parameters
+    ----------
+    party
+    market
+
+    Returns (int) position_size
+    -------
+
+    """
+    logging.info(f"Looking for position size for party {party} for market {market}")
+    positions = get_positions(party)["positions"]
+    for node in positions["edges"]:
+        if node["node"]["marketId"] == market:
+            position_size = int(node["node"]["openVolume"])
+            logging.info(f"Found position size {position_size}")
+            return position_size
+    logging.info(f"Found no open position for party/market.")
+    return 0
+
+
 def wait_for_party_positions(
     context,
     trader,
@@ -958,13 +981,15 @@ def market_depth_stream_check_matches(
             return False
 
 
-def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, expected_count=0, max_wait=5):
-    if partyId is None:
+def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, reference=None, expected_count=0, max_wait=5):
+    if partyId is None and reference is None:
         request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, live=live)
     elif partyId in context["pubkeys"]:
         request = trd_v2.ListLiquidityProvisionsRequest(
             market_id=marketId, party_id=context["pubkeys"][partyId], live=live
         )
+    elif reference is not None:
+        request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, reference=reference, live=live)
 
     start = time.time()
     jsons = {}
@@ -1764,14 +1789,17 @@ def get_oracle_spec(id):
     return api.grpc_stub_trd_data_v2.GetOracleSpec(request)
 
 
+def get_market_precision(market):
+    return int(get_market(marketId=market)["decimalPlaces"])
+
+
 def apply_market_precision(market=None, price=None, market_precision=None, override_market_precision=None):
     if price is not None:
         if override_market_precision is None:
             if market_precision is None:
-                market_details = get_market(marketId=market)
-                if market_details is None:
+                market_precision = get_market_precision(market)
+                if market_precision is None:
                     return price
-                market_precision = market_details["decimalPlaces"]
         else:
             market_precision = override_market_precision
         precision_price = ("%.{0}f".format(market_precision) % float(price)).replace(".", "")
@@ -1830,7 +1858,7 @@ def return_price_bounds(marketId):
     return minValidPrice, maxValidPrice
 
 
-def check_price_mon_bounds_state(market_id, has_bounds=False, timeout=5):
+def check_price_mon_bounds_state(market_id, has_bounds=False, timeout=10):
     now = time.time()
     while now + timeout > time.time():
         md = get_market_data(market_id)
@@ -1843,7 +1871,7 @@ def check_price_mon_bounds_state(market_id, has_bounds=False, timeout=5):
                 assert True
                 return
         time.sleep(0.2)
-    raise AssertionError(f"Market {market_id} did not reach state 'bounds': {has_bounds}. Market data: {md}")
+    raise AssertionError(f"Expecting priceMonitoringBounds {has_bounds} for {market_id} {md=}")
 
 
 def check_market_response_elements(market_data=None):
@@ -2168,11 +2196,9 @@ def get_trade_values(market_id):
 def wait_for_mtm_timestamp_to_be(market, value, timeout=5):
     now = time.time()
     while time.time() <= now + timeout:
-        try:
-            market_data = get_market_data(market)
-            mtm_timestamp = int(int(market_data["nextMarkToMarket"]) / 10**9)
-            if mtm_timestamp == value:
-                return
-        except:
-            time.sleep(1)
+        market_data = get_market_data(market)
+        mtm_timestamp = int(int(market_data["nextMarkToMarket"]) / 10**9)
+        if mtm_timestamp == value:
+            return
+        time.sleep(0.2)  # standard sleep time for system-tests
     assert mtm_timestamp >= value, "Expect MTM timestamp not found"

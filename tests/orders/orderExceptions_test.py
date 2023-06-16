@@ -825,7 +825,7 @@ def test_SubmitNetworkOrderType(context, market):
         tif="GTC",
         trader=context["traders"][0],
         ordType="Network",
-        errMsg='"order_submission.type (is unauthorised)',
+        errMsg="order_submission.type (is unauthorised)",
     )
 
 

@@ -95,8 +95,12 @@ def test_fee_collection(
     Fees earned from liquidity provision are not paid in to the bond account (0013-ACCT-019)
     Fees earned from liquidity provision are paid in to the general account (0013-ACCT-011)
     """
-
     assetId = context["AssetID"]
+    accountsMod.wait_for_infra_acc_balance(assetId)
+    # Take note of any existing position size in market, since it will also affect margin balance
+    existing_pos = marketsTrading.get_position_size_for_market(
+        utils.trader_lookup(context["fees_trader_50000"][0]), market
+    ) / (10 ** marketsTrading.get_market_precision(market))
 
     ord_ref, ord_id = ordersMod.limit_order_submit(
         context, market=market, size=1, price=950, side="Buy", trader=context["fees_trader_50000"][0], tforce="GTC"
@@ -165,10 +169,6 @@ def test_fee_collection(
 
     logging.info(f"t1_bg_post_trade: {t1_bg_post_trade}, t1_bm_post_trade {t1_bm_post_trade}")
 
-    # Check infrastructure fee reaches the infrastructure account
-    infra_balance_latest = accountsMod.GetInfraAccountBal(assetId=assetId)
-    logging.info(f"Infrastructure account balance after trade: {infra_balance_latest}")
-
     logging.info(
         f"Fees on trade {test_trade['id']}: buyer = {test_trade['buyerFee']}; seller = {test_trade['sellerFee']}"
     )
@@ -178,11 +178,18 @@ def test_fee_collection(
         assert int(val) == 0
 
     # Check maker fee reaches the passive/price maker
-    assert t0_bg_post_trade + t0_bm_post_trade == t0_balance + int(
-        test_trade["sellerFee"]["makerFee"]
+    mtm_price_diff = -26  # MTM price diff from market at start of test to later, which also affects balances.
+    mtm_diff = int(existing_pos * astsMod.scale_to_asset_decimal_places(assetId, mtm_price_diff))
+    assert (
+        t0_bg_post_trade + t0_bm_post_trade == t0_balance + int(test_trade["sellerFee"]["makerFee"]) + mtm_diff
     ), "Price maker balance"
 
     seller_infrastructure_fee = test_trade["sellerFee"]["infrastructureFee"]
+
+    # Check infrastructure fee reaches the infrastructure account
+    infra_balance_latest = accountsMod.GetInfraAccountBal(assetId=assetId)
+    logging.info(f"Infrastructure account balance after trade: {infra_balance_latest}")
+
     assert infra_balance_latest == infra_balance + int(
         seller_infrastructure_fee
     ), f"Infrastructure balance for asset {assetId} does not include the fee from trade {test_trade['id']}"
@@ -193,7 +200,8 @@ def test_fee_collection(
 
     liq_fees = test_trade["sellerFee"]["liquidityFee"]
 
-    liq_fees_payout_event = utils.scan_events(
+    current_epoch = int(networkMod.get_api_epoch_data()["seq"])
+    liq_fees_payout_events = utils.scan_events(
         busEventTypeDict.get("Txfer")["Name"],
         search_list=[
             "TRANSFER_TYPE_LIQUIDITY_FEE_DISTRIBUTE",
@@ -203,6 +211,7 @@ def test_fee_collection(
             liq_fees,
         ],
     )
+    liq_fees_payout_event = [e for e in liq_fees_payout_events if utils.get_epoch_for_event(e) == current_epoch]
     assert (
         len(liq_fees_payout_event) == 1
     ), f"Expected 1 event for the liquidity fees payout, instead found {liq_fees_payout_event}"

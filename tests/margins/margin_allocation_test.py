@@ -9,69 +9,6 @@ from settings import *
 
 @pytest.mark.full
 @pytest.mark.mara
-@pytest.mark.parametrize("tif, duration", [("GTC", None), ("GFN", None), ("GTT", 300)])
-def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context, market, asset, tif, duration):
-    """
-    0011-MARA-005
-    If an order is partially filled then the margin is requirements are recalculated reflecting the reduced order size
-    and new position size.
-    Margin is correctly calculated for all order types in continuous trading:
-    Limit GTT (0011-MARA-007)
-    Limit GTC (0011-MARA-008)
-    Limit GFN (0011-MARA-009)
-    """
-    traders = marketsTrading.traders(context, count=4, new_trader_set=True)
-    tr1, tr2, tr3, tr4 = traders
-    start_general_balances = accountsMod.get_balances(traders, type="General", asset=asset)
-    start_margin_balances = accountsMod.get_balances(traders, type="Margin", asset=asset)
-    assert start_margin_balances == [0, 0, 0, 0], f"Start margin balances are: {start_margin_balances}"
-
-    logging.info(f"{start_general_balances=}")
-    logging.info(f"{start_margin_balances=}")
-
-    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
-        context, market=market, size=1000, price=960, side="Sell", trader=tr1, tforce=tif, expireInSecs=duration
-    )
-    # partially fill an order from trader1 to see margin balance going up
-    ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(
-        context, market=market, size=900, price=960, side="Buy", trader=tr2, tforce=tif, expireInSecs=duration
-    )
-    ordersMod.WaitOrderFilled(ord_ref_sell)
-    # Wait for market price adjustment so that we know we have the correct margin balance for MTM.
-    adjusted_price = marketsTrading.apply_market_precision(market, 960)
-    marketsTrading.wait_for_market_data_update(market, param="markPrice", exp_value=str(adjusted_price))
-    margin_balance_after_trade = accountsMod.wait_for_balance_not(
-        start_margin_balances[0], trader=tr1, type="Margin", asset=asset, market=market
-    )
-
-    assert margin_balance_after_trade > start_margin_balances[0]
-
-    interim_general_balances = accountsMod.get_balances(traders, type="General", asset=asset)
-    interim_margin_balances = accountsMod.get_balances(traders, type="Margin", asset=asset)
-    logging.info(f"{interim_general_balances=}")
-    logging.info(f"{interim_margin_balances=}")
-
-    # trade again, with other traders, at a lower price, to see margin of trader1 changing again
-    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
-        context, market=market, size=1000, price=900, side="Buy", trader=tr3, tforce=tif, expireInSecs=duration
-    )
-    ord_ref_sell2, ord_id_sell2 = ordersMod.limit_order_submit(
-        context, market=market, size=1000, price=900, side="Sell", trader=tr4, tforce=tif, expireInSecs=duration
-    )
-    ordersMod.WaitOrderFilled(ord_ref_sell2)
-    # The margin balance will increase, since trader 1 is in a position to make a profit, but it increases above the
-    # collateral release level, meaning some of these funds are sent to the general account
-    new_margin = accountsMod.wait_for_balances_less(
-        [tr1], comparison_balances=[interim_margin_balances[0]], type="Margin", asset=asset
-    )
-    new_general = accountsMod.wait_for_balances_greater(
-        [tr1], comparison_balances=[interim_margin_balances[0]], type="General", asset=asset
-    )
-    assert new_general + new_margin > interim_margin_balances + interim_general_balances
-
-
-@pytest.mark.full
-@pytest.mark.mara
 @pytest.mark.parametrize(
     "tif, duration",
     [

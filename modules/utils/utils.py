@@ -131,7 +131,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     now = time.time()
     logging.info(f'epoch_expiry: {datetime.datetime.utcfromtimestamp(epoch_expiry).strftime("%Y-%m-%dT%H:%M:%SZ")}')
     wait_time = max(epoch_expiry, now) + max_wait
-    logging.info(f"Waiting up to {wait_time} seconds for new epoch.")
+    logging.info(f"Waiting up to {wait_time - now} seconds for new epoch.")
     while time.time() <= wait_time:
         epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
@@ -523,7 +523,10 @@ def scan_events(
                 )
                 while not pathlib.Path(logfilepath).exists() and time.time() < tmout:
                     time.sleep(0.2)
-                logfile = open(logfilepath, "r")
+                if pathlib.Path(logfilepath).exists():
+                    logfile = open(logfilepath, "r")
+                else:
+                    return events_selected
             rows_collected = 0
             while time.time() < tmout:
                 logfile.seek(0)
@@ -804,6 +807,28 @@ def row_check(row, filter):
     if type(filter) == list:
         return any([f for f in filter if f in row])
     return True if filter in row else False
+
+
+def get_epoch_for_event(event):
+    """Returns the epoch that a particular event was in."""
+    json_dict = json.loads(event)
+    event_block_height = int(json_dict["id"].split("-")[0])
+    epoch = networkMod.get_api_epoch_data()
+    epoch_num = int(epoch["seq"])
+    epoch_first_block = int(epoch["timestamps"]["firstBlock"])
+    epoch_last_block = int(epoch["timestamps"]["lastBlock"])
+    if event_block_height > epoch_first_block:
+        if epoch_last_block == 0:
+            return epoch_num
+        else:
+            raise AssertionError("Block height is for an epoch we have not seen yet")
+    while event_block_height > epoch_last_block and epoch_num > 0:
+        epoch_num -= 1
+        epoch = networkMod.get_api_epoch_data(id=epoch_num)
+        epoch_first_block = int(epoch["timestamps"]["firstBlock"])
+        if event_block_height > epoch_first_block:
+            return epoch_num
+    raise AssertionError(f"Could not find epoch for event")
 
 
 def pause_until_scanner_ready(event_type, max_wait=10):
@@ -1718,3 +1743,13 @@ def convert_normal_timestamp_to_unix_timestamp(timestamp=None):
 def clean_up_files(file_path=None):
     for file in glob.glob(f"{file_path}"):
         os.remove(f"{file}")
+
+
+def seconds_to_nanoseconds(timestamp):
+    """Returns the timestamp corrected to nanoseconds."""
+    return int(timestamp) * 1_000_000_000
+
+
+def nanoseconds_to_seconds(timestamp):
+    """Returns the timestamp corrected to seconds."""
+    return int(timestamp) / 1_000_000_000

@@ -57,3 +57,12 @@ def test_Withdraw_Enacted_BuiltIn_Asset(context):
         "accounts"
     ]
     assert len(trader_accounts) == 1, f"Expected 1 account for party, received {len(trader_accounts)} accounts"
+
+
+from modules.govMod import governMod
+
+
+def test_create_internal_asset(context):
+    astsMod.create_asset(context, asset_name=utils.stringRand(10))
+    governMod.market(context, create_new=True, continuous=False)
+    utils.reset_epoch(context, epoch_len="4s")
