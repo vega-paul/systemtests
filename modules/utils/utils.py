@@ -495,7 +495,7 @@ def scan_events(
         tmout = time.time() + 10
 
     # avoid very large timeout loops
-    if tmout - time.time() > 60*10:
+    if tmout - time.time() > settings.max_timeout_s:
         raise AssertionError(f"Timeout supplied above acceptable limit - failing")
     # collect events from txt and filter if provided
     if search_list is None:
