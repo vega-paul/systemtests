@@ -215,11 +215,14 @@ class Proposal:
 
         # return the first proposal event for the reference - this return multiple events and may not be state expected
         # for asset proposals we received STATE_WAITING_FOR_NODE_VOTE event so need to ensure we search for starting state
+        # and this causes the initial proposal event to take a few more seconds to be emitted in an event
+        # The intial event should be available after proposal submitted regardless of proposal status
 
-        # For reqd proposal rejections the event scan timeout (event_wait_time) needs to be extended a few seconds
-        # to allow for datanode to update and produce event
-        time_to_arrive_on_data_node = 3 if state == "Rejected" else 0
-        self.event_wait_time = self.vote_closure_time + time_to_arrive_on_data_node
+        if self._needs_validation_timestamp:
+            self.event_wait_time = self.proposal_submit_time + 10
+        else:
+            self.event_wait_time = self.proposal_submit_time + 5
+
         self.check_event_exception(proposal_exception_expected, event_type="Proposal")
         self.id = self.event.get("proposal").get("id")
 

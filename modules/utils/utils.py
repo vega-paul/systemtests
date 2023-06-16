@@ -490,13 +490,15 @@ def scan_events(
     version=None,
     tx_hash=None,
     order_id=None,
+
 ):
     if tmout is None:
         tmout = time.time() + 10
 
     # avoid very large timeout loops
-    if tmout - time.time() > settings.max_timeout_s:
-        raise AssertionError(f"Timeout supplied above acceptable limit - failing")
+    expected_wait = tmout - time.time()
+    if expected_wait > settings.max_timeout_s:
+        raise AssertionError(f"Timeout supplied {expected_wait=}s above acceptable limit {settings.max_timeout_s}s - failing")
     # collect events from txt and filter if provided
     if search_list is None:
         search_list = []
