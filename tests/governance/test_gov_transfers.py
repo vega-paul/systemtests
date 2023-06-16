@@ -183,8 +183,8 @@ def test_gov_transfer_one_off_reward_insurance_reward(context, proposer, transfe
     # confirm balances received
     post_source_balance = _transfer.get_source_account_balance()
     post_destination_balance = _transfer.get_destination_account_balance()
-    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
-    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+    assert post_source_balance == _transfer.pre_source_balance - int(_transfer.calc_transfer_amount)
+    assert post_destination_balance == _transfer.pre_destination_balance + int(_transfer.calc_transfer_amount)
 
     # now transfer back to insurance
 
@@ -234,8 +234,8 @@ def test_gov_transfer_one_off_reward_insurance_insurance(
     # confirm balances received
     post_source_balance = _transfer.get_source_account_balance()
     post_destination_balance = _transfer.get_destination_account_balance()
-    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
-    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+    assert post_source_balance == _transfer.pre_source_balance - int(_transfer.calc_transfer_amount)
+    assert post_destination_balance == _transfer.pre_destination_balance + int(_transfer.calc_transfer_amount)
 
     # now transfer back to insurance
 
