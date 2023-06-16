@@ -75,7 +75,7 @@ def check_for_network_errors():
     # Later refactory/tidying may alleviate this issue.
     from modules.vegacapsule.network import Network
 
-    nodes = Network.list_nodes() + Network.list_nodes(mode="full")
+    nodes = Network.list_nodes()
 
     # Check which nodes are responding to API requests
     problem_nodes = []
