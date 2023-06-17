@@ -648,12 +648,12 @@ def test_governance_transfer_recurring_negative(context, proposer, treasury_fund
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_recurring_postive(context, proposer, treasury_funding, general_funding):
+def test_governance_transfer_confirm_recurring_amounts(context, proposer, treasury_funding, general_funding):
     """
     For a recurring proposal, the proposal is only active from defined start epoch and optional end epoch, the
     transfer will be executed every epoch while the proposal is active. (0028-GOVE-104)
 
-    No fees are incurred by the transfer and therefore the the number of tokens deducted from the source account
+    No fees are incurred by the transfer and therefore the number of tokens deducted from the source account
     should always equal the tokens added to the destination account (0028-GOVE-101)
     """
 

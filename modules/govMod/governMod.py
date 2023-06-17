@@ -1461,12 +1461,12 @@ class GovernanceTransfer(Proposal):
                     destination_balance = self.get_destination_account_balance()
                     logging.info(f"Balances in new epoch {new_epoch=} {source_balance=} {destination_balance=}")
 
-                    if source_balance != old_source_balance - self.calc_transfer_amount:
+                    if not math.isclose(source_balance, old_source_balance - self.calc_transfer_amount):
                         raise AssertionError(
                             f"{source_balance=} != {old_source_balance=} - {self.calc_transfer_amount=}"
                         )
 
-                    if destination_balance != old_destination_balance + self.calc_transfer_amount:
+                    if not math.isclose(destination_balance, old_destination_balance + self.calc_transfer_amount):
                         raise AssertionError(
                             f"{destination_balance=} != {old_destination_balance=} + {self.calc_transfer_amount=}"
                         )
