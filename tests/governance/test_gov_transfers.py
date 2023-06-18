@@ -731,7 +731,6 @@ def test_governance_transfer_recurring_no_tokens_available_at_enactment(
     event will show the transfer failing with an appropriate message (0028-GOVE-095)
     """
 
-    utils.reset_epoch(context, "5s")
     # empty reward account
     _transfer = GovernanceTransfer(
         context,
@@ -749,6 +748,8 @@ def test_governance_transfer_recurring_no_tokens_available_at_enactment(
     _transfer.amount = _transfer.get_source_account_balance()  # force 100% of balance each epoch
     _transfer.calculated_transfer_amount()
     _transfer.propose(proposer)
+
+    # expect source balance to be zero on epoch after end_epoch
     _transfer.confirm_recurring_epochs()
 
     # source account now empty so fire another transfer to ensure rejection
@@ -756,6 +757,7 @@ def test_governance_transfer_recurring_no_tokens_available_at_enactment(
     post_source_balance = _transfer.get_source_account_balance()
     assert post_source_balance == 0
 
+    # default to immediate delivery and ensure no rejection due to empty source
     _transfer_to_empty = GovernanceTransfer(
         context,
         proposer,
@@ -770,3 +772,46 @@ def test_governance_transfer_recurring_no_tokens_available_at_enactment(
 
     # prove the transfer with source balance zero does not reject
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
+
+
+def test_governance_transfer_recurring_mid_drop(context, proposer, transfer_market, treasury_funding, general_funding):
+    """
+    During a recurring transfer fund the source account and ensure extra tokens are distributed
+    """
+
+    # transfer from reward to insurance
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=4,
+        end_offset=12,
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+
+    # now top-up Reward account
+
+    _transfer2 = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=context["gov_transfer_asset"],
+    )
+
+    _transfer2.propose(proposer)
+    _transfer.confirm_recurring_epochs()
+    _transfer.confirm_transfer_persisted()
+    # confirm balances received
+    post_top_up_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_top_up_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount

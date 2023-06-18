@@ -1108,7 +1108,7 @@ class GovernanceTransfer(Proposal):
         end_offset=None,
         start_epoch=None,
         end_epoch=None,
-        fraction_of_balance: int = 0.01,
+        fraction_of_balance: float = 0.01,
         closeTimeOffset=PROPOSAL_BASE_TIME,
         enactTimeOffset=PROPOSAL_BASE_TIME + 1,  # Can make 0 after https://github.com/vegaprotocol/vega/issues/8477
         transfer_deliver_on=0,
@@ -1335,21 +1335,14 @@ class GovernanceTransfer(Proposal):
         self.transfer_status = status_to_find
         assert self.id is not None
         logging.info(f"Confirm transfer hash via event...{self.id}")
-        transfer_events = utils.scan_events(
+        self.transfer_events = utils.scan_events(
             busEventTypeDict.get("Transfer")["Name"],
             search_list=[self.id, self.transfer_status],
             rows_reqd=1,
             tmout=time.time() + tmout,
         )
-
-        assert (
-            len(transfer_events) == 1
-        ), f"Expected only {self.transfer_status } transfer event - found {transfer_events}"
-        logging.info(f"Transfer event found {transfer_events[0]}")
-        self.transfer_status = json.loads(transfer_events[0])["transfer"]["status"]
-        self.transfer_event = json.loads(transfer_events[0])["transfer"]
-
-        self.assert_transfer_event(transfer_events[0])
+        self.check_transfer_event()
+        self.assert_transfer_event(self.transfer_events[0])
 
         # verify transfer using API
 
@@ -1358,12 +1351,31 @@ class GovernanceTransfer(Proposal):
         assert GetVoteCountForProposalId(self.context, self.id, "yes") == 1
 
         # save epoch trx was submitted
-        self.transfer_submit_block = json.loads(transfer_events[0])["id"].split("-")[0]
+        self.transfer_submit_block = json.loads(self.transfer_events[0])["id"].split("-")[0]
         epoch_events = busEventTypeDict.get("EpochUpdate")["Name"]
         event = utils.scan_events(epoch_events, rows_reqd=1, extra=self.transfer_submit_block)  # proposal
         e_json = json.loads(event[0])
         self.submitted_block = int(e_json["id"].split("-")[0])
         logging.info(f"Recurring transfer {self.submitted_block=}")
+
+    def check_transfer_event(self):
+        if len(self.transfer_events) == 0:
+            logging.info(
+                f"Failed to find transfer events using {self.id} {self.transfer_status}, dumping all associated events..."
+            )
+            self.transfer_events = utils.scan_events(
+                busEventTypeDict.get("Transfer")["Name"],
+                search_list=[self.id],
+            )
+            logging.info(f"{[event for event in self.transfer_events]}")
+            raise AssertionError(f"Confirmation using event failed")
+        else:
+            assert (
+                len(self.transfer_events) == 1
+            ), f"Expected only {self.transfer_status} transfer event - found {self.transfer_events}"
+            logging.info(f"Transfer event found {self.transfer_events[0]}")
+            self.transfer_status = json.loads(self.transfer_events[0])["transfer"]["status"]
+            self.transfer_event = json.loads(self.transfer_events[0])["transfer"]
 
     def assert_transfer_event(self, event):
         """
@@ -1492,9 +1504,6 @@ class GovernanceTransfer(Proposal):
                     prev_epoch = new_epoch
                     if new_epoch > self.end_epoch:
                         break
-
-                else:
-                    prev_epoch == new_epoch
 
         if self.end_epoch == self.start_epoch:
             number_of_confirmed_epochs_expected = 1
