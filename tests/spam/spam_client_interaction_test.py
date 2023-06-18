@@ -997,6 +997,7 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
         spam_trader_count = 1
     else:
         spam_trader_count = 5
+
     no_of_txnx_to_pump_in = 4
     # First set the param value
     set_spam_pow_numberofTxPerBlock(3)
@@ -1104,6 +1105,7 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
                 max_trx=max_txns_per_block,
                 async_trx=False,
                 trader=spam_user[i],
+                all_tied=False,
             )
             assert len(wallet_warnings) == no_of_txnx_to_pump_in - max_txns_per_block
             assert all("the transaction per block limit has been reached" in ww for ww in wallet_warnings)
@@ -1150,7 +1152,9 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
     assert epoch >= target_epoch, "Tests did not run to the required epoch!!!"
 
 
-def submit_trxs(number_trxs_to_send, max_trx=None, multi_block=None, async_trx=True, np_block=None, trader=None):
+def submit_trxs(
+    number_trxs_to_send, max_trx=None, multi_block=None, async_trx=True, np_block=None, trader=None, all_tied=True
+):
     logging.info(f"Submitting trxs {number_trxs_to_send=}")
     market = settings.context["MarketID"]
     if trader is None:
@@ -1210,7 +1214,7 @@ def submit_trxs(number_trxs_to_send, max_trx=None, multi_block=None, async_trx=T
                         confirm_order=False,
                     )
                 )
-        return_args = parse_wallet_responses(trx_wallet_responses, max_trx, multi_block)
+        return_args = parse_wallet_responses(trx_wallet_responses, max_trx, multi_block, all_tied)
         if return_args["success"]:
             break
         # Increase the amount of time to wait based on the number of retry count
@@ -1289,6 +1293,7 @@ def parse_wallet_responses(trx_wallet_responses, max_trx=None, multi_block=None,
             else:
                 logging.info("Processing wallet response - warning found")
                 wallet_warnings.append(w)
+
         if len(trx_block_register) == 0:
             logging.info(f"Transactions not yet in block according to tendermint. Waiting.")
             time.sleep(0.2)
@@ -1297,6 +1302,14 @@ def parse_wallet_responses(trx_wallet_responses, max_trx=None, multi_block=None,
         if all_tied:
             if len(hash_responses) == len(heights_register):
                 success = True
+        else:
+            if (
+                len(hash_responses) == len(heights_register)
+                and len(wallet_warnings) == len(trx_wallet_responses) - max_trx
+            ):
+                logging.info(f"In the loop here ...")
+                success = True
+                break
 
         if multi_block and len(set(trx_block_register)) > 1:
             logging.info(f"Trxs spread over too many blocks. Did not achieve case: retrying")
