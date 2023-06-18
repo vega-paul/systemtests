@@ -1319,7 +1319,6 @@ class GovernanceTransfer(Proposal):
             logging.info(
                 f"Calculating transfer amount->{self.fraction_of_balance=} {self.amount=} {self.fraction_of_source_balance=} {self.source_balance=}"
             )
-        # assert self.calc_transfer_amount > 0, f"Transfer amount is zero {self.calc_transfer_amount}"
         logging.info(f"Calculated transfer amount->{self.calc_transfer_amount}")
 
     @timefunc
@@ -1471,8 +1470,6 @@ class GovernanceTransfer(Proposal):
                             f"{destination_balance=} != {old_destination_balance=} + {self.calc_transfer_amount=}"
                         )
 
-                    # if source_balance == old_source_balance - self.calc_transfer_amount:
-                    #     if destination_balance == old_destination_balance + self.calc_transfer_amount:
                     confirmed_epoch_transfers += 1
 
                     # keep checking balances until epoch_changes or stop
@@ -1487,7 +1484,7 @@ class GovernanceTransfer(Proposal):
                         f"Confirmed recurring transfer on start of new epoch {new_epoch} for {prev_epoch} transferred {self.calc_transfer_amount}"
                     )
 
-                    self.calculated_transfer_amount()  # need to recalculate transfer amount on ech epoch as we could use a fraction of source balance
+                    # need to recalculate transfer amount on ech epoch as we could use a fraction of source balance
                     logging.info(
                         f"Calculating new transfer amount {self.calc_transfer_amount} based on source balance for confirmed epoch"
                     )
