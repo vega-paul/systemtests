@@ -3,7 +3,6 @@ from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.spotMod import spotMod
 
-@pytest.spots.market
 def test_spot_market(context, proposer, traders):
     '''
     create a spot market for base asset and quoted asset and submit a trade
