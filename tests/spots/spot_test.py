@@ -1,10 +1,14 @@
-import logging
+import pytest
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.spotMod import spotMod
 
-
+@pytest.spots.market
 def test_spot_market(context, proposer, traders):
+    '''
+    create a spot market for base asset and quoted asset and submit a trade
+    '''
+
     proposer = proposer
     traders = marketsTrading.traders(context, count=4, new_trader_set=True)
     base_asset = "base_asset"
@@ -12,9 +16,6 @@ def test_spot_market(context, proposer, traders):
 
     base_asset_obj = astsMod.create_asset(context=context, asset_name=base_asset)
     quote_asset_obj = astsMod.create_asset(context=context, asset_name=quote_asset)
-
-    logging.info(f"base asset object {base_asset_obj}")
-    logging.info(f"quote asset object {quote_asset_obj}")
 
     _market = spotMod.SpotMarket(
         context=context,
@@ -26,3 +27,7 @@ def test_spot_market(context, proposer, traders):
 
     _market.propose(proposer)
     # reset market from ordes mod
+    # submit buy order
+    # submit sell order
+    # spot orders match
+
