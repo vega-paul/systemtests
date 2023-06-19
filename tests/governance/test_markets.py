@@ -458,6 +458,8 @@ def test_successor_market_with_invalid_parent_fails(context, proposer):
 def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
     """
     Ensure a market can be proposed, specifying a parent market.
+    001-MKTF-006 The parent market is visible via APIs in the form of the MarketID of the parent market.
+    001-MKTF-007 The success market is visible via APIs in the form of the MarketID of the successor market.
     """
     tr1 = traders[0]
     tr2 = traders[1]
@@ -489,14 +491,22 @@ def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
     orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     # TODO: Check market states!
 
+    api_parent = marketsTrading.get_market(parent.id)
+    api_successor = marketsTrading.get_market(child.id)
+
+    assert api_parent["successorMarketId"] == child.id
+    assert api_successor["parentMarketId"] == parent.id
+
 
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
-@pytest.mark.parametrize("insurance_pool_fraction", ["-1", "100", "ALL", "None", "Some", "1.01"])
+@pytest.mark.parametrize("insurance_pool_fraction", ["-1", "100", "ALL", "None", "Some", "1.01", ""])
 def test_successor_market_with_invalid_insurance_pool_fraction(context, insurance_pool_fraction, proposer):
     """
     Ensure successor markets with an invalid insurance pool fraction are rejected
+    0081-SUCM-001 Market proposal may specify parent market ID. If it does then it must also specify
+    insurance pool fraction.
     """
     # First we need to create a valid parent market
     parent = Market(context, proposer)
@@ -613,3 +623,86 @@ def test_list_successor_markets_bad_market_id(context, proposer):
         return
     else:
         assert False, "Expected RpcError"
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_successor_can_be_enacted_when_parent_in_opening_auction(context, proposer, traders):
+    """
+    0081-SUCM-009 Successor markets can be enacted when the parent market is in opening auction
+    """
+    parent = Market(context, proposer=proposer, enactTimeOffset=30)
+    parent.propose(proposer, state="Passed")
+
+    child1 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child1.propose(proposer)
+
+    assert parent.state == "STATE_PASSED"
+    assert child1.state == "STATE_ENACTED"
+
+    assert governMod.CheckFinalProposalState(context, "", "Enacted", propId=parent.id, max_wait=30)
+    assert governMod.CheckFinalProposalState(context, "", "Enacted", propId=child1.id, max_wait=30)
+
+    # This is unlikely to ever happen where the parent market is not a child market and the successor to the parent is
+    # enacted  before the parent. In this case, there has been no trading on the parent, and therefore no equity like
+    # shares to be passed on to the successor.
+    md_parent = marketsTrading.get_market_data(parent.id, "liquidityProviderFeeShare")[0]
+    assert md_parent["equityLikeShare"] == "0"
+
+    md_child = marketsTrading.get_market_data(child1.id, "liquidityProviderFeeShare")[0]
+    assert md_child["equityLikeShare"] == "0"
+
+    # Now we do a little trading on the first successor market to establish some ELS for that market
+    tr1 = traders[0]
+    tr2 = traders[1]
+    # Get the market into continuous with some trivial traders
+    ordersMod.reset_market(context, child1.id, cancel_lps=False)
+    # Do some more trades to prove that things diverge.
+    order_profile_dict = [
+        {"market": child1.id, "size": 1, "price": 1, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child1.id, "size": 1, "price": 1, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+        {"market": child1.id, "size": 1.1, "price": 1.00001, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child1.id, "size": 1.1, "price": 1.00001, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+        {"market": child1.id, "size": 0.1, "price": 0.00001, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child1.id, "size": 0.1, "price": 0.00001, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+        {"market": child1.id, "size": 1.1239, "price": 1.1239, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child1.id, "size": 1.1239, "price": 1.1239, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+    ]
+    orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    time.sleep(65)
+    # The calculation window has passed and equity like shares should be allocated to the first child market
+    md_child1 = marketsTrading.get_market_data(child1.id, "liquidityProviderFeeShare")[0]
+    assert md_child1["equityLikeShare"] != "0"
+
+    # Now we propose the next two successors in the succession chain
+    child2 = Market(context, proposer=proposer, parent_market_id=child1.id, insurance_pool_fraction=0.5)
+    child2.propose(proposer, state="Passed")
+
+    child3 = Market(context, proposer=proposer, parent_market_id=child2.id, insurance_pool_fraction=0.5)
+    child3.propose(proposer)
+
+    # The ELS of child2 should still be 0 as it has not been enacted, and the ELS of child3 should be the
+    # same as that of child1
+    md_child2 = marketsTrading.get_market_data(child2.id)
+    md_child2_els = md_child2["liquidityProviderFeeShare"][0]["equityLikeShare"]
+    assert md_child2_els == "0"
+
+    ordersMod.reset_market(context, child3.id, cancel_lps=False)
+    md_child3 = marketsTrading.get_market_data(child3.id)
+    md_child3_els = md_child3["liquidityProviderFeeShare"][0]["equityLikeShare"]
+    assert md_child3_els == md_child1["equityLikeShare"]
+
+    # Now enact child2 and make sure it goes into continuous trading
+    assert governMod.CheckFinalProposalState(context, "", "Enacted", propId=child2.id, max_wait=30)
+    ordersMod.reset_market(context, child2.id, cancel_lps=False)
+
+    md_child2 = marketsTrading.get_market_data(child2.id)
+    md_child3 = marketsTrading.get_market_data(child3.id)
+
+    md_child2_els = md_child2["liquidityProviderFeeShare"][0]["equityLikeShare"]
+    md_child3_els = md_child3["liquidityProviderFeeShare"][0]["equityLikeShare"]
+
+    # Now that child2 has been enacted, the ELS of child2 and child3 should be the same as that of child1
+    assert md_child2_els == md_child1["equityLikeShare"]
+    assert md_child3_els == md_child1["equityLikeShare"]
