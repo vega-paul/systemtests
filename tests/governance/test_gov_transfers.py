@@ -768,6 +768,20 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(context, propose
     During a recurring transfer fund the source account and ensure extra tokens are distributed
     """
 
+    cur_epoch = int(networkMod.getEpochData().epoch.seq)
+    # initiate future topup
+    _transfer_top_up = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=context["gov_transfer_asset"],
+        start_epoch=cur_epoch+5,
+        end_epoch=cur_epoch+6,
+    )
+    _transfer_top_up.propose(proposer)
+
     # transfer from reward to insurance
 
     _transfer = GovernanceTransfer(
@@ -778,30 +792,12 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(context, propose
         destination_type="General",
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
-        start_offset=3,
-        end_offset=7,
+        start_epoch=cur_epoch+3,
+        end_epoch=cur_epoch+10,
     )
 
     _transfer.propose(proposer)
 
-    # drop funds mid recurring window
-    top_up_epoch = int(_transfer.end_state_epoch) + 5
-    # top_up_epoch = int(networkMod.getEpochData().epoch.seq)
-    #
-    propose_thread = utils.ThreadWithResult(
-        target=governMod.delayed_send_transfer,
-        kwargs={
-            "target_epoch": top_up_epoch,
-            "context": context,
-            "proposer": proposer,
-            "source_type": "Reward",
-            "destination_type": "Insurance",
-            "source": "",
-            "destination": transfer_market,
-            "asset_id": context["gov_transfer_asset"]
-        },
-    )
-    propose_thread.start()
 
     # await governMod.async_transfer(context,
     #                          proposer,

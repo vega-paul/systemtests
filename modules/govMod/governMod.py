@@ -1451,29 +1451,32 @@ class GovernanceTransfer(Proposal):
 
         self.confirmed_transfer_total = 0
         actual_transfer_amount = 0
-        transfer_epoch = self.start_epoch
-        last_transfer_epoch_to_process = self.end_epoch
-
-        transfer_epoch_source = self.get_source_account_balance()
-        transfer_epoch_destination = self.get_destination_account_balance()
-
         reached_end = False
+
         while not reached_end:
 
             # always verify epoch calcs in epoch after transfer occurred
 
             epoch_closed = False
-
+            old_epoch = None
+            undetected = 0
             while not epoch_closed:
                 this_epoch = int(networkMod.getEpochData().epoch.seq)
+                transfer_epoch = this_epoch -1
 
                 # wait for end of this_epoch to check new balances
-                if this_epoch <= transfer_epoch:
+                if this_epoch <= self.start_epoch:
+                    transfer_epoch_source = self.get_source_account_balance()
+                    transfer_epoch_destination = self.get_destination_account_balance()
                     continue
 
-                if this_epoch > last_transfer_epoch_to_process+1:
-                    reached_end = True
+                if old_epoch != this_epoch:
+                    logging.info(f"Reconciling {this_epoch=} {transfer_epoch=}")
+                    old_epoch = this_epoch
 
+
+                if this_epoch > self.end_epoch+1:
+                    reached_end = True
                     # status done event will contain last actual transfer amount
                     self.calc_transfer_amount = actual_transfer_amount
                     break
@@ -1483,49 +1486,47 @@ class GovernanceTransfer(Proposal):
                 # Increase in source_account will be ignored for this epoch
 
                 this_epoch_source = self.get_source_account_balance()
-                this_epoch_destination = self.get_destination_account_balance()
-
-                if transfer_epoch_source == this_epoch_source or transfer_epoch_destination == this_epoch_destination:
+                if transfer_epoch_source == this_epoch_source:
+                    undetected += 1
+                    if undetected % 200 == 0:
+                        logging.info(f"No source balance change detected...{this_epoch=} {transfer_epoch=}")
                     continue
 
-                # transfer detected
-
                 logging.info(f"Detected account balance change on change of epoch {this_epoch=} {transfer_epoch=}")
+                this_epoch_destination = self.get_destination_account_balance()
+                actual_transfer_amount = this_epoch_destination - transfer_epoch_destination
 
-                source_change = this_epoch_source - transfer_epoch_source
+                # cater for transfer in during current epoch
+                if this_epoch_source > transfer_epoch_source:
 
-                if source_change != 0:
-                    this_epoch_destination = self.get_destination_account_balance()
-                    actual_transfer_amount = this_epoch_destination - transfer_epoch_destination
+                    logging.info(f"Detected a transfer to source account in epoch {transfer_epoch}, source "
+                                 f"balance increased from {transfer_epoch_source} to {this_epoch_source}")
 
-                    # cater for transfer in during current epoch
-                    if this_epoch_source > transfer_epoch_source:
-                        logging.info(f"Detected a transfer to source account in epoch {transfer_epoch}, source "
-                                     f"balance increased from {transfer_epoch_source} to {this_epoch_source}")
+                    # need to work out the expected transfer amount - taking into account the topup in prev epoch
+                    calc_source_balance = this_epoch_source
+                    expected_transfer_amount = self.calculated_transfer_amount(source_balance=calc_source_balance+actual_transfer_amount)
+                    logging.info(f"Verifying recurring epoch {this_epoch=} {transfer_epoch=} "
+                                 f"{actual_transfer_amount=} == {expected_transfer_amount=}")
+                    if not math.isclose(expected_transfer_amount, actual_transfer_amount):
+                        raise AssertionError(f"Failed to reconcile after transfer in during target epoch {transfer_epoch} {actual_transfer_amount=} {expected_transfer_amount=}")
 
-                        # need to work out the expected transfer amount - taking into account the topup in prev epoch
-                        calc_source_balance = source_change
-                        expected_transfer_amount = self.calculated_transfer_amount(source_balance=calc_source_balance)
-                        logging.info(f"Verifying recurring epoch {transfer_epoch=} in {this_epoch=} "
-                                     f"{actual_transfer_amount=} == {expected_transfer_amount=}")
-                        assert math.isclose(expected_transfer_amount, actual_transfer_amount)
+                else:
+                    expected_transfer_amount = self.calculated_transfer_amount(source_balance=transfer_epoch_source)
+                    logging.info(f"Verifying recurring epoch {this_epoch=} {transfer_epoch=} "
+                                 f"{actual_transfer_amount=} == {expected_transfer_amount=}")
+                    if not transfer_epoch_source - actual_transfer_amount == this_epoch_source:
+                        raise AssertionError(
+                            f"Failed to reconcile decrease in source balance for target epoch {this_epoch=} {transfer_epoch=} {actual_transfer_amount=} {this_epoch_source=} {transfer_epoch_source=}")
 
-                    else:
-                        expected_transfer_amount = self.calculated_transfer_amount(source_balance=transfer_epoch_source)
-                        logging.info(f"Verifying recurring epoch {transfer_epoch=} in {this_epoch=} "
-                                     f"{actual_transfer_amount=} == {expected_transfer_amount=}")
+                    if not math.isclose(expected_transfer_amount, actual_transfer_amount):
+                        raise AssertionError(
+                            f"Failed to reconcile after transfer in during target epoch {this_epoch=} {transfer_epoch=} {actual_transfer_amount=} {expected_transfer_amount=}")
 
-                        assert transfer_epoch_source - actual_transfer_amount == this_epoch_source
-
-                        if not math.isclose(expected_transfer_amount, actual_transfer_amount):
-                            assert expected_transfer_amount == actual_transfer_amount
-
-                    transfer_epoch = this_epoch # ensure current epoch is not reprocessed
-                    transfer_epoch_source = self.get_source_account_balance()
-                    transfer_epoch_destination = self.get_destination_account_balance()
-                    self.confirmed_transfer_total += actual_transfer_amount
-                    epoch_closed = True
-
+                transfer_epoch_source = self.get_source_account_balance()
+                transfer_epoch_destination = self.get_destination_account_balance()
+                self.confirmed_transfer_total += actual_transfer_amount
+                logging.info(f"Reconciled {this_epoch=} {transfer_epoch=} using {expected_transfer_amount=}")
+                epoch_closed = True
 
 
         return
@@ -3705,21 +3706,3 @@ def is_vote_submitted(tx, proposal_id) -> bool:
 
     raise AssertionError(f"Found unexpected transaction error {found_errs[0]}")
 
-
-def delayed_send_transfer(target_epoch, context, proposer, source_type, destination_type, source, destination,asset_id):
-
-    logging.info(f"Threading new gov transfer in epoch {target_epoch}")
-    utils.wait_for_epoch(target_epoch)
-
-    _transfer2 = GovernanceTransfer(
-        context,
-        proposer,
-        source_type=source_type,
-        source=source,
-        destination_type=destination_type,
-        destination=destination,
-        asset_id=asset_id,
-    )
-
-    _transfer2.propose(proposer)
-    logging.info(f"Propose new gov transfer - enacted in epoch {_transfer2.end_state_epoch}")
