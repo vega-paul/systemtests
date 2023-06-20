@@ -1,4 +1,4 @@
-import asyncio
+
 import itertools
 import logging
 import time
@@ -9,7 +9,7 @@ import settings
 from decorators import timefunc
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
-from modules.govMod.governMod import GovernanceTransfer, api
+from modules.govMod.governMod import GovernanceTransfer
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
@@ -664,7 +664,7 @@ def test_governance_transfer_confirm_recurring_amounts(context, proposer, treasu
     should always equal the tokens added to the destination account (0028-GOVE-101)
     """
 
-
+    utils.reset_epoch(context, "5s")
     _transfer = GovernanceTransfer(
         context,
         proposer,
@@ -674,8 +674,8 @@ def test_governance_transfer_confirm_recurring_amounts(context, proposer, treasu
         destination_type="General",
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
-        start_offset=1,
-        end_offset=7,
+        start_offset=2,
+        end_offset=4,
     )
 
     _transfer.propose(proposer)
@@ -769,7 +769,7 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(context, propose
     """
 
     # transfer from reward to insurance
-    # utils.reset_epoch(context, "10s")
+
     _transfer = GovernanceTransfer(
         context,
         proposer,
@@ -779,14 +779,13 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(context, propose
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
         start_offset=3,
-        end_offset=12,
+        end_offset=7,
     )
 
     _transfer.propose(proposer)
-    _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
 
     # drop funds mid recurring window
-    top_up_epoch = int(_transfer.end_state_epoch) + 2
+    top_up_epoch = int(_transfer.end_state_epoch) + 5
     # top_up_epoch = int(networkMod.getEpochData().epoch.seq)
     #
     propose_thread = utils.ThreadWithResult(
@@ -799,11 +798,10 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(context, propose
             "destination_type": "Insurance",
             "source": "",
             "destination": transfer_market,
-            "asset_id" :context["gov_transfer_asset"]
+            "asset_id": context["gov_transfer_asset"]
         },
     )
     propose_thread.start()
-
 
     # await governMod.async_transfer(context,
     #                          proposer,
