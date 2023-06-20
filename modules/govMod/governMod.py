@@ -1504,7 +1504,7 @@ class GovernanceTransfer(Proposal):
                                      f"balance increased from {transfer_epoch_source} to {this_epoch_source}")
 
                         # need to work out the expected transfer amount - taking into account the topup in prev epoch
-                        calc_source_balance = source_change + actual_transfer_amount
+                        calc_source_balance = source_change
                         expected_transfer_amount = self.calculated_transfer_amount(source_balance=calc_source_balance)
                         logging.info(f"Verifying recurring epoch {transfer_epoch=} in {this_epoch=} "
                                      f"{actual_transfer_amount=} == {expected_transfer_amount=}")
