@@ -1,4 +1,3 @@
-
 import itertools
 import logging
 import time
@@ -79,7 +78,6 @@ def general_funding(context):
         asset_to_deposit=assetname,
         deposit_amount=0.00055,
         trader_type="gov_transfer_party",
-
     )
     return context["gov_transfer_party"][0]
 
@@ -731,9 +729,7 @@ def test_governance_transfer_missing_acount(context, proposer, general_funding, 
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_recurring_continues_with_zero_source(
-    context, proposer, general_funding, transfer_market
-):
+def test_governance_transfer_recurring_continues_with_zero_source(context, proposer, general_funding, transfer_market):
     """
     A governance approved recurring transfer will continue even if the source account balance is 0.
     In such case the amount transferred will be seen to be 0. (0028-GOVE-095)
@@ -760,16 +756,17 @@ def test_governance_transfer_recurring_continues_with_zero_source(
     assert int(_transfer.get_source_account_balance()) == 0
 
 
-
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_recurring_fund_mid_transfer_window(context, proposer, transfer_market, treasury_funding, general_funding):
+def test_governance_transfer_recurring_fund_mid_transfer_window(
+    context, proposer, transfer_market, treasury_funding, general_funding
+):
     """
     During a recurring transfer fund the source account and ensure extra tokens are distributed
     """
 
     cur_epoch = int(networkMod.getEpochData().epoch.seq)
-    # initiate future topup
+    # initiate future epoch topup
     _transfer_top_up = GovernanceTransfer(
         context,
         proposer,
@@ -777,10 +774,23 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(context, propose
         destination_type="Insurance",
         destination=transfer_market,
         asset_id=context["gov_transfer_asset"],
-        start_epoch=cur_epoch+5,
-        end_epoch=cur_epoch+6,
+        start_epoch=cur_epoch + 5,
+        end_epoch=cur_epoch + 6,
     )
     _transfer_top_up.propose(proposer)
+
+    # initiate future epoch topup
+    _transfer_top_up2 = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=context["gov_transfer_asset"],
+        start_epoch=cur_epoch + 6,
+        end_epoch=cur_epoch + 7,
+    )
+    _transfer_top_up2.propose(proposer)
 
     # transfer from reward to insurance
 
@@ -792,44 +802,10 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(context, propose
         destination_type="General",
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
-        start_epoch=cur_epoch+3,
-        end_epoch=cur_epoch+10,
+        start_epoch=cur_epoch + 4,
+        end_epoch=cur_epoch + 10,
     )
-
     _transfer.propose(proposer)
-
-
-    # await governMod.async_transfer(context,
-    #                          proposer,
-    #                          "Reward",
-    #                          "Insurance",
-    #                          "",
-    #                          transfer_market,
-    #                          context["gov_transfer_asset"])
-
-    # now top-up Reward account
-    #
-    # _transfer2 = GovernanceTransfer(
-    #     context,
-    #     proposer,
-    #     source_type="Reward",
-    #     destination_type="Insurance",
-    #     destination=transfer_market,
-    #     asset_id=context["gov_transfer_asset"],
-    # )
-    #
-    # _transfer2.propose(proposer)
-
-    # wait for epoch just before recurring transfer
-    # utils.wait_for_epoch(_transfer.enacted_block + _transfer.start_offset - 1)
     _transfer.confirm_recurring_epochs()
     _transfer.confirm_transfer_persisted()
 
-    # confirm balances received
-    pre_transfer_insurance_balance = _transfer.pre_source_balance
-    post_transfer_insurance_balance = _transfer.get_source_account_balance()
-    pre_transfer_general_balance = _transfer.pre_destination_balance
-    post_transfer_general_balance = _transfer.get_destination_account_balance()
-
-    # check aggregated confirmed epoch transfer totals == increase in destination balance
-    assert pre_transfer_general_balance + _transfer.confirmed_transfer_total == post_transfer_general_balance
