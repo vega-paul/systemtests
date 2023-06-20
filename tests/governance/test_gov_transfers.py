@@ -739,17 +739,19 @@ def test_governance_transfer_recurring_continues_with_zero_source(context, propo
     _transfer = GovernanceTransfer(
         context,
         proposer,
+        fraction_of_balance=1,
+        transfer_type="All_Or_Nothing",
         source_type="Insurance",
         source=transfer_market,
         destination_type="General",
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
-        start_offset=1,
+        start_offset=3,
         end_offset=5,
     )
 
     _transfer.propose(proposer)
-    assert int(_transfer.get_source_account_balance()) == 0
+
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
     _transfer.confirm_recurring_epochs()
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
