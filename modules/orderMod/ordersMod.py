@@ -2502,3 +2502,15 @@ def wait_for_all_lp_status(context, market, status="STATUS_STOPPED", timeout=10)
             # all match so lets return
             return
     raise AssertionError(f"Unable to confirm LP orders are all at {status=} {market=}")
+
+
+def assert_iceberg_order_fields(iceberg_order=None):
+    assert int(iceberg_order["icebergOrder"].get("peakSize")) > 0, f"Iceberg order peakSize field not found"
+    assert (
+        int(iceberg_order["icebergOrder"].get("minimumVisibleSize")) > 0
+    ), f"Iceberg order minimumVisibleSize field not found"
+    assert (
+        int(iceberg_order["icebergOrder"].get("reservedRemaining")) > 0
+    ), f"Iceberg order reservedRemaining field not found"
+    assert int(iceberg_order.get("size")) > 0, f"Iceberg order size field not found"
+    assert int(iceberg_order.get("remaining")) > 0, f"Iceberg order remaining field not found"

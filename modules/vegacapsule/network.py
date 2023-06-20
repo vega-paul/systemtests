@@ -720,6 +720,29 @@ class Node:
         response = stub.ListAllNetworkHistorySegments(Empty())
         return json.loads(MessageToJson(response, including_default_value_fields=True))
 
+    def get_datanode_order_by_ref(self, order_ref=None, time_out=30, assert_response=True):
+        stub = self.datanode_connection()
+        order = {}
+        now = time.time()
+        while time.time() <= now + time_out:
+            try:
+                request = api.trd_v2.ListOrdersRequest(filter=api.trd_v2.OrderFilter(reference=str(order_ref)))
+                response = stub.ListOrders(request)
+                if len(response.orders.edges) == 0:
+                    continue
+                else:
+                    order = json.loads(
+                        MessageToJson(response.orders.edges[0].node, including_default_value_fields=True)
+                    )
+                    break
+            except IndexError or grpc.RpcError:
+                time.sleep(0.2)
+        if assert_response:
+            if len(order) == 0:
+                logging.info(f"Order not found via {order_ref=}")
+            assert order, f"Unable to retrieve ListOrdersRequest within {time_out=} seconds {order_ref=} {order=}"
+        return order
+
     def wait_until_ready(self):
         """
         Wait until the node is actively part of the networkMod and has finished replaying
