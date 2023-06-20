@@ -30,7 +30,7 @@ def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
 
     Covers AC: 0015-INSR-002
     """
-    asset_name = f"closeout_asset_{utils.stringRand}"
+    asset_name = f"closeout_asset_{utils.stringRand(10)}"
     assetId = astsMod.create_asset(context=context, asset_name=asset_name)
 
     # market2 - Active state
