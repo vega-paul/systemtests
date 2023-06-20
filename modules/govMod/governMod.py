@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import asyncio
 import calendar
 import datetime
 import json
@@ -31,6 +32,7 @@ from vega.commands.v1 import data_pb2 as orcl
 from vega.data.v1 import spec_pb2 as spec
 
 import settings
+from concurrent.futures import ThreadPoolExecutor
 from decorators import timefunc
 from modules import exceptionHandler
 from modules.acctsMod import accountsMod
@@ -116,6 +118,7 @@ class Proposal:
     _needs_validation_timestamp = True
 
     def __init__(self):
+        self.enacted_block = None
         self.spam_expected = False
         self.keyChange = None
         self.context = None
@@ -279,6 +282,8 @@ class Proposal:
             if self.state == self.reqd_event_state:
                 self.success = True
                 self.enacted = True if self.state == "STATE_ENACTED" else False
+                if self.enacted:
+                    self.enacted_block = networkMod.getEpochData().epoch.seq
             else:
                 error_message = f"Proposal end state {self.state} is not the required state {self.reqd_event_state}- proposal failure"
                 logging.info(error_message)
@@ -1122,6 +1127,7 @@ class GovernanceTransfer(Proposal):
         super().__init__()
 
         # validation
+        self.confirmed_transfer_total = None
         if destination_type in ["Insurance", "General"]:
             assert len(destination) > 0, f"Must supply destination for this transfer"
         if source_type in ["Insurance", "General"]:
@@ -1273,7 +1279,7 @@ class GovernanceTransfer(Proposal):
             logging.info(f"No account balance available for destination_type supplied {self.destination_type=}")
         return bal
 
-    def calculated_transfer_amount(self):
+    def calculated_transfer_amount(self, source_balance=None):
         """
         If the proposal is successful and enacted, the amount will be transferred from the source account to the destination account on the enactment date.
         The amount is calculated by
@@ -1292,7 +1298,10 @@ class GovernanceTransfer(Proposal):
         self.network_max_fraction = float(
             networkMod.get_network_param("governance.proposal.transfer.maxFraction").network_parameter.value
         )
-        self.source_balance = self.get_source_account_balance()
+        if source_balance is None:
+            self.source_balance = self.get_source_account_balance()
+        else:
+            self.source_balance = source_balance
 
         mpmath.mp.dps = 18  # Set decimal precision
         self.fraction_of_source_balance = int(mpmath.mpf(str(self.fraction_of_balance)) * Decimal(self.source_balance))
@@ -1300,7 +1309,7 @@ class GovernanceTransfer(Proposal):
 
         # best effort calc
         if self.transfer_type == "Best_Effort":
-            self.calc_transfer_amount = min(
+            calculate_source_balance = min(
                 self.fraction_of_source_balance,
                 self.amount,
                 self.network_max_amount,
@@ -1311,7 +1320,7 @@ class GovernanceTransfer(Proposal):
                 f"Calculating transfer amount->{self.fraction_of_balance=} {self.amount=} {self.fraction_of_source_balance=} {self.source_balance=} {self.network_max_amount=} {self.network_max_fraction=} {self.network_fraction_of_source_balance=}"
             )
         else:
-            self.calc_transfer_amount = min(
+            calculate_source_balance = min(
                 self.fraction_of_source_balance,
                 self.amount,
             )
@@ -1319,6 +1328,11 @@ class GovernanceTransfer(Proposal):
             logging.info(
                 f"Calculating transfer amount->{self.fraction_of_balance=} {self.amount=} {self.fraction_of_source_balance=} {self.source_balance=}"
             )
+
+        if source_balance is not None:
+            return calculate_source_balance
+        else:
+            self.calc_transfer_amount = calculate_source_balance
         logging.info(f"Calculated transfer amount->{self.calc_transfer_amount}")
 
     @timefunc
@@ -1350,13 +1364,6 @@ class GovernanceTransfer(Proposal):
         assert CheckFinalProposalState(self.context, self.ref, max_wait=5, state="Enacted")
         assert GetVoteCountForProposalId(self.context, self.id, "yes") == 1
 
-        # save epoch trx was submitted
-        self.transfer_submit_block = json.loads(self.transfer_events[0])["id"].split("-")[0]
-        epoch_events = busEventTypeDict.get("EpochUpdate")["Name"]
-        event = utils.scan_events(epoch_events, rows_reqd=1, extra=self.transfer_submit_block)  # proposal
-        e_json = json.loads(event[0])
-        self.submitted_block = int(e_json["id"].split("-")[0])
-        logging.info(f"Recurring transfer {self.submitted_block=}")
 
     def check_transfer_event(self):
         if len(self.transfer_events) == 0:
@@ -1439,85 +1446,156 @@ class GovernanceTransfer(Proposal):
         """
         iterate over recurring epoch and confirm source/destination balance for each epoch
         """
-        old_source_balance = self.get_source_account_balance()
-        old_destination_balance = self.get_destination_account_balance()
-        all_epochs_checked = False
 
         logging.info(
-            f"Recurring transfer {self.start_epoch=} {self.end_epoch=} {old_source_balance=} {old_destination_balance=} Initial transfer anount will be {self.calc_transfer_amount}"
+            f"Confirming recurring transfer amounts across epochs {self.start_epoch=} {self.end_epoch=}"
         )
-        c = 0
-        started = False
-        confirmed_epoch_transfers = 0
-        while not all_epochs_checked:
-            if not started:
-                cur_epoch = int(networkMod.getEpochData().epoch.seq)
-                if cur_epoch < self.start_epoch:
-                    time.sleep(0.2)
-                    c += 1
-                    if c % 20 == 0:
-                        logging.info(f"Waiting to reach {self.start_epoch=} currently at {cur_epoch=}")
-                else:
-                    started = True
-                    prev_epoch = cur_epoch
-            else:
-                new_epoch = int(networkMod.getEpochData().epoch.seq)
 
-                # now in a recurring epoch so wait for balance increase
+        self.confirmed_transfer_total = 0
 
-                if new_epoch > prev_epoch:
-                    logging.info(f"Now in epoch {new_epoch} {self.start_epoch=} {self.end_epoch=}")
+        next_epoch_to_process = self.start_epoch
+        last_epoch_to_process = self.end_epoch
+        old_source = self.get_source_account_balance()
+        old_destination = self.get_destination_account_balance()
 
-                    source_balance = self.get_source_account_balance()
-                    destination_balance = self.get_destination_account_balance()
-                    logging.info(f"Balances in new epoch {new_epoch=} {source_balance=} {destination_balance=}")
+        reached_end = False
+        while not reached_end:
 
-                    if not math.isclose(source_balance, old_source_balance - self.calc_transfer_amount):
-                        raise AssertionError(
-                            f"{source_balance=} != {old_source_balance=} - {self.calc_transfer_amount=}"
-                        )
+            #always verify epoch calcs in epoch after transfer occurred
 
-                    if not math.isclose(destination_balance, old_destination_balance + self.calc_transfer_amount):
-                        raise AssertionError(
-                            f"{destination_balance=} != {old_destination_balance=} + {self.calc_transfer_amount=}"
-                        )
+            epoch_closed = False
 
-                    confirmed_epoch_transfers += 1
+            while not epoch_closed:
+                this_epoch = int(networkMod.getEpochData().epoch.seq)
 
-                    # keep checking balances until epoch_changes or stop
-                    if confirmed_epoch_transfers == expected_last_epoch:
-                        # reached the expected end, expect source balance to be zero on epoch after end_epoch
-                        assert self.get_source_account_balance() == 0
-                        break
+                # wait for change of epoch -
+                if this_epoch>last_epoch_to_process:
+                    reached_end = True
+                    break
 
-                    old_source_balance = source_balance
-                    old_destination_balance = destination_balance
-                    logging.info(
-                        f"Confirmed recurring transfer on start of new epoch {new_epoch} for {prev_epoch} transferred {self.calc_transfer_amount}"
-                    )
+                if this_epoch == next_epoch_to_process:
 
-                    # need to recalculate transfer amount on ech epoch as we could use a fraction of source balance
-                    logging.info(
-                        f"Calculating new transfer amount {self.calc_transfer_amount} based on source balance for confirmed epoch"
-                    )
+                    # wait for balance change in source and destination accounts before verifying
 
-                    prev_epoch = new_epoch
-                    if new_epoch > self.end_epoch:
-                        break
+                    epoch_accounts_updated = False
+                    wait = 0
+                    while not epoch_accounts_updated:
+                        latest_source = self.get_source_account_balance()
+                        latest_destination = self.get_destination_account_balance()
 
-        if self.end_epoch == self.start_epoch:
-            number_of_confirmed_epochs_expected = 1
-        else:
-            number_of_confirmed_epochs_expected = (self.end_epoch - self.start_epoch) + 1
-        assert (
-            confirmed_epoch_transfers == number_of_confirmed_epochs_expected
-        ), f"Failed to confirm all the recurring epochs for transferred amount"
+                        if latest_source != old_source and latest_destination > old_destination:
+                            logging.info(f"Detected account balance change....epoch {this_epoch}")
+                            actual_increase_dest = latest_destination - old_destination
+                            if latest_source<=old_source:
+                                expected_transfer_amount = self.calculated_transfer_amount(source_balance=old_source)
 
-        logging.info(f"Confirmed recurring transfers across epochs {self.start_epoch} to " f"{self.end_epoch}")
-        end_source_balance = self.get_source_account_balance()
-        end_destination_balance = self.get_destination_account_balance()
-        logging.info(f"Recurring transfer {end_source_balance=}")
-        logging.info(f"Recurring transfer {end_destination_balance=}")
+                            # transfer in to source account
+                            # take the increase on the destination acc , add to the source acc and assume that's
+                            # correct - then perform a calc on that balance to create my expected trf amount -
+                            # compare that to the actual destination movement
+
+                            elif latest_source>old_source:
+
+                                was_source_account_balance = latest_destination-old_destination
+                                expected_transfer_amount = self.calculated_transfer_amount(source_balance=latest_source+was_source_account_balance)
+
+                            assert math.isclose(expected_transfer_amount, actual_increase_dest), \
+                                f"Transfer verification failed"
+
+                            logging.info(f"Confirmed recurring epoch {this_epoch=}  "
+                                         f"{expected_transfer_amount=} {actual_increase_dest=}")
+                            epoch_accounts_updated = True
+                            old_destination = latest_destination
+                            old_source = latest_source
+                        else:
+                            wait += 1
+                            if wait % 100 == 0:
+                                logging.info(f"Balances are static for epoch {this_epoch} - waiting....")
+                            # keep an eye on the epoch - if we move to next epoch, and we haven't detected a change
+                            # this means epoch transfer has failed ...
+                            # UNLESS the source account is zero which means acc transfer will be zero
+                            if int(networkMod.getEpochData().epoch.seq) > this_epoch:
+                                if latest_source > 0:
+                                    raise AssertionError(f"No transfer of tokens detected in epoch {this_epoch}")
+                                else:
+                                    logging.info(f"No source balance found to transfer in epoch {this_epoch}")
+                                    epoch_accounts_updated = True
+                    next_epoch_to_process = this_epoch + 1
+                    epoch_closed = True
+
+        return
+
+        #
+        #
+        #
+        #     epoch_confirmed = False
+        #     while not epoch_confirmed:
+        #         current_epoch = int(networkMod.getEpochData().epoch.seq)
+        #         if current_epoch>epoch:
+        #             if self.get_source_account_balance() == 0:
+        #                 epoch_confirmed = True
+        #             break
+        #         elif current_epoch < epoch:
+        #             c += 1
+        #             if c % 50 == 0:
+        #                 logging.info(f"Waiting for epoch {epoch} {current_epoch=}")
+        #                 continue
+        #
+        #         # get new epoch balances
+        #         source_balance = self.get_source_account_balance()
+        #
+        #         # if source_balance changed calc decrease and compare with
+        #         # calculated transfer amount using calculated previous balance
+        #
+        #         if source_balance != old_source_balance:
+        #
+        #             if source_balance > old_source_balance:
+        #                 # transfer-in to source
+        #                 # calc transfer amount based on new source
+        #                 expected_transfer = self.calculated_transfer_amount(source_balance=source_balance-old_source_balance)
+        #             if source_balance < old_source_balance:
+        #                 # transfer-out
+        #                 # calc transfer amount based on old_source_balance
+        #                 expected_transfer = self.calculated_transfer_amount(source_balance=old_source_balance)
+        #
+        #             # refresh destination balance - if hasnt moved - wait
+        #
+        #             destination_balance = self.get_destination_account_balance()
+        #
+        #             timeout = 5
+        #             now = time.time()
+        #             while destination_balance == old_destination_balance and now + timeout>time.time():
+        #                 destination_balance = self.get_destination_account_balance()
+        #
+        #             # destination increased - calculate expected transfer
+        #             # calc actual transfer based actual increase
+        #             actual_transfer = old_destination_balance - destination_balance
+        #             prev_source_balance = old_source_balance+actual_transfer
+        #
+        #             logging.info(
+        #                 f"Balances in new epoch {current_epoch=} {source_balance=} {old_source_balance=} {destination_balance=}")
+        #
+        #
+        #             if not math.isclose(expected_transfer, actual_transfer):
+        #                 raise AssertionError(f"Could not verify actual transfer amount of {actual_transfer} "
+        #                                      f"with calculated {expected_transfer} for epoch {current_epoch}")
+        #             epoch_confirmed = True
+        #
+        #             old_source_balance = source_balance
+        #             old_destination_balance = destination_balance
+        #
+        #             logging.info(
+        #                 f"Confirmed recurring transfer epoch {current_epoch} {actual_transfer=} {expected_transfer=}"
+        #             )
+        #             self.confirmed_transfer_total += actual_transfer
+        #
+        #     assert epoch_confirmed, f"Epoch {epoch} transfer not verified"
+        #
+        # logging.info(f"Confirmed recurring transfers across epochs {self.start_epoch} to " f"{self.end_epoch}")
+        # end_source_balance = self.get_source_account_balance()
+        # end_destination_balance = self.get_destination_account_balance()
+        # logging.info(f"Recurring transfer {end_source_balance=}")
+        # logging.info(f"Recurring transfer {end_destination_balance=}")
 
 
 class Market(Proposal):
@@ -3691,3 +3769,22 @@ def is_vote_submitted(tx, proposal_id) -> bool:
         return False
 
     raise AssertionError(f"Found unexpected transaction error {found_errs[0]}")
+
+
+def delayed_send_transfer(target_epoch, context, proposer, source_type, destination_type, source, destination,asset_id):
+
+    logging.info(f"Threading new gov transfer in epoch {target_epoch}")
+    utils.wait_for_epoch(target_epoch)
+
+    _transfer2 = GovernanceTransfer(
+        context,
+        proposer,
+        source_type=source_type,
+        source=source,
+        destination_type=destination_type,
+        destination=destination,
+        asset_id=asset_id,
+    )
+
+    _transfer2.propose(proposer)
+    logging.info(f"Propose new gov transfer - enacted in epoch {_transfer2.end_state_epoch}")

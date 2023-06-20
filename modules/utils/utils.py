@@ -1764,3 +1764,5 @@ def seconds_to_nanoseconds(timestamp):
 def nanoseconds_to_seconds(timestamp):
     """Returns the timestamp corrected to seconds."""
     return int(timestamp) / 1_000_000_000
+
+
