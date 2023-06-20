@@ -335,8 +335,8 @@ def iceberg_order_submit(
     ordtype="Limit",
     error_msg=None,
     wallet_error_msg=None,
-    initial_peak_size=None,
-    minimum_peak_size=None,
+    peak_size=None,
+    minimum_visible_size=None,
     already_scaled=False,
     price=None,
     post_only: bool = False,
@@ -348,13 +348,13 @@ def iceberg_order_submit(
     if not already_scaled:
         precision_price = marketsTrading.apply_market_precision(market, price)
         precision_size = marketsTrading.apply_position_precision(market, size)
-        precision_initial_peak = marketsTrading.apply_position_precision(market, initial_peak_size)
-        precision_minimum_peak = marketsTrading.apply_position_precision(market, minimum_peak_size)
+        precision_peak_size = marketsTrading.apply_position_precision(market, peak_size)
+        precision_minimum_visible = marketsTrading.apply_position_precision(market, minimum_visible_size)
     else:
         precision_price = price
         precision_size = size
-        precision_initial_peak = initial_peak_size
-        precision_minimum_peak = minimum_peak_size
+        precision_peak_size = peak_size
+        precision_minimum_visible = minimum_visible_size
 
     if ord_ref is None:
         ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
@@ -365,8 +365,8 @@ def iceberg_order_submit(
     submission.size = precision_size
     submission.reference = ord_ref
     try:
-        submission.iceberg_opts.initial_peak_size = precision_initial_peak
-        submission.iceberg_opts.minimum_peak_size = precision_minimum_peak
+        submission.iceberg_opts.peak_size = precision_peak_size
+        submission.iceberg_opts.minimum_visible_size = precision_minimum_visible
     except ValueError as e:
         assert wallet_error_msg in str(e)
         return None, None
@@ -2502,3 +2502,15 @@ def wait_for_all_lp_status(context, market, status="STATUS_STOPPED", timeout=10)
             # all match so lets return
             return
     raise AssertionError(f"Unable to confirm LP orders are all at {status=} {market=}")
+
+
+def assert_iceberg_order_fields(iceberg_order=None):
+    assert int(iceberg_order["icebergOrder"].get("peakSize")) > 0, f"Iceberg order peakSize field not found"
+    assert (
+        int(iceberg_order["icebergOrder"].get("minimumVisibleSize")) > 0
+    ), f"Iceberg order minimumVisibleSize field not found"
+    assert (
+        int(iceberg_order["icebergOrder"].get("reservedRemaining")) > 0
+    ), f"Iceberg order reservedRemaining field not found"
+    assert int(iceberg_order.get("size")) > 0, f"Iceberg order size field not found"
+    assert int(iceberg_order.get("remaining")) > 0, f"Iceberg order remaining field not found"
