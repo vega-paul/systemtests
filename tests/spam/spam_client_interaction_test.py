@@ -1127,7 +1127,7 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
                 new_epoch = False
             # This test submits a lot of different types of transactions continuously over 4 epochs
             # In a small number of cases the transactions submitted land on either side on an epoch which causes the
-            # test to be flaky , so adding lofgic not to pump in any transactions for 2 secs on either side of an epoch
+            # test to be flaky , so adding logic not to pump in any transactions for 2 secs on either side of an epoch
             if epoch_start_time + epoch_length - 2 <= time.time():
                 # Wait until the epoch has rolled over
                 utils.pause_until_new_epoch()

@@ -810,4 +810,3 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(
     _transfer.propose(proposer)
     _transfer.confirm_recurring_epochs()
     _transfer.confirm_transfer_persisted()
-

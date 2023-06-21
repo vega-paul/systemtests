@@ -11,13 +11,13 @@ from modules.marketTrad import marketsTrading
 from modules.utils import utils
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture(scope="module")
 def available_stakeholders(context):
     stakeholder_type = "valid_proposer"
     return networkMod.stakeholders(context, stakeholder_type, force_new=False)
 
 
-@pytest.fixture(autouse=True, scope="function")
+@pytest.fixture(autouse=True, scope="module")
 def positions_setup(context, available_stakeholders):
     proposer = context["valid_proposer"][0][0]
     market = governMod.Market(context, proposer, dec=1, pos_dec=1)

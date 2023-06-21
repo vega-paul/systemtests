@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import ast
-import asyncio
 import calendar
 import datetime
 import json
@@ -32,7 +31,6 @@ from vega.commands.v1 import data_pb2 as orcl
 from vega.data.v1 import spec_pb2 as spec
 
 import settings
-from concurrent.futures import ThreadPoolExecutor
 from decorators import timefunc
 from modules import exceptionHandler
 from modules.acctsMod import accountsMod
@@ -501,7 +499,6 @@ class Proposal:
         logging.info(
             f"Running post [{type(self).__name__.upper()}] [{event_type}] event-exception checks (exception expected? {exception_expected})"
         )
-        p = networkMod.get_network_param("market.auction.minimumDuration")
         assert event_type in ["Vote", "Proposal"]
         self.exception = False
 
@@ -1421,6 +1418,7 @@ class GovernanceTransfer(Proposal):
             timeout = 60
 
             i = 0
+            block_time = None
             now = time.time()
 
             while not hit_delivery_time and not now + timeout < time.time():
@@ -1539,7 +1537,6 @@ class GovernanceTransfer(Proposal):
                 transfer_epoch_source = self.get_source_account_balance()
                 transfer_epoch_destination = self.get_destination_account_balance()
                 self.confirmed_transfer_total += actual_transfer_amount
-                # assert self.get_destination_account_balance() == transfer_epoch_destination + actual_transfer_amount
                 logging.info(f"Reconciled {this_epoch=} {transfer_epoch=} using {expected_transfer_amount=}")
                 epoch_closed = True
                 processed_epoch = this_epoch
