@@ -5,7 +5,7 @@ description = "Vega System Tests"
 authors = []
 
 [tool.poetry.dependencies]
-python = "3.8.15"
+python = "3.11.4"
 pytest = "^7.1.2"
 psutil = "^5.9.1"
 protobuf = "3.19.3"
@@ -15,6 +15,7 @@ googleapis-common-protos = "^1.56.4"
 pandas = "^1.4.3"
 toml = "^0.10.2"
 deepdiff = "^5.8.1"
+#pysha3 = { version = "1.0.2", markers = "python_version <'3.11.4'"}
 pytest-bdd = "^6.0.1"
 py-solc-x = "^1.1.1"
 pytest-instafail = "^0.4.2"
@@ -23,8 +24,7 @@ pytest-repeat = "^0.9.1"
 PyYAML = "^6.0"
 requests = "^2.28.1"
 gql = "^3.0"
-pysha3 = "^1.0.2"
-coincurve = "^17.0.0"
+#coincurve = {version = "^17.0.0" , markers = "python_version <'3.11.4'"}
 pytest-asyncio = "^0.20.0"
 gitpython = "^3.1.24"
 psycopg2-binary = "^2.9.5"
