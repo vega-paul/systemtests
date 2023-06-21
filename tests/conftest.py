@@ -171,7 +171,7 @@ def asset(context):
     return new_asset
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="function")
 def market(context):
     try:
         return governMod.market(context, reset=True)
