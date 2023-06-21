@@ -348,6 +348,7 @@
       "market.liquidity.targetstake.triggering.ratio": "0.25",
       "market.liquidity.probabilityOfTrading.tau.scaling": "10.0",
       "market.liquidity.minimum.probabilityOfTrading.lpOrders": "1e-6",
+      "market.liquidity.successorLaunchWindowLength": "1s",
       "market.stake.target.timeWindow": "1h",
       "market.stake.target.scalingFactor": "0.0001",
       "market.value.windowLength": "168h",
