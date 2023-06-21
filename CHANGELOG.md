@@ -266,3 +266,4 @@
 - [2144](https://github.com/vegaprotocol/system-tests/pull/2144) - Fix the failing test `test_terminating_multiple_time_based_markets`
 - [2181](https://github.com/vegaprotocol/system-tests/pull/2181) - Fix for failing test `test_mtm_frequency`
 - [2188](https://github.com/vegaprotocol/system-tests/issues/2188) - Test `Callouts` bleeds in retries
+- [2180](https://github.com/vegaprotocol/system-tests/issues/2180) - Fix test `test_insurance_pool_behaviour_on_market_settlement`
