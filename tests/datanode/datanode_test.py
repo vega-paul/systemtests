@@ -1317,7 +1317,7 @@ def test_datanode_iceberg_orders(context, market, traders):
         context=context,
         datanode_start_block="FROM_LATEST",
         core_node_start_block="FROM_OLD_SNAPSHOT",
-        enable_rate_limiting=True,
+        enable_rate_limiting=False,
     )
 
     # Then retrieve the iceberg order and check the details
