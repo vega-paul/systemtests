@@ -929,7 +929,7 @@ def test_zero_balance_trader_can_terminate_with_ext_source_using_key_for_interna
 
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
-    wait_for_market_terminated(market.id, timeout=40)
+    wait_for_market_terminated(market.id, timeout=time_delta)
     oracle.send_message({oracle.settle_key_name: "135"})
     wait_for_market_settled(market.id)
 
@@ -950,7 +950,7 @@ def test_zero_balance_trader_can_terminate_with_ext_source_using_key_for_interna
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
     oracle.send_message({oracle.term_key_name: "True"})
-    wait_for_market_terminated(market.id, timeout=10)
+    wait_for_market_terminated(market.id, timeout=time_delta)
     oracle.send_message({oracle.settle_key_name: "135"})
     wait_for_market_settled(market.id)
 
@@ -969,7 +969,7 @@ def test_zero_balance_trader_can_terminate_with_ext_source_using_key_for_interna
     )
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
-    wait_for_market_terminated(market.id, timeout=50)
+    wait_for_market_terminated(market.id, timeout=time_delta)
     oracle.send_message(message={oracle.settle_key_name: "135"})
     wait_for_market_settled(market.id)
 
