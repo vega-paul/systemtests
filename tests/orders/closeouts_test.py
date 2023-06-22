@@ -61,8 +61,6 @@ def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
     market1.oracle.send_settlement_data(1)
     marketsTrading.wait_for_market_settled(market1.id)
 
-    # wait for next block to ensure pool distrubtion events have been processed
-    utils.pause_for_n_blocks(n_blocks=1)
     market1_insurance = accountsMod.wait_for_market_acc_balance(market1.id, "Insurance", assetId)
     assert int(market1_insurance) == 0, f"Settled market insurance pool contains tokens?"
 
