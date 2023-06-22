@@ -575,9 +575,19 @@ def test_list_successor_markets_parent_and_children(context, proposer):
     markets = marketsTrading.list_successor_markets(child1.id, False)["markets"]["edges"]
     assert len(markets) == 3
     # by default, if no pagination is provided, the default pagination lists items newest to oldest
+    # we must check that the market ids are returned in the right order
+    # and that the parent and child linking is correct
     assert markets[0]["node"]["market"]["id"] == child3.id
+    assert markets[0]["node"]["market"]["parentMarketId"] == child2.id
+    assert "successorMarketId" not in markets[0]["node"]["market"]
+
     assert markets[1]["node"]["market"]["id"] == child2.id
+    assert markets[1]["node"]["market"]["parentMarketId"] == child1.id
+    assert markets[1]["node"]["market"]["successorMarketId"] == child3.id
+
     assert markets[2]["node"]["market"]["id"] == child1.id
+    assert markets[2]["node"]["market"]["parentMarketId"] == parent.id
+    assert markets[2]["node"]["market"]["successorMarketId"] == child2.id
 
 
 @pytest.mark.successor_markets
@@ -670,7 +680,11 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
         {"market": child1.id, "size": 1.1239, "price": 1.1239, "side": "Sell", "trader": tr2, "tforce": "GTC"},
     ]
     orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    time.sleep(65)
+    # We need for the market to calculate the ELS, this happens at the start of each epoch using LPs commitments
+    # at the start of each epoch.
+    # https://github.com/vegaprotocol/specs/blob/cosmicelevator/protocol/0042-LIQF-setting_fees_and_rewarding_lps.md#apis-for-fee-factor-calculations---what-should-core-be-exposing
+    utils.pause_until_new_epoch(60, 1)
+
     # The calculation window has passed and equity like shares should be allocated to the first child market
     md_child1 = marketsTrading.get_market_data(child1.id, "liquidityProviderFeeShare")[0]
     assert md_child1["equityLikeShare"] != "0"
