@@ -1129,7 +1129,7 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
             expected_events=0,
         )
 
-    utils.pause_until_new_epoch() # deplete reward pool
+    utils.pause_until_new_epoch()  # deplete reward pool
 
     # Increase the rewardFactor to 0.5
     governMod.param_change(
@@ -1150,7 +1150,7 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
         global_reward_bal=reward_bal,
     )
 
-    utils.pause_until_new_epoch() # deplete reward pool
+    utils.pause_until_new_epoch()  # deplete reward pool
 
     # Decrease the rewardFactor to 0.4
     governMod.param_change(
@@ -1171,7 +1171,7 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
         global_reward_bal=reward_bal,
     )
 
-    utils.pause_until_new_epoch() # deplete reward pool
+    utils.pause_until_new_epoch()  # deplete reward pool
 
     # Set the rewardFactor to 0.32832979375934745648654893643856748734895749785943759843759437549837534987593483498
     governMod.param_change(
