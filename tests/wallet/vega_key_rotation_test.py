@@ -491,7 +491,7 @@ def test_rewards_after_rotation(context):
     rewardMod.setup_rewards_trader()
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
     # we want rewards to exist in the original keys account so that we can check we can transfer them after the rotation
-    rewardMod.fund_global_reward_account(context=context, token_amount=1)
+    rewardMod.fund_global_reward_account(context=context, token_amount=3)
     epoch_seq = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
     for n in networkMod.get_node_details():
