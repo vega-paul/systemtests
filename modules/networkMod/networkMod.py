@@ -351,7 +351,7 @@ def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_
             "from": get_w3().eth.accounts[0],
         }
     )
-    tx_receipt = get_w3().eth.waitForTransactionReceipt(tx_hash)
+    tx_receipt = get_w3().eth.wait_for_transaction_receipt(tx_hash)
     logging.info(f"Receipt for deploying token contract: {tx_receipt}")
     assert "contractAddress" in tx_receipt
     token = get_w3().eth.contract(address=tx_receipt.contractAddress, abi=abi)
@@ -540,7 +540,7 @@ def get_contract_ABI(contract):
 
 def web3_instance(address, contract_abi):
     _abi = get_contract_ABI(contract=contract_abi)
-    _address_checksum = Web3.toChecksumAddress(address)
+    _address_checksum = Web3.to_checksum_address(address)
     instance = get_w3().eth.contract(_address_checksum, abi=_abi)
     logging.info(f"Setting Up web3 instances for {address} {contract_abi}")
     return instance, _address_checksum

@@ -98,6 +98,7 @@ check:
 	@echo "VEGACAPSULE_DIR=${VEGACAPSULE_DIR}"
 	@echo "VEGACAPSULE_NET_ADDR=${VEGACAPSULE_NET_ADDR}"
 	@echo "GOBIN=${GOBIN}"
+	@echo "PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=${PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION}"
 
 	@if [ ! -d "${SYSTEM_TEST_DIR}" ]; then \
 		echo -e "\n\tError: missing system-tests repo.\n\tPlease checkout system-tests into ${SYSTEM_TEST_DIR}.\n"; \
@@ -199,7 +200,8 @@ prepare-tests:
 		&& cp "${VEGA_DIR}/vega-${GOARCH}" "./vega-latest" \
 		&& cp "${VEGA_DIR}/vega-v99.99.0+dev-${GOARCH}" "./vega-v99.99.0+dev" \
 		&& cp "${VEGA_DIR}/visor-${GOARCH}" "./visor" \
-		&& cp "${VEGATOOLS_DIR}/vegatools-${GOARCH}" "./vegatools"
+		&& cp "${VEGATOOLS_DIR}/vegatools-${GOARCH}" "./vegatools" \
+		&& export PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
 	@echo "=== Prepare successful ==="
 	@echo "Preparing directory structure for system-tests in ${TESTS_DIR}: End"
 
@@ -222,6 +224,8 @@ poetry-install:
 	@echo "Poetry install: Start"
 	@cd "$(call unquote,$(SYSTEM_TEST_DIR))" \
 		&& PYTHON_KEYRING_BACKEND=keyring.backends.fail.Keyring poetry install --no-interaction
+	@poetry run pip3 install git+https://github.com/ethereum/web3.py.git
+	@export PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
 	@echo "Poetry install: End"
 
 # The start-nomad-only has no dependencies because we do not want to run them in jenkins file.
