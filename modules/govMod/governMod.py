@@ -275,7 +275,7 @@ class Proposal:
             if state == "Enacted":
                 self.event_wait_time = utils.nanoseconds_to_seconds(self.enactment_time) + time_to_arrive_on_data_node
             elif state == "Passed":
-                self.event_wait_time = self.close_time + time_to_arrive_on_data_node
+                self.event_wait_time =  utils.nanoseconds_to_seconds(self.closing_time) + time_to_arrive_on_data_node
             elif state == "Declined":
                 self.event_wait_time = self.proposal_submit_time + time_to_arrive_on_data_node
 
@@ -399,7 +399,7 @@ class Proposal:
         self.submit_block = networkMod.get_api_statistics().statistics.block_height
         self.proposal_submit_time = time.time()
 
-        # assign close/enactment times based on actual trx send timings
+        # assign proposal close time based on actual trx send timings
         if self.close_time is None:
             self.vote_closure_time = self.proposal_submit_time + int(self.closeTimeOffset)
         else:
