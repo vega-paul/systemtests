@@ -137,29 +137,32 @@ def test_upd_mkt_oracle(context):
     size = 4.1
     settlement_data = 1
     wrong_price = 2
-    order_profile_dict = [
-        {
-            "market": _market.id,
-            "price": price,
-            "side": "Sell",
-            "size": size,
-            "trader": tr2,
-            "tforce": "GTC",
-            "already_scaled": False,
-        },
-        {
-            "market": _market.id,
-            "price": price,
-            "side": "Buy",
-            "size": size,
-            "trader": tr1,
-            "tforce": "GTC",
-            "already_scaled": False,
-        },
-    ]
 
-    orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    ordersMod.WaitOrderFilled(orders[1][0])
+    # Submit the orders in individually as we need the SELL order to be placed first and the BUY after that
+    # This is because we need the trade aggressor to be SIDE_BUY for the calculation / balance differences to be correct
+    ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(
+        context,
+        market=_market.id,
+        size=size,
+        price=price,
+        side="Sell",
+        trader=tr2,
+        tforce="GTC",
+        already_scaled=False,
+    )
+
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
+        context,
+        market=_market.id,
+        size=size,
+        price=price,
+        side="Buy",
+        trader=tr1,
+        tforce="GTC",
+        already_scaled=False,
+    )
+
+    ordersMod.WaitOrderFilled(order_ref=ord_ref_buy)
 
     # proposer changes oracle spec condition
     updated_market = UpdateMarket(
@@ -189,9 +192,7 @@ def test_upd_mkt_oracle(context):
     # Market settles and balances/fees transferred - confirms settlement was successful
     marketsTrading.wait_for_market_settled(_market.id)
     trade = json.loads(
-        utils.scan_events(busEventTypeDict.get("Trade")["Name"], search_list=[orders[0][1], orders[1][1]], rows_reqd=1)[
-            0
-        ]
+        utils.scan_events(busEventTypeDict.get("Trade")["Name"], search_list=[ord_id_sell, ord_id_buy], rows_reqd=1)[0]
     )["trade"]
 
     set_price = marketsTrading.apply_market_precision(market=_market.id, price=settlement_data)
