@@ -688,76 +688,53 @@ def assert_party_rewards(
     logging.info(f"{reward_type} reward verified {search_list}")
 
 
-def fund_global_reward_account(context, token_amount=None, already_scaled=False):
+def fund_global_reward_account(context, token_amount=None, timeout=10):
     # Fund the global rewards account
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
     transfer_from_account = context["rewards_trader"][0][0]
-
     transfer_to_account = GLOBAL_REWARDS_ACCOUNT_NUMBER
-    if not already_scaled:
-        wanted_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=token_amount)
-    else:
-        wanted_amount = token_amount
+    wanted_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=token_amount)
 
     # sometimes a tiny crumb of vega can be left in the rewards account from the previous epoch so we adjust
     # the transfer amount to account because most down stream asserts expect exactly total_amount was added to
     # account
     current_balance = get_api_asset_reward_pool(asset=vega_asset_id)
     transfer_amount = wanted_amount - current_balance
-    logging.info(f"Global reward account contains {current_balance} VEGA tokens pre transfer-in")
+    logging.info(f"Transferring {transfer_amount} into global account, current balance is {current_balance}")
+    assert (
+        transfer_amount >= 0
+    ), f"cannot set global reward account to {wanted_amount}, as current balance is {current_balance} "
 
-    if transfer_amount > 0:
-        # check if from account has enough funds to support transfer
+    # All set - perform the transfer
+    transfers = Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_asset=vega_asset_id,
+        transfer_to_account_type="Reward",
+        transfer_amount=str(transfer_amount),
+    )
 
-        current_from_bal = accountsMod.get_balances([transfer_from_account], asset=vega_asset_id)[0]
-        if current_from_bal < transfer_amount:
-            logging.info(f"Topping up from account to support global reward transfer of VEGA")
-            network.ERC20Bridge().erc20_deposits(
-                context,
-                network.Token(),
-                context["rewards_trader"][0][0],
-                networkMod.get_eth_accounts()[8],
-                1000,
-                True,
-                True,
-                False,
-            )
+    transfer_response = transfers.transfer_oneoff()
 
-        logging.info(f"Transferring {transfer_amount} into global account, current balance is {current_balance}")
+    # Check for Balances after Transfer
+    now = time.time()
+    while now + timeout > time.time():
+        balance = get_api_asset_reward_pool(asset=vega_asset_id)
+        if balance >= wanted_amount:
+            break
+        time.sleep(0.2)
+
+    if not abs(balance - wanted_amount) < 5:
+        tx_error = utils.find_failed_transaction_by_hash(transfers.txHash)
         assert (
-            transfer_amount >= 0
-        ), f"cannot set global reward account to {wanted_amount}, as current balance is {current_balance} "
+            False
+        ), f"Balance mismatch in transfer to account - expected {wanted_amount} found {balance}, tx-error: {tx_error}"
 
-        # All set - perform the transfer
-        transfers = Transfers(
-            transfer_submitter=transfer_from_account,
-            transfer_to_account=transfer_to_account,
-            transfer_asset=vega_asset_id,
-            transfer_to_account_type="Reward",
-            transfer_amount=str(transfer_amount),
-            already_scaled=True,
-        )
+    context["global_reward_account"] = balance
+    logging.info(f"Global reward balance {balance}")
 
-        transfers.transfer_oneoff()
-        transfers.transfer_verify(status="STATUS_DONE", txHash=transfers.txHash)
-        new_global_balance = get_api_asset_reward_pool(asset=vega_asset_id)
-        logging.info(
-            f"Global fund now has {new_global_balance} pre transfer had {current_balance} transfer amount was {transfer_amount}"
-        )
+    return balance  # this is the current balance and will be used for calculated reward payments
 
-        if not abs(new_global_balance >= wanted_amount):
-            tx_error = utils.find_failed_transaction_by_hash(transfers.txHash)
-            raise AssertionError(
-                f"Global balance account has less funds that wanted (reward payments for previous epoch "
-                f"or transfers may have been paid out after topup) - expected {wanted_amount} but found"
-                f" {new_global_balance}, tx-error: {tx_error}"
-            )
-
-        context["global_reward_account"] = new_global_balance
-        logging.info(f"Global reward balance {new_global_balance}")
-    else:
-        return current_balance  # existing balance as already exceeds the token_amount
-    return new_global_balance  # this is the current balance and will be used for calculated reward payments
 
 
 def get_api_rewards(partyId=None, asset_id=None):

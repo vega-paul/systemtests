@@ -402,7 +402,7 @@ def test_rewards_paid_after_validator_added_to_multisig(context, require_five_no
     # now fund the pool which will generate payments end of current epoch
     # for current network
     reward_pool = 500
-    rewardMod.fund_global_reward_account(context, token_amount=reward_pool)
+    rewardMod.fund_global_reward_account(context, reward_pool)
     epoch_funded_rewards = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
