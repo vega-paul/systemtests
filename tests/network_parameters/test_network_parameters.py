@@ -939,8 +939,13 @@ def run_change_network_param_test(context, param):
         )
 
     # Change param and increased teh timeoffset to 1 second to prevent false fails
-    rejected_param_change = NetworkParam(context, keyChange=param.get("param_string"), valChange=new_value,
-                                         closeTimeOffset=PROPOSAL_BASE_TIME+1,enactTimeOffset=PROPOSAL_BASE_TIME+1)
+    rejected_param_change = NetworkParam(
+        context,
+        keyChange=param.get("param_string"),
+        valChange=new_value,
+        closeTimeOffset=PROPOSAL_BASE_TIME + 1,
+        enactTimeOffset=PROPOSAL_BASE_TIME + 1,
+    )
     proposer = context["valid_proposer"][0][0]
 
     # Get proposal rejection reason and error details
