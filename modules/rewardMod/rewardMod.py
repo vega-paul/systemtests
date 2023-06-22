@@ -736,7 +736,6 @@ def fund_global_reward_account(context, token_amount=None, timeout=10):
     return balance  # this is the current balance and will be used for calculated reward payments
 
 
-
 def get_api_rewards(partyId=None, asset_id=None):
     asset_id = networkMod.return_VEGA_asset_id() if asset_id is None else asset_id
     try:
