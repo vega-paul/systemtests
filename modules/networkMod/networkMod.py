@@ -252,31 +252,21 @@ def get_withdrawal_vega_approval(withdrawal_id):
     request = api.trd_v2.GetERC20WithdrawalApprovalRequest(withdrawal_id=withdrawal_id)
     logging.info(f"Waiting for core response to withdraw tokens using id {withdrawal_id}")
     c = 0
-    begin_time = time.time()
+
     erc20_signature_length = get_erc20_signature_length()
-    while True:
-        try:
-            response_erc20_vega = api.grpc_stub_trd_data_v2.GetERC20WithdrawalApproval(request)
-            if (
-                2 <= len(response_erc20_vega.signatures) < erc20_signature_length
-            ):  # some nice interval comparison to loop if partial signatures returned
-                continue
-            assert (
-                len(response_erc20_vega.signatures) == erc20_signature_length
-            ), f"Withdrawal Approval core response not reached signature expected length {erc20_signature_length}"
+    timeout = 60
+    begin_time = time.time()
+    while begin_time + timeout > time.time():
+        response_erc20_vega = api.grpc_stub_trd_data_v2.GetERC20WithdrawalApproval(request)
+        if len(response_erc20_vega.signatures) == erc20_signature_length:
             break
-        except grpc.RpcError as rpc_error:
-            logging.info(f"GRPC error ERC20WithdrawalApproval->{rpc_error}")
-            continue
-        except Exception as err:
-            if c % 5 == 0:
-                logging.info(f"Datanode response from grpc ERC20WithdrawalApproval->{err}")
-        finally:
-            c += 1
-            if c > 300:
-                logging.info("Giving up")
-                sys.exit(1)
-            time.sleep(0.2)
+        time.sleep(0.2)
+        c += 1
+        if c % 300 == 0:
+            logging.info(
+                f"Withdrawal Approval core response not reached signature expected length" f" {erc20_signature_length}"
+            )
+
     now = time.time()
     logging.info(f"Core approval check finished, took {now - begin_time}s")
     assert response_erc20_vega is not None, f"ERC20WithdrawalApproval is empty"

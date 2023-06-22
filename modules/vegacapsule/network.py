@@ -962,7 +962,9 @@ class Token:
                 approve_receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                 break
             except exceptions.ContractLogicError as error:
-                logging.info(f"get_w3().eth.get_transaction_receipt {txn_hash.hex()} produces ContractLogicError {error}")
+                logging.info(
+                    f"get_w3().eth.get_transaction_receipt {txn_hash.hex()} produces ContractLogicError {error}"
+                )
                 pass
             except Exception as err:
                 logging.info(f"get_w3().eth.get_transaction_receipt wia{txn_hash.hex()} produces error {err}")
@@ -1005,7 +1007,7 @@ class StakingBridge:
         """
         balance = 0
         try:
-            balance = self.instance.functions.stake_balance(target_address, "0x"+vega_pub_key).call()
+            balance = self.instance.functions.stake_balance(target_address, "0x" + vega_pub_key).call()
         except ContractLogicError as exc:
             raise Exception(f"ContractLogicError / revert error on stake_balance {exc}") from exc
         except Exception as error:
@@ -1027,7 +1029,9 @@ class StakingBridge:
         logging.info(
             f"Contract function to remove {staking_amt} staked tokens from staking bridge for vega wallet {wallet_public_key}"
         )
-        txn_hash = self.instance.functions.remove_stake(staking_amt, wallet_public_key).transact({"from": eth_account})
+        txn_hash = self.instance.functions.remove_stake(staking_amt, "0x" + wallet_public_key).transact(
+            {"from": eth_account}
+        )
         stake_receipt_status = 0
         stake_receipt = None
         count = 0
@@ -1065,7 +1069,7 @@ class StakingBridge:
             if c > timeout * 5:
                 break
             try:
-                fnc = self.instance.functions.stake(staking_amt, "0x"+wallet_public_key)
+                fnc = self.instance.functions.stake(staking_amt, "0x" + wallet_public_key)
                 if signer_key is None:  # Ganache, or hosted key case.
                     txn_hash = fnc.transact({"from": target_account})
                 else:
@@ -1167,7 +1171,12 @@ class ERC20Bridge:
 
         try:
             txn_hash = self.instance.functions.list_asset(
-                asset_source, vega_asset_id, int(lifetime_limit), int(withdraw_threshold), int(nonce), signature_bundle
+                asset_source,
+                "0x" + vega_asset_id,
+                int(lifetime_limit),
+                int(withdraw_threshold),
+                int(nonce),
+                signature_bundle,
             ).transact({"from": self.main_eth_address})
         except exceptions.ContractLogicError as exc:
             raise Exception(f"failed to list asset: {exc}") from exc
@@ -1557,7 +1566,7 @@ class ERC20Bridge:
         logging.info(f"Contract function to deposit {amount} tokens to vega wallet {wallet_public_key}")
         deposit_receipt = None
         try:
-            txn_hash = self.instance.functions.deposit_asset(asset_source, amount, wallet_public_key).transact(
+            txn_hash = self.instance.functions.deposit_asset(asset_source, amount, "0x" + wallet_public_key).transact(
                 {"from": eth_account}
             )
         except exceptions.ContractLogicError as exc:
@@ -1585,7 +1594,7 @@ class ERC20Bridge:
         logging.info("Withdraw Asset amount %s" % int(amount))
         logging.info("Withdraw Asset creation %s" % int(creation))
         logging.info("Withdraw Asset nonce %s" % int(nonce))
-        eth_target_address = Web3.toChecksumAddress(test_eth_account)
+        eth_target_address = Web3.to_checksum_address(test_eth_account)
         logging.info("Withdraw Asset eth_target_address %s" % eth_target_address)
         bytes_signature = signatures
         txn_hash = self.instance.functions.withdraw_asset(
