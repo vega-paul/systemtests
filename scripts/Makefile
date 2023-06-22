@@ -225,7 +225,6 @@ poetry-install:
 	@cd "$(call unquote,$(SYSTEM_TEST_DIR))" \
 		&& PYTHON_KEYRING_BACKEND=keyring.backends.fail.Keyring poetry install --no-interaction
 	@poetry run pip3 install git+https://github.com/ethereum/web3.py.git
-	@export PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
 	@echo "Poetry install: End"
 
 # The start-nomad-only has no dependencies because we do not want to run them in jenkins file.
@@ -327,6 +326,7 @@ build-test-proto:
 .PHONY: run-tests
 run-tests: check
 	@echo "Run tests: Start"
+	export PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python && \
 	cd "$(call unquote,$(SYSTEM_TEST_DIR))" \
 		&& poetry run pytest -v \
 			-rs \
