@@ -15,6 +15,7 @@ from modules.networkMod import networkMod
 from settings import PROPOSAL_BASE_TIME
 from modules.marketTrad import marketsTrading
 import threading
+import logging
 
 
 @pytest.fixture(autouse=True, scope="module")
