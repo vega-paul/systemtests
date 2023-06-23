@@ -684,6 +684,8 @@ class UpdateMarket(Proposal):
         lp_price_range=None,
         quadratic_slippage_factor=None,
         linear_slippage_factor=None,
+        parent_market_id=None,
+        insurance_pool_fraction=None,
     ):
         super().__init__()
 
@@ -792,6 +794,14 @@ class UpdateMarket(Proposal):
         else:
             self.ins_code = self.curr_market_details["tradableInstrument"]["instrument"]["future"]["quoteName"]
 
+        # Since "None" means something, we sadly have to insist on always passing the parent market if you want to keep
+        # it the same
+        self.parent_market_id = parent_market_id
+        if insurance_pool_fraction is not None:
+            self.insurance_pool_fraction = insurance_pool_fraction
+        else:
+            self.insurance_pool_fraction = self.curr_market_details["insurancePoolFraction"]
+
         # build termination spec from attributes (updated and current)
         self.ds_settlement_data_source_type = ds_settlement_data_source_type
         self.ds_settlement_key_name = ds_settlement_key_name
@@ -840,6 +850,7 @@ class UpdateMarket(Proposal):
             )
         else:
             self.fut = None
+
 
     def apply_oracle_param_updates(
         self,
@@ -1013,6 +1024,18 @@ class UpdateMarket(Proposal):
             raise AssertionError(f"Supplied oracle condition is not a known condition {check_ds_termination_condition}")
 
     def generate_submission(self):
+        successor = None
+
+        if self.parent_market_id is not None:
+            insurance_pool_fraction = ""
+            if self.insurance_pool_fraction is not None:
+                insurance_pool_fraction = str(self.insurance_pool_fraction)
+
+            successor = gov.SuccessorConfiguration(
+                parent_market_id=self.parent_market_id,
+                insurance_pool_fraction=insurance_pool_fraction,
+            )
+
         return cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 update_market=gov.UpdateMarket(
@@ -1030,6 +1053,7 @@ class UpdateMarket(Proposal):
                         lp_price_range=str(self.lp_price_range),
                         linear_slippage_factor=str(self.linear_slippage_factor),
                         quadratic_slippage_factor=str(self.quadratic_slippage_factor),
+                        successor=successor,
                     ),
                 ),
             ),
@@ -1718,7 +1742,8 @@ class Market(Proposal):
         self.dec = dec
         self.pos_dec = pos_dec
         if self.assetId is None:
-            self.assetId = context["AssetID"]
+            # Utility function grabs default asset from context, or creates if necessary.
+            self.assetId = astsMod.create_asset(context)
 
         if self.liqProv is None:
             logging.info(f"Will build and supply default liqProv")
