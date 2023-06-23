@@ -202,6 +202,77 @@ def test_upd_mkt_oracle(context):
     check_account_balances(traders, starting_balances, [buyer_diff, seller_diff], wait=35, asset=assetId)
 
 
+@pytest.mark.full
+@pytest.mark.updatemarket
+def test_update_oracle_after_termination(context):
+    """
+    Test that an already terminated market can still be updated with a
+    market update proposal to change the settlement data-sourcing.
+    Supports: https://github.com/vegaprotocol/vega/issues/8453
+    """
+
+    # enact a market with specific oracle condition for negative test
+    proposer = context["valid_proposer_traders"][0]
+    traders = context["mktupd_traders"][:2]
+    assetId = context["AssetID"]
+    starting_balances = get_balances(traders, asset=assetId)
+    logging.info(f"Starting balances {starting_balances}")
+    randomstring = utils.stringRand(5)
+    settle_key_name = "oracle.test.settlement" + randomstring
+    term_key_name = "oracle.test.termination" + randomstring
+
+    term_time = time.time() + 30
+    oracle = governMod.Oracle(
+        term_data_source_spec_type="internal",
+        term_filter_value=int(term_time),
+        term_filter_condition="GtThanEqual",
+        term_wallet_id=proposer,
+        settle_key_name=settle_key_name,
+        settle_filter_value="1000",
+        settle_filter_condition="GtThanEqual",
+    )
+
+    # propose, terminate and settle first market
+    _market = governMod.Market(
+        context=context,
+        proposer=proposer,
+        assetId=assetId,
+        dec=3,
+        pos_dec=3,
+        oracle=oracle,
+    )
+    _market.propose(proposer)
+    market_details = marketsTrading.get_market(marketId=_market.id)
+    ordersMod.reset_market(context, _market.id)
+    marketsTrading.wait_for_market_terminated(_market.id, timeout=50)
+
+    # proposer changes oracle spec condition
+    updated_market = UpdateMarket(
+        context,
+        _market.id,
+        proposer,
+        ds_settlement_condition="Equals",
+        ds_settlement_value=marketsTrading.apply_market_precision(override_market_precision=_market.dec, price="100"),
+        ds_termination_data_source_type="internal",
+        ds_termination_value=int(term_time),  # the internal timestamp is kept the same but it is now in the past
+        ds_termination_condition="GtThanEqual",
+    )
+
+    updated_market.propose(proposer)
+
+    # check we're still terminated
+    marketsTrading.wait_for_market_terminated(_market.id)
+
+    # would have settled with the old oracle filter, check it doesn't
+    oracle.send_settlement_data(price="2000", exception_expected=True)
+    with pytest.raises(AssertionError):
+        marketsTrading.wait_for_market_settled(_market.id, timeout=10)
+
+    # now send a message that would work with the new filter
+    oracle.send_settlement_data(price="100")
+    marketsTrading.wait_for_market_settled(_market.id)
+
+
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/5305")
 @pytest.mark.full
 @pytest.mark.updatemarket
