@@ -62,6 +62,25 @@ def rest_tests_setup(context):
     # Wait for market orders by side and price
     ordersMod.wait_for_order_status(order_ref=results[2][0], status="STATUS_FILLED")
 
+    # Add an iceberg order
+    ord_ref, id = ordersMod.iceberg_order_submit(
+        context,
+        market=market_id,
+        price=950,
+        size=5,
+        side="Buy",
+        trader=_tr[1],
+        tforce="GTC",
+        expireInSecs=0,
+        confirm_order=True,
+        confirm_status=True,
+        peak_size=2,
+        minimum_visible_size=1,
+        post_only=False,
+        reduce_only=False,
+        ord_ref="REST_TESTING_ICEBERG_ORDER",
+    )
+
 
 @timefunc
 @pytest.mark.full
@@ -534,6 +553,7 @@ def test_network_data_endpoint(context):
 
 @pytest.mark.full
 @pytest.mark.rest
+@pytest.mark.iceberg
 def test_orders_endpoint(context):
     orders_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListOrders"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[orders_url])
@@ -559,10 +579,22 @@ def test_orders_endpoint(context):
         assert order.get("node").get("batchId") is not None, f"order batchId is null"
         assert order.get("node").get("liquidityProvisionId") is not None, f"order liquidityProvisionId is null"
         assert order.get("cursor") is not None, f"cursor is null"
+        if order.get("node").get("reference") == "REST_TESTING_ICEBERG_ORDER":
+            logging.info(f"Verifying iceberg order details")
+            assert (
+                order.get("node").get("icebergOrder").get("peakSize") is not None
+            ), f"order icebergOrder.peakSize is null"
+            assert (
+                order.get("node").get("icebergOrder").get("minimumVisibleSize") is not None
+            ), f"order icebergOrder.minimumVisibleSize is null"
+            assert (
+                order.get("node").get("icebergOrder").get("reservedRemaining") is not None
+            ), f"order icebergOrder.reservedRemaining is null"
 
 
 @pytest.mark.full
 @pytest.mark.rest
+@pytest.mark.iceberg
 def test_order_endpoint(context):
     orders_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListOrders"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[orders_url])
@@ -603,6 +635,15 @@ def test_order_endpoint(context):
         assert order.get("batchId") is not None, f"order batchId is null"
         assert "peggedOrder" in order, f"order peggedOrder does not exist"
         assert order.get("liquidityProvisionId") is not None, f"order liquidityProvisionId is null"
+        if order.get("reference") == "REST_TESTING_ICEBERG_ORDER":
+            logging.info(f"Verifying iceberg order details")
+            assert order.get("icebergOrder").get("peakSize") is not None, f"order icebergOrder.peakSize is null"
+            assert (
+                order.get("icebergOrder").get("minimumVisibleSize") is not None
+            ), f"order icebergOrder.minimumVisibleSize is null"
+            assert (
+                order.get("icebergOrder").get("reservedRemaining") is not None
+            ), f"order icebergOrder.reservedRemaining is null"
 
 
 @pytest.mark.full
