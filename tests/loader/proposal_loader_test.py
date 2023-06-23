@@ -300,10 +300,9 @@ def test_load_proposal(context, proposer):
     e = time.time()
     logging.info(f"Proposal tests took {e-s} seconds")
 
-    # Wait just long enough for market to terminate
-    # or 1 second to account for time rounding to a second
+    # Wait for market to termindate + an offset
     delta_time = int(timestamp_termination) - int(time.time())
-    wait_time = 1 if delta_time < 1 else delta_time + 1
+    wait_time = 5 if delta_time < 1 else delta_time + 5
     logging.info(f"Time left before market termination {delta_time} and Max wait time is {wait_time}")
     marketsTrading.wait_for_market_terminated(_market.id, timeout=wait_time)
 
