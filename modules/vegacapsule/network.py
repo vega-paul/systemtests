@@ -740,7 +740,9 @@ class Node:
         now = time.time()
         while time.time() <= now + time_out:
             try:
-                request = api.trd_v2.ListOrdersRequest(filter=api.trd_v2.OrderFilter(reference=str(order_ref)))
+                request = api.trd_v2.ListOrdersRequest(
+                    filter=api.trd_v2.OrderFilter(reference=str(order_ref), live_only=True)
+                )
                 response = stub.ListOrders(request)
                 if len(response.orders.edges) == 0:
                     continue
