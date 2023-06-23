@@ -674,19 +674,13 @@ def check_datanode_data_mismatches(query=None, source_data=None, restored_data=N
                 return data_mismatch
 
     if "query Trades" in query:
-        if restored_data["market"]["tradesConnection"]["edges"]:
-            for order in restored_data["market"]["tradesConnection"]["edges"]:
-                if order in source_data["market"]["tradesConnection"]["edges"]:
+        if restored_data["trades"]["edges"]:
+            for order in restored_data["trades"]["edges"]:
+                if order in source_data["trades"]["edges"]:
                     data_mismatch = False
                 else:
                     data_mismatch = True
                     return data_mismatch
-        else:
-            if restored_data["market"]["id"] == source_data["market"]["id"]:
-                data_mismatch = False
-            else:
-                data_mismatch = True
-                return data_mismatch
 
     if "query AccountHistory" in query:
         if restored_data["balanceChanges"]["edges"] != []:

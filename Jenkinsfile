@@ -31,6 +31,7 @@ pipeline {
         string(name: 'DEVOPS_INFRA_BRANCH', defaultValue: 'master', description: 'Git branch name of the vegaprotocol/devops-infra repository')
         string(name: 'DEVOPSSCRIPTS_BRANCH', defaultValue: 'main', description: 'Git branch name of the vegaprotocol/devopsscripts repository')
         string(name: 'JENKINS_SHARED_LIB_BRANCH', defaultValue: 'main', description: 'Git branch name of the vegaprotocol/jenkins-shared-library repository')
+        string(name: 'NODE_LABEL', defaultValue: '', description: 'NODE_LABEL for the system-tests run. Empty for default NODE_LABEL')
 
     }
 
@@ -144,7 +145,8 @@ pipeline {
                                 vegatools: params.VEGATOOLS_BRANCH,
                                 devopsInfra: params.DEVOPS_INFRA_BRANCH,
                                 devopsScripts: params.DEVOPSSCRIPTS_BRANCH,
-                                jenkinsSharedLib: params.JENKINS_SHARED_LIB_BRANCH
+                                jenkinsSharedLib: params.JENKINS_SHARED_LIB_BRANCH,
+                                nodeLabel: params.NODE_LABEL
                         }
                     }
                 }
