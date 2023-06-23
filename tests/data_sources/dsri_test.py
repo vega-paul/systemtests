@@ -153,7 +153,7 @@ def test_update_term_future_trigger(context, dsri_proposer, dsri_traders):
     "time_delta",
     [
         pytest.param(30, id="future_time"),
-        # pytest.param(-15, id='past_time', marks=pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/5972'))
+        pytest.param(-15, id="past_time"),
     ],
 )
 def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context, dsri_proposer, dsri_traders, time_delta):

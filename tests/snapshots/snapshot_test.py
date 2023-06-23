@@ -49,7 +49,6 @@ def with_new_data_node():
 
 
 @pytest.mark.full
-@pytest.mark.smoke
 @pytest.mark.snapshot
 def test_snapshot_restore(context, with_new_node):
     """
@@ -167,9 +166,7 @@ def test_snapshot_rejected_market(context, with_new_node, proposer):
     market.propose(proposer, state="Open")
     governMod.wait_for_proposal_state(market.id, state="STATE_DECLINED", wait=25)
 
-    # wait enough blocks to be sure a new snapshot has been taken (twice the snapshot interval to be double sure)
-    snapshot_interval = int(networkMod.return_network_param("snapshot.interval.length"))
-    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * 2)
+    utils.wait_for_new_snapshot()
 
     # spin up a new node
     new_node = with_new_node
@@ -179,6 +176,41 @@ def test_snapshot_rejected_market(context, with_new_node, proposer):
     new_node.start(snapshot="statesync")
     new_node.wait_until_ready()
     logging.info("starting a new node from snapshot successful!")
+
+
+@pytest.mark.full
+@pytest.mark.smoke
+@pytest.mark.snapshot
+def test_snapshot_settled_market(context, with_new_node, proposer):
+    """
+    Test that restoring a node from a snapshot works after a market has been successfully settled and removed
+    from core's state entirely. Supports https://github.com/vegaprotocol/vega/issues/8511
+    """
+
+    # create market that is in continuous trading
+    market = governMod.Market(context, proposer=proposer, closeTimeOffset=20, enactTimeOffset=25)
+    market.propose(proposer, state="Enacted")
+    ordersMod.reset_market(context, market.id)
+
+    logging.info("terminating and settling market...")
+    market.oracle.send_message({market.oracle.term_key_name: "True"})
+    market.oracle.send_settlement_data(price="1300")
+    marketsTrading.wait_for_market_settled(market.id)
+
+    utils.wait_for_new_snapshot()
+
+    # start the node and wait until its ready
+    new_node = with_new_node
+    logging.info(f"starting {new_node.get_name()}")
+    new_node.start(snapshot="statesync")
+    new_node.wait_until_ready()
+
+    # make sure the market does not exist in the core state API i.e
+    # it was correctly not saved into the snapshot since it is now
+    # a historic market and not "current state"
+    markets = new_node.markets()
+    for m in markets:
+        assert m.id != market.id, f"settled and removed market {market.id} has incorrectly remained in the snapshot"
 
 
 def switch_on_tendermint_state_sync(node):
@@ -288,8 +320,7 @@ def test_snapshot_amend_when_in_auction(context, with_new_node, proposer):
     mkt = marketsTrading.get_market(marketId=market.id)
 
     # ensure we have a snapshot with this state and restart a node from it
-    snapshot_interval = int(networkMod.return_network_param("snapshot.interval.length"))
-    utils.pause_for_n_blocks(snapshot_interval + 2)
+    utils.wait_for_new_snapshot()
 
     # restart the node from the snapshot
     new_node.stop()
