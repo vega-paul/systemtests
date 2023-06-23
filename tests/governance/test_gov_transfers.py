@@ -16,16 +16,12 @@ from modules.utils import utils
 
 
 @pytest.fixture(autouse=True)
-def check_nps(context):
-    minclose = networkMod.get_network_param("governance.proposal.transfer.minClose").network_parameter.value
-    minEnact = networkMod.get_network_param("governance.proposal.transfer.minEnact").network_parameter.value
-    logging.info(f"governance.proposal.transfer.min* {minclose=} {minEnact}")
-
+def setup_governance_asset(context):
     assetname = "gov_transfer_asset"
     astsMod.create_asset(context, asset_name=assetname)
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def transfer_asset(context):
     assetname = "gov_transfer_asset"
     astsMod.create_asset(context, asset_name=assetname)
@@ -34,19 +30,19 @@ def transfer_asset(context):
 
 
 @timefunc
-@pytest.fixture()
+@pytest.fixture(scope="module")
 def transfer_market(context):
     return governMod.market(context, prefix="gov_transfer_market", asset_to_use="gov_transfer_asset")
 
 
 @timefunc
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def transfer_market2(context):
     return governMod.market(context, prefix="gov_transfer_market2", asset_to_use="gov_transfer_asset")
 
 
 @timefunc
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def treasury_funding(context):
     """
     Transfers from global reward will need to run this fuxture to setup an alternative (to VEGA) token for
@@ -68,7 +64,7 @@ def treasury_funding(context):
 
 
 @timefunc
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def general_funding(context):
     assetname = "gov_transfer_asset"
     return marketsTrading.traders(
