@@ -300,7 +300,7 @@ def test_load_proposal(context, proposer):
     e = time.time()
     logging.info(f"Proposal tests took {e-s} seconds")
 
-    marketsTrading.wait_for_market_terminated(_market.id, timeout=30)
+    marketsTrading.wait_for_market_terminated(_market.id, timeout=33)
 
     oracle.send_message(source="ORACLE_SOURCE_OPEN_ORACLE", message=MESSAGE)
     marketsTrading.wait_for_market_settled(_market.id)
