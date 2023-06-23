@@ -189,7 +189,6 @@ def test_load_proposal(context, proposer):
     decimals = int(asset_proposal["terms"]["newAsset"]["changes"]["decimals"])
     symbol = asset_proposal["terms"]["newAsset"]["changes"]["symbol"]
     name = asset_proposal["terms"]["newAsset"]["changes"]["name"]
-    ref = asset_proposal["reference"]
 
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=threshold, override_asset_precision=decimals)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=lifetime_limit, override_asset_precision=decimals)
@@ -207,7 +206,6 @@ def test_load_proposal(context, proposer):
     erc20_asset.propose(proposer)
     erc20_asset.list_asset()
     context["loaded_asset"] = erc20_asset.vega_asset_id
-    # astsMod.create_asset(context, asset_name="loaded_asset")
     new_market_changes = proposal["proposalSubmission"]["terms"]["newMarket"]["changes"]
 
     liq_mon = new_market_changes["liquidityMonitoringParameters"]
@@ -226,9 +224,6 @@ def test_load_proposal(context, proposer):
 
     settle = new_market_changes["instrument"]["future"]["dataSourceSpecForSettlementData"]
     settle_filters = settle["external"]["oracle"]["filters"]
-
-    term = new_market_changes["instrument"]["future"]["dataSourceSpecForTradingTermination"]
-    bind = new_market_changes["instrument"]["future"]["dataSourceSpecBinding"]
 
     sttl_spec_filters = []
     dps = None
@@ -260,8 +255,6 @@ def test_load_proposal(context, proposer):
         settlement_number_decimal_places=int(dps),
         open_oracle_keys=[COINBASE_KEY],
     )
-
-    liqmon = new_market_changes["liquidityMonitoringParameters"]
 
     _market = governMod.Market(
         context,
@@ -297,8 +290,8 @@ def test_load_proposal(context, proposer):
     ordersMod.submit_price_orders_volume(context, _market.id, asset_to_use="loaded_asset")
 
     marketsTrading.market_check(_market.id)
-    # Run market/proposal APIs
 
+    # Run market/proposal APIs
     test_market_data_latest_endpoint(context, _market.id)
     test_market_endpoint(context, _market.id)
     test_market_depth_endpoint(context, _market.id)
