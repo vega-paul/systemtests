@@ -248,7 +248,12 @@ def test_reject_string_block_height():
     block_height = "SOME TEXT"
     pubkey = node.get_vega_pub_key()
 
-    with pytest.raises(Exception, match=re.escape("Cannot set vega.commands.v1.ProtocolUpgradeProposal.upgrade_block_height to 'SOME TEXT': 'SOME TEXT' has type <class 'str'>, but expected one of: (<class 'int'>,) for field ProtocolUpgradeProposal.upgrade_block_height")):
+    with pytest.raises(
+        Exception,
+        match=re.escape(
+            "Cannot set vega.commands.v1.ProtocolUpgradeProposal.upgrade_block_height to 'SOME TEXT': 'SOME TEXT' has type <class 'str'>, but expected one of: (<class 'int'>,) for field ProtocolUpgradeProposal.upgrade_block_height"
+        ),
+    ):
         logging.info(f"Submitting transaction for: {pubkey} to upgrade at block {block_height} to version {version}")
         submission = validator_cmd.ProtocolUpgradeProposal(upgrade_block_height=block_height, vega_release_tag=version)
         req = {"protocolUpgradeProposal": MessageToDict(submission, including_default_value_fields=True)}

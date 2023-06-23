@@ -1134,7 +1134,7 @@ class StakingBridge:
           emit Stake_Transferred(msg.sender, amount, new_address, vega_public_key);
           }
         """
-        txn_hash = self.instance.functions.transfer_stake(staking_amt, to_address, "0x"+wallet_public_key).transact(
+        txn_hash = self.instance.functions.transfer_stake(staking_amt, to_address, "0x" + wallet_public_key).transact(
             {"from": from_address}
         )
         stake_receipt_status = 0
