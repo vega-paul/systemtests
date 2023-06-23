@@ -393,11 +393,7 @@ class Proposal:
             "proposalSubmission": MessageToDict(self.submission, including_default_value_fields=True),
         }
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.proposer, req)
-        self.proposal_submit_block = int(networkMod.get_api_statistics().statistics.block_height)
-        self.proposal_submit_epoch = int(networkMod.getEpochData().epoch.seq)
         self.proposal_submit_time = time.time()
-        self.expected_enactment_time = self.proposal_submit_time + self.enactTimeOffset
-
         # assign close/enactment times based on actual trx send timings
         if self.close_time is None:
             self.vote_closure_time = self.proposal_submit_time + int(self.closeTimeOffset)
@@ -1087,7 +1083,7 @@ class FreeFormProposal(Proposal):
 
 class GovernanceTransfer(Proposal):
     """
-    Class  defintion for governance transfers
+    Class definition for governance transfers
     """
 
     _needs_validation_timestamp = False
@@ -1110,7 +1106,7 @@ class GovernanceTransfer(Proposal):
         end_epoch=None,
         fraction_of_balance: float = 0.01,
         closeTimeOffset=PROPOSAL_BASE_TIME,
-        enactTimeOffset=PROPOSAL_BASE_TIME + 1,  # Can make 0 after https://github.com/vegaprotocol/vega/issues/8477
+        enactTimeOffset=PROPOSAL_BASE_TIME,
         transfer_deliver_on=0,
         expected_end_status="STATUS_DONE",
         already_scaled=False,
@@ -1304,7 +1300,7 @@ class GovernanceTransfer(Proposal):
 
         # best effort calc
         if self.transfer_type == "Best_Effort":
-            calculate_source_balance = min(
+            min_calculated = min(
                 self.fraction_of_source_balance,
                 self.amount,
                 self.network_max_amount,
@@ -1312,34 +1308,35 @@ class GovernanceTransfer(Proposal):
             )
 
             logging.info(
-                f"Calculating transfer amount->{self.fraction_of_balance=} {self.amount=} {self.fraction_of_source_balance=} {self.source_balance=} {self.network_max_amount=} {self.network_max_fraction=} {self.network_fraction_of_source_balance=}"
+                f"Calculating transfer amount->{min_calculated=} {self.fraction_of_balance=} {self.amount=} {self.fraction_of_source_balance=} {self.source_balance=} {self.network_max_amount=} {self.network_max_fraction=} {self.network_fraction_of_source_balance=}"
             )
         else:
-            calculate_source_balance = min(
+            min_calculated = min(
                 self.fraction_of_source_balance,
                 self.amount,
             )
 
             logging.info(
-                f"Calculating transfer amount->{self.fraction_of_balance=} {self.amount=} {self.fraction_of_source_balance=} {self.source_balance=}"
+                f"Calculating transfer amount->{min_calculated=} {self.amount=} {self.fraction_of_source_balance=}"
             )
 
         if source_balance is not None:
-            return calculate_source_balance
+            return min_calculated
         else:
-            self.calc_transfer_amount = calculate_source_balance
-        logging.info(f"Calculated transfer amount->{self.calc_transfer_amount}")
+            self.calc_transfer_amount = min_calculated
 
     @timefunc
-    def confirm_transfer_persisted(self, status_to_find="STATUS_DONE", wait_for_delivery=False):
+    def confirm_transfer_persisted(self, status_to_find="STATUS_DONE"):
         """
         Search for transfer event using proposal id
         """
-        if self.transfer_deliver_on == 0 or not wait_for_delivery:
-            tmout = 10
+        if self.transfer_deliver_on == 0:
+            tmout = 5
         else:
-            tmout = utils.nanoseconds_to_seconds(self.transfer_deliver_on) - int(self.expected_enactment_time)
-            tmout += 10  # allow DN buffer
+            tmout = int(utils.nanoseconds_to_seconds(self.transfer_deliver_on)) + int(
+                utils.nanoseconds_to_seconds(self.enactment_time)
+            )
+            tmout += 5  # allow DN buffer
 
         self.transfer_status = status_to_find
         assert self.id is not None
@@ -1362,14 +1359,13 @@ class GovernanceTransfer(Proposal):
     def check_transfer_event(self):
         if len(self.transfer_events) == 0:
             logging.info(
-                f"Failed to find transfer events using {self.id} {self.transfer_status}, dumping all associated events..."
+                f"Failed to find transfer events using {self.id} {self.transfer_status}, dumping all associated events for id={self.id}..."
             )
             self.transfer_events = utils.scan_events(
                 busEventTypeDict.get("Transfer")["Name"],
                 search_list=[self.id],
             )
-            logging.info(f"{[event for event in self.transfer_events]}")
-            raise AssertionError(f"Confirmation using event failed")
+            raise AssertionError(f"Confirmation using event failed - found {self.transfer_events} for id={self.id}")
         else:
             assert (
                 len(self.transfer_events) == 1
@@ -1409,33 +1405,30 @@ class GovernanceTransfer(Proposal):
         We dont expect transfer to appear until then
         """
         secs_transfer_deliver_on = utils.nanoseconds_to_seconds(self.transfer_deliver_on)
-        if secs_transfer_deliver_on <= time.time():
-            logging.info(f"Transfer executed")
-            return
-        else:
-            # loop on time_update event
-            hit_delivery_time = False
-            timeout = 60
 
-            i = 0
-            block_time = None
-            now = time.time()
+        # loop on time_update event
+        hit_delivery_time = False
+        timeout = 60
 
-            while not hit_delivery_time and not now + timeout < time.time():
-                block_time = utils.latest_block_time()
-                hit_delivery_time = block_time >= secs_transfer_deliver_on
-                if not hit_delivery_time:
-                    i += 1
-                    if i % 30 == 0:
-                        logging.info(f"Waiting for {block_time=} >= {secs_transfer_deliver_on=}")
-                    time.sleep(0.2)
+        i = 0
+        block_time = None
+        now = time.time()
+
+        while not hit_delivery_time and not now + timeout < time.time():
+            block_time = utils.latest_block_time()
+            hit_delivery_time = block_time >= secs_transfer_deliver_on
             if not hit_delivery_time:
-                raise AssertionError(
-                    f"Timed out waiting for block time > delivery time {block_time=} {secs_transfer_deliver_on}"
-                )
-            else:
-                logging.info(f"Found {block_time=} >= {secs_transfer_deliver_on=}")
-                return True
+                i += 1
+                if i % 30 == 0:
+                    logging.info(f"Waiting for {block_time=} >= {secs_transfer_deliver_on=}")
+                time.sleep(0.2)
+        if not hit_delivery_time:
+            raise AssertionError(
+                f"Timed out waiting for block time > delivery time {block_time=} {secs_transfer_deliver_on}"
+            )
+        else:
+            logging.info(f"Found {block_time=} >= {secs_transfer_deliver_on=}")
+            return True
 
     def confirm_recurring_epochs(self, expected_last_epoch=None):
         """
@@ -1444,60 +1437,86 @@ class GovernanceTransfer(Proposal):
 
         logging.info(f"Confirming recurring transfer amounts across epochs {self.start_epoch=} {self.end_epoch=}")
 
+        start_epoch_source = self.get_source_account_balance()
+        start_epoch_destination = self.get_destination_account_balance()
+        logging.info(
+            f"Starting balances {start_epoch_source=} {start_epoch_destination=} current epoch={int(networkMod.getEpochData().epoch.seq)}"
+        )
+
         self.confirmed_transfer_total = 0
         actual_transfer_amount = 0
-        reached_end = False
         log_undetected = True
-        processed_epoch = None
+        reached_end = False
+        prev_epoch = 0
+        waiting_start = 0
+        transfer_epoch = 0
+
+        # always verify epoch calcs in epoch after transfer occurred
+
+        transfer_epoch_source = self.get_source_account_balance()
+        transfer_epoch_destination = self.get_destination_account_balance()
+
         while not reached_end:
-            # always verify epoch calcs in epoch after transfer occurred
+            this_epoch = int(networkMod.getEpochData().epoch.seq)
 
-            epoch_closed = False
-            old_epoch = None
-            while not epoch_closed:
-                this_epoch = int(networkMod.getEpochData().epoch.seq)
-                if this_epoch == processed_epoch and processed_epoch is not None:
-                    continue
+            if this_epoch < self.start_epoch:
+                waiting_start += 1
+                if waiting_start % 1000 == 0:
+                    logging.info(f"Waiting to start reconciliation {this_epoch=} <= {self.start_epoch=}")
 
-                transfer_epoch = this_epoch - 1
+                continue
 
-                # wait for end of this_epoch to check new balances
-                if this_epoch <= self.start_epoch:
-                    transfer_epoch_source = self.get_source_account_balance()
-                    transfer_epoch_destination = self.get_destination_account_balance()
-                    continue
+            if this_epoch > self.end_epoch + 1:
+                reached_end = True
+                # status done event will contain last actual transfer amount
+                self.calc_transfer_amount = actual_transfer_amount
+                continue
 
-                if old_epoch != this_epoch:
+            if this_epoch > prev_epoch and prev_epoch != 0:
+                # now in next epoch
+                if transfer_epoch != this_epoch - 1:
+                    transfer_epoch = this_epoch - 1
                     logging.info(f"Reconciling {this_epoch=} {transfer_epoch=}")
-                    old_epoch = this_epoch
-                    log_undetected = True
-
-                if this_epoch > self.end_epoch + 1:
-                    reached_end = True
-                    # status done event will contain last actual transfer amount
-                    self.calc_transfer_amount = actual_transfer_amount
-                    break
 
                 # New epoch - find balance change in source and destination accounts before verifying
                 # wait for the whole duration of the epoch
                 # Increase in source_account will be ignored for this epoch
 
                 this_epoch_source = self.get_source_account_balance()
-                if transfer_epoch_source == this_epoch_source:
+                this_epoch_destination = self.get_destination_account_balance()
+                if this_epoch_source == transfer_epoch_source:
                     if log_undetected:
-                        logging.info(f"No source balance change detected...{this_epoch=} {transfer_epoch=}")
+                        logging.info(
+                            f"No source balance change detected...{this_epoch=} {transfer_epoch=} {this_epoch_source=} {transfer_epoch_source=}"
+                        )
                         log_undetected = False
                     continue
 
+                # did we detect a change in the destination account?
+
+                if this_epoch_destination == transfer_epoch_destination:
+                    # small delay in transfer possible - so wait for updated balance - timeout less than epoch
+                    timeout = int(networkMod.get_network_param("validators.epoch.length").network_parameter.value) - 2
+                    now = time.time()
+                    while (
+                        self.get_destination_account_balance() == this_epoch_destination and now + timeout > time.time()
+                    ):
+                        logging.info(f"Waiting for destination balance to update after transfer...")
+                        time.sleep(0.5)
+                    if self.get_destination_account_balance() == this_epoch_destination:
+                        raise AssertionError(
+                            f"Source balance changed but destination didn't? {this_epoch_destination=} {transfer_epoch_destination=} {this_epoch_source=} {transfer_epoch_source=}"
+                        )
+
                 logging.info(f"Detected account balance change on change of epoch {this_epoch=} {transfer_epoch=}")
-                this_epoch_destination = self.get_destination_account_balance()
                 actual_transfer_amount = this_epoch_destination - transfer_epoch_destination
 
                 # cater for transfer in during current epoch
                 if this_epoch_source > transfer_epoch_source:
                     logging.info(
                         f"Detected a transfer to source account {this_epoch=} {transfer_epoch=} - source "
-                        f"balance increased from {transfer_epoch_source} to {this_epoch_source}"
+                        f"balance increased from {transfer_epoch_source} to {this_epoch_source}, destination balance increased"
+                        f" to {this_epoch_destination} from {transfer_epoch_destination}"
                     )
 
                     # need to work out the expected transfer amount - taking into account the topup in prev epoch
@@ -1517,8 +1536,10 @@ class GovernanceTransfer(Proposal):
                 else:
                     logging.info(
                         f"Detected source account depleted {this_epoch=} {transfer_epoch=} - source balance"
-                        f" decreased from {transfer_epoch_source} to {this_epoch_source}"
+                        f" decreased from {transfer_epoch_source} to {this_epoch_source}, destination balance increased"
+                        f" to {this_epoch_destination} from {transfer_epoch_destination}"
                     )
+
                     expected_transfer_amount = self.calculated_transfer_amount(source_balance=transfer_epoch_source)
                     logging.info(
                         f"Verifying recurring epoch {this_epoch=} {transfer_epoch=} "
@@ -1538,8 +1559,10 @@ class GovernanceTransfer(Proposal):
                 transfer_epoch_destination = self.get_destination_account_balance()
                 self.confirmed_transfer_total += actual_transfer_amount
                 logging.info(f"Reconciled {this_epoch=} {transfer_epoch=} using {expected_transfer_amount=}")
-                epoch_closed = True
-                processed_epoch = this_epoch
+                prev_epoch = this_epoch
+
+            else:
+                prev_epoch = this_epoch
 
         return
 

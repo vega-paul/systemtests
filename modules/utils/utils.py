@@ -780,6 +780,15 @@ def scan_events(
                                 continue
                             add_row = True
                             lets_return = True
+
+                        if event_type == "BUS_EVENT_TYPE_TIME_UPDATE":
+                            # If we supplied search list and don't match it, skip this row.
+                            if len(search_list) != 0 and not all(
+                                [search_string in row for search_string in search_list]
+                            ):
+                                continue
+                            add_row = True
+
                     if add_row:
                         events_selected.append(row)
                         rows_collected += 1
@@ -1747,11 +1756,8 @@ def clean_up_files(file_path=None):
 
 
 def latest_block_time():
-    log_file = f"{ROOT_DIR}/eventscanner/BUS_EVENT_TYPE_TIME_UPDATE.txt"
-    with open(log_file, "r") as f:
-        lines = f.read().splitlines()
-        last_line = lines[-1]
-    block_ts = json.loads(last_line)["timeUpdate"].get("timestamp")
+    last_block_event = scan_events("BUS_EVENT_TYPE_TIME_UPDATE")[-1]
+    block_ts = json.loads(last_block_event)["timeUpdate"].get("timestamp")
     ms_removed = int(float(block_ts) / 1000000000)  # billionths of a second
     return ms_removed
 

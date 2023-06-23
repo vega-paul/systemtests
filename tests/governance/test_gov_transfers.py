@@ -71,15 +71,14 @@ def treasury_funding(context):
 @pytest.fixture(scope="session")
 def general_funding(context):
     assetname = "gov_transfer_asset"
-    marketsTrading.traders(
+    return marketsTrading.traders(
         context,
         deposit=True,
         update_balance=True,
         asset_to_deposit=assetname,
         deposit_amount=0.00055,
         trader_type="gov_transfer_party",
-    )
-    return context["gov_transfer_party"][0]
+    )[0]
 
 
 @pytest.mark.full
@@ -110,7 +109,7 @@ def test_gov_transfer_proposer_min_reqs(context, transfer_market):
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_reward_general(context, proposer, general_funding, treasury_funding):
     """
-    Proposals are either permitted or rejected according to the following source/destination combinations.
+    Proposals are either permitted or rejected according spec defined source/destination combinations.
     (0028-GOVE-075)
     Governance transfer proposal and all associated data are returned via the governance APIs (0028-GOVE-074)
     Source can be left blank for a transfer type of Network Treasury (0028-GOVE-079)
@@ -371,7 +370,7 @@ def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-@pytest.mark.parametrize("fraction_of_balance", [0, -0.01, "A"])
+@pytest.mark.parametrize("fraction_of_balance", [1.01, 0, -0.01, "A"])
 def test_governance_transfer_fraction_of_balance(
     context, proposer, general_funding, treasury_funding, fraction_of_balance
 ):
@@ -396,6 +395,7 @@ def test_governance_transfer_fraction_of_balance(
         for err in [
             "proposal_submission.terms.change.new_transfer.changes.fraction_of_balance (must be positive)",
             "proposal_submission.terms.change.new_transfer.changes.fraction_of_balance (is not a valid value)",
+            "proposal_submission.terms.change.new_transfer.changes.fraction_of_balance (must be less than or equal to 1)",
         ]
     )
 
@@ -558,7 +558,7 @@ def test_governance_transfer_one_off_delivery(context, proposer, treasury_fundin
     0028-GOVE-106
     """
 
-    delivery_on = int(time.time() + 40)
+    delivery_on = int(time.time() + 20)
 
     _transfer = GovernanceTransfer(
         context,
@@ -662,7 +662,6 @@ def test_governance_transfer_confirm_recurring_amounts(context, proposer, treasu
     should always equal the tokens added to the destination account (0028-GOVE-101)
     """
 
-    utils.reset_epoch(context, "5s")
     _transfer = GovernanceTransfer(
         context,
         proposer,
@@ -673,7 +672,7 @@ def test_governance_transfer_confirm_recurring_amounts(context, proposer, treasu
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
         start_offset=2,
-        end_offset=4,
+        end_offset=5,
     )
 
     _transfer.propose(proposer)
@@ -694,8 +693,8 @@ def test_governance_transfer_confirm_recurring_amounts(context, proposer, treasu
         destination_type="General",
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
-        start_offset=3,
-        end_offset=3,
+        start_offset=2,
+        end_offset=2,
         already_scaled=True,
     )
     _transfer.amount = _transfer.get_source_account_balance()
@@ -729,7 +728,7 @@ def test_governance_transfer_missing_acount(context, proposer, general_funding, 
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_recurring_continues_with_zero_source(context, proposer, general_funding, transfer_market):
+def test_governance_transfer_recurring_continues_with_zero_source(context, proposer, general_funding, transfer_market2):
     """
     A governance approved recurring transfer will continue even if the source account balance is 0.
     In such case the amount transferred will be seen to be 0. (0028-GOVE-095)
@@ -742,12 +741,12 @@ def test_governance_transfer_recurring_continues_with_zero_source(context, propo
         fraction_of_balance=1,
         transfer_type="All_Or_Nothing",
         source_type="Insurance",
-        source=transfer_market,
+        source=transfer_market2,
         destination_type="General",
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
         start_offset=3,
-        end_offset=5,
+        end_offset=6,
     )
 
     _transfer.propose(proposer)
