@@ -694,6 +694,20 @@ class Node:
             response = json.loads(MessageToJson(response))
         return response
 
+    def markets(self, as_json=False):
+        """
+        Return this core node's view of markets. Note that this will not include settled
+        historic markets since they only persist in the data node.
+        """
+        stub = self.core_state_connection()
+        req = api.crs.ListMarketsRequest()
+        response = stub.ListMarkets(req).markets
+        logging.info(f"THING {response}")
+        if as_json:
+            response = json.loads(MessageToJson(response))
+            logging.info(f"POST {response}")
+        return response
+
     def get_most_recent_history_segment(self):
         stub = self.datanode_connection()
         try:
