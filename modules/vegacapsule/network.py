@@ -945,7 +945,7 @@ class Token:
         txn_hash = None
         try:
             if signer_key is not None:  # Ganache, or hosted key case.
-                txn = self.instance.functions.approve(contract_address, tokens_to_approve).buildTransaction(
+                txn = self.instance.functions.approve(contract_address, tokens_to_approve).build_transaction(
                     {
                         "from": ethereum_wallet,
                         "nonce": get_w3().eth.get_transaction_count(ethereum_wallet),
@@ -1087,7 +1087,7 @@ class StakingBridge:
                 if signer_key is None:  # Ganache, or hosted key case.
                     txn_hash = fnc.transact({"from": target_account})
                 else:
-                    txn = fnc.buildTransaction(
+                    txn = fnc.build_transaction(
                         {
                             "from": target_account,
                             "nonce": get_w3().eth.get_transaction_count(target_account),
@@ -1855,7 +1855,7 @@ class MultiSigControlContract:
 
         transaction = self._multisig.functions.add_signer(
             new_signer, int(nonce), bytes.fromhex(signatures)
-        ).buildTransaction(
+        ).build_transaction(
             {
                 "gas": 1000000,
                 "gasPrice": 0,
@@ -1888,7 +1888,7 @@ class MultiSigControlContract:
 
         transaction = self._multisig.functions.remove_signer(
             old_signer, int(nonce), bytes.fromhex(signatures)
-        ).buildTransaction(
+        ).build_transaction(
             {
                 "gas": 1000000,
                 "gasPrice": 0,
@@ -1960,7 +1960,7 @@ class MultiSigControlContract:
         account = networkMod.ensure_eth_account_is_imported(self._priv_key, self._eth_address)
         transaction = self._multisig.functions.set_threshold(
             new_threshold, int(nonce), bytes.fromhex(signatures)
-        ).buildTransaction(
+        ).build_transaction(
             {
                 "gas": 1000000,
                 "gasPrice": 0,
