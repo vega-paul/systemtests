@@ -1333,7 +1333,7 @@ class GovernanceTransfer(Proposal):
         if self.transfer_deliver_on == 0:
             tmout = 5
         else:
-            tmout = int(utils.nanoseconds_to_seconds(self.transfer_deliver_on)) + int(
+            tmout = int(utils.nanoseconds_to_seconds(self.transfer_deliver_on)) - int(
                 utils.nanoseconds_to_seconds(self.enactment_time)
             )
             tmout += 5  # allow DN buffer
