@@ -302,10 +302,10 @@ def test_load_proposal(context, proposer):
 
     # Wait just long enough for market to terminate
     # or 1 second to account for time rounding to a second
-    deltaTime = int(timestamp_termination) - int(time.time())
-    waitTime = 1 if deltaTime < 1 else deltaTime + 1
-    logging.info(f"Time left before market termination {deltaTime} and Max wait time is {waitTime}")
-    marketsTrading.wait_for_market_terminated(_market.id, timeout=waitTime)
+    delta_time = int(timestamp_termination) - int(time.time())
+    wait_time = 1 if delta_time < 1 else delta_time + 1
+    logging.info(f"Time left before market termination {delta_time} and Max wait time is {wait_time}")
+    marketsTrading.wait_for_market_terminated(_market.id, timeout=wait_time)
 
     oracle.send_message(source="ORACLE_SOURCE_OPEN_ORACLE", message=MESSAGE)
     marketsTrading.wait_for_market_settled(_market.id)
