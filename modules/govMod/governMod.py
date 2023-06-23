@@ -1490,6 +1490,7 @@ class GovernanceTransfer(Proposal):
                             f"No source balance change detected...{this_epoch=} {transfer_epoch=} {this_epoch_source=} {transfer_epoch_source=}"
                         )
                         log_undetected = False
+                        actual_transfer_amount = 0
                     continue
 
                 # did we detect a change in the destination account?
