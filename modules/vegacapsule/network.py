@@ -809,14 +809,14 @@ class Token:
             "from": from_eth_acc,
             "nonce": nonce,
             "to": to_eth_account,
-            "value": get_w3().toWei(100, "ether"),
+            "value": get_w3().to_wei(100, "ether"),
             "gas": 6721975,
-            "gasPrice": get_w3().toWei("50", "gwei"),
+            "gasPrice": get_w3().to_wei("50", "gwei"),
         }
-        signed_tx = get_w3().eth.account.signTransaction(
+        signed_tx = get_w3().eth.account.sign_transaction(
             tx, private_key="0xa37f4c2a678aefb5037bf415a826df1540b330b7e471aa54184877ba901b9ef0"
         )
-        txn_hash = get_w3().eth.sendRawTransaction(signed_tx.rawTransaction)
+        txn_hash = get_w3().eth.send_raw_transaction(signed_tx.rawTransaction)
         if tokens > 0:
             balance_main_acc = self.instance.functions.balanceOf(networkMod.get_eth_accounts()[0]).call()
             dps = self.instance.functions.decimals().call()
@@ -938,8 +938,8 @@ class Token:
                         "gas": 75000,  # Apparently a reasonable upper limit for this transaction
                     }
                 )
-                signed_txn = get_w3().eth.account.signTransaction(txn, signer_key)
-                txn_hash = get_w3().eth.sendRawTransaction(signed_txn.rawTransaction)
+                signed_txn = get_w3().eth.account.sign_transaction(txn, signer_key)
+                txn_hash = get_w3().eth.send_raw_transaction(signed_txn.rawTransaction)
             else:
                 txn_hash = self.instance.functions.approve(contract_address, tokens_to_approve).transact(
                     {"from": ethereum_wallet}
@@ -1081,8 +1081,8 @@ class StakingBridge:
                             # Apparently a reasonable upper limit for this transaction
                         }
                     )
-                    signed_txn = get_w3().eth.account.signTransaction(txn, signer_key)
-                    txn_hash = get_w3().eth.sendRawTransaction(signed_txn.rawTransaction)
+                    signed_txn = get_w3().eth.account.sign_transaction(txn, signer_key)
+                    txn_hash = get_w3().eth.send_raw_transaction(signed_txn.rawTransaction)
                 if isinstance(txn_hash, bytes):
                     # logging.info("bytes txn_hash %s" % txn_hash)
                     break
@@ -1120,7 +1120,7 @@ class StakingBridge:
           emit Stake_Transferred(msg.sender, amount, new_address, vega_public_key);
           }
         """
-        txn_hash = self.instance.functions.transfer_stake(staking_amt, to_address, wallet_public_key).transact(
+        txn_hash = self.instance.functions.transfer_stake(staking_amt, to_address, "0x"+wallet_public_key).transact(
             {"from": from_address}
         )
         stake_receipt_status = 0
@@ -1799,8 +1799,8 @@ class MultiSigControlContract:
 
     @staticmethod
     def sanitise_address(address):
-        assert get_w3().isAddress(address), f"is not a valid eth address {address}"
-        return get_w3().toChecksumAddress(address)
+        assert get_w3().is_address(address), f"is not a valid eth address {address}"
+        return get_w3().to_checksum_address(address)
 
     @staticmethod
     def _send_raw_transaction(account, txn):
@@ -1808,8 +1808,8 @@ class MultiSigControlContract:
         Sign and send the given transaction, waiting for it to be minted.
         """
         signed_txn = account.signTransaction(txn)
-        get_w3().eth.sendRawTransaction(signed_txn.rawTransaction)
-        txn_hash = get_w3().toHex(get_w3().keccak(signed_txn.rawTransaction))
+        get_w3().eth.send_raw_transaction(signed_txn.rawTransaction)
+        txn_hash = get_w3().to_hex(get_w3().keccak(signed_txn.rawTransaction))
 
         logging.info("waiting for eth-transaction receipt...")
         receipt = None
@@ -1846,7 +1846,7 @@ class MultiSigControlContract:
                 "gas": 1000000,
                 "gasPrice": 0,
                 "from": account.address,
-                "nonce": get_w3().eth.getTransactionCount(account.address),
+                "nonce": get_w3().eth.get_transaction_count(account.address),
             }
         )
         self._send_raw_transaction(account, transaction)
@@ -1879,7 +1879,7 @@ class MultiSigControlContract:
                 "gas": 1000000,
                 "gasPrice": 0,
                 "from": account.address,
-                "nonce": get_w3().eth.getTransactionCount(account.address),
+                "nonce": get_w3().eth.get_transaction_count(account.address),
             }
         )
         self._send_raw_transaction(account, transaction)
@@ -1951,7 +1951,7 @@ class MultiSigControlContract:
                 "gas": 1000000,
                 "gasPrice": 0,
                 "from": account.address,
-                "nonce": get_w3().eth.getTransactionCount(account.address),
+                "nonce": get_w3().eth.get_transaction_count(account.address),
             }
         )
         self._send_raw_transaction(account, transaction)

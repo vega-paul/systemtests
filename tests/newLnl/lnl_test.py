@@ -859,7 +859,7 @@ def test_checkpoint_after_key_rotations(context):
     assert (
         node_detail["pubKey"] == vega_rotator.rotate_to
     ), f"expected pubkey {vega_rotator.rotate_to} after restore, got {node_detail['pubKey']}"
-    assert get_w3().toChecksumAddress(node_detail["ethereumAddress"]) == get_w3().toChecksumAddress(
+    assert get_w3().to_checksum_address(node_detail["ethereumAddress"]) == get_w3().to_checksum_address(
         ethereum_rotator.rotate_to
     ), f"expected pubkey {ethereum_rotator.rotate_to} after restore, got {node_detail['ethereumAddress']}"
 

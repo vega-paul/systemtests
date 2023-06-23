@@ -1162,7 +1162,7 @@ def wait_for_signer_event(eth_address, event_type, nonce, max_wait=90):
     """
     Find any validator updates that happen
     """
-    eth_address = get_w3().toChecksumAddress(eth_address)
+    eth_address = get_w3().to_checksum_address(eth_address)
     logging.info(f"looking for event type {event_type} for address {eth_address}")
 
     signer_events = scan_events(

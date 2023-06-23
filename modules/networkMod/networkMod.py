@@ -69,14 +69,14 @@ def eth_create_account(token, tokens=0):
         "from": main_eth_acc,
         "nonce": nonce,
         "to": new_eth_acc.address,
-        "value": get_w3().toWei(100, "ether"),
+        "value": get_w3().to_wei(100, "ether"),
         "gas": 6721975,
-        "gasPrice": get_w3().toWei("50", "gwei"),
+        "gasPrice": get_w3().to_wei("50", "gwei"),
     }
-    signed_tx = get_w3().eth.account.signTransaction(
+    signed_tx = get_w3().eth.account.sign_transaction(
         tx, private_key="0xa37f4c2a678aefb5037bf415a826df1540b330b7e471aa54184877ba901b9ef0"
     )
-    eth_txn_hash = get_w3().eth.sendRawTransaction(signed_tx.rawTransaction)
+    eth_txn_hash = get_w3().eth.send_raw_transaction(signed_tx.rawTransaction)
 
     if tokens > 0:
         dps = token.instance.functions.decimals().call()
@@ -1699,7 +1699,7 @@ def ensure_eth_account_is_imported(eth_priv_key, eth_address):
 
     # find builtin account with the most balance to spare
     builtin_account = max(get_eth_accounts(), key=get_w3().eth.get_balance)
-    value = get_w3().toWei(1, "ether")
+    value = get_w3().to_wei(1, "ether")
     txn = {"from": builtin_account, "to": eth_address, "value": value, "gas": 21000, "gasPrice": 0}
     txn_hash = get_w3().eth.send_transaction(txn)
     receipt = get_w3().eth.wait_for_transaction_receipt(txn_hash)
@@ -2305,8 +2305,8 @@ def submit_ethereum_key_rotation(
     context = get_context()
 
     ethereum_key_rotation_req = validator_cmd.EthereumKeyRotateSubmission(
-        new_address=get_w3().toChecksumAddress(ethereum_new_key),
-        current_address=get_w3().toChecksumAddress(ethereum_original_key),
+        new_address=get_w3().to_checksum_address(ethereum_new_key),
+        current_address=get_w3().to_checksum_address(ethereum_original_key),
         target_block=target_block,
         submitter_address=submitter,
         ethereum_signature=signature_proto.Signature(

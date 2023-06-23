@@ -1,3 +1,5 @@
+import re
+
 import conftest
 from google.protobuf.json_format import MessageToDict
 import grpc
@@ -245,7 +247,8 @@ def test_reject_string_block_height():
     node = network.Network.list_nodes(mode="validator")[0]
     block_height = "SOME TEXT"
     pubkey = node.get_vega_pub_key()
-    with pytest.raises(Exception, match="'SOME TEXT' has type str, but expected one of: int, long"):
+
+    with pytest.raises(Exception, match=re.escape("Cannot set vega.commands.v1.ProtocolUpgradeProposal.upgrade_block_height to 'SOME TEXT': 'SOME TEXT' has type <class 'str'>, but expected one of: (<class 'int'>,) for field ProtocolUpgradeProposal.upgrade_block_height")):
         logging.info(f"Submitting transaction for: {pubkey} to upgrade at block {block_height} to version {version}")
         submission = validator_cmd.ProtocolUpgradeProposal(upgrade_block_height=block_height, vega_release_tag=version)
         req = {"protocolUpgradeProposal": MessageToDict(submission, including_default_value_fields=True)}
