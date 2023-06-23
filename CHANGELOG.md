@@ -267,3 +267,4 @@
 - [2181](https://github.com/vegaprotocol/system-tests/pull/2181) - Fix for failing test `test_mtm_frequency`
 - [2188](https://github.com/vegaprotocol/system-tests/issues/2188) - Test `Callouts` bleeds in retries
 - [2203](https://github.com/vegaprotocol/system-tests/pull/2203) - Upgrade python to `3.11.4`
+
