@@ -220,11 +220,14 @@ class Proposal:
 
         # return the first proposal event for the reference - this return multiple events and may not be state expected
         # for asset proposals we received STATE_WAITING_FOR_NODE_VOTE event so need to ensure we search for starting state
+        # and this causes the initial proposal event to take a few more seconds to be emitted in an event
+        # The intial event should be available after proposal submitted regardless of proposal status
 
-        # For reqd proposal rejections the event scan timeout (event_wait_time) needs to be extended a few seconds
-        # to allow for datanode to update and produce event
-        time_to_arrive_on_data_node = 3 if state == "Rejected" else 0
-        self.event_wait_time = self.vote_closure_time + time_to_arrive_on_data_node
+        if self._needs_validation_timestamp:
+            self.event_wait_time = self.proposal_submit_time + 10
+        else:
+            self.event_wait_time = self.proposal_submit_time + 5
+
         self.check_event_exception(proposal_exception_expected, event_type="Proposal")
         self.id = self.event.get("proposal").get("id")
 
@@ -273,8 +276,12 @@ class Proposal:
 
             # even if vote tx failed at wallet then we need to get the final proposal event for required state
 
-            time_to_arrive_on_data_node = 10
-            self.event_wait_time = self.enactment_time + time_to_arrive_on_data_node
+            time_to_arrive_on_data_node = 5
+            if state == "Enacted":
+                self.event_wait_time = utils.nanoseconds_to_seconds(self.enactment_time) + time_to_arrive_on_data_node
+            else:
+                self.event_wait_time = utils.nanoseconds_to_seconds(self.closing_time) + time_to_arrive_on_data_node
+
             self.check_event_exception(proposal_exception_expected, event_type="Proposal")
             if self.state == self.reqd_event_state:
                 self.success = True
@@ -394,7 +401,8 @@ class Proposal:
         }
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.proposer, req)
         self.proposal_submit_time = time.time()
-        # assign close/enactment times based on actual trx send timings
+
+        # assign proposal close time based on actual trx send timings
         if self.close_time is None:
             self.vote_closure_time = self.proposal_submit_time + int(self.closeTimeOffset)
         else:
@@ -1326,7 +1334,7 @@ class GovernanceTransfer(Proposal):
             self.calc_transfer_amount = min_calculated
 
     @timefunc
-    def confirm_transfer_persisted(self, status_to_find="STATUS_DONE"):
+    def confirm_transfer_persisted(self, status_to_find="STATUS_DONE", vote_count=1):
         """
         Search for transfer event using proposal id
         """
@@ -1354,7 +1362,7 @@ class GovernanceTransfer(Proposal):
 
         assert len(GetProposalByID(self.id)) > 0
         assert CheckFinalProposalState(self.context, self.ref, max_wait=5, state="Enacted")
-        assert GetVoteCountForProposalId(self.context, self.id, "yes") == 1
+        assert GetVoteCountForProposalId(self.context, self.id, "yes") == vote_count
 
     def check_transfer_event(self):
         if len(self.transfer_events) == 0:

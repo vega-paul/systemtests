@@ -1361,3 +1361,62 @@ def test_recurring_reward_with_checkpoint_restart_in(context, offset):
     # Check rewards were being paid out.
     lnlMod.check_rewards_new_lnl(json_converted_checkpoint, delegators)
     t.transfer_cancel()
+
+
+def test_governance_transfer_recurring_resume(context, proposer):
+    """
+    Enacted and active recurring governance transfers must be included in LNL banking checkpoint and resume after
+    the checkpoint restore.(0028-GOVE-105)
+    """
+    assetname = "gov_transfer_asset"
+    astsMod.create_asset(context, asset_name=assetname)
+    marketsTrading.traders(
+        context,
+        deposit=True,
+        update_balance=True,
+        asset_to_deposit=assetname,
+        deposit_amount=100_000,
+        trader_type="treasury_depositor",
+    )
+
+    rewardMod.fund_global_reward_account(
+        context=context, token_amount=100, asset_id=context[assetname], from_account=context["treasury_depositor"][0]
+    )
+
+    general_funding = marketsTrading.traders(
+        context,
+        deposit=True,
+        update_balance=True,
+        asset_to_deposit=assetname,
+        deposit_amount=0.00055,
+        trader_type="gov_transfer_party",
+    )[0]
+
+    _transfer = governMod.GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=2,
+        end_offset=10,
+    )
+
+    number_of_epochs = (_transfer.end_offset - _transfer.start_offset) + 1
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+    checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
+    network.Network.start_network_from_checkpoint(checkpoint_file)
+
+    # reconcile any post checkpoint epoch transfers
+    _transfer.confirm_recurring_epochs()
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE", vote_count=0)
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - (number_of_epochs * _transfer.calc_transfer_amount)
+    assert post_destination_balance == _transfer.pre_destination_balance + (number_of_epochs * _transfer.calc_transfer_amount)

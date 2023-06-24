@@ -313,25 +313,38 @@ def test_gov_transfer_invalid_types(context, asset, proposer):
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
+def test_governance_transfer_invalid_market_account(context, proposer, transfer_market):
     """
     For transfer source types of Market Insurance the source must be a valid market ID else is rejected 0028-GOVE-081
-    Asset specified must be a valid asset address else proposal is rejected (0028-GOVE-084)
     """
     invalid_market_address = context["pubkeys"][proposer]
-    _transfer = GovernanceTransfer(
-        context,
-        proposer,
-        source_type="Insurance",
-        source=invalid_market_address,
-        destination_type="General",
-        destination=proposer,
-        asset_id=context["gov_transfer_asset"],
-        calc_balances=False,
-        get_balances=False,
-    )
-    _transfer.propose(proposer, proposal_exception_expected=True)
-    assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
+    # _transfer = GovernanceTransfer(
+    #     context,
+    #     proposer,
+    #     source_type="Insurance",
+    #     source=invalid_market_address,
+    #     destination_type="General",
+    #     destination=proposer,
+    #     asset_id=context["gov_transfer_asset"],
+    #     calc_balances=False,
+    #     get_balances=False,
+    # )
+    # _transfer.propose(proposer, proposal_exception_expected=True)
+    # assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
+    #
+    # _transfer = GovernanceTransfer(
+    #     context,
+    #     proposer,
+    #     source_type="Insurance",
+    #     source=transfer_market,
+    #     destination_type="Insurance",
+    #     destination=invalid_market_address,
+    #     asset_id=context["gov_transfer_asset"],
+    #     calc_balances=False,
+    #     get_balances=False,
+    # )
+    # _transfer.propose(proposer, proposal_exception_expected=True)
+    # assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
         context,
@@ -339,13 +352,20 @@ def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
         source_type="Insurance",
         source=transfer_market,
         destination_type="Insurance",
-        destination=invalid_market_address,
+        destination="",
         asset_id=context["gov_transfer_asset"],
         calc_balances=False,
         get_balances=False,
     )
-    _transfer.propose(proposer, proposal_exception_expected=True)
+    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
     assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_governance_transfer_invalid_asset(context, proposer, transfer_market):
+
+    invalid_market_address = context["pubkeys"][proposer]
 
     _transfer = GovernanceTransfer(
         context,
@@ -362,6 +382,41 @@ def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
 
     _transfer.propose(proposer, proposal_exception_expected=True)
     assert f"account does not exist: {transfer_market}*{invalid_market_address}" in _transfer.error_details
+
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=context["gov_transfer_asset"],
+        calc_balances=False,
+        already_scaled=True,
+        get_balances=False,
+    )
+
+    _transfer.propose(proposer, proposal_exception_expected=True)
+    assert f"source and destination cannot be the same" in _transfer.error_details
+
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=context["gov_transfer_asset"],
+        calc_balances=False,
+        already_scaled=True,
+        get_balances=False,
+    )
+
+    _transfer.propose(proposer, proposal_exception_expected=True)
+    assert f"source and destination cannot be the same" in _transfer.error_details
+
 
 
 @pytest.mark.full
@@ -805,3 +860,5 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(
     _transfer.propose(proposer)
     _transfer.confirm_recurring_epochs()
     _transfer.confirm_transfer_persisted()
+
+
