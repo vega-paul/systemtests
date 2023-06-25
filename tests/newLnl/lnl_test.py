@@ -1419,4 +1419,6 @@ def test_governance_transfer_recurring_resume(context, proposer):
     post_source_balance = _transfer.get_source_account_balance()
     post_destination_balance = _transfer.get_destination_account_balance()
     assert post_source_balance == _transfer.pre_source_balance - (number_of_epochs * _transfer.calc_transfer_amount)
-    assert post_destination_balance == _transfer.pre_destination_balance + (number_of_epochs * _transfer.calc_transfer_amount)
+    assert post_destination_balance == _transfer.pre_destination_balance + (
+        number_of_epochs * _transfer.calc_transfer_amount
+    )

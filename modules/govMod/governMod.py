@@ -1099,7 +1099,6 @@ class GovernanceTransfer(Proposal):
     def __init__(
         self,
         context,
-        proposer,
         source_type,
         destination_type,
         asset_id,
@@ -1125,15 +1124,9 @@ class GovernanceTransfer(Proposal):
     ):
         super().__init__()
 
-        # validation
         self.confirmed_transfer_total = None
-        if destination_type in ["Insurance", "General"]:
-            assert len(destination) > 0, f"Must supply destination for this transfer"
-        if source_type in ["Insurance", "General"]:
-            assert len(source) > 0, f"Must supply source for this transfer"
-        assert transfer_type in ["Best_Effort", "All_Or_Nothing"], f"Invalid transfer_type for this transfer"
         self.context = context
-        self.proposer = proposer
+        # validation
 
         try:
             valid_source_type = settings.accTypeDict.get(source_type)["Name"]
@@ -1153,7 +1146,10 @@ class GovernanceTransfer(Proposal):
         except StopIteration:
             logging.info(f"Supplied asset not found in context for governance transfer proposal")
         self.source = source
-        self.transfer_type = settings.gov_transfer_type_dict.get(transfer_type)["Val"]
+        try:
+            self.transfer_type = settings.gov_transfer_type_dict.get(transfer_type)["Val"]
+        except TypeError:
+            self.transfer_type = transfer_type
         self.already_scaled = already_scaled
         self.fraction_of_balance = fraction_of_balance
         self.destination = destination
@@ -1227,7 +1223,12 @@ class GovernanceTransfer(Proposal):
 
         changes.source_type = settings.accTypeDict.get(self.source_type)["Val"]
         changes.source = self.source
-        changes.transfer_type = settings.gov_transfer_type_dict.get(self.transfer_type)["Val"]
+
+        try:
+            changes.transfer_type = settings.gov_transfer_type_dict.get(self.transfer_type)["Val"]
+        except TypeError:
+            changes.transfer_type = self.transfer_type
+
         changes.amount = str(self.amount)
         changes.asset = self.asset_id
         changes.fraction_of_balance = str(self.fraction_of_balance)
@@ -1318,7 +1319,7 @@ class GovernanceTransfer(Proposal):
             logging.info(
                 f"Calculating transfer amount->{min_calculated=} {self.fraction_of_balance=} {self.amount=} {self.fraction_of_source_balance=} {self.source_balance=} {self.network_max_amount=} {self.network_max_fraction=} {self.network_fraction_of_source_balance=}"
             )
-        else:
+        elif self.transfer_type == "All_Or_Nothing":
             min_calculated = min(
                 self.fraction_of_source_balance,
                 self.amount,
@@ -1327,7 +1328,8 @@ class GovernanceTransfer(Proposal):
             logging.info(
                 f"Calculating transfer amount->{min_calculated=} {self.amount=} {self.fraction_of_source_balance=}"
             )
-
+        else:
+            min_calculated = 0
         if source_balance is not None:
             return min_calculated
         else:

@@ -1,5 +1,6 @@
 import itertools
 import logging
+import secrets
 import time
 import uuid
 import pytest
@@ -13,6 +14,8 @@ from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
 from modules.utils import utils
+
+random_key = secrets.token_hex(64)
 
 
 @pytest.fixture(autouse=True)
@@ -107,6 +110,7 @@ def test_gov_transfer_one_off_reward_general(context, proposer, general_funding,
     """
     Proposals are either permitted or rejected according spec defined source/destination combinations.
     (0028-GOVE-075)
+    Source Type can be any of the predefined types in the above table (0028-GOVE-078)
     Governance transfer proposal and all associated data are returned via the governance APIs (0028-GOVE-074)
     Source can be left blank for a transfer type of Network Treasury (0028-GOVE-079)
     """
@@ -136,6 +140,7 @@ def test_gov_transfer_one_off_insurance_general(context, proposer, transfer_mark
     """
     Proposals are either permitted or rejected according to the following source/destination combinations.
     (0028-GOVE-075)
+    Source Type can be any of the predefined types in the above table (0028-GOVE-078)
     """
 
     _transfer = GovernanceTransfer(
@@ -164,6 +169,7 @@ def test_gov_transfer_one_off_reward_insurance_reward(context, proposer, transfe
     """
     Proposals are either permitted or rejected according to the following source/destination combinations.
     (0028-GOVE-075)
+    Source Type can be any of the predefined types in the above table (0028-GOVE-078)
     """
 
     # transfer from reward to insurance
@@ -215,6 +221,7 @@ def test_gov_transfer_one_off_reward_insurance_insurance(
     """
     Proposals are either permitted or rejected according to the following source/destination combinations.
     (0028-GOVE-075)
+    Source Type can be any of the predefined types in the above table (0028-GOVE-078)
     """
 
     # transfer from reward to insurance
@@ -263,6 +270,8 @@ def test_gov_transfer_one_off_reward_insurance_insurance(
 def test_gov_transfer_invalid_types(context, asset, proposer):
     """
     Invalid source and destination account types will cause the proposal to reject (0028-GOVE-077)
+    Source Type can be any of the predefined types in the above table (0028-GOVE-078)
+    Destination Type can be any of the predefined types in the above table (0028-GOVE-086)
     """
 
     # first identify all the valid combos
@@ -316,35 +325,36 @@ def test_gov_transfer_invalid_types(context, asset, proposer):
 def test_governance_transfer_invalid_market_account(context, proposer, transfer_market):
     """
     For transfer source types of Market Insurance the source must be a valid market ID else is rejected 0028-GOVE-081
+    Transfers can be proposed between market insurance accounts but source and destination accounts cannot be the same value else the proposal will be rejected (0028-GOVE-087)
     """
     invalid_market_address = context["pubkeys"][proposer]
-    # _transfer = GovernanceTransfer(
-    #     context,
-    #     proposer,
-    #     source_type="Insurance",
-    #     source=invalid_market_address,
-    #     destination_type="General",
-    #     destination=proposer,
-    #     asset_id=context["gov_transfer_asset"],
-    #     calc_balances=False,
-    #     get_balances=False,
-    # )
-    # _transfer.propose(proposer, proposal_exception_expected=True)
-    # assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
-    #
-    # _transfer = GovernanceTransfer(
-    #     context,
-    #     proposer,
-    #     source_type="Insurance",
-    #     source=transfer_market,
-    #     destination_type="Insurance",
-    #     destination=invalid_market_address,
-    #     asset_id=context["gov_transfer_asset"],
-    #     calc_balances=False,
-    #     get_balances=False,
-    # )
-    # _transfer.propose(proposer, proposal_exception_expected=True)
-    # assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=invalid_market_address,
+        destination_type="General",
+        destination=proposer,
+        asset_id=context["gov_transfer_asset"],
+        calc_balances=False,
+        get_balances=False,
+    )
+    _transfer.propose(proposer, proposal_exception_expected=True)
+    assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Insurance",
+        destination=invalid_market_address,
+        asset_id=context["gov_transfer_asset"],
+        calc_balances=False,
+        get_balances=False,
+    )
+    _transfer.propose(proposer, proposal_exception_expected=True)
+    assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
         context,
@@ -358,14 +368,74 @@ def test_governance_transfer_invalid_market_account(context, proposer, transfer_
         get_balances=False,
     )
     _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
-    assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
+    assert f"account does not exist: !*{_transfer.asset_id}" in _transfer.error_details
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source="",
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=context["gov_transfer_asset"],
+        calc_balances=False,
+        get_balances=False,
+    )
+    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
+    assert f"account does not exist: !*{_transfer.asset_id}" in _transfer.error_details
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=random_key,
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=context["gov_transfer_asset"],
+        calc_balances=False,
+        get_balances=False,
+    )
+    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
+    assert f"account does not exist: {random_key}*{_transfer.asset_id}" in _transfer.error_details
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Insurance",
+        destination=random_key,
+        asset_id=context["gov_transfer_asset"],
+        calc_balances=False,
+        get_balances=False,
+    )
+    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
+    assert f"account does not exist: {random_key}*{_transfer.asset_id}" in _transfer.error_details
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=context["gov_transfer_asset"],
+        calc_balances=False,
+        already_scaled=True,
+        get_balances=False,
+    )
+
+    _transfer.propose(proposer, proposal_exception_expected=True)
+    assert f"source and destination cannot be the same" in _transfer.error_details
 
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
 def test_governance_transfer_invalid_asset(context, proposer, transfer_market):
-
-    invalid_market_address = context["pubkeys"][proposer]
+    """
+    Asset specified must be a valid asset address else proposal is rejected (0028-GOVE-084)
+    """
+    invalid_asset_valid_address = context["pubkeys"][proposer]
 
     _transfer = GovernanceTransfer(
         context,
@@ -374,15 +444,14 @@ def test_governance_transfer_invalid_asset(context, proposer, transfer_market):
         source=transfer_market,
         destination_type="Insurance",
         destination=transfer_market,
-        asset_id=invalid_market_address,
+        asset_id=invalid_asset_valid_address,
         calc_balances=False,
-        already_scaled=True,
         get_balances=False,
+        already_scaled=True,
     )
 
     _transfer.propose(proposer, proposal_exception_expected=True)
-    assert f"account does not exist: {transfer_market}*{invalid_market_address}" in _transfer.error_details
-
+    assert f"account does not exist: {transfer_market}*{invalid_asset_valid_address}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
         context,
@@ -391,32 +460,84 @@ def test_governance_transfer_invalid_asset(context, proposer, transfer_market):
         source=transfer_market,
         destination_type="Insurance",
         destination=transfer_market,
+        asset_id=random_key,
+        calc_balances=False,
+        get_balances=False,
+        already_scaled=True,
+    )
+
+    _transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert f"account does not exist: {transfer_market}*{random_key}" in _transfer.error_details
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id="",
+        calc_balances=False,
+        get_balances=False,
+        already_scaled=True,
+    )
+
+    _transfer.propose(proposer, state="Rejected", wallet_exception_expected=True)
+    assert "proposal_submission.terms.change.new_transfer.changes.asset (is required)" in _transfer.wallet_exception
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_governance_transfer_invalid_party(context, proposer, transfer_market):
+    """
+    Destination must be a valid Vega public key for a transfer type of Party else is rejected (0028-GOVE-089)
+    """
+    invalid_party_valid_address = context["gov_transfer_asset"]
+
+    _transfer = GovernanceTransfer(
+        context,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="General",
+        destination=invalid_party_valid_address,
         asset_id=context["gov_transfer_asset"],
         calc_balances=False,
-        already_scaled=True,
         get_balances=False,
+        already_scaled=True,
     )
 
-    _transfer.propose(proposer, proposal_exception_expected=True)
-    assert f"source and destination cannot be the same" in _transfer.error_details
-
+    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
+    assert f"account does not exist: !{invalid_party_valid_address}{_transfer.asset_id}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
         context,
-        proposer,
         source_type="Insurance",
         source=transfer_market,
-        destination_type="Insurance",
-        destination=transfer_market,
+        destination_type="General",
+        destination=random_key,
         asset_id=context["gov_transfer_asset"],
         calc_balances=False,
-        already_scaled=True,
         get_balances=False,
+        already_scaled=True,
     )
 
-    _transfer.propose(proposer, proposal_exception_expected=True)
-    assert f"source and destination cannot be the same" in _transfer.error_details
+    _transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert f"account does not exist: !{random_key}" in _transfer.error_details
 
+    _transfer = GovernanceTransfer(
+        context,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="General",
+        destination="",
+        asset_id=context["gov_transfer_asset"],
+        calc_balances=False,
+        get_balances=False,
+        already_scaled=True,
+    )
+
+    _transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert f"account does not exist: !*{_transfer.asset_id}" in _transfer.error_details
 
 
 @pytest.mark.full
@@ -758,27 +879,6 @@ def test_governance_transfer_confirm_recurring_amounts(context, proposer, treasu
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_missing_acount(context, proposer, general_funding, asset):
-    """
-    Attempt proposal with missing source account
-    """
-    _transfer = GovernanceTransfer(
-        context,
-        proposer,
-        transfer_type="All_Or_Nothing",
-        source_type="Reward",
-        destination_type="General",
-        destination=general_funding,
-        asset_id=context["AssetID"],
-        start_offset=4,
-        end_offset=4,
-    )
-    _transfer.propose(proposer, proposal_exception_expected=True)
-    assert "account does not exist" in _transfer.error_details
-
-
-@pytest.mark.full
-@pytest.mark.gov_transfers
 def test_governance_transfer_recurring_continues_with_zero_source(context, proposer, general_funding, transfer_market2):
     """
     A governance approved recurring transfer will continue even if the source account balance is 0.
@@ -862,3 +962,30 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(
     _transfer.confirm_transfer_persisted()
 
 
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_governance_transfer_type_validation(
+    context,
+    proposer,
+):
+    """
+    Type value can only hold “all or nothing" or "best effort” (0028-GOVE-082)
+    """
+    cur_epoch = int(networkMod.getEpochData().epoch.seq)
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type=0,
+        source_type="Reward",
+        destination_type="General",
+        destination="",
+        asset_id=context["gov_transfer_asset"],
+        start_epoch=cur_epoch + 5,
+        end_epoch=cur_epoch + 6,
+        get_balances=False,
+    )
+    _transfer.propose(proposer, wallet_exception_expected=True)
+    assert (
+        "proposal_submission.terms.change.new_transfer.changes.transfer_type (is required)"
+        in _transfer.wallet_exception
+    )
