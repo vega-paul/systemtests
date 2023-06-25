@@ -13,47 +13,46 @@ from modules.govMod.governMod import GovernanceTransfer
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
-from modules.utils import utils
 
 random_key = secrets.token_hex(64)
 
 
 @pytest.fixture(autouse=True)
-def setup_governance_asset(context):
+def setup_governance_asset():
     assetname = "gov_transfer_asset"
-    astsMod.create_asset(context, asset_name=assetname)
+    astsMod.create_asset(settings.context, asset_name=assetname)
 
 
 @pytest.fixture(scope="module")
-def transfer_asset(context):
+def transfer_asset():
     assetname = "gov_transfer_asset"
-    astsMod.create_asset(context, asset_name=assetname)
-    asset_id = context[assetname]
+    astsMod.create_asset(settings.context, asset_name=assetname)
+    asset_id = settings.context[assetname]
     return asset_id
 
 
 @timefunc
 @pytest.fixture(scope="module")
-def transfer_market(context):
-    return governMod.market(context, prefix="gov_transfer_market", asset_to_use="gov_transfer_asset")
+def transfer_market():
+    return governMod.market(settings.context, prefix="gov_transfer_market", asset_to_use="gov_transfer_asset")
 
 
 @timefunc
 @pytest.fixture(scope="module")
-def transfer_market2(context):
-    return governMod.market(context, prefix="gov_transfer_market2", asset_to_use="gov_transfer_asset")
+def transfer_market2():
+    return governMod.market(settings.context, prefix="gov_transfer_market2", asset_to_use="gov_transfer_asset")
 
 
 @timefunc
 @pytest.fixture(scope="module")
-def treasury_funding(context):
+def treasury_funding():
     """
     Transfers from global reward will need to run this fuxture to setup an alternative (to VEGA) token for
     treasury transfers
     """
     assetname = "gov_transfer_asset"
     marketsTrading.traders(
-        context,
+        settings.context,
         deposit=True,
         update_balance=True,
         asset_to_deposit=assetname,
@@ -62,16 +61,19 @@ def treasury_funding(context):
     )
 
     rewardMod.fund_global_reward_account(
-        context=context, token_amount=100, asset_id=context[assetname], from_account=context["treasury_depositor"][0]
+        context=settings.context,
+        token_amount=100,
+        asset_id=settings.context[assetname],
+        from_account=settings.context["treasury_depositor"][0],
     )
 
 
 @timefunc
 @pytest.fixture(scope="module")
-def general_funding(context):
+def general_funding():
     assetname = "gov_transfer_asset"
     return marketsTrading.traders(
-        context,
+        settings.context,
         deposit=True,
         update_balance=True,
         asset_to_deposit=assetname,
@@ -82,19 +84,18 @@ def general_funding(context):
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_gov_transfer_proposer_min_reqs(context, transfer_market):
+def test_gov_transfer_proposer_min_reqs(transfer_market):
     """
     The transfer proposer must have at a staking balance which matches or exceeds minProposerBalance network parameter
     for this proposal type (0028-GOVE-073)
     """
-    minProposerBalance = int(networkMod.return_network_param(key="governance.proposal.transfer.minProposerBalance")) - 1
-    stake_holder_profiles = ("below_min_proposer", 1, minProposerBalance)
-    less_min_balance_proposer = networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)[0][0]
+
+    min_proposer_balance = int(networkMod.return_network_param(key="governance.proposal.transfer.minProposerBalance")) - 1
+    stake_holder_profiles = ("below_min_proposer", 1, min_proposer_balance)
+    less_min_balance_proposer = networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)[0][0]
     _transfer = GovernanceTransfer(
-        context,
-        less_min_balance_proposer,
         source_type="Reward",
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         amount=1,
         destination_type="Insurance",
         destination=transfer_market,
@@ -106,7 +107,7 @@ def test_gov_transfer_proposer_min_reqs(context, transfer_market):
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_gov_transfer_one_off_reward_general(context, proposer, general_funding, treasury_funding):
+def test_gov_transfer_one_off_reward_general(proposer, general_funding, treasury_funding):
     """
     Proposals are either permitted or rejected according spec defined source/destination combinations.
     (0028-GOVE-075)
@@ -116,12 +117,10 @@ def test_gov_transfer_one_off_reward_general(context, proposer, general_funding,
     """
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Reward",
         destination_type="General",
         destination=general_funding,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
     )
 
     _transfer.propose(proposer)
@@ -136,7 +135,7 @@ def test_gov_transfer_one_off_reward_general(context, proposer, general_funding,
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_gov_transfer_one_off_insurance_general(context, proposer, transfer_market, general_funding):
+def test_gov_transfer_one_off_insurance_general(proposer, transfer_market, general_funding):
     """
     Proposals are either permitted or rejected according to the following source/destination combinations.
     (0028-GOVE-075)
@@ -144,13 +143,11 @@ def test_gov_transfer_one_off_insurance_general(context, proposer, transfer_mark
     """
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Insurance",
         source=transfer_market,
         destination_type="General",
         destination=general_funding,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
     )
 
     _transfer.propose(proposer)
@@ -165,7 +162,7 @@ def test_gov_transfer_one_off_insurance_general(context, proposer, transfer_mark
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_gov_transfer_one_off_reward_insurance_reward(context, proposer, transfer_market, treasury_funding):
+def test_gov_transfer_one_off_reward_insurance_reward(proposer, transfer_market, treasury_funding):
     """
     Proposals are either permitted or rejected according to the following source/destination combinations.
     (0028-GOVE-075)
@@ -175,12 +172,10 @@ def test_gov_transfer_one_off_reward_insurance_reward(context, proposer, transfe
     # transfer from reward to insurance
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Reward",
         destination_type="Insurance",
         destination=transfer_market,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
     )
 
     _transfer.propose(proposer)
@@ -195,12 +190,10 @@ def test_gov_transfer_one_off_reward_insurance_reward(context, proposer, transfe
     # now transfer back to insurance
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Insurance",
         source=transfer_market,
         destination_type="Reward",
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
     )
 
     _transfer.propose(proposer)
@@ -216,7 +209,7 @@ def test_gov_transfer_one_off_reward_insurance_reward(context, proposer, transfe
 @pytest.mark.full
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_reward_insurance_insurance(
-    context, proposer, transfer_market, transfer_market2, treasury_funding
+    proposer, transfer_market, transfer_market2, treasury_funding
 ):
     """
     Proposals are either permitted or rejected according to the following source/destination combinations.
@@ -227,12 +220,10 @@ def test_gov_transfer_one_off_reward_insurance_insurance(
     # transfer from reward to insurance
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Reward",
         destination_type="Insurance",
         destination=transfer_market,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
     )
 
     _transfer.propose(proposer)
@@ -247,13 +238,11 @@ def test_gov_transfer_one_off_reward_insurance_insurance(
     # now transfer back to insurance
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Insurance",
         source=transfer_market,
         destination_type="Insurance",
         destination=transfer_market2,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
     )
     _transfer.propose(proposer)
     _transfer.confirm_transfer_persisted()
@@ -267,7 +256,7 @@ def test_gov_transfer_one_off_reward_insurance_insurance(
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_gov_transfer_invalid_types(context, asset, proposer):
+def test_gov_transfer_invalid_types(asset, proposer):
     """
     Invalid source and destination account types will cause the proposal to reject (0028-GOVE-077)
     Source Type can be any of the predefined types in the above table (0028-GOVE-078)
@@ -297,8 +286,6 @@ def test_gov_transfer_invalid_types(context, asset, proposer):
         random_uuid = f"{uuid.uuid4()}"
 
         _transfer = GovernanceTransfer(
-            context,
-            proposer=proposer,
             asset_id=asset,
             source_type=source_type,
             source=random_uuid,
@@ -322,20 +309,19 @@ def test_gov_transfer_invalid_types(context, asset, proposer):
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_invalid_market_account(context, proposer, transfer_market):
+def test_governance_transfer_invalid_market_account(proposer, transfer_market):
     """
     For transfer source types of Market Insurance the source must be a valid market ID else is rejected 0028-GOVE-081
-    Transfers can be proposed between market insurance accounts but source and destination accounts cannot be the same value else the proposal will be rejected (0028-GOVE-087)
+    Transfers can be proposed between market insurance accounts but source and destination accounts cannot be the same
+    value else the proposal will be rejected (0028-GOVE-087)
     """
-    invalid_market_address = context["pubkeys"][proposer]
+    invalid_market_address = settings.context["pubkeys"][proposer]
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Insurance",
         source=invalid_market_address,
         destination_type="General",
         destination=proposer,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         calc_balances=False,
         get_balances=False,
     )
@@ -343,13 +329,11 @@ def test_governance_transfer_invalid_market_account(context, proposer, transfer_
     assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Insurance",
         source=transfer_market,
         destination_type="Insurance",
         destination=invalid_market_address,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         calc_balances=False,
         get_balances=False,
     )
@@ -357,13 +341,11 @@ def test_governance_transfer_invalid_market_account(context, proposer, transfer_
     assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Insurance",
         source=transfer_market,
         destination_type="Insurance",
         destination="",
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         calc_balances=False,
         get_balances=False,
     )
@@ -371,13 +353,11 @@ def test_governance_transfer_invalid_market_account(context, proposer, transfer_
     assert f"account does not exist: !*{_transfer.asset_id}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Insurance",
         source="",
         destination_type="Insurance",
         destination=transfer_market,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         calc_balances=False,
         get_balances=False,
     )
@@ -385,13 +365,11 @@ def test_governance_transfer_invalid_market_account(context, proposer, transfer_
     assert f"account does not exist: !*{_transfer.asset_id}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Insurance",
         source=random_key,
         destination_type="Insurance",
         destination=transfer_market,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         calc_balances=False,
         get_balances=False,
     )
@@ -399,13 +377,11 @@ def test_governance_transfer_invalid_market_account(context, proposer, transfer_
     assert f"account does not exist: {random_key}*{_transfer.asset_id}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Insurance",
         source=transfer_market,
         destination_type="Insurance",
         destination=random_key,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         calc_balances=False,
         get_balances=False,
     )
@@ -413,13 +389,11 @@ def test_governance_transfer_invalid_market_account(context, proposer, transfer_
     assert f"account does not exist: {random_key}*{_transfer.asset_id}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Insurance",
         source=transfer_market,
         destination_type="Insurance",
         destination=transfer_market,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         calc_balances=False,
         already_scaled=True,
         get_balances=False,
@@ -431,15 +405,13 @@ def test_governance_transfer_invalid_market_account(context, proposer, transfer_
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_invalid_asset(context, proposer, transfer_market):
+def test_governance_transfer_invalid_asset(proposer, transfer_market):
     """
     Asset specified must be a valid asset address else proposal is rejected (0028-GOVE-084)
     """
-    invalid_asset_valid_address = context["pubkeys"][proposer]
+    invalid_asset_valid_address = settings.context["pubkeys"][proposer]
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Insurance",
         source=transfer_market,
         destination_type="Insurance",
@@ -454,8 +426,6 @@ def test_governance_transfer_invalid_asset(context, proposer, transfer_market):
     assert f"account does not exist: {transfer_market}*{invalid_asset_valid_address}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Insurance",
         source=transfer_market,
         destination_type="Insurance",
@@ -470,8 +440,6 @@ def test_governance_transfer_invalid_asset(context, proposer, transfer_market):
     assert f"account does not exist: {transfer_market}*{random_key}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Insurance",
         source=transfer_market,
         destination_type="Insurance",
@@ -488,19 +456,18 @@ def test_governance_transfer_invalid_asset(context, proposer, transfer_market):
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_invalid_party(context, proposer, transfer_market):
+def test_governance_transfer_invalid_party(proposer, transfer_market):
     """
     Destination must be a valid Vega public key for a transfer type of Party else is rejected (0028-GOVE-089)
     """
-    invalid_party_valid_address = context["gov_transfer_asset"]
+    invalid_party_valid_address = settings.context["gov_transfer_asset"]
 
     _transfer = GovernanceTransfer(
-        context,
         source_type="Insurance",
         source=transfer_market,
         destination_type="General",
         destination=invalid_party_valid_address,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         calc_balances=False,
         get_balances=False,
         already_scaled=True,
@@ -510,12 +477,11 @@ def test_governance_transfer_invalid_party(context, proposer, transfer_market):
     assert f"account does not exist: !{invalid_party_valid_address}{_transfer.asset_id}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
-        context,
         source_type="Insurance",
         source=transfer_market,
         destination_type="General",
         destination=random_key,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         calc_balances=False,
         get_balances=False,
         already_scaled=True,
@@ -525,12 +491,11 @@ def test_governance_transfer_invalid_party(context, proposer, transfer_market):
     assert f"account does not exist: !{random_key}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
-        context,
         source_type="Insurance",
         source=transfer_market,
         destination_type="General",
         destination="",
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         calc_balances=False,
         get_balances=False,
         already_scaled=True,
@@ -544,20 +509,18 @@ def test_governance_transfer_invalid_party(context, proposer, transfer_market):
 @pytest.mark.gov_transfers
 @pytest.mark.parametrize("fraction_of_balance", [1.01, 0, -0.01, "A"])
 def test_governance_transfer_fraction_of_balance(
-    context, proposer, general_funding, treasury_funding, fraction_of_balance
+    proposer, general_funding, treasury_funding, fraction_of_balance
 ):
     """
     Fraction of balance must be submitted as a positive (else will cause the proposal to reject) and will be processed
     as a fraction of the source accounts balance (0028-GOVE-085)
     """
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         fraction_of_balance=fraction_of_balance,
         source_type="Reward",
         destination_type="General",
         destination=general_funding,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         calc_balances=False,
     )
 
@@ -598,7 +561,6 @@ def test_governance_transfer_fraction_of_balance(
     ],
 )
 def test_governance_transfer_amounts_best_effort(
-    context,
     asset,
     proposer,
     treasury_funding,
@@ -625,7 +587,7 @@ def test_governance_transfer_amounts_best_effort(
     )
     if str(network_max_amount) != str(actual_network_max_amount):
         governMod.param_change(
-            context, keyChange="governance.proposal.transfer.maxAmount", valChange=network_max_amount
+            settings.context, keyChange="governance.proposal.transfer.maxAmount", valChange=network_max_amount
         )
 
     # Network Fraction may be reqd to change for calcs so check for that
@@ -634,19 +596,17 @@ def test_governance_transfer_amounts_best_effort(
     ).network_parameter.value
     if str(network_max_fraction) != str(actual_network_max_fraction):
         governMod.param_change(
-            context, keyChange="governance.proposal.transfer.maxFraction", valChange=network_max_fraction
+            settings.context, keyChange="governance.proposal.transfer.maxFraction", valChange=network_max_fraction
         )
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         amount=amount,
         transfer_type="Best_Effort",
         fraction_of_balance=fraction_of_balance,
         source_type="Reward",
         destination_type="General",
         destination=general_funding,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
     )
 
     _transfer.propose(proposer)
@@ -676,7 +636,6 @@ def test_governance_transfer_amounts_best_effort(
     ],
 )
 def test_governance_transfer_amounts_all_or_nothing(
-    context,
     asset,
     proposer,
     treasury_funding,
@@ -695,15 +654,13 @@ def test_governance_transfer_amounts_all_or_nothing(
     """
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         transfer_type="All_Or_Nothing",
         amount=amount,
         fraction_of_balance=fraction_of_balance,
         source_type="Reward",
         destination_type="General",
         destination=general_funding,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         already_scaled=True,
     )
 
@@ -723,7 +680,7 @@ def test_governance_transfer_amounts_all_or_nothing(
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_one_off_delivery(context, proposer, treasury_funding, general_funding):
+def test_governance_transfer_one_off_delivery(proposer, treasury_funding, general_funding):
     """
     If the proposal is one off it can define a time for delivery. Whenever the block time is after the delivery
     time, the transfer will execute. If there is no delivery time the one off transfer will execute immediately
@@ -733,13 +690,11 @@ def test_governance_transfer_one_off_delivery(context, proposer, treasury_fundin
     delivery_on = int(time.time() + 20)
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         transfer_type="All_Or_Nothing",
         source_type="Reward",
         destination_type="General",
         destination=general_funding,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         transfer_deliver_on=delivery_on,
     )
 
@@ -766,13 +721,11 @@ def test_governance_transfer_one_off_delivery(context, proposer, treasury_fundin
     delivery_on = 1
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         transfer_type="All_Or_Nothing",
         source_type="Reward",
         destination_type="General",
         destination=general_funding,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         transfer_deliver_on=delivery_on,
     )
 
@@ -782,7 +735,7 @@ def test_governance_transfer_one_off_delivery(context, proposer, treasury_fundin
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_recurring_negative(context, proposer, treasury_funding, general_funding):
+def test_governance_transfer_recurring_negative(proposer, treasury_funding, general_funding):
     """
     For a recurring proposal, the proposal is only active from defined start epoch and optional end epoch, the
     transfer will be executed every epoch while the proposal is active. (0028-GOVE-104)
@@ -790,14 +743,12 @@ def test_governance_transfer_recurring_negative(context, proposer, treasury_fund
 
     # start epoch before current epoch
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         transfer_type="All_Or_Nothing",
         amount=0.5,
         source_type="Reward",
         destination_type="General",
         destination=general_funding,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         start_offset=2,
         end_offset=-1,
     )
@@ -807,14 +758,12 @@ def test_governance_transfer_recurring_negative(context, proposer, treasury_fund
 
     # start epoch too early
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         transfer_type="All_Or_Nothing",
         amount=0.5,
         source_type="Reward",
         destination_type="General",
         destination=general_funding,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         start_offset=-5,
         end_offset=0,
     )
@@ -825,7 +774,7 @@ def test_governance_transfer_recurring_negative(context, proposer, treasury_fund
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_confirm_recurring_amounts(context, proposer, treasury_funding, general_funding):
+def test_governance_transfer_confirm_recurring_amounts(proposer, treasury_funding, general_funding):
     """
     For a recurring proposal, the proposal is only active from defined start epoch and optional end epoch, the
     transfer will be executed every epoch while the proposal is active. (0028-GOVE-104)
@@ -835,14 +784,12 @@ def test_governance_transfer_confirm_recurring_amounts(context, proposer, treasu
     """
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         transfer_type="All_Or_Nothing",
         amount=0.5,
         source_type="Reward",
         destination_type="General",
         destination=general_funding,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         start_offset=2,
         end_offset=5,
     )
@@ -857,14 +804,12 @@ def test_governance_transfer_confirm_recurring_amounts(context, proposer, treasu
     # force 100% of source balance using fraction of 1 and amount is source balance so 100% should be attempted
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         transfer_type="All_Or_Nothing",
         fraction_of_balance=1,
         source_type="Reward",
         destination_type="General",
         destination=general_funding,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         start_offset=2,
         end_offset=2,
         already_scaled=True,
@@ -879,7 +824,7 @@ def test_governance_transfer_confirm_recurring_amounts(context, proposer, treasu
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_recurring_continues_with_zero_source(context, proposer, general_funding, transfer_market2):
+def test_governance_transfer_recurring_continues_with_zero_source(proposer, general_funding, transfer_market2):
     """
     A governance approved recurring transfer will continue even if the source account balance is 0.
     In such case the amount transferred will be seen to be 0. (0028-GOVE-095)
@@ -887,15 +832,13 @@ def test_governance_transfer_recurring_continues_with_zero_source(context, propo
 
     # empty reward account
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         fraction_of_balance=1,
         transfer_type="All_Or_Nothing",
         source_type="Insurance",
         source=transfer_market2,
         destination_type="General",
         destination=general_funding,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         start_offset=3,
         end_offset=6,
     )
@@ -911,7 +854,7 @@ def test_governance_transfer_recurring_continues_with_zero_source(context, propo
 @pytest.mark.full
 @pytest.mark.gov_transfers
 def test_governance_transfer_recurring_fund_mid_transfer_window(
-    context, proposer, transfer_market, treasury_funding, general_funding
+    proposer, transfer_market, treasury_funding, general_funding
 ):
     """
     During a recurring transfer fund the source account and ensure extra tokens are distributed
@@ -920,12 +863,10 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(
     cur_epoch = int(networkMod.getEpochData().epoch.seq)
     # initiate future epoch topup
     _transfer_top_up = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Reward",
         destination_type="Insurance",
         destination=transfer_market,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         start_epoch=cur_epoch + 5,
         end_epoch=cur_epoch + 6,
     )
@@ -933,12 +874,10 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(
 
     # initiate future epoch topup
     _transfer_top_up2 = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Reward",
         destination_type="Insurance",
         destination=transfer_market,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         start_epoch=cur_epoch + 6,
         end_epoch=cur_epoch + 7,
     )
@@ -947,13 +886,11 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(
     # transfer from reward to insurance
 
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         source_type="Insurance",
         source=transfer_market,
         destination_type="General",
         destination=general_funding,
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         start_epoch=cur_epoch + 4,
         end_epoch=cur_epoch + 10,
     )
@@ -965,7 +902,6 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(
 @pytest.mark.full
 @pytest.mark.gov_transfers
 def test_governance_transfer_type_validation(
-    context,
     proposer,
 ):
     """
@@ -973,13 +909,11 @@ def test_governance_transfer_type_validation(
     """
     cur_epoch = int(networkMod.getEpochData().epoch.seq)
     _transfer = GovernanceTransfer(
-        context,
-        proposer,
         transfer_type=0,
         source_type="Reward",
         destination_type="General",
         destination="",
-        asset_id=context["gov_transfer_asset"],
+        asset_id=settings.context["gov_transfer_asset"],
         start_epoch=cur_epoch + 5,
         end_epoch=cur_epoch + 6,
         get_balances=False,

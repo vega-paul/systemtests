@@ -1098,7 +1098,6 @@ class GovernanceTransfer(Proposal):
 
     def __init__(
         self,
-        context,
         source_type,
         destination_type,
         asset_id,
@@ -1124,8 +1123,8 @@ class GovernanceTransfer(Proposal):
     ):
         super().__init__()
 
+        self.context = settings.context
         self.confirmed_transfer_total = None
-        self.context = context
         # validation
 
         try:
@@ -1142,7 +1141,7 @@ class GovernanceTransfer(Proposal):
 
         self.asset_id = asset_id
         try:
-            next((key for key, value in self.context.items() if value == self.asset_id))
+            next((key for key, value in settings.context.items() if value == self.asset_id))
         except StopIteration:
             logging.info(f"Supplied asset not found in context for governance transfer proposal")
         self.source = source
@@ -1156,7 +1155,7 @@ class GovernanceTransfer(Proposal):
 
         if self.destination_type == "General":
             try:
-                self.destination_pk = context["pubkeys"][self.destination]
+                self.destination_pk = settings.context["pubkeys"][self.destination]
             except KeyError:
                 self.destination_pk = self.destination
         elif self.destination_type == "Insurance":
@@ -1363,8 +1362,8 @@ class GovernanceTransfer(Proposal):
         # verify transfer using API
 
         assert len(GetProposalByID(self.id)) > 0
-        assert CheckFinalProposalState(self.context, self.ref, max_wait=5, state="Enacted")
-        assert GetVoteCountForProposalId(self.context, self.id, "yes") == vote_count
+        assert CheckFinalProposalState(settings.context, self.ref, max_wait=5, state="Enacted")
+        assert GetVoteCountForProposalId(settings.context, self.id, "yes") == vote_count
 
     def check_transfer_event(self):
         if len(self.transfer_events) == 0:
