@@ -105,6 +105,10 @@ def test_gov_transfer_proposer_min_reqs(transfer_market):
     assert "proposer have insufficient governance token" in _transfer.error_details
 
 
+
+
+
+
 @pytest.mark.full
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_reward_general(proposer, general_funding, treasury_funding):
@@ -923,3 +927,23 @@ def test_governance_transfer_type_validation(
         "proposal_submission.terms.change.new_transfer.changes.transfer_type (is required)"
         in _transfer.wallet_exception
     )
+
+@pytest.mark.gov_transfers
+def test_governance_transfer_cancel_during_recurring(proposer, general_funding, treasury_funding):
+    _transfer = GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=settings.context["gov_transfer_asset"],
+        start_offset=2,
+        end_offset=20,
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+
+    _transfer.cancel_transfer(submitter=proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_CANCELLED")
+

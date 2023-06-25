@@ -1120,9 +1120,12 @@ class GovernanceTransfer(Proposal):
         check_transfer_amount=None,
         reference=None,
         get_balances=True,
+        cancel_submitter=None
     ):
         super().__init__()
 
+        self.cancel_txHash = None
+        self.cancel_submitter = cancel_submitter
         self.context = settings.context
         self.confirmed_transfer_total = None
         # validation
@@ -1211,6 +1214,19 @@ class GovernanceTransfer(Proposal):
         else:
             self.pre_source_balance = 0
             self.pre_destination_balance = 0
+
+    def cancel_transfer(self, submitter):
+        self.cancel_trx = gov.CancelTransferConfiguration(transfer_id=self.id)
+        self.cancel_req = {
+            "cancelTransfer": MessageToDict(self.cancel_trx, including_default_value_fields=True),
+        }
+        logging.info(f"Wallet Cancel Transfer Req is {self.cancel_req}")
+        self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, submitter, self.cancel_req)
+        if "txHash" in self.wallet_response:
+            self.cancel_txHash = self.wallet_response["txHash"]
+        else:
+            raise AssertionError(f"No txHash in cancelTransfer wallet response")
+
 
     def generate_submission(self):
         if self.start_epoch is not None:
