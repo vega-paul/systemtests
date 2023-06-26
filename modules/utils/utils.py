@@ -697,7 +697,6 @@ def scan_events(
                             if len(search_list) > 0 and not all(
                                 [search_string in row for search_string in search_list]
                             ):
-                                # This was not a relevant entry.
                                 continue
                             add_row = True
 

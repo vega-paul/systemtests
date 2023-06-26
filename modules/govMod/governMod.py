@@ -1167,11 +1167,7 @@ class GovernanceTransfer(Proposal):
         except StopIteration:
             logging.info(f"Supplied asset not found in context for governance transfer proposal")
         self.source = source
-        try:
-            self.transfer_type = settings.gov_transfer_type_dict.get(transfer_type)["Val"]
-        except TypeError:
-            self.transfer_type = transfer_type
-
+        self.transfer_type = transfer_type
         self.destination = destination
 
         if self.destination_type == "General":

@@ -1,3 +1,4 @@
+import calendar
 import itertools
 import json
 import logging
@@ -14,7 +15,8 @@ from modules.govMod.governMod import GovernanceTransfer
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
-from modules.utils import utils
+from modules.transferMod import transferMod
+from modules.utils import utils, tendermint
 
 random_key = secrets.token_hex(64)
 
@@ -113,8 +115,7 @@ def test_gov_transfer_proposer_min_reqs(transfer_market):
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_reward_general(proposer, general_funding, treasury_funding):
     """
-    Proposals are either permitted or rejected according spec defined source/destination combinations.
-    (0028-GOVE-075)
+    A proposal to transfer tokens between Network treasury and Party general account(s) is valid (0028-GOVE-128)
     Source Type can be any of the predefined types in the above table (0028-GOVE-078)
     Governance transfer proposal and all associated data are returned via the governance APIs (0028-GOVE-074)
     Source can be left blank for a transfer type of Network Treasury (0028-GOVE-079)
@@ -141,8 +142,7 @@ def test_gov_transfer_one_off_reward_general(proposer, general_funding, treasury
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_insurance_general(proposer, transfer_market, general_funding):
     """
-    Proposals are either permitted or rejected according to the following source/destination combinations.
-    (0028-GOVE-075)
+    A proposal to transfer tokens between Market insurance pool account and Party account(s) is valid (0028-GOVE-120)
     Source Type can be any of the predefined types in the above table (0028-GOVE-078)
     """
 
@@ -168,8 +168,7 @@ def test_gov_transfer_one_off_insurance_general(proposer, transfer_market, gener
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_reward_insurance_reward(proposer, transfer_market, treasury_funding):
     """
-    Proposals are either permitted or rejected according to the following source/destination combinations.
-    (0028-GOVE-075)
+    A proposal to transfer tokens between Market insurance pool account and Network treasury is valid 0028-GOVE-128
     Source Type can be any of the predefined types in the above table (0028-GOVE-078)
     """
 
@@ -214,8 +213,7 @@ def test_gov_transfer_one_off_reward_insurance_reward(proposer, transfer_market,
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_reward_insurance_insurance(proposer, transfer_market, transfer_market2, treasury_funding):
     """
-    Proposals are either permitted or rejected according to the following source/destination combinations.
-    (0028-GOVE-075)
+    A proposal to transfer tokens between Market insurance pool account and Market insurance pool account is valid (0028-GOVE-122)
     Source Type can be any of the predefined types in the above table (0028-GOVE-078)
     """
 
@@ -260,9 +258,7 @@ def test_gov_transfer_one_off_reward_insurance_insurance(proposer, transfer_mark
 @pytest.mark.gov_transfers
 def test_gov_transfer_invalid_types(asset, proposer):
     """
-    Invalid source and destination account types will cause the proposal to reject (0028-GOVE-077)
-    Source Type can be any of the predefined types in the above table (0028-GOVE-078)
-    Destination Type can be any of the predefined types in the above table (0028-GOVE-086)
+    Governance transfer proposals with invalid source or destination account types will get rejected by the blockchain. (0028-GOVE-077)
     """
 
     # first identify all the valid combos
@@ -313,9 +309,10 @@ def test_gov_transfer_invalid_types(asset, proposer):
 @pytest.mark.gov_transfers
 def test_governance_transfer_invalid_market_account(proposer, transfer_market):
     """
-    For transfer source types of Market Insurance the source must be a valid market ID else is rejected 0028-GOVE-081
-    Transfers can be proposed between market insurance accounts but source and destination accounts cannot be the same
-    value else the proposal will be rejected (0028-GOVE-087)
+    For proposal source/destination types of Market Insurance the source/destination must be a valid marketID else the proposal is rejected by the blockchain. (0028-GOVE-081)
+    For transfer source types of Market Insurance the destination must be a valid market ID else is rejected (0028-GOVE-091)
+    Destination must be a valid Vega public key for a transfer type of Party else is rejected (0028-GOVE-089)
+    Source and destination type cannot be the same value else the proposal will be rejected (0028-GOVE-087)
     """
     invalid_market_address = settings.context["pubkeys"][proposer]
     _transfer = GovernanceTransfer(
@@ -684,7 +681,7 @@ def test_governance_transfer_one_off_delivery(proposer, treasury_funding, genera
     """
     If the proposal is one off it can define a time for delivery. Whenever the block time is after the delivery
     time, the transfer will execute. If there is no delivery time the one off transfer will execute immediately
-    0028-GOVE-106
+    0028-GOVE-129
     """
 
     delivery_on = int(time.time() + 20)
@@ -927,6 +924,10 @@ def test_governance_transfer_type_validation(
 
 @pytest.mark.gov_transfers
 def test_governance_transfer_cancel_during_recurring(proposer, general_funding, treasury_funding):
+    """
+    After a transfer is cancelled there will be no more transfers occurring in the block/seq following the cancellation.
+     This applies to one off and recurring transfers. 0028-GOVE-123
+    """
     _transfer = GovernanceTransfer(
         transfer_type="All_Or_Nothing",
         amount=0.5,
@@ -941,26 +942,40 @@ def test_governance_transfer_cancel_during_recurring(proposer, general_funding, 
     _transfer.propose(proposer)
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
 
+    utils.pause_until_new_epoch(no_epochs=2)
     _cancel_transfer = GovernanceTransfer(transfer_id=_transfer.id)
     _cancel_transfer.propose(proposer)
+    canceL_trx_block_height = int(tendermint.return_tm_details(_cancel_transfer.wallet_response["txHash"])["height"])
 
     # assert no more transfer events after cancellation block during full epoch
-    transfer_events = utils.scan_events("TRANSFER", search_list=[_transfer.id])
+    transfer_events = utils.scan_events(settings.busEventTypeDict.get("Transfer")["Name"],
+                                        search_list=[_transfer.id],
+                                        tmout=time.time() + 20)
 
     logging.info(f"Scanning events to ensure no transfer events post cancel block...")
     for event in transfer_events:
         assert (
-            int(json.loads(event)["id"].split("-", 1)[0]) <= _transfer.cancel_block
-        ), f"Found transfer in block after cancellation block {_transfer.cancel_block} {event=}"
-    logging.info(f"Found no transfer events post cancel block...")
+            int(json.loads(event)["id"].split("-", 1)[0]) <= canceL_trx_block_height
+        ), f"Found transfer in block after cancellation block {canceL_trx_block_height} {event=}"
+    logging.info(f"Found no transfer events post cancel block {canceL_trx_block_height}...")
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_CANCELLED")
 
 
-def test_governance_transfer_cancel_failures(proposer, general_funding, treasury_funding):
+def test_governance_transfer_cancel_wrong_transfers(proposer, general_funding, treasury_funding):
+    """
+    Only recurring governance transfers can be cancelled by proposing a governance transfer cancellation. Trying to
+    cancel any other transfer should fail upon validation of the proposal.0028-GOVE-107
+
+    Using a governance proposal to cancel, attempts to cancel an using an invalid transfer ID will result in a proposal
+     rejection which states the transfer does not exist 0028-GOVE-125
+
+    """
+
+    # Rejected cancel for one-off transfer
     _transfer = GovernanceTransfer(
         transfer_type="All_Or_Nothing",
         amount=0.5,
-        transfer_deliver_on=int(time.time() + 30),
+        transfer_deliver_on=int(time.time() + 10),
         source_type="Reward",
         destination_type="General",
         destination=general_funding,
@@ -972,4 +987,79 @@ def test_governance_transfer_cancel_failures(proposer, general_funding, treasury
 
     _cancel_transfer = GovernanceTransfer(transfer_id=_transfer.id)
     _cancel_transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
-    _cancel_transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
+    assert "not found" in _cancel_transfer.error_details
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
+
+    # Rejected cancel for Wrong transfer ID
+    _transfer = GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        transfer_deliver_on=int(time.time() + 15),
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=settings.context["gov_transfer_asset"],
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+
+    _cancel_transfer = GovernanceTransfer(transfer_id=random_key)
+    _cancel_transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert "not found" in _cancel_transfer.error_details
+
+    _cancel_transfer = GovernanceTransfer(transfer_id="")
+    _cancel_transfer.propose(proposer, wallet_exception_expected=True)
+    assert "proposal_submission.terms.change.cancel_transfer.changes.transferId (is required)" in _cancel_transfer.wallet_exception
+
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
+
+
+    # Rejected cancel for standard transfer
+    transfers = transferMod.Transfers(
+        transfer_submitter=proposer,
+        transfer_asset=settings.context["AssetID"],
+        transfer_to_account=settings.context["pubkeys"][general_funding],
+        transfer_amount=str(1 * 10**18),
+    )
+
+    transfer_resp = transfers.transfer_oneoff(calendar.timegm(time.gmtime()) + 10)
+    assert "txHash" in transfer_resp, f"Transfer submission error in wallet {transfer_resp}"
+    transfers_list = transferMod.get_transfer_requests_for_party(
+        party_id=settings.context["pubkeys"][proposer], is_from=True, is_to=False, expected_no_of_transfers=1
+    )
+    logging.info(f"Transfer is {transfers_list}")
+    transfer_id = transfers_list["transfers"][0]["id"]
+    _cancel_transfer = GovernanceTransfer(transfer_id=transfer_id)
+    _cancel_transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert "not found" in _cancel_transfer.error_details
+    assert transfers_list["transfers"][0]["status"] == "STATUS_DONE"
+
+
+
+
+def test_governance_transfer_cancel_not_started(proposer, general_funding, treasury_funding):
+    """
+    Using a governance proposal to cancel, attempts to cancel a recurring transfer which has yet to start or has
+    completed will result in a proposal rejection which states the transfer does not exist 0028-GOVE-124
+    """
+    _transfer = GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=settings.context["gov_transfer_asset"],
+        start_offset=3,
+        end_offset=3
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+
+    _cancel_transfer = GovernanceTransfer(transfer_id=_transfer.id)
+    _cancel_transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    _transfer.confirm_recurring_epochs()
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
+    _cancel_transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
+
