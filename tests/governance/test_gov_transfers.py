@@ -12,7 +12,6 @@ from modules.govMod.governMod import GovernanceTransfer
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
-from modules.utils import utils
 
 
 @pytest.fixture(autouse=True)
@@ -105,8 +104,7 @@ def test_gov_transfer_proposer_min_reqs(context, transfer_market):
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_reward_general(context, proposer, general_funding, treasury_funding):
     """
-    Proposals are either permitted or rejected according spec defined source/destination combinations.
-    (0028-GOVE-075)
+    A proposal to transfer tokens between Network treasury and Party general account(s) is valid (0028-GOVE-128)
     Governance transfer proposal and all associated data are returned via the governance APIs (0028-GOVE-074)
     Source can be left blank for a transfer type of Network Treasury (0028-GOVE-079)
     """
@@ -134,8 +132,7 @@ def test_gov_transfer_one_off_reward_general(context, proposer, general_funding,
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_insurance_general(context, proposer, transfer_market, general_funding):
     """
-    Proposals are either permitted or rejected according to the following source/destination combinations.
-    (0028-GOVE-075)
+    A proposal to transfer tokens between Market insurance pool account and Party account(s) is valid (0028-GOVE-120)
     """
 
     _transfer = GovernanceTransfer(
@@ -162,8 +159,7 @@ def test_gov_transfer_one_off_insurance_general(context, proposer, transfer_mark
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_reward_insurance_reward(context, proposer, transfer_market, treasury_funding):
     """
-    Proposals are either permitted or rejected according to the following source/destination combinations.
-    (0028-GOVE-075)
+    A proposal to transfer tokens between Network treasury and market insurance pool account is valid (0028-GOVE-121)
     """
 
     # transfer from reward to insurance
@@ -213,8 +209,7 @@ def test_gov_transfer_one_off_reward_insurance_insurance(
     context, proposer, transfer_market, transfer_market2, treasury_funding
 ):
     """
-    Proposals are either permitted or rejected according to the following source/destination combinations.
-    (0028-GOVE-075)
+    A proposal to transfer tokens between Market insurance pool account and Market insurance pool account is valid (0028-GOVE-122)
     """
 
     # transfer from reward to insurance
@@ -315,8 +310,7 @@ def test_gov_transfer_invalid_types(context, asset, proposer):
 @pytest.mark.gov_transfers
 def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
     """
-    For transfer source types of Market Insurance the source must be a valid market ID else is rejected 0028-GOVE-081
-    Asset specified must be a valid asset address else proposal is rejected (0028-GOVE-084)
+    For proposal source/destination types of Market Insurance the source/destination must be a valid marketID else the proposal is rejected by the blockchain. (0028-GOVE-081)
     """
     invalid_market_address = context["pubkeys"][proposer]
     _transfer = GovernanceTransfer(
