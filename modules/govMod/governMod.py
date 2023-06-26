@@ -851,7 +851,6 @@ class UpdateMarket(Proposal):
         else:
             self.fut = None
 
-
     def apply_oracle_param_updates(
         self,
     ):
