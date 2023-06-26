@@ -1,4 +1,5 @@
 import itertools
+import json
 import logging
 import secrets
 import time
@@ -13,6 +14,7 @@ from modules.govMod.governMod import GovernanceTransfer
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
+from modules.utils import utils
 
 random_key = secrets.token_hex(64)
 
@@ -90,7 +92,9 @@ def test_gov_transfer_proposer_min_reqs(transfer_market):
     for this proposal type (0028-GOVE-073)
     """
 
-    min_proposer_balance = int(networkMod.return_network_param(key="governance.proposal.transfer.minProposerBalance")) - 1
+    min_proposer_balance = (
+        int(networkMod.return_network_param(key="governance.proposal.transfer.minProposerBalance")) - 1
+    )
     stake_holder_profiles = ("below_min_proposer", 1, min_proposer_balance)
     less_min_balance_proposer = networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)[0][0]
     _transfer = GovernanceTransfer(
@@ -103,10 +107,6 @@ def test_gov_transfer_proposer_min_reqs(transfer_market):
     _transfer.propose(less_min_balance_proposer, proposal_exception_expected=True)
     assert not _transfer.success
     assert "proposer have insufficient governance token" in _transfer.error_details
-
-
-
-
 
 
 @pytest.mark.full
@@ -212,9 +212,7 @@ def test_gov_transfer_one_off_reward_insurance_reward(proposer, transfer_market,
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_gov_transfer_one_off_reward_insurance_insurance(
-    proposer, transfer_market, transfer_market2, treasury_funding
-):
+def test_gov_transfer_one_off_reward_insurance_insurance(proposer, transfer_market, transfer_market2, treasury_funding):
     """
     Proposals are either permitted or rejected according to the following source/destination combinations.
     (0028-GOVE-075)
@@ -512,9 +510,7 @@ def test_governance_transfer_invalid_party(proposer, transfer_market):
 @pytest.mark.full
 @pytest.mark.gov_transfers
 @pytest.mark.parametrize("fraction_of_balance", [1.01, 0, -0.01, "A"])
-def test_governance_transfer_fraction_of_balance(
-    proposer, general_funding, treasury_funding, fraction_of_balance
-):
+def test_governance_transfer_fraction_of_balance(proposer, general_funding, treasury_funding, fraction_of_balance):
     """
     Fraction of balance must be submitted as a positive (else will cause the proposal to reject) and will be processed
     as a fraction of the source accounts balance (0028-GOVE-085)
@@ -928,6 +924,7 @@ def test_governance_transfer_type_validation(
         in _transfer.wallet_exception
     )
 
+
 @pytest.mark.gov_transfers
 def test_governance_transfer_cancel_during_recurring(proposer, general_funding, treasury_funding):
     _transfer = GovernanceTransfer(
@@ -944,6 +941,35 @@ def test_governance_transfer_cancel_during_recurring(proposer, general_funding, 
     _transfer.propose(proposer)
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
 
-    _transfer.cancel_transfer(submitter=proposer)
+    _cancel_transfer = GovernanceTransfer(transfer_id=_transfer.id)
+    _cancel_transfer.propose(proposer)
+
+    # assert no more transfer events after cancellation block during full epoch
+    transfer_events = utils.scan_events("TRANSFER", search_list=[_transfer.id])
+
+    logging.info(f"Scanning events to ensure no transfer events post cancel block...")
+    for event in transfer_events:
+        assert (
+            int(json.loads(event)["id"].split("-", 1)[0]) <= _transfer.cancel_block
+        ), f"Found transfer in block after cancellation block {_transfer.cancel_block} {event=}"
+    logging.info(f"Found no transfer events post cancel block...")
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_CANCELLED")
 
+
+def test_governance_transfer_cancel_failures(proposer, general_funding, treasury_funding):
+    _transfer = GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        transfer_deliver_on=int(time.time() + 30),
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=settings.context["gov_transfer_asset"],
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+
+    _cancel_transfer = GovernanceTransfer(transfer_id=_transfer.id)
+    _cancel_transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    _cancel_transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")

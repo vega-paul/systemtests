@@ -1363,10 +1363,12 @@ def test_recurring_reward_with_checkpoint_restart_in(context, offset):
     t.transfer_cancel()
 
 
-def test_governance_transfer_recurring_resume(context, proposer):
+@pytest.mark.gov_transfers
+def test_governance_transfer_recurring_network_resume(context, proposer):
     """
     Enacted and active recurring governance transfers must be included in LNL banking checkpoint and resume after
     the checkpoint restore.(0028-GOVE-105)
+    Active governance transfer (one-off or recurring) must be included in checkpoint and snapshot (0028-GOVE-103)
     """
     assetname = "gov_transfer_asset"
     astsMod.create_asset(context, asset_name=assetname)
@@ -1392,9 +1394,17 @@ def test_governance_transfer_recurring_resume(context, proposer):
         trader_type="gov_transfer_party",
     )[0]
 
-    _transfer = governMod.GovernanceTransfer(
-        context,
-        proposer,
+    _transfer_one_off = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.1,
+        transfer_deliver_on=int(time.time() + 60),
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+    )
+
+    _transfer_recurr = governMod.GovernanceTransfer(
         transfer_type="All_Or_Nothing",
         amount=0.5,
         source_type="Reward",
@@ -1405,20 +1415,22 @@ def test_governance_transfer_recurring_resume(context, proposer):
         end_offset=10,
     )
 
-    number_of_epochs = (_transfer.end_offset - _transfer.start_offset) + 1
-    _transfer.propose(proposer)
-    _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+    number_of_epochs = (_transfer_recurr.end_offset - _transfer_recurr.start_offset) + 1
+    _transfer_recurr.propose(proposer)
+    _transfer_recurr.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
     network.Network.start_network_from_checkpoint(checkpoint_file)
 
     # reconcile any post checkpoint epoch transfers
-    _transfer.confirm_recurring_epochs()
-    _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE", vote_count=0)
+    _transfer_recurr.confirm_recurring_epochs()
+    _transfer_recurr.confirm_transfer_persisted(status_to_find="STATUS_DONE", vote_count=0)
 
     # confirm balances received
-    post_source_balance = _transfer.get_source_account_balance()
-    post_destination_balance = _transfer.get_destination_account_balance()
-    assert post_source_balance == _transfer.pre_source_balance - (number_of_epochs * _transfer.calc_transfer_amount)
-    assert post_destination_balance == _transfer.pre_destination_balance + (
-        number_of_epochs * _transfer.calc_transfer_amount
+    post_source_balance = _transfer_recurr.get_source_account_balance()
+    post_destination_balance = _transfer_recurr.get_destination_account_balance()
+    assert post_source_balance == _transfer_recurr.pre_source_balance - (
+        number_of_epochs * _transfer_recurr.calc_transfer_amount
+    )
+    assert post_destination_balance == _transfer_recurr.pre_destination_balance + (
+        number_of_epochs * _transfer_recurr.calc_transfer_amount
     )
