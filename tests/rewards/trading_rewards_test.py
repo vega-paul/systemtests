@@ -2411,7 +2411,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid(context, check_epoch
     # The general account balance of the ETHUSDT creator should be 10000
     # The general account balance of the BTCDAI creator should be 0.
     # The reward pool balance should be 0
-    current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     market1_creator_bals_epoch2 = accountsMod.wait_for_balance_not(
         market1_creator_epoch1, market1_creator, asset=vega_asset_id, wait=10
     )
@@ -2464,7 +2464,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid(context, check_epoch
     # The general account balance of the BTCDAI creator should be 5000.
     # The reward pool balance should be 0.
 
-    current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     market1_creator_bals_epoch4 = accountsMod.wait_for_balance_not(
         market1_creator_bals_epoch2, market1_creator, asset=vega_asset_id, wait=10
     )
@@ -2714,7 +2714,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
     # The general account balance of the ETHUSDT creator should be 10000
     # The general account balance of the BTCDAI creator should be 0.
     # The reward pool balance should be 0
-    current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     market1_creator_bals_epoch3 = accountsMod.get_balances([market1_creator], asset=vega_asset_id)[0]
     market2_creator_bals_epoch3 = accountsMod.get_balances([market2_creator], asset=vega_asset_id)[0]
     assert current_balance == 0
@@ -2748,7 +2748,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
     # The general account balance of the BTCDAI creator should be 5000.
     # The reward pool balance should be 0.
 
-    current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     market1_creator_bals = accountsMod.wait_for_balance_not(
         market1_creator_bals_epoch3, market1_creator, asset=vega_asset_id, wait=10
     )
@@ -3023,7 +3023,7 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
     # The general account balance of the ETHUSDT creator should be 10000
     # The general account balance of the BTCDAI creator should be 0.
     # The reward pool balance should be 0
-    current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     market1_creator_bals = accountsMod.wait_for_balance_not(
         market1_creator_bals_epoch2, market1_creator, asset=vega_asset_id, wait=10
     )
@@ -3205,7 +3205,7 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
     # The general account balance of the ETHUSDT creator should be 10000
     # The general account balance of the BTCDAI creator should be 0.
     # The reward pool balance should be 0
-    current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     market1_creator_bals = accountsMod.wait_for_balance_not(
         market1_creator_bals_epoch1, market1_creator, asset=vega_asset_id, wait=10
     )

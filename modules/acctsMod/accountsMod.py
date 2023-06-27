@@ -123,7 +123,6 @@ def get_balances(traders: list, type="General", asset=None, market=None, pubkeys
     asset: asset id, 64 character long alphanumeric string, as returned by the context dictionary,
     """
     balances = []
-    logging.info(f"Filtering account balances - {type=} {traders=} {asset=} {market=}")
     if asset:
         assert len(asset) == 64 and isinstance(asset, str), f"asset value: {asset}"
     for trader in traders:
@@ -133,14 +132,12 @@ def get_balances(traders: list, type="General", asset=None, market=None, pubkeys
         )
         try:
             accounts = trader_accounts["accounts"]
-            logging.info(f"Found trader accounts: {accounts}")
             if len(accounts) == 0:
                 logging.info(f"Found no account of that type for {trader=}")
                 balances.append(0)
                 continue
             assert len(accounts) == 1, f"Found {accounts}"
             balance = int(accounts[0]["balance"])
-            logging.info(f"{trader=} {balance=}")
             balances.append(balance)
         except KeyError:
             logging.info(f"Found no accounts of any type for {trader=}")
