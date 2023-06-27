@@ -145,8 +145,6 @@ def test_protocol_upgrade_from_current_version_with_visor():
     )
 
 
-
-
 @pytest.mark.network_infra
 @pytest.mark.parametrize("offset", [0, 1])
 def test_protocol_upgrade_wrt_snapshots(offset):
@@ -1951,7 +1949,6 @@ def test_oracle_terminate_during_protocol_upgrade(context):
     accountsMod.check_account_balances(traders[:4], final_expected_balances, wait=5, asset=asset)
 
 
-
 @pytest.mark.gov_transfers
 @pytest.mark.network_infra
 def test_oracle_terminate_during_protocol_upgrade(context, proposer):
@@ -1960,7 +1957,6 @@ def test_oracle_terminate_during_protocol_upgrade(context, proposer):
     """
     # Need no visor for this network, so that we can stop the network for as long as needed during upgrade.
     tag = FUTURE_VERSION_TAG
-
 
     # build two transfers, one long running open proposal and one enacted proposal
     destination_account = marketsTrading.traders(context, trader_type="gov_transfers_PLUP")[0]
@@ -1986,8 +1982,6 @@ def test_oracle_terminate_during_protocol_upgrade(context, proposer):
     )
     _transfer_open.propose(proposer, state="Open")
 
-
-
     # Ask VC to prep the directories for upgrade
     network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
 
@@ -2011,6 +2005,3 @@ def test_oracle_terminate_during_protocol_upgrade(context, proposer):
 
     assert len(governMod.GetProposalByID(_transfer_enacted.id)) == 1
     assert len(governMod.GetProposalByID(_transfer_open.id)) == 1
-
-
-
