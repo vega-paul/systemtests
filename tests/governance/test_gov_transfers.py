@@ -118,7 +118,7 @@ def test_gov_transfer_one_off_reward_general(proposer, general_funding, treasury
     """
     A proposal to transfer tokens between Network treasury and Party general account(s) is valid (0028-GOVE-128)
 <<<<<<< HEAD
-    Source Type can be any of the predefined types in the above table (0028-GOVE-078)
+    
 =======
 >>>>>>> governance_transfers
     Governance transfer proposal and all associated data are returned via the governance APIs (0028-GOVE-074)
@@ -147,10 +147,7 @@ def test_gov_transfer_one_off_reward_general(proposer, general_funding, treasury
 def test_gov_transfer_one_off_insurance_general(proposer, transfer_market, general_funding):
     """
     A proposal to transfer tokens between Market insurance pool account and Party account(s) is valid (0028-GOVE-120)
-<<<<<<< HEAD
-    Source Type can be any of the predefined types in the above table (0028-GOVE-078)
-=======
->>>>>>> governance_transfers
+    
     """
 
     _transfer = GovernanceTransfer(
@@ -175,12 +172,7 @@ def test_gov_transfer_one_off_insurance_general(proposer, transfer_market, gener
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_reward_insurance_reward(proposer, transfer_market, treasury_funding):
     """
-<<<<<<< HEAD
     A proposal to transfer tokens between Market insurance pool account and Network treasury is valid 0028-GOVE-128
-    Source Type can be any of the predefined types in the above table (0028-GOVE-078)
-=======
-    A proposal to transfer tokens between Network treasury and market insurance pool account is valid (0028-GOVE-121)
->>>>>>> governance_transfers
     """
 
     # transfer from reward to insurance
@@ -225,10 +217,7 @@ def test_gov_transfer_one_off_reward_insurance_reward(proposer, transfer_market,
 def test_gov_transfer_one_off_reward_insurance_insurance(proposer, transfer_market, transfer_market2, treasury_funding):
     """
     A proposal to transfer tokens between Market insurance pool account and Market insurance pool account is valid (0028-GOVE-122)
-<<<<<<< HEAD
-    Source Type can be any of the predefined types in the above table (0028-GOVE-078)
-=======
->>>>>>> governance_transfers
+    A proposal to transfer tokens between Network treasury and market insurance pool account is valid (0028-GOVE-119)
     """
 
     # transfer from reward to insurance

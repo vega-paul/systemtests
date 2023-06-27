@@ -4,6 +4,8 @@ import time
 
 import pytest
 from web3.exceptions import ContractLogicError
+
+import settings
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
@@ -1368,56 +1370,125 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     """
     Enacted and active recurring governance transfers must be included in LNL banking checkpoint and resume after
     the checkpoint restore.(0028-GOVE-105)
-    Active governance transfer (one-off or recurring) must be included in checkpoint and snapshot (0028-GOVE-103)
+
+    Active or dormant governance transfer (one-off or recurring) must be included in checkpoint and where the network
+    is down during the proposed delivery time, the transfer will occur as soon as the network is available. For
+    recurring transfers the transfers spanning the restore will continue until the end epoch. (0028-GOVE-103)
     """
-    assetname = "gov_transfer_asset"
-    astsMod.create_asset(context, asset_name=assetname)
+
+    # setup three reward assets - deposited
+
+    assetname1 = "gov_transfer_asset1"
+    assetname2 = "gov_transfer_asset2"
+    assetname3 = "gov_transfer_asset3"
+    astsMod.create_asset(context, asset_name=assetname1)
+    astsMod.create_asset(context, asset_name=assetname2)
+    astsMod.create_asset(context, asset_name=assetname3)
+
     marketsTrading.traders(
         context,
         deposit=True,
         update_balance=True,
-        asset_to_deposit=assetname,
+        asset_to_deposit=assetname1,
         deposit_amount=100_000,
-        trader_type="treasury_depositor",
+        trader_type="treasury_depositor1",
     )
-
-    rewardMod.fund_global_reward_account(
-        context=context, token_amount=100, asset_id=context[assetname], from_account=context["treasury_depositor"][0]
-    )
-
-    general_funding = marketsTrading.traders(
+    marketsTrading.traders(
         context,
         deposit=True,
         update_balance=True,
-        asset_to_deposit=assetname,
-        deposit_amount=0.00055,
+        asset_to_deposit=assetname2,
+        deposit_amount=100_000,
+        trader_type="treasury_depositor2",
+    )
+    marketsTrading.traders(
+        context,
+        deposit=True,
+        update_balance=True,
+        asset_to_deposit=assetname3,
+        deposit_amount=100_000,
+        trader_type="treasury_depositor3",
+    )
+
+    rewardMod.fund_global_reward_account(
+        context=context, token_amount=100, asset_id=context[assetname1], from_account=context["treasury_depositor1"][0]
+    )
+    rewardMod.fund_global_reward_account(
+        context=context, token_amount=100, asset_id=context[assetname2], from_account=context["treasury_depositor2"][0]
+    )
+    rewardMod.fund_global_reward_account(
+        context=context, token_amount=100, asset_id=context[assetname3], from_account=context["treasury_depositor3"][0]
+    )
+
+    general_funding1 = marketsTrading.traders(
+        context,
+        deposit=True,
+        update_balance=True,
+        asset_to_deposit=assetname1,
+        deposit_amount=0.00001,
+        trader_type="gov_transfer_party",
+    )[0]
+    general_funding2 = marketsTrading.traders(
+        context,
+        deposit=True,
+        update_balance=True,
+        asset_to_deposit=assetname2,
+        deposit_amount=0.00001,
+        trader_type="gov_transfer_party",
+    )[0]
+    general_funding3 = marketsTrading.traders(
+        context,
+        deposit=True,
+        update_balance=True,
+        asset_to_deposit=assetname3,
+        deposit_amount=0.00001,
         trader_type="gov_transfer_party",
     )[0]
 
+    # active one-off - will attempt delivery during restart
     _transfer_one_off = governMod.GovernanceTransfer(
         transfer_type="All_Or_Nothing",
         amount=0.1,
         transfer_deliver_on=int(time.time() + 60),
         source_type="Reward",
         destination_type="General",
-        destination=general_funding,
-        asset_id=context["gov_transfer_asset"],
+        destination=general_funding1,
+        asset_id=settings.context["gov_transfer_asset1"],
     )
+    _transfer_one_off.propose(proposer)
 
+    # active recurring
     _transfer_recurr = governMod.GovernanceTransfer(
         transfer_type="All_Or_Nothing",
-        amount=0.5,
+        amount=0.1,
         source_type="Reward",
         destination_type="General",
-        destination=general_funding,
-        asset_id=context["gov_transfer_asset"],
+        destination=general_funding2,
+        asset_id=context["gov_transfer_asset2"],
         start_offset=2,
-        end_offset=10,
+        end_offset=12,
     )
-
-    number_of_epochs = (_transfer_recurr.end_offset - _transfer_recurr.start_offset) + 1
     _transfer_recurr.propose(proposer)
+    number_of_epochs1 = (_transfer_recurr.end_offset - _transfer_recurr.start_offset) + 1
+
+    # dormant recurring
+    _transfer_recurr_dormant = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.2,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding3,
+        asset_id=context["gov_transfer_asset3"],
+        start_offset=20,
+        end_offset=20,
+    )
+    _transfer_recurr_dormant.propose(proposer)
+    number_of_epochs2 = (_transfer_recurr_dormant.end_offset - _transfer_recurr_dormant.start_offset) + 1
+
+    _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
     _transfer_recurr.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+    _transfer_recurr_dormant.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
     network.Network.start_network_from_checkpoint(checkpoint_file)
 
@@ -1425,12 +1496,32 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     _transfer_recurr.confirm_recurring_epochs()
     _transfer_recurr.confirm_transfer_persisted(status_to_find="STATUS_DONE", vote_count=0)
 
+    _transfer_recurr_dormant.confirm_recurring_epochs()
+    _transfer_recurr_dormant.confirm_transfer_persisted(status_to_find="STATUS_DONE", vote_count=0)
+
     # confirm balances received
     post_source_balance = _transfer_recurr.get_source_account_balance()
     post_destination_balance = _transfer_recurr.get_destination_account_balance()
     assert post_source_balance == _transfer_recurr.pre_source_balance - (
-        number_of_epochs * _transfer_recurr.calc_transfer_amount
+        number_of_epochs1 * _transfer_recurr.calc_transfer_amount
     )
     assert post_destination_balance == _transfer_recurr.pre_destination_balance + (
-        number_of_epochs * _transfer_recurr.calc_transfer_amount
+        number_of_epochs1 * _transfer_recurr.calc_transfer_amount
     )
+
+    post_source_balance = _transfer_recurr_dormant.get_source_account_balance()
+    post_destination_balance = _transfer_recurr_dormant.get_destination_account_balance()
+    assert post_source_balance == _transfer_recurr_dormant.pre_source_balance - (
+        number_of_epochs2 * _transfer_recurr_dormant.calc_transfer_amount
+    )
+    assert post_destination_balance == _transfer_recurr_dormant.pre_destination_balance + (
+        number_of_epochs2 * _transfer_recurr_dormant.calc_transfer_amount
+    )
+
+
+    _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_DONE", vote_count=0)
+    post_source_balance = _transfer_one_off.get_source_account_balance()
+    post_destination_balance = _transfer_one_off.get_destination_account_balance()
+    assert post_source_balance == _transfer_one_off.pre_source_balance - _transfer_one_off.calc_transfer_amount
+    assert post_destination_balance == _transfer_one_off.pre_destination_balance +  _transfer_one_off.calc_transfer_amount
+
