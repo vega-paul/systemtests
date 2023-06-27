@@ -1769,3 +1769,26 @@ def seconds_to_nanoseconds(timestamp):
 def nanoseconds_to_seconds(timestamp):
     """Returns the timestamp corrected to seconds."""
     return int(timestamp) / 1_000_000_000
+
+
+def scan_for_next_epoch(current_block=None):
+    if current_block is None:
+        current_block = [str(networkMod.get_api_statistics().statistics.block_height), ]
+
+    epoch_updates = scan_events(
+        busEventTypeDict.get("EpochUpdate")["Name"],
+        extra=current_block
+    )
+
+    current_epoch = json.loads(epoch_updates[-1])["id"].split("-", 1)
+
+    while True:
+        updates = scan_events(
+            busEventTypeDict.get("EpochUpdate")["Name"],
+            extra=current_epoch,
+        )
+
+        for update in updates:
+            block_id = json.loads(update)["id"].split("-", 1)
+            if block_id > current_block:
+                return
