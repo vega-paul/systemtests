@@ -117,10 +117,6 @@ def test_gov_transfer_proposer_min_reqs(transfer_market):
 def test_gov_transfer_one_off_reward_general(proposer, general_funding, treasury_funding):
     """
     A proposal to transfer tokens between Network treasury and Party general account(s) is valid (0028-GOVE-128)
-<<<<<<< HEAD
-    
-=======
->>>>>>> governance_transfers
     Governance transfer proposal and all associated data are returned via the governance APIs (0028-GOVE-074)
     Source can be left blank for a transfer type of Network Treasury (0028-GOVE-079)
     """
@@ -505,7 +501,6 @@ def test_governance_transfer_invalid_party(proposer, transfer_market):
 
     _transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert f"account does not exist: !*{_transfer.asset_id}" in _transfer.error_details
-
 
 
 @pytest.mark.full

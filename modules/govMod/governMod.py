@@ -196,6 +196,7 @@ class Proposal:
             if reqd_state != "Rejected"
             else utils.proposalStateDict[reqd_state].get("Name")
         )
+
         self.ref = utils.stringRand(10) if ref is None else ref
         self.proposer = proposer
         self.submission.reference = self.ref
@@ -400,7 +401,6 @@ class Proposal:
         }
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.proposer, req)
         self.proposal_submit_time = time.time()
-
         # assign proposal close time based on actual trx send timings
         if self.close_time is None:
             self.vote_closure_time = self.proposal_submit_time + int(self.closeTimeOffset)
