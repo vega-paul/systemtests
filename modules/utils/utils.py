@@ -1773,12 +1773,11 @@ def nanoseconds_to_seconds(timestamp):
 
 def scan_for_next_epoch(current_block=None):
     if current_block is None:
-        current_block = [str(networkMod.get_api_statistics().statistics.block_height), ]
+        current_block = [
+            str(networkMod.get_api_statistics().statistics.block_height),
+        ]
 
-    epoch_updates = scan_events(
-        busEventTypeDict.get("EpochUpdate")["Name"],
-        extra=current_block
-    )
+    epoch_updates = scan_events(busEventTypeDict.get("EpochUpdate")["Name"], extra=current_block)
 
     current_epoch = json.loads(epoch_updates[-1])["id"].split("-", 1)
 
