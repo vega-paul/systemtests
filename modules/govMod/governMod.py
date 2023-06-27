@@ -1337,13 +1337,16 @@ class GovernanceTransfer(Proposal):
         """
         Search for transfer event using proposal id
         """
-        if self.transfer_deliver_on == 0:
-            tmout = 5
+
+        if self.transfer_deliver_on != 0:
+            secs_to_deliver =  int(utils.nanoseconds_to_seconds(self.transfer_deliver_on)) - int(
+                utils.nanoseconds_to_seconds(self.enactment_time))
+            if secs_to_deliver < 0: # delivery in the past
+                tmout = 5
+            else:
+                tmout = secs_to_deliver+5
         else:
-            tmout = int(utils.nanoseconds_to_seconds(self.transfer_deliver_on)) - int(
-                utils.nanoseconds_to_seconds(self.enactment_time)
-            )
-            tmout += 5  # allow DN buffer
+            tmout = 5
 
         self.transfer_status = status_to_find
         assert self.id is not None

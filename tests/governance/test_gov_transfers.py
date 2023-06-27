@@ -354,8 +354,8 @@ def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
         get_balances=False,
     )
 
-    _transfer.propose(proposer, proposal_exception_expected=True)
-    assert f"account does not exist: {transfer_market}*{invalid_market_address}" in _transfer.error_details
+    _transfer.propose(proposer, wallet_exception_expected=True)
+    assert "proposal_submission.terms.change.new_transfer.changes.destination (is not a valid value)" in _transfer.wallet_exception
 
 
 @pytest.mark.full
@@ -581,7 +581,7 @@ def test_governance_transfer_one_off_delivery(context, proposer, treasury_fundin
 
     # deliverOn less than current time - delivery immediate
 
-    delivery_on = 1
+    delivery_on = time.time() - 1
 
     _transfer = GovernanceTransfer(
         context,
