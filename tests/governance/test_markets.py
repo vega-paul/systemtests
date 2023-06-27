@@ -595,8 +595,8 @@ def test_list_successor_markets_parent_and_children(context, proposer):
 @pytest.mark.full
 def test_list_successor_markets_full_history(context, proposer):
     """
-    ListSuccessorMarkets should return the full succession line the given market is a member of
-    when include_full_history is True.
+    0081-SUCM-012: It is possible to fetch a market "parent / successor chain" containing the initial market
+    and the full successor line
     """
     parent = Market(context, proposer)
     parent.propose(proposer)
@@ -683,7 +683,7 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     # We need for the market to calculate the ELS, this happens at the start of each epoch using LPs commitments
     # at the start of each epoch.
     # https://github.com/vegaprotocol/specs/blob/cosmicelevator/protocol/0042-LIQF-setting_fees_and_rewarding_lps.md#apis-for-fee-factor-calculations---what-should-core-be-exposing
-    utils.pause_until_new_epoch(60, 1)
+    utils.scan_for_next_epoch()
 
     # The calculation window has passed and equity like shares should be allocated to the first child market
     md_child1 = marketsTrading.get_market_data(child1.id, "liquidityProviderFeeShare")[0]
