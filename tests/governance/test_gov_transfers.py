@@ -355,7 +355,10 @@ def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
     )
 
     _transfer.propose(proposer, wallet_exception_expected=True)
-    assert "proposal_submission.terms.change.new_transfer.changes.destination (is not a valid value)" in _transfer.wallet_exception
+    assert (
+        "proposal_submission.terms.change.new_transfer.changes.destination (is not a valid value)"
+        in _transfer.wallet_exception
+    )
 
 
 @pytest.mark.full

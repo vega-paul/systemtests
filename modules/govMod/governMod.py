@@ -1339,12 +1339,13 @@ class GovernanceTransfer(Proposal):
         """
 
         if self.transfer_deliver_on != 0:
-            secs_to_deliver =  int(utils.nanoseconds_to_seconds(self.transfer_deliver_on)) - int(
-                utils.nanoseconds_to_seconds(self.enactment_time))
-            if secs_to_deliver < 0: # delivery in the past
+            secs_to_deliver = int(utils.nanoseconds_to_seconds(self.transfer_deliver_on)) - int(
+                utils.nanoseconds_to_seconds(self.enactment_time)
+            )
+            if secs_to_deliver <= 0:  # delivery in the past
                 tmout = 5
             else:
-                tmout = secs_to_deliver+5
+                tmout = secs_to_deliver + 5
         else:
             tmout = 5
 
