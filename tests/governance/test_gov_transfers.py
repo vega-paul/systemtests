@@ -16,9 +16,10 @@ from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
 from modules.transferMod import transferMod
-from modules.utils import utils, tendermint
+from modules.utils import utils
 
 random_key = secrets.token_hex(64)
+
 
 
 @pytest.fixture(autouse=True)
@@ -116,7 +117,10 @@ def test_gov_transfer_proposer_min_reqs(transfer_market):
 def test_gov_transfer_one_off_reward_general(proposer, general_funding, treasury_funding):
     """
     A proposal to transfer tokens between Network treasury and Party general account(s) is valid (0028-GOVE-128)
+<<<<<<< HEAD
     Source Type can be any of the predefined types in the above table (0028-GOVE-078)
+=======
+>>>>>>> governance_transfers
     Governance transfer proposal and all associated data are returned via the governance APIs (0028-GOVE-074)
     Source can be left blank for a transfer type of Network Treasury (0028-GOVE-079)
     """
@@ -143,7 +147,10 @@ def test_gov_transfer_one_off_reward_general(proposer, general_funding, treasury
 def test_gov_transfer_one_off_insurance_general(proposer, transfer_market, general_funding):
     """
     A proposal to transfer tokens between Market insurance pool account and Party account(s) is valid (0028-GOVE-120)
+<<<<<<< HEAD
     Source Type can be any of the predefined types in the above table (0028-GOVE-078)
+=======
+>>>>>>> governance_transfers
     """
 
     _transfer = GovernanceTransfer(
@@ -168,8 +175,12 @@ def test_gov_transfer_one_off_insurance_general(proposer, transfer_market, gener
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_reward_insurance_reward(proposer, transfer_market, treasury_funding):
     """
+<<<<<<< HEAD
     A proposal to transfer tokens between Market insurance pool account and Network treasury is valid 0028-GOVE-128
     Source Type can be any of the predefined types in the above table (0028-GOVE-078)
+=======
+    A proposal to transfer tokens between Network treasury and market insurance pool account is valid (0028-GOVE-121)
+>>>>>>> governance_transfers
     """
 
     # transfer from reward to insurance
@@ -214,7 +225,10 @@ def test_gov_transfer_one_off_reward_insurance_reward(proposer, transfer_market,
 def test_gov_transfer_one_off_reward_insurance_insurance(proposer, transfer_market, transfer_market2, treasury_funding):
     """
     A proposal to transfer tokens between Market insurance pool account and Market insurance pool account is valid (0028-GOVE-122)
+<<<<<<< HEAD
     Source Type can be any of the predefined types in the above table (0028-GOVE-078)
+=======
+>>>>>>> governance_transfers
     """
 
     # transfer from reward to insurance
@@ -504,6 +518,7 @@ def test_governance_transfer_invalid_party(proposer, transfer_market):
     assert f"account does not exist: !*{_transfer.asset_id}" in _transfer.error_details
 
 
+
 @pytest.mark.full
 @pytest.mark.gov_transfers
 @pytest.mark.parametrize("fraction_of_balance", [1.01, 0, -0.01, "A"])
@@ -715,7 +730,7 @@ def test_governance_transfer_one_off_delivery(proposer, treasury_funding, genera
 
     # deliverOn less than current time - delivery immediate
 
-    delivery_on = 1
+    delivery_on = time.time() - 1
 
     _transfer = GovernanceTransfer(
         transfer_type="All_Or_Nothing",
