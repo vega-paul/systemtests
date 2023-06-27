@@ -922,6 +922,7 @@ def test_governance_transfer_type_validation(
     )
 
 
+@pytest.mark.full
 @pytest.mark.gov_transfers
 def test_governance_transfer_cancel_during_recurring(proposer, general_funding, treasury_funding):
     """
@@ -942,25 +943,40 @@ def test_governance_transfer_cancel_during_recurring(proposer, general_funding, 
     _transfer.propose(proposer)
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
 
+    # allow a few epoch transfers to run
     utils.pause_until_new_epoch(no_epochs=2)
     _cancel_transfer = GovernanceTransfer(transfer_id=_transfer.id)
     _cancel_transfer.propose(proposer)
-    canceL_trx_block_height = int(tendermint.return_tm_details(_cancel_transfer.wallet_response["txHash"])["height"])
 
     # assert no more transfer events after cancellation block during full epoch
-    transfer_events = utils.scan_events(settings.busEventTypeDict.get("Transfer")["Name"],
-                                        search_list=[_transfer.id],
-                                        tmout=time.time() + 20)
+    transfer_events = utils.scan_events(settings.busEventTypeDict.get("Transfer")["Name"], search_list=[_transfer.id])
 
     logging.info(f"Scanning events to ensure no transfer events post cancel block...")
+
+    # only event allowed after proposal block/seq is a cancellation transfer event
+
     for event in transfer_events:
-        assert (
-            int(json.loads(event)["id"].split("-", 1)[0]) <= canceL_trx_block_height
-        ), f"Found transfer in block after cancellation block {canceL_trx_block_height} {event=}"
-    logging.info(f"Found no transfer events post cancel block {canceL_trx_block_height}...")
+        json_event = json.loads(event)
+        block = int(json_event["id"].split("-", 1)[0])
+        seq = int(json_event["id"].split("-", 1)[1])
+
+        if block > _cancel_transfer.state_block or (
+            block == _cancel_transfer.state_block and seq > _cancel_transfer.state_seq
+        ):
+            if json.loads(event)["transfer"]["status"] != "STATUS_CANCELLED":
+                raise AssertionError(
+                    f"Found transfer in block after cancellation block-seq {_cancel_transfer.state_block}-{_cancel_transfer.state_seq} {event=}"
+                )
+
+    logging.info(
+        f"Found no transfer events post cancel block {_cancel_transfer.state_block}-{_cancel_transfer.state_seq}..."
+    )
+    _transfer.calc_transfer_amount = 0
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_CANCELLED")
 
 
+@pytest.mark.full
+@pytest.mark.gov_transfers
 def test_governance_transfer_cancel_wrong_transfers(proposer, general_funding, treasury_funding):
     """
     Only recurring governance transfers can be cancelled by proposing a governance transfer cancellation. Trying to
@@ -968,6 +984,9 @@ def test_governance_transfer_cancel_wrong_transfers(proposer, general_funding, t
 
     Using a governance proposal to cancel, attempts to cancel an using an invalid transfer ID will result in a proposal
      rejection which states the transfer does not exist 0028-GOVE-125
+
+    When a transfer is cancelled vega will produce an event conveying the cancellation to datanode. This will contain
+     a cancellation status and zero transfer amount. No ledger events will be produced.(0028-GOVE-126)
 
     """
 
@@ -1010,10 +1029,12 @@ def test_governance_transfer_cancel_wrong_transfers(proposer, general_funding, t
 
     _cancel_transfer = GovernanceTransfer(transfer_id="")
     _cancel_transfer.propose(proposer, wallet_exception_expected=True)
-    assert "proposal_submission.terms.change.cancel_transfer.changes.transferId (is required)" in _cancel_transfer.wallet_exception
+    assert (
+        "proposal_submission.terms.change.cancel_transfer.changes.transferId (is required)"
+        in _cancel_transfer.wallet_exception
+    )
 
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
-
 
     # Rejected cancel for standard transfer
     transfers = transferMod.Transfers(
@@ -1036,8 +1057,8 @@ def test_governance_transfer_cancel_wrong_transfers(proposer, general_funding, t
     assert transfers_list["transfers"][0]["status"] == "STATUS_DONE"
 
 
-
-
+@pytest.mark.full
+@pytest.mark.gov_transfers
 def test_governance_transfer_cancel_not_started(proposer, general_funding, treasury_funding):
     """
     Using a governance proposal to cancel, attempts to cancel a recurring transfer which has yet to start or has
@@ -1051,7 +1072,7 @@ def test_governance_transfer_cancel_not_started(proposer, general_funding, treas
         destination=general_funding,
         asset_id=settings.context["gov_transfer_asset"],
         start_offset=3,
-        end_offset=3
+        end_offset=3,
     )
 
     _transfer.propose(proposer)
@@ -1062,4 +1083,3 @@ def test_governance_transfer_cancel_not_started(proposer, general_funding, treas
     _transfer.confirm_recurring_epochs()
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
     _cancel_transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
-

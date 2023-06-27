@@ -145,6 +145,8 @@ def test_protocol_upgrade_from_current_version_with_visor():
     )
 
 
+
+
 @pytest.mark.network_infra
 @pytest.mark.parametrize("offset", [0, 1])
 def test_protocol_upgrade_wrt_snapshots(offset):
@@ -1947,3 +1949,68 @@ def test_oracle_terminate_during_protocol_upgrade(context):
     )
     # Check all is as expected
     accountsMod.check_account_balances(traders[:4], final_expected_balances, wait=5, asset=asset)
+
+
+
+@pytest.mark.gov_transfers
+@pytest.mark.network_infra
+def test_oracle_terminate_during_protocol_upgrade(context, proposer):
+    """
+    Transfer proposals in either a pre or post enactment state are restored after a protocol upgrade (0028-GOVE-102).
+    """
+    # Need no visor for this network, so that we can stop the network for as long as needed during upgrade.
+    tag = FUTURE_VERSION_TAG
+
+
+    # build two transfers, one long running open proposal and one enacted proposal
+    destination_account = marketsTrading.traders(context, trader_type="gov_transfers_PLUP")[0]
+    _transfer_enacted = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=destination_account,
+        asset_id=settings.context["AssetID"],
+    )
+    _transfer_enacted.propose(proposer)
+
+    _transfer_open = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=destination_account,
+        asset_id=settings.context["AssetID"],
+        closeTimeOffset=120,
+        enactTimeOffset=122,
+    )
+    _transfer_open.propose(proposer, state="Open")
+
+
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 1)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    # check for existence of transfer proposals
+
+    assert len(governMod.GetProposalByID(_transfer_enacted.id)) == 1
+    assert len(governMod.GetProposalByID(_transfer_open.id)) == 1
+
+
+

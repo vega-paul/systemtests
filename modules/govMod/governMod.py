@@ -557,7 +557,8 @@ class Proposal:
             self.event = json.loads(event_thread.result[0])  # found proposal event at reqd state
             if event_type == "Proposal":
                 self.state = self.event["proposal"]["state"]
-                self.state_block = self.event["id"].split("-")[0]
+                self.state_block = int(self.event["id"].split("-")[0])
+                self.state_seq = int(self.event["id"].split("-")[1])
                 self.end_state_epoch = networkMod.get_api_epoch_data()["seq"]
                 # store final proposal state from event
         if event_type == "Proposal" and self.event is not None:
