@@ -559,6 +559,7 @@ def test_list_successor_markets_parent_and_children(context, proposer):
     """
     ListSuccessorMarkets should return the market requested and all its children
     when include_full_history is False.
+    0081-SUCM-013 - When fetching a market that is part of a "parent / successor chain", we should see both the parent and each successor marketID
     """
     parent = Market(context, proposer)
     parent.propose(proposer)
@@ -635,6 +636,34 @@ def test_list_successor_markets_bad_market_id(context, proposer):
         assert False, "Expected RpcError"
 
 
+def wait_for_equity_like_share(market_id, value, timeout=5):
+    now = time.time()
+    while time.time() < now + timeout:
+        found_value = int(marketsTrading.get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
+        if found_value == int(value):
+            logging.info(f"Hooray")
+            return found_value
+        time.sleep(0.2)
+
+    raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} : {value}. Found: {found_value}")
+
+
+def wait_for_equity_like_share_greater(market_id, value, timeout=5):
+    now = time.time()
+    while time.time() < now + timeout:
+        try:
+            found_value = int(marketsTrading.get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
+            if found_value > int(value):
+                logging.info(f"Hooray")
+                return found_value
+            logging.info(f"Did not find expected liquidityProviderFeeShare value. Found: {found_value}")
+        except IndexError as e:
+            logging.info(f"No liquidityProviderFeeShare found for market. Waiting...")
+        time.sleep(0.2)
+
+    raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} > {value}. Found: {found_value}")
+
+
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
@@ -642,7 +671,7 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     """
     0081-SUCM-009 Successor markets can be enacted when the parent market is in opening auction
     """
-    parent = Market(context, proposer=proposer, enactTimeOffset=30)
+    parent = Market(context, proposer=proposer)
     parent.propose(proposer, state="Passed")
 
     child1 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
@@ -657,11 +686,8 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     # This is unlikely to ever happen where the parent market is not a child market and the successor to the parent is
     # enacted  before the parent. In this case, there has been no trading on the parent, and therefore no equity like
     # shares to be passed on to the successor.
-    md_parent = marketsTrading.get_market_data(parent.id, "liquidityProviderFeeShare")[0]
-    assert md_parent["equityLikeShare"] == "0"
-
-    md_child = marketsTrading.get_market_data(child1.id, "liquidityProviderFeeShare")[0]
-    assert md_child["equityLikeShare"] == "0"
+    md_parent_equity_like_share = wait_for_equity_like_share(parent.id, 0)
+    md_child_equity_like_share = wait_for_equity_like_share(parent.id, 0)
 
     # Now we do a little trading on the first successor market to establish some ELS for that market
     tr1 = traders[0]
@@ -679,15 +705,10 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
         {"market": child1.id, "size": 1.1239, "price": 1.1239, "side": "Buy", "trader": tr1, "tforce": "GTC"},
         {"market": child1.id, "size": 1.1239, "price": 1.1239, "side": "Sell", "trader": tr2, "tforce": "GTC"},
     ]
+    # That field is set to 1 here....
     orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    # We need for the market to calculate the ELS, this happens at the start of each epoch using LPs commitments
-    # at the start of each epoch.
-    # https://github.com/vegaprotocol/specs/blob/cosmicelevator/protocol/0042-LIQF-setting_fees_and_rewarding_lps.md#apis-for-fee-factor-calculations---what-should-core-be-exposing
-    utils.scan_for_next_epoch()
 
-    # The calculation window has passed and equity like shares should be allocated to the first child market
-    md_child1 = marketsTrading.get_market_data(child1.id, "liquidityProviderFeeShare")[0]
-    assert md_child1["equityLikeShare"] != "0"
+    md_child1_equity_like_share = wait_for_equity_like_share_greater(child1.id, 0)
 
     # Now we propose the next two successors in the succession chain
     child2 = Market(context, proposer=proposer, parent_market_id=child1.id, insurance_pool_fraction=0.5)
@@ -704,8 +725,8 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
 
     ordersMod.reset_market(context, child3.id, cancel_lps=False)
     md_child3 = marketsTrading.get_market_data(child3.id)
-    md_child3_els = md_child3["liquidityProviderFeeShare"][0]["equityLikeShare"]
-    assert md_child3_els == md_child1["equityLikeShare"]
+    md_child3_els = int(md_child3["liquidityProviderFeeShare"][0]["equityLikeShare"])
+    assert md_child3_els == md_child1_equity_like_share
 
     # Now enact child2 and make sure it goes into continuous trading
     assert governMod.CheckFinalProposalState(context, "", "Enacted", propId=child2.id, max_wait=30)
@@ -714,9 +735,9 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     md_child2 = marketsTrading.get_market_data(child2.id)
     md_child3 = marketsTrading.get_market_data(child3.id)
 
-    md_child2_els = md_child2["liquidityProviderFeeShare"][0]["equityLikeShare"]
-    md_child3_els = md_child3["liquidityProviderFeeShare"][0]["equityLikeShare"]
+    md_child2_els = int(md_child2["liquidityProviderFeeShare"][0]["equityLikeShare"])
+    md_child3_els = int(md_child3["liquidityProviderFeeShare"][0]["equityLikeShare"])
 
     # Now that child2 has been enacted, the ELS of child2 and child3 should be the same as that of child1
-    assert md_child2_els == md_child1["equityLikeShare"]
-    assert md_child3_els == md_child1["equityLikeShare"]
+    assert md_child2_els == md_child1_equity_like_share
+    assert md_child3_els == md_child1_equity_like_share
