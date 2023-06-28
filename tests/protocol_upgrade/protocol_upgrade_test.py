@@ -1951,36 +1951,66 @@ def test_oracle_terminate_during_protocol_upgrade(context):
 
 @pytest.mark.gov_transfers
 @pytest.mark.network_infra
-def test_oracle_terminate_during_protocol_upgrade(context, proposer):
+def test_governance_transfers_during_protocol_upgrade(context, proposer):
     """
     Transfer proposals in either a pre or post enactment state are restored after a protocol upgrade (0028-GOVE-102).
+
+    Recurring transfers proposed before an upgrade which start before, during or after an upgrade should complete on the
+     proposed end epoch (0028-GOVE-130)
+
+    One off delivery transfers proposed before an upgrade which are due to start during or after an upgrade should
+    complete either when the network is available again or at the proposed delivery date/time (0028-GOVE-131)
     """
     # Need no visor for this network, so that we can stop the network for as long as needed during upgrade.
     tag = FUTURE_VERSION_TAG
 
-    # build two transfers, one long running open proposal and one enacted proposal
-    destination_account = marketsTrading.traders(context, trader_type="gov_transfers_PLUP")[0]
-    _transfer_enacted = governMod.GovernanceTransfer(
-        transfer_type="All_Or_Nothing",
-        amount=0.5,
-        source_type="Reward",
-        destination_type="General",
-        destination=destination_account,
-        asset_id=settings.context["AssetID"],
-    )
-    _transfer_enacted.propose(proposer)
+    # build selection of transfers, active and dormant to test survivability across upgrade
+    destination_accounts = rewardMod.setup_treasury_data(count=4)
 
-    _transfer_open = governMod.GovernanceTransfer(
+    _transfer_one_off_delivered = governMod.GovernanceTransfer(
         transfer_type="All_Or_Nothing",
         amount=0.5,
         source_type="Reward",
         destination_type="General",
-        destination=destination_account,
-        asset_id=settings.context["AssetID"],
-        closeTimeOffset=120,
-        enactTimeOffset=122,
+        destination=destination_accounts[0],
+        asset_id=settings.context["gov_transfer_asset_0"],
     )
-    _transfer_open.propose(proposer, state="Open")
+    _transfer_one_off_delivered.propose(proposer)
+
+    _transfer_enacted_dormant = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=destination_accounts[1],
+        asset_id=settings.context["gov_transfer_asset_1"],
+        transfer_deliver_on=time.time() + 80,  # expected to complete sometime after full restart
+    )
+    _transfer_enacted_dormant.propose(proposer)
+
+    _transfer_recurr_dormant = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=destination_accounts[2],
+        asset_id=settings.context["gov_transfer_asset_2"],
+        start_offset=8,
+        end_offset=8,  # expected to complete immediately on full restart
+    )
+    _transfer_recurr_dormant.propose(proposer)
+
+    _transfer_recurr_active = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=destination_accounts[3],
+        asset_id=settings.context["gov_transfer_asset_3"],
+        start_offset=2,
+        end_offset=20,  # expected to resume after full restart and complete
+    )
+    _transfer_recurr_active.propose(proposer)
 
     # Ask VC to prep the directories for upgrade
     network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
@@ -2002,6 +2032,56 @@ def test_oracle_terminate_during_protocol_upgrade(context, proposer):
     )
 
     # check for existence of transfer proposals
+    assert len(governMod.GetProposalByID(_transfer_one_off_delivered.id)) == 1
+    assert len(governMod.GetProposalByID(_transfer_enacted_dormant.id)) == 1
+    assert len(governMod.GetProposalByID(_transfer_recurr_dormant.id)) == 1
+    assert len(governMod.GetProposalByID(_transfer_recurr_active.id)) == 1
 
-    assert len(governMod.GetProposalByID(_transfer_enacted.id)) == 1
-    assert len(governMod.GetProposalByID(_transfer_open.id)) == 1
+    assert len(_transfer_one_off_delivered.wait_for_transfer_status(status="STATUS_DONE")) > 0
+    assert len(_transfer_enacted_dormant.wait_for_transfer_status(status="STATUS_DONE")) > 0
+    assert len(_transfer_recurr_dormant.wait_for_transfer_status(status="STATUS_DONE")) > 0
+    assert len(_transfer_recurr_active.wait_for_transfer_status(status="STATUS_DONE", timeout=30)) > 0
+
+    # check expected balances reconcile
+    post_source_balance = _transfer_one_off_delivered.get_source_account_balance()
+    post_destination_balance = _transfer_one_off_delivered.get_destination_account_balance()
+    assert (
+        post_source_balance
+        == _transfer_one_off_delivered.pre_source_balance - _transfer_one_off_delivered.calc_transfer_amount
+    )
+    assert (
+        post_destination_balance
+        == _transfer_one_off_delivered.pre_destination_balance + _transfer_one_off_delivered.calc_transfer_amount
+    )
+
+    post_source_balance = _transfer_enacted_dormant.get_source_account_balance()
+    post_destination_balance = _transfer_enacted_dormant.get_destination_account_balance()
+    assert (
+        post_source_balance
+        == _transfer_enacted_dormant.pre_source_balance - _transfer_enacted_dormant.calc_transfer_amount
+    )
+    assert (
+        post_destination_balance
+        == _transfer_enacted_dormant.pre_destination_balance + _transfer_enacted_dormant.calc_transfer_amount
+    )
+
+    post_source_balance = _transfer_recurr_dormant.get_source_account_balance()
+    post_destination_balance = _transfer_recurr_dormant.get_destination_account_balance()
+    assert (
+        post_source_balance
+        == _transfer_recurr_dormant.pre_source_balance - _transfer_recurr_dormant.calc_transfer_amount
+    )
+    assert (
+        post_destination_balance
+        == _transfer_recurr_dormant.pre_destination_balance + _transfer_recurr_dormant.calc_transfer_amount
+    )
+
+    post_source_balance = _transfer_recurr_active.get_source_account_balance()
+    post_destination_balance = _transfer_recurr_active.get_destination_account_balance()
+    assert (
+        post_source_balance == _transfer_recurr_active.pre_source_balance - _transfer_recurr_active.calc_transfer_amount
+    )
+    assert (
+        post_destination_balance
+        == _transfer_recurr_active.pre_destination_balance + _transfer_recurr_active.calc_transfer_amount
+    )

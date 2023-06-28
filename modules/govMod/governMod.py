@@ -1357,7 +1357,7 @@ class GovernanceTransfer(Proposal):
             self.calc_transfer_amount = min_calculated
 
     @timefunc
-    def confirm_transfer_persisted(self, status_to_find="STATUS_DONE", vote_count=1):
+    def confirm_transfer_persisted(self, status_to_find="STATUS_DONE", vote_count=1, expected=True):
         """
         Search for transfer event using proposal id
         """
@@ -1382,6 +1382,12 @@ class GovernanceTransfer(Proposal):
             rows_reqd=1,
             tmout=time.time() + tmout,
         )
+        if not expected:
+            assert (
+                len(self.transfer_events) == 0
+            ), f"Didnt expect any transfer events but found some {self.transfer_events}"
+            return
+
         self.check_transfer_event()
         self.assert_transfer_event(self.transfer_events[0])
 
@@ -1390,6 +1396,15 @@ class GovernanceTransfer(Proposal):
         assert len(GetProposalByID(self.id)) > 0
         assert CheckFinalProposalState(settings.context, self.ref, max_wait=5, state="Enacted")
         assert GetVoteCountForProposalId(settings.context, self.id, "yes") == vote_count
+
+    def wait_for_transfer_status(self, status, timeout=10):
+        transfer_events = utils.scan_events(
+            busEventTypeDict.get("Transfer")["Name"],
+            search_list=[self.id, status],
+            rows_reqd=1,
+            tmout=time.time() + timeout,
+        )
+        return transfer_events
 
     def check_transfer_event(self):
         if len(self.transfer_events) == 0:

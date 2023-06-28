@@ -1037,3 +1037,39 @@ def check_reward_payouts_from_events_no_epoch(
             assert reward_payout["rewardPayout"]["asset"] == asset_id
             assert reward_payout["rewardPayout"]["amount"] == amount
             assert reward_payout["rewardPayout"]["percentOfTotalReward"] == percentage_reward
+
+
+def setup_treasury_data(asset_name="gov_transfer_asset", trader_type="treasury", count=1):
+    destination_accounts = []
+    base = asset_name
+    source_trader = trader_type + "_source"
+    dest_trader = trader_type + "_dest"
+    for tr in range(count):
+        suffix = f"_{tr}"
+        astsMod.create_asset(settings.context, asset_name=base + suffix)
+        trader = marketsTrading.traders(
+            settings.context,
+            trader_type=source_trader + suffix,
+            asset_to_deposit=base + suffix,
+            new_trader_set=True,
+            deposit=True,
+            deposit_amount=100_000,
+        )[0]
+        fund_global_reward_account(
+            context=settings.context,
+            token_amount=100,
+            asset_id=settings.context[base + suffix],
+            from_account=trader,
+        )
+
+        destination_trader = marketsTrading.traders(
+            settings.context,
+            deposit=True,
+            update_balance=True,
+            asset_to_deposit=base + suffix,
+            deposit_amount=0.00001,
+            trader_type=dest_trader + suffix,
+        )[0]
+        destination_accounts.append(destination_trader)
+
+    return destination_accounts

@@ -14,6 +14,7 @@ from modules.govMod import governMod
 from modules.govMod.governMod import GovernanceTransfer
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
+from modules.orderMod import ordersMod
 from modules.rewardMod import rewardMod
 from modules.transferMod import transferMod
 from modules.utils import utils
@@ -21,15 +22,14 @@ from modules.utils import utils
 random_key = secrets.token_hex(64)
 
 
-
 @pytest.fixture(autouse=True)
 def setup_governance_asset():
-
     astsMod.create_asset(settings.context, asset_name="gov_transfer_asset")
     prev_spam = networkMod.get_network_param("spam.protection.max.proposals").network_parameter.value
     governMod.param_change(settings.context, keyChange="spam.protection.max.proposals", valChange="999")
     yield
     governMod.param_change(settings.context, keyChange="spam.protection.max.proposals", valChange=prev_spam)
+
 
 @pytest.fixture(scope="module")
 def transfer_asset():
@@ -122,6 +122,10 @@ def test_gov_transfer_one_off_reward_general(proposer, general_funding, treasury
     A proposal to transfer tokens between Network treasury and Party general account(s) is valid (0028-GOVE-128)
     Governance transfer proposal and all associated data are returned via the governance APIs (0028-GOVE-074)
     Source can be left blank for a transfer type of Network Treasury (0028-GOVE-079)
+
+    For enacted proposals a token transfer will occur at the time of enactment between the source and destination
+    account if sufficient tokens are held in the source account. A transaction result event will show the successful
+    transfer between two accounts (0028-GOVE-094)
     """
 
     _transfer = GovernanceTransfer(
@@ -146,7 +150,7 @@ def test_gov_transfer_one_off_reward_general(proposer, general_funding, treasury
 def test_gov_transfer_one_off_insurance_general(proposer, transfer_market, general_funding):
     """
     A proposal to transfer tokens between Market insurance pool account and Party account(s) is valid (0028-GOVE-120)
-    
+
     """
 
     _transfer = GovernanceTransfer(
@@ -305,6 +309,87 @@ def test_gov_transfer_invalid_types(asset, proposer):
         )
         assert any(field in _transfer.wallet_exception for field in ["source_type", "destination_type"])
 
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_governance_transfers_market_types(proposer, treasury_funding):
+    """
+    Transfers cannot occur for settled markets and a transaction result event will show the transfer failing with an
+    appropriate message (0028-GOVE-097)
+
+    Transfers can occur for terminated markets (0028-GOVE-096)
+    """
+    _market = governMod.Market(settings.context, proposer, assetId=settings.context["gov_transfer_asset"])
+    _market.propose(proposer)
+
+    # pending market
+    _transfer = GovernanceTransfer(
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=_market.id,
+        asset_id=settings.context["gov_transfer_asset"],
+    )
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    _transfer = GovernanceTransfer(
+        source_type="Insurance",
+        source=_market.id,
+        destination_type="Reward",
+        asset_id=settings.context["gov_transfer_asset"],
+    )
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    ordersMod.reset_market(settings.context, _market.id, asset_to_use="gov_transfer_asset")
+
+    # terminated
+    _market.oracle.send_message(pubkey=_market.oracle.term_public_key, message={_market.oracle.term_key_name: "True"})
+    marketsTrading.wait_for_market_terminated(_market.id, 5)
+
+    _transfer = GovernanceTransfer(
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=_market.id,
+        asset_id=settings.context["gov_transfer_asset"],
+    )
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    _transfer = GovernanceTransfer(
+        source_type="Insurance",
+        source=_market.id,
+        destination_type="Reward",
+        asset_id=settings.context["gov_transfer_asset"],
+    )
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # settled - should fail
+    _market.oracle.send_settlement_data(100)
+    marketsTrading.wait_for_market_settled(_market.id)
+
+    _transfer = GovernanceTransfer(
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=_market.id,
+        asset_id=settings.context["gov_transfer_asset"],
+    )
+    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
+    assert "PROPOSAL_ERROR_GOVERNANCE_TRANSFER_PROPOSAL_INVALID" in _transfer.rejection_reason
+    _transfer.confirm_transfer_persisted(expected=False)
+
+    _transfer = GovernanceTransfer(
+        source_type="Insurance",
+        source=_market.id,
+        destination_type="Reward",
+        asset_id=settings.context["gov_transfer_asset"],
+    )
+    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
+    assert "PROPOSAL_ERROR_GOVERNANCE_TRANSFER_PROPOSAL_INVALID" in _transfer.rejection_reason
+    _transfer.confirm_transfer_persisted(expected=False)
+
+
 @pytest.mark.full
 @pytest.mark.gov_transfers
 def test_governance_transfer_invalid_market_account(proposer, transfer_market):
@@ -313,6 +398,9 @@ def test_governance_transfer_invalid_market_account(proposer, transfer_market):
     For transfer source types of Market Insurance the destination must be a valid market ID else is rejected (0028-GOVE-091)
     Destination must be a valid Vega public key for a transfer type of Party else is rejected (0028-GOVE-089)
     Source and destination type cannot be the same value else the proposal will be rejected (0028-GOVE-087)
+    Transfers can be proposed between market insurance accounts but source and destination accounts cannot be the same
+    value else the proposal will be rejected (0028-GOVE-088)
+
     """
     invalid_market_address = settings.context["pubkeys"][proposer]
     _transfer = GovernanceTransfer(
@@ -399,7 +487,10 @@ def test_governance_transfer_invalid_market_account(proposer, transfer_market):
     )
 
     _transfer.propose(proposer, wallet_exception_expected=True)
-    assert f"proposal_submission.terms.change.new_transfer.changes.destination (is not a valid value)" in _transfer.wallet_exception
+    assert (
+        f"proposal_submission.terms.change.new_transfer.changes.destination (is not a valid value)"
+        in _transfer.wallet_exception
+    )
 
 
 @pytest.mark.full
@@ -422,7 +513,10 @@ def test_governance_transfer_invalid_asset(proposer, transfer_market):
     )
 
     _transfer.propose(proposer, wallet_exception_expected=True)
-    assert "proposal_submission.terms.change.new_transfer.changes.destination (is not a valid value)" in _transfer.wallet_exception
+    assert (
+        "proposal_submission.terms.change.new_transfer.changes.destination (is not a valid value)"
+        in _transfer.wallet_exception
+    )
 
     _transfer = GovernanceTransfer(
         source_type="Insurance",
@@ -793,6 +887,12 @@ def test_governance_transfer_confirm_recurring_amounts(proposer, treasury_fundin
 
     _transfer.propose(proposer)
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+
+    # When a transfer gets enacted it emits transfer event similar to regular transfer events from regular transfers,
+    # however with governance-recurring types. At the time of enactment no amount is attached to the transfer and it
+    # will show 0.(0028-GOVE-106)
+    assert int(json.loads(_transfer.transfer_events[0])["transfer"]["amount"]) == 0
+
     _transfer.confirm_recurring_epochs()
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
 
@@ -1083,3 +1183,61 @@ def test_governance_transfer_cancel_not_started(proposer, general_funding, treas
     _transfer.confirm_recurring_epochs()
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
     _cancel_transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_governance_transfers_proposal_timings(proposer, treasury_funding, general_funding):
+    """
+    The proposal will allow standard proposal fields to control timings on closing the voting period and enactment
+     time, these will be validated in the same way as other proposals (0028-GOVE-092)
+    """
+
+    # starting recurring transfer before enacted prooposal
+    _transfer = GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=settings.context["gov_transfer_asset"],
+        start_offset=5,
+        end_offset=5,
+        closeTimeOffset=20,
+        enactTimeOffset=19,
+    )
+
+    _transfer.propose(proposer, wallet_exception_expected=True)
+    assert "cannot be after enactment time" in _transfer.wallet_exception
+
+    _transfer = GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=settings.context["gov_transfer_asset"],
+        start_offset=30,
+        end_offset=30,
+        closeTimeOffset=20,
+        enactTimeOffset=19,
+    )
+
+    _transfer.propose(proposer, wallet_exception_expected=True)
+    assert "cannot be after enactment time" in _transfer.wallet_exception
+
+    _transfer = GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=settings.context["gov_transfer_asset"],
+        start_offset=30,
+        end_offset=30,
+        enactTimeOffset=20,
+    )
+    _transfer.propose(proposer, state="Passed")
+    governMod.wait_for_proposal_state(prop_id=_transfer.id, state="STATE_ENACTED", wait=20)
+    _cancel_transfer = GovernanceTransfer(transfer_id=_transfer.id)
+    _cancel_transfer.propose(proposer)

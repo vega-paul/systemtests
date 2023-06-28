@@ -1518,10 +1518,10 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
         number_of_epochs2 * _transfer_recurr_dormant.calc_transfer_amount
     )
 
-
     _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_DONE", vote_count=0)
     post_source_balance = _transfer_one_off.get_source_account_balance()
     post_destination_balance = _transfer_one_off.get_destination_account_balance()
     assert post_source_balance == _transfer_one_off.pre_source_balance - _transfer_one_off.calc_transfer_amount
-    assert post_destination_balance == _transfer_one_off.pre_destination_balance +  _transfer_one_off.calc_transfer_amount
-
+    assert (
+        post_destination_balance == _transfer_one_off.pre_destination_balance + _transfer_one_off.calc_transfer_amount
+    )
