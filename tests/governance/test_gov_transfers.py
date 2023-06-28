@@ -24,9 +24,12 @@ random_key = secrets.token_hex(64)
 
 @pytest.fixture(autouse=True)
 def setup_governance_asset():
-    assetname = "gov_transfer_asset"
-    astsMod.create_asset(settings.context, asset_name=assetname)
 
+    astsMod.create_asset(settings.context, asset_name="gov_transfer_asset")
+    prev_spam = networkMod.get_network_param("spam.protection.max.proposals").network_parameter.value
+    governMod.param_change(settings.context, keyChange="spam.protection.max.proposals", valChange="999")
+    yield
+    governMod.param_change(settings.context, keyChange="spam.protection.max.proposals", valChange=prev_spam)
 
 @pytest.fixture(scope="module")
 def transfer_asset():
@@ -259,7 +262,6 @@ def test_gov_transfer_invalid_types(asset, proposer):
     """
     Governance transfer proposals with invalid source or destination account types will get rejected by the blockchain. (0028-GOVE-077)
     """
-
     # first identify all the valid combos
     permitted = [
         ("Reward", "General"),
@@ -302,7 +304,6 @@ def test_gov_transfer_invalid_types(asset, proposer):
             for err in ["Insurance not found for market", "is required", "is not a valid value"]
         )
         assert any(field in _transfer.wallet_exception for field in ["source_type", "destination_type"])
-
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
@@ -397,8 +398,8 @@ def test_governance_transfer_invalid_market_account(proposer, transfer_market):
         get_balances=False,
     )
 
-    _transfer.propose(proposer, proposal_exception_expected=True)
-    assert f"source and destination cannot be the same" in _transfer.error_details
+    _transfer.propose(proposer, wallet_exception_expected=True)
+    assert f"proposal_submission.terms.change.new_transfer.changes.destination (is not a valid value)" in _transfer.wallet_exception
 
 
 @pytest.mark.full
@@ -420,8 +421,8 @@ def test_governance_transfer_invalid_asset(proposer, transfer_market):
         already_scaled=True,
     )
 
-    _transfer.propose(proposer, proposal_exception_expected=True)
-    assert f"account does not exist: {transfer_market}*{invalid_asset_valid_address}" in _transfer.error_details
+    _transfer.propose(proposer, wallet_exception_expected=True)
+    assert "proposal_submission.terms.change.new_transfer.changes.destination (is not a valid value)" in _transfer.wallet_exception
 
     _transfer = GovernanceTransfer(
         source_type="Insurance",

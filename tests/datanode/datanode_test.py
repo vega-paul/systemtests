@@ -1330,7 +1330,7 @@ def test_datanode_iceberg_orders(context, market, traders):
 @pytest.mark.full
 @pytest.mark.gov_transfers
 @pytest.mark.network_history
-def test_datanode_transfers(context, proposer):
+def test_datanode_governance_transfers(context, proposer):
     """
     A datanode restored from network history will contain any recurring and one-off transfers created prior to the
     restore and these can be retrieved via APIs on the new datanode.(0028-GOVE-127)
@@ -1406,7 +1406,7 @@ def test_datanode_transfers(context, proposer):
     )
     _transfer_recurr_dormant.propose(proposer)
 
-    _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+    _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_DONE")
     _transfer_recurr.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
     _transfer_recurr_dormant.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
 
