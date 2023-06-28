@@ -1378,72 +1378,7 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
 
     # setup three reward assets - deposited
 
-    assetname1 = "gov_transfer_asset1"
-    assetname2 = "gov_transfer_asset2"
-    assetname3 = "gov_transfer_asset3"
-    astsMod.create_asset(context, asset_name=assetname1)
-    astsMod.create_asset(context, asset_name=assetname2)
-    astsMod.create_asset(context, asset_name=assetname3)
-
-    marketsTrading.traders(
-        context,
-        deposit=True,
-        update_balance=True,
-        asset_to_deposit=assetname1,
-        deposit_amount=100_000,
-        trader_type="treasury_depositor1",
-    )
-    marketsTrading.traders(
-        context,
-        deposit=True,
-        update_balance=True,
-        asset_to_deposit=assetname2,
-        deposit_amount=100_000,
-        trader_type="treasury_depositor2",
-    )
-    marketsTrading.traders(
-        context,
-        deposit=True,
-        update_balance=True,
-        asset_to_deposit=assetname3,
-        deposit_amount=100_000,
-        trader_type="treasury_depositor3",
-    )
-
-    rewardMod.fund_global_reward_account(
-        context=context, token_amount=100, asset_id=context[assetname1], from_account=context["treasury_depositor1"][0]
-    )
-    rewardMod.fund_global_reward_account(
-        context=context, token_amount=100, asset_id=context[assetname2], from_account=context["treasury_depositor2"][0]
-    )
-    rewardMod.fund_global_reward_account(
-        context=context, token_amount=100, asset_id=context[assetname3], from_account=context["treasury_depositor3"][0]
-    )
-
-    general_funding1 = marketsTrading.traders(
-        context,
-        deposit=True,
-        update_balance=True,
-        asset_to_deposit=assetname1,
-        deposit_amount=0.00001,
-        trader_type="gov_transfer_party",
-    )[0]
-    general_funding2 = marketsTrading.traders(
-        context,
-        deposit=True,
-        update_balance=True,
-        asset_to_deposit=assetname2,
-        deposit_amount=0.00001,
-        trader_type="gov_transfer_party",
-    )[0]
-    general_funding3 = marketsTrading.traders(
-        context,
-        deposit=True,
-        update_balance=True,
-        asset_to_deposit=assetname3,
-        deposit_amount=0.00001,
-        trader_type="gov_transfer_party",
-    )[0]
+    destination_accounts = rewardMod.setup_treasury_data(count=3)
 
     # active one-off - will attempt delivery during restart
     _transfer_one_off = governMod.GovernanceTransfer(
@@ -1452,8 +1387,8 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
         transfer_deliver_on=int(time.time() + 60),
         source_type="Reward",
         destination_type="General",
-        destination=general_funding1,
-        asset_id=settings.context["gov_transfer_asset1"],
+        destination=destination_accounts[0],
+        asset_id=settings.context["gov_transfer_asset0"],
     )
     _transfer_one_off.propose(proposer)
 
@@ -1463,8 +1398,8 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
         amount=0.1,
         source_type="Reward",
         destination_type="General",
-        destination=general_funding2,
-        asset_id=context["gov_transfer_asset2"],
+        destination=destination_accounts[1],
+        asset_id=context["gov_transfer_asset1"],
         start_offset=2,
         end_offset=12,
     )
@@ -1477,8 +1412,8 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
         amount=0.2,
         source_type="Reward",
         destination_type="General",
-        destination=general_funding3,
-        asset_id=context["gov_transfer_asset3"],
+        destination=destination_accounts[2],
+        asset_id=context["gov_transfer_asset2"],
         start_offset=20,
         end_offset=20,
     )
