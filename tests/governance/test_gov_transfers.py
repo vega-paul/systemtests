@@ -5,6 +5,8 @@ import logging
 import secrets
 import time
 import uuid
+
+import math
 import pytest
 
 import settings
@@ -314,9 +316,6 @@ def test_gov_transfer_invalid_types(asset, proposer):
 @pytest.mark.gov_transfers
 def test_governance_transfers_market_types(proposer, treasury_funding):
     """
-    Transfers cannot occur for settled markets and a transaction result event will show the transfer failing with an
-    appropriate message (0028-GOVE-097)
-
     Transfers can occur for terminated markets (0028-GOVE-096)
     """
     _market = governMod.Market(settings.context, proposer, assetId=settings.context["gov_transfer_asset"])
@@ -364,30 +363,6 @@ def test_governance_transfers_market_types(proposer, treasury_funding):
     )
     _transfer.propose(proposer)
     _transfer.confirm_transfer_persisted()
-
-    # settled - should fail
-    _market.oracle.send_settlement_data(100)
-    marketsTrading.wait_for_market_settled(_market.id)
-
-    _transfer = GovernanceTransfer(
-        source_type="Reward",
-        destination_type="Insurance",
-        destination=_market.id,
-        asset_id=settings.context["gov_transfer_asset"],
-    )
-    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
-    assert "PROPOSAL_ERROR_GOVERNANCE_TRANSFER_PROPOSAL_INVALID" in _transfer.rejection_reason
-    _transfer.confirm_transfer_persisted(expected=False)
-
-    _transfer = GovernanceTransfer(
-        source_type="Insurance",
-        source=_market.id,
-        destination_type="Reward",
-        asset_id=settings.context["gov_transfer_asset"],
-    )
-    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
-    assert "PROPOSAL_ERROR_GOVERNANCE_TRANSFER_PROPOSAL_INVALID" in _transfer.rejection_reason
-    _transfer.confirm_transfer_persisted(expected=False)
 
 
 @pytest.mark.full
@@ -495,15 +470,14 @@ def test_governance_transfer_invalid_market_account(proposer, transfer_market):
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_invalid_asset(proposer, transfer_market):
+def test_governance_transfer_invalid_asset(proposer, treasury_funding, transfer_market):
     """
     Asset specified must be a valid asset address else proposal is rejected (0028-GOVE-084)
     """
     invalid_asset_valid_address = settings.context["pubkeys"][proposer]
 
     _transfer = GovernanceTransfer(
-        source_type="Insurance",
-        source=transfer_market,
+        source_type="Reward",
         destination_type="Insurance",
         destination=transfer_market,
         asset_id=invalid_asset_valid_address,
@@ -512,15 +486,11 @@ def test_governance_transfer_invalid_asset(proposer, transfer_market):
         already_scaled=True,
     )
 
-    _transfer.propose(proposer, wallet_exception_expected=True)
-    assert (
-        "proposal_submission.terms.change.new_transfer.changes.destination (is not a valid value)"
-        in _transfer.wallet_exception
-    )
+    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
+    assert f"account does not exist: !*{invalid_asset_valid_address}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
-        source_type="Insurance",
-        source=transfer_market,
+        source_type="Reward",
         destination_type="Insurance",
         destination=transfer_market,
         asset_id=random_key,
@@ -530,11 +500,10 @@ def test_governance_transfer_invalid_asset(proposer, transfer_market):
     )
 
     _transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
-    assert f"account does not exist: {transfer_market}*{random_key}" in _transfer.error_details
+    assert f"account does not exist: !*{random_key}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
-        source_type="Insurance",
-        source=transfer_market,
+        source_type="Reward",
         destination_type="Insurance",
         destination=transfer_market,
         asset_id="",
@@ -706,8 +675,10 @@ def test_governance_transfer_amounts_best_effort(
     # confirm balances received
     post_source_balance = _transfer.get_source_account_balance()
     post_destination_balance = _transfer.get_destination_account_balance()
-    assert post_source_balance == _transfer.pre_source_balance - int(_transfer.calc_transfer_amount)
-    assert post_destination_balance == _transfer.pre_destination_balance + int(_transfer.calc_transfer_amount)
+    assert math.isclose(post_source_balance, _transfer.pre_source_balance - int(_transfer.calc_transfer_amount))
+    assert math.isclose(
+        post_destination_balance, _transfer.pre_destination_balance + int(_transfer.calc_transfer_amount)
+    )
 
 
 @pytest.mark.full

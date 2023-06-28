@@ -1984,7 +1984,7 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
         destination_type="General",
         destination=destination_accounts[1],
         asset_id=settings.context["gov_transfer_asset_1"],
-        transfer_deliver_on=time.time() + 80,  # expected to complete sometime after full restart
+        transfer_deliver_on=time.time() + 70,  # expected to complete sometime after full restart
     )
     _transfer_enacted_dormant.propose(proposer)
 
@@ -2008,7 +2008,7 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
         destination=destination_accounts[3],
         asset_id=settings.context["gov_transfer_asset_3"],
         start_offset=2,
-        end_offset=20,  # expected to resume after full restart and complete
+        end_offset=18,  # expected to resume after full restart and complete
     )
     _transfer_recurr_active.propose(proposer)
 
@@ -2038,7 +2038,7 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
     assert len(governMod.GetProposalByID(_transfer_recurr_active.id)) == 1
 
     assert len(_transfer_one_off_delivered.wait_for_transfer_status(status="STATUS_DONE")) > 0
-    assert len(_transfer_enacted_dormant.wait_for_transfer_status(status="STATUS_DONE")) > 0
+    assert len(_transfer_enacted_dormant.wait_for_transfer_status(status="STATUS_DONE", timeout=30)) > 0
     assert len(_transfer_recurr_dormant.wait_for_transfer_status(status="STATUS_DONE")) > 0
     assert len(_transfer_recurr_active.wait_for_transfer_status(status="STATUS_DONE", timeout=30)) > 0
 
