@@ -709,6 +709,33 @@ def test_modify_the_parent_of_a_pending_market(context, proposer):
 
     assert marketsTrading.get_market(child.id)["parentId"] == parent2.id
 
+def wait_for_equity_like_share(market_id, value, timeout=5):
+    now = time.time()
+    while time.time() < now + timeout:
+        found_value = int(marketsTrading.get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
+        if found_value == int(value):
+            logging.info(f"Hooray")
+            return found_value
+        time.sleep(0.2)
+
+    raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} : {value}. Found: {found_value}")
+
+
+def wait_for_equity_like_share_greater(market_id, value, timeout=5):
+    now = time.time()
+    while time.time() < now + timeout:
+        try:
+            found_value = int(marketsTrading.get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
+            if found_value > int(value):
+                logging.info(f"Hooray")
+                return found_value
+            logging.info(f"Did not find expected liquidityProviderFeeShare value. Found: {found_value}")
+        except IndexError as e:
+            logging.info(f"No liquidityProviderFeeShare found for market. Waiting...")
+        time.sleep(0.2)
+
+    raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} > {value}. Found: {found_value}")
+
 
 @pytest.mark.successor_markets
 @pytest.mark.markets
@@ -847,3 +874,37 @@ def test_first_child_is_only_successor(context, proposer, traders):
 
     ordersMod.reset_market(context, market=child1.id)
     # Check child 2 and 3 are now rejected
+    raise AssertionError(f"Finish implementing test!")
+
+
+def test_parent_of_successor_in_proposed_state(context, proposer):
+    """
+    0081-SUCM-008 - Successor markets can be enacted if the parent market is still in the "proposed" state. There is no virtual stake to copy over and no insurance pool balance to transfer
+    """
+    # Make a parent which will still be "proposed" when the new market leaves opening auction
+    parent = Market(context, proposer=proposer, closeTimeOffset=30, enactTimeOffset=31)
+    parent.propose(proposer, state="Open")
+
+    # Propose a child and take it straight out of opening auction
+    # TODO: Swap test to do submit lp and check it gets bond returned?
+    child = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5, submit_lp=False)
+    child.propose(proposer, state="Passed")
+
+    marketsTrading.wait_for_market_state(child.id, expected_state="STATE_REJECTED")
+    assert marketsTrading.get_market_data(child.id, "marketTradingMode") == "CLOSED?!"
+    import pdb; pdb.set_trace()
+
+    ordersMod.reset_market(context, market=child.id)
+
+    # Check we did it all in itme.
+    marketsTrading.wait_for_market_state(market_id=parent.id, expected_state="PROPOSED") # Possibly pending?
+    marketsTrading.wait_for_market_state(market_id=child.id, expected_state="CONTINUOUS")
+
+    # TODO: Check the insurance balance of child.
+    # Now finish enacting parent:
+    parent.vote()
+    marketsTrading.wait_for_market_state(market_id=parent.id, expected_state="PENDING")
+    ordersMod.reset_market(context, market=parent.id)
+    import pdb;pdb.set_trace()
+    # TODO: Check the insurance balance of child and parent.
+    raise AssertionError(f"Finish implementing test!")
