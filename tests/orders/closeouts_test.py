@@ -6,7 +6,6 @@ from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.rewardMod import rewardMod
-from decimal import Decimal
 import logging
 
 from modules.utils import utils
@@ -30,7 +29,7 @@ def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
 
     Covers AC: 0015-INSR-002
     """
-    asset_name = f"closeout_asset_{utils.stringRand}"
+    asset_name = f"closeout_asset_{utils.stringRand(10)}"
     assetId = astsMod.create_asset(context=context, asset_name=asset_name)
 
     # market2 - Active state
@@ -62,9 +61,7 @@ def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
     market1.oracle.send_settlement_data(1)
     marketsTrading.wait_for_market_settled(market1.id)
 
-    market1_insurance = accountsMod.get_market_accounts(market_id=market1.id, acct_type="Insurance", asset_id=assetId)[
-        "balance"
-    ]
+    market1_insurance = accountsMod.wait_for_market_acc_balance(market1.id, "Insurance", assetId)
     assert int(market1_insurance) == 0, f"Settled market insurance pool contains tokens?"
 
     # work out distribution

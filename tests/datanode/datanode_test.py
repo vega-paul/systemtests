@@ -20,7 +20,7 @@ from tests.API.graphql_test import *
 import settings
 from concurrent.futures import ThreadPoolExecutor
 from toxiproxy import Toxiproxy
-from modules.orderMod.ordersMod import limit_order_submit
+from modules.orderMod import ordersMod
 import urllib.parse
 import requests
 
@@ -1277,3 +1277,50 @@ def test_datanode_with_network_history_disabled(context):
     apiMod.execute_and_compare_graphql_query_results(
         query=parties_query, restored_datanode_client=datanode_gql_client, assert_data_match=True
     )
+
+
+@pytest.mark.full
+@pytest.mark.network_history
+@pytest.mark.iceberg
+def test_datanode_iceberg_orders(context, market, traders):
+    """
+    All data pertaining to iceberg orders is saved and can be restored using the snapshot (0014-ORDT-035)
+    API end points should be available to query initial peak size, minimum peak size, quantity,
+    displayed quantity and remaining (0014-ORDT-036)
+    """
+    # First create the iceberg order
+    total_size = 100
+    initial_peak_size = 10
+    minimum_peak_size = 5
+
+    ord_ref, id = ordersMod.iceberg_order_submit(
+        context,
+        market=market,
+        price=950,
+        size=total_size,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+        expireInSecs=0,
+        confirm_order=True,
+        confirm_status=True,
+        peak_size=initial_peak_size,
+        minimum_visible_size=minimum_peak_size,
+        post_only=False,
+        reduce_only=False,
+    )
+    # Then wait for a new snapshot to be created
+    utils.wait_for_new_snapshot()
+
+    # Then create a new datanode from latest network history
+    datanode = networkMod.add_datanode(
+        context=context,
+        datanode_start_block="FROM_LATEST",
+        core_node_start_block="FROM_OLD_SNAPSHOT",
+        enable_rate_limiting=False,
+    )
+
+    # Then retrieve the iceberg order and check the details
+    iceberg_order = datanode.get_datanode_order_by_ref(order_ref=ord_ref)
+    logging.info(f"Retrieved iceberg order is {iceberg_order}")
+    ordersMod.assert_iceberg_order_fields(iceberg_order=iceberg_order)

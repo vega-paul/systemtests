@@ -5,16 +5,19 @@ import calendar
 import datetime
 import json
 import logging
+import math
 import sys
 import time
 from decimal import Decimal
 from types import SimpleNamespace
 import base64
+import mpmath
 
 import grpc
 import pytest
 from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
+
 from vega import (
     governance_pb2 as gov,
     markets_pb2 as mrkt,
@@ -39,6 +42,7 @@ from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.vegacapsule.network import Token, ERC20Bridge, StakingBridge
 from modules.walletMod import walletsMod
+from modules.rewardMod import rewardMod
 from settings import (
     get_context,
     get_base_url,
@@ -192,6 +196,7 @@ class Proposal:
             if reqd_state != "Rejected"
             else utils.proposalStateDict[reqd_state].get("Name")
         )
+
         self.ref = utils.stringRand(10) if ref is None else ref
         self.proposer = proposer
         self.submission.reference = self.ref
@@ -215,11 +220,14 @@ class Proposal:
 
         # return the first proposal event for the reference - this return multiple events and may not be state expected
         # for asset proposals we received STATE_WAITING_FOR_NODE_VOTE event so need to ensure we search for starting state
+        # and this causes the initial proposal event to take a few more seconds to be emitted in an event
+        # The intial event should be available after proposal submitted regardless of proposal status
 
-        # For reqd proposal rejections the event scan timeout (event_wait_time) needs to be extended a few seconds
-        # to allow for datanode to update and produce event
-        time_to_arrive_on_data_node = 3 if state == "Rejected" else 0
-        self.event_wait_time = self.vote_closure_time + time_to_arrive_on_data_node
+        if self._needs_validation_timestamp:
+            self.event_wait_time = self.proposal_submit_time + 10
+        else:
+            self.event_wait_time = self.proposal_submit_time + 5
+
         self.check_event_exception(proposal_exception_expected, event_type="Proposal")
         self.id = self.event.get("proposal").get("id")
 
@@ -268,12 +276,17 @@ class Proposal:
 
             # even if vote tx failed at wallet then we need to get the final proposal event for required state
 
-            time_to_arrive_on_data_node = 10
-            self.event_wait_time = self.enactment_time + time_to_arrive_on_data_node
+            time_to_arrive_on_data_node = 5
+            if state == "Enacted":
+                self.event_wait_time = utils.nanoseconds_to_seconds(self.enactment_time) + time_to_arrive_on_data_node
+            else:
+                self.event_wait_time = utils.nanoseconds_to_seconds(self.closing_time) + time_to_arrive_on_data_node
+
             self.check_event_exception(proposal_exception_expected, event_type="Proposal")
             if self.state == self.reqd_event_state:
                 self.success = True
                 self.enacted = True if self.state == "STATE_ENACTED" else False
+
             else:
                 error_message = f"Proposal end state {self.state} is not the required state {self.reqd_event_state}- proposal failure"
                 logging.info(error_message)
@@ -387,10 +400,8 @@ class Proposal:
             "proposalSubmission": MessageToDict(self.submission, including_default_value_fields=True),
         }
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.proposer, req)
-        self.submit_block = networkMod.get_api_statistics().statistics.block_height
         self.proposal_submit_time = time.time()
-
-        # assign close/enactment times based on actual trx send timings
+        # assign proposal close time based on actual trx send timings
         if self.close_time is None:
             self.vote_closure_time = self.proposal_submit_time + int(self.closeTimeOffset)
         else:
@@ -472,7 +483,7 @@ class Proposal:
                 logging.info(f"{self.submission=}")
                 raise AssertionError(f"Unexpected wallet/core response {self.wallet_response=}")
             else:
-                logging.info(f"Wallet exception maybe expected and we found <{self.wallet_exception}>")
+                logging.info(f"Wallet exception expected and we found <{self.wallet_exception}>")
         else:
             self.wallet_exception = None
             if wallet_exception_expected is True:
@@ -540,18 +551,19 @@ class Proposal:
                         self.error_details = self.event["proposal"]["errorDetails"]
                         self.rejection_reason = self.event["proposal"]["reason"]
                     except KeyError:
-                        logging.info(f"Failed to get all error fields from faolure event - this may be ok")
+                        logging.info(f"Failed to get all error fields from failure event - this may be ok")
                         pass
         else:
             self.event = json.loads(event_thread.result[0])  # found proposal event at reqd state
             if event_type == "Proposal":
                 self.state = self.event["proposal"]["state"]
                 self.state_block = self.event["id"].split("-")[0]
+                self.end_state_epoch = networkMod.get_api_epoch_data()["seq"]
                 # store final proposal state from event
         if event_type == "Proposal" and self.event is not None:
             self.grab_error_event_details(
                 self.event
-            )  # regardless, grab any rejection/delined details from proposal event
+            )  # regardless, grab any rejection/declined details from proposal event
 
         if exception_expected == "Spam":
             if len(event_thread.result) > 0:
@@ -1074,6 +1086,497 @@ class FreeFormProposal(Proposal):
         if self.ref:
             submission.reference = self.ref
         return submission
+
+
+class GovernanceTransfer(Proposal):
+    """
+    Class definition for governance transfers
+    """
+
+    _needs_validation_timestamp = False
+
+    def __init__(
+        self,
+        context,
+        proposer,
+        source_type,
+        destination_type,
+        asset_id,
+        amount=1,
+        transfer_type="Best_Effort",
+        source="",
+        destination="",
+        one_off=None,
+        start_offset=None,
+        end_offset=None,
+        start_epoch=None,
+        end_epoch=None,
+        fraction_of_balance: float = 0.01,
+        closeTimeOffset=PROPOSAL_BASE_TIME,
+        enactTimeOffset=PROPOSAL_BASE_TIME,
+        transfer_deliver_on=0,
+        expected_end_status="STATUS_DONE",
+        already_scaled=False,
+        calc_balances=True,
+        check_transfer_amount=None,
+        reference=None,
+        get_balances=True,
+    ):
+        super().__init__()
+
+        # validation
+        self.confirmed_transfer_total = None
+        if destination_type in ["Insurance", "General"]:
+            assert len(destination) > 0, f"Must supply destination for this transfer"
+        if source_type in ["Insurance", "General"]:
+            assert len(source) > 0, f"Must supply source for this transfer"
+        assert transfer_type in ["Best_Effort", "All_Or_Nothing"], f"Invalid transfer_type for this transfer"
+        self.context = context
+        self.proposer = proposer
+
+        try:
+            valid_source_type = settings.accTypeDict.get(source_type)["Name"]
+            self.source_type = source_type
+        except TypeError:
+            raise AssertionError(f"Invalid source_type supplied {source_type}")
+
+        try:
+            valid_source_type = settings.accTypeDict.get(destination_type)["Name"]
+            self.destination_type = destination_type
+        except TypeError:
+            raise AssertionError(f"Invalid destination_type supplied {destination_type}")
+
+        self.asset_id = asset_id
+        try:
+            next((key for key, value in self.context.items() if value == self.asset_id))
+        except StopIteration:
+            logging.info(f"Supplied asset not found in context for governance transfer proposal")
+        self.source = source
+        self.transfer_type = settings.gov_transfer_type_dict.get(transfer_type)["Val"]
+        self.already_scaled = already_scaled
+        self.fraction_of_balance = fraction_of_balance
+        self.destination = destination
+
+        if self.destination_type == "General":
+            try:
+                self.destination_pk = context["pubkeys"][self.destination]
+            except KeyError:
+                self.destination_pk = self.destination
+        elif self.destination_type == "Insurance":
+            self.destination_pk = self.destination
+        else:
+            self.destination_pk = ""
+
+        self.transfer_type = transfer_type
+        self.expected_end_status = expected_end_status
+        self.check_transfer_amount = check_transfer_amount
+        self.one_off = one_off
+        self.closeTimeOffset = closeTimeOffset
+        self.enactTimeOffset = enactTimeOffset
+        # define a time for delivery
+        if start_offset is not None:
+            self.start_offset = start_offset
+            self.end_offset = end_offset
+            cur_epoch = networkMod.getEpochData().epoch.seq
+            self.start_epoch = cur_epoch + self.start_offset
+            self.end_epoch = cur_epoch + self.end_offset
+        else:
+            self.start_epoch = start_epoch
+            self.end_epoch = end_epoch
+        logging.info(f"Recurring transfer {self.start_epoch=}")
+        logging.info(f"Recurring transfer {self.end_epoch=}")
+
+        if transfer_deliver_on is not 0:
+            transfer_deliver_on = utils.seconds_to_nanoseconds(int(transfer_deliver_on))
+        self.transfer_deliver_on = transfer_deliver_on
+
+        if not self.already_scaled:
+            self.amount = astsMod.scale_to_asset_decimal_places(asset=self.asset_id, amount=amount)
+        else:
+            self.amount = amount
+
+        if reference is None:
+            self.reference = utils.stringRand(10)
+        else:
+            self.reference = reference
+
+        self.calc_balances = calc_balances
+
+        # allow for test to calc and dictate what the actual transfer_amount should be rather
+        # than calculate in the class
+        if calc_balances:
+            self.calculated_transfer_amount()
+        elif check_transfer_amount is not None:
+            self.calc_transfer_amount = check_transfer_amount
+
+        if get_balances:
+            self.pre_source_balance = self.get_source_account_balance()
+            self.pre_destination_balance = self.get_destination_account_balance()
+        else:
+            self.pre_source_balance = 0
+            self.pre_destination_balance = 0
+
+    def generate_submission(self):
+        if self.start_epoch is not None:
+            changes = gov.NewTransferConfiguration(
+                recurring=gov.RecurringTransfer(start_epoch=self.start_epoch, end_epoch=self.end_epoch)
+            )
+        else:
+            changes = gov.NewTransferConfiguration(one_off=gov.OneOffTransfer(deliver_on=self.transfer_deliver_on))
+
+        changes.source_type = settings.accTypeDict.get(self.source_type)["Val"]
+        changes.source = self.source
+        changes.transfer_type = settings.gov_transfer_type_dict.get(self.transfer_type)["Val"]
+        changes.amount = str(self.amount)
+        changes.asset = self.asset_id
+        changes.fraction_of_balance = str(self.fraction_of_balance)
+        changes.destination_type = settings.accTypeDict.get(self.destination_type)["Val"]
+        changes.destination = self.destination_pk
+
+        terms = gov.ProposalTerms(
+            new_transfer=gov.NewTransfer(changes=changes),
+        )
+
+        submission = cmd.ProposalSubmission(
+            terms=terms,
+            rationale=gov.ProposalRationale(
+                title=f"Governance Transfer: {self.transfer_type}", description="Submit Governance Transfer"
+            ),
+        )
+        submission.reference = self.reference
+        return submission
+
+    def get_source_account_balance(self, expected_value=None):
+        if self.source_type == "Reward":
+            bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id, expected_value=expected_value))
+        elif self.source_type == "Insurance":
+            bal = int(
+                accountsMod.get_market_accounts(market_id=self.source, acct_type="Insurance", asset_id=self.asset_id)[
+                    "balance"
+                ]
+            )
+        else:
+            bal = 0
+            logging.info(f"No account balance available for source_type supplied {self.source_type=}")
+        return bal
+
+    def get_destination_account_balance(self):
+        if self.destination_type == "Reward":
+            bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id))
+        elif self.destination_type == "Insurance":
+            bal = int(
+                accountsMod.get_market_accounts(
+                    market_id=self.destination, acct_type="Insurance", asset_id=self.asset_id
+                )["balance"]
+            )
+        elif self.destination_type == "General":
+            balances = accountsMod.get_balances([self.destination], "General", self.asset_id)
+            bal = int(balances[0])
+        else:
+            bal = 0
+            logging.info(f"No account balance available for destination_type supplied {self.destination_type=}")
+        return bal
+
+    def calculated_transfer_amount(self, source_balance=None):
+        """
+        If the proposal is successful and enacted, the amount will be transferred from the source account to the destination account on the enactment date.
+        The amount is calculated by
+
+          transfer_amount = min(
+            proposal.fraction_of_balance * source.balance,
+            proposal.amount,
+            NETWORK_MAX_AMOUNT,
+            NETWORK_MAX_FRACTION * source.balance )
+
+        Balances are taken as is from datanode which may yet to be updated by a current transaction
+        """
+        self.network_max_amount = int(
+            networkMod.get_network_param("governance.proposal.transfer.maxAmount").network_parameter.value
+        )
+        self.network_max_fraction = float(
+            networkMod.get_network_param("governance.proposal.transfer.maxFraction").network_parameter.value
+        )
+        if source_balance is None:
+            self.source_balance = self.get_source_account_balance()
+        else:
+            self.source_balance = source_balance
+
+        mpmath.mp.dps = 18  # Set decimal precision
+        self.fraction_of_source_balance = int(mpmath.mpf(str(self.fraction_of_balance)) * Decimal(self.source_balance))
+        self.network_fraction_of_source_balance = self.network_max_fraction * self.source_balance
+
+        # best effort calc
+        if self.transfer_type == "Best_Effort":
+            min_calculated = min(
+                self.fraction_of_source_balance,
+                self.amount,
+                self.network_max_amount,
+                self.network_fraction_of_source_balance,
+            )
+
+            logging.info(
+                f"Calculating transfer amount->{min_calculated=} {self.fraction_of_balance=} {self.amount=} {self.fraction_of_source_balance=} {self.source_balance=} {self.network_max_amount=} {self.network_max_fraction=} {self.network_fraction_of_source_balance=}"
+            )
+        else:
+            min_calculated = min(
+                self.fraction_of_source_balance,
+                self.amount,
+            )
+
+            logging.info(
+                f"Calculating transfer amount->{min_calculated=} {self.amount=} {self.fraction_of_source_balance=}"
+            )
+
+        if source_balance is not None:
+            return min_calculated
+        else:
+            self.calc_transfer_amount = min_calculated
+
+    @timefunc
+    def confirm_transfer_persisted(self, status_to_find="STATUS_DONE"):
+        """
+        Search for transfer event using proposal id
+        """
+
+        if self.transfer_deliver_on != 0:
+            secs_to_deliver = int(utils.nanoseconds_to_seconds(self.transfer_deliver_on)) - int(
+                utils.nanoseconds_to_seconds(self.enactment_time)
+            )
+            if secs_to_deliver <= 0:  # delivery in the past
+                tmout = 5
+            else:
+                tmout = secs_to_deliver + 5
+        else:
+            tmout = 5
+
+        self.transfer_status = status_to_find
+        assert self.id is not None
+        logging.info(f"Confirm transfer hash via event...{self.id}")
+        self.transfer_events = utils.scan_events(
+            busEventTypeDict.get("Transfer")["Name"],
+            search_list=[self.id, self.transfer_status],
+            rows_reqd=1,
+            tmout=time.time() + tmout,
+        )
+        self.check_transfer_event()
+        self.assert_transfer_event(self.transfer_events[0])
+
+        # verify transfer using API
+
+        assert len(GetProposalByID(self.id)) > 0
+        assert CheckFinalProposalState(self.context, self.ref, max_wait=5, state="Enacted")
+        assert GetVoteCountForProposalId(self.context, self.id, "yes") == 1
+
+    def check_transfer_event(self):
+        if len(self.transfer_events) == 0:
+            logging.info(
+                f"Failed to find transfer events using {self.id} {self.transfer_status}, dumping all associated events for id={self.id}..."
+            )
+            self.transfer_events = utils.scan_events(
+                busEventTypeDict.get("Transfer")["Name"],
+                search_list=[self.id],
+            )
+            raise AssertionError(f"Confirmation using event failed - found {self.transfer_events} for id={self.id}")
+        else:
+            assert (
+                len(self.transfer_events) == 1
+            ), f"Expected only {self.transfer_status} transfer event - found {self.transfer_events}"
+            logging.info(f"Transfer event found {self.transfer_events[0]}")
+            self.transfer_status = json.loads(self.transfer_events[0])["transfer"]["status"]
+            self.transfer_event = json.loads(self.transfer_events[0])["transfer"]
+
+    def assert_transfer_event(self, event):
+        """
+        Ensure transfer event data matches expected
+        """
+        logging.info(f"Validating transfer event")
+        dict_event = json.loads(event)
+        transfer_dict = dict_event["transfer"]
+        if self.transfer_status == "STATUS_DONE":
+            assert math.isclose(Decimal(transfer_dict["amount"]), Decimal(self.calc_transfer_amount))
+        else:
+            assert transfer_dict["amount"] == str(0)
+        assert transfer_dict["asset"] == self.asset_id
+        assert transfer_dict["fromAccountType"] == settings.accTypeDict.get(self.source_type)["Name"]
+        if self.transfer_deliver_on != 0:
+            assert transfer_dict["oneOffGovernance"]["deliverOn"] == str(self.transfer_deliver_on)
+        if self.start_epoch is not None:
+            assert transfer_dict["recurringGovernance"].get("startEpoch") == str(self.start_epoch)
+            if self.end_epoch is not None:
+                assert transfer_dict["recurringGovernance"].get("endEpoch") == str(self.end_epoch)
+        else:
+            assert "recurringGovernance" not in transfer_dict
+        assert transfer_dict["reference"] == self.ref  # should be self.reference
+        assert transfer_dict["status"] == self.transfer_status
+        assert transfer_dict["toAccountType"] == settings.accTypeDict.get(self.destination_type)["Name"]
+
+    def wait_for_delivery_time(self):
+        """
+        Wait for time_update block time to exceed deliverOn time for transfer
+        We dont expect transfer to appear until then
+        """
+        secs_transfer_deliver_on = utils.nanoseconds_to_seconds(self.transfer_deliver_on)
+
+        # loop on time_update event
+        hit_delivery_time = False
+        timeout = 60
+
+        i = 0
+        block_time = None
+        now = time.time()
+
+        while not hit_delivery_time and not now + timeout < time.time():
+            block_time = utils.latest_block_time()
+            hit_delivery_time = block_time >= secs_transfer_deliver_on
+            if not hit_delivery_time:
+                i += 1
+                if i % 30 == 0:
+                    logging.info(f"Waiting for {block_time=} >= {secs_transfer_deliver_on=}")
+                time.sleep(0.2)
+        if not hit_delivery_time:
+            raise AssertionError(
+                f"Timed out waiting for block time > delivery time {block_time=} {secs_transfer_deliver_on}"
+            )
+        else:
+            logging.info(f"Found {block_time=} >= {secs_transfer_deliver_on=}")
+            return True
+
+    def confirm_recurring_epochs(self, expected_last_epoch=None):
+        """
+        iterate over recurring epoch and confirm source/destination balance for each epoch
+        """
+
+        logging.info(f"Confirming recurring transfer amounts across epochs {self.start_epoch=} {self.end_epoch=}")
+
+        start_epoch_source = self.get_source_account_balance()
+        start_epoch_destination = self.get_destination_account_balance()
+        logging.info(
+            f"Starting balances {start_epoch_source=} {start_epoch_destination=} current epoch={int(networkMod.getEpochData().epoch.seq)}"
+        )
+
+        self.confirmed_transfer_total = 0
+        actual_transfer_amount = 0
+        log_undetected = True
+        reached_end = False
+        prev_epoch = 0
+        waiting_start = 0
+        transfer_epoch = 0
+
+        # always verify epoch calcs in epoch after transfer occurred
+
+        transfer_epoch_source = self.get_source_account_balance()
+        transfer_epoch_destination = self.get_destination_account_balance()
+
+        while not reached_end:
+            this_epoch = int(networkMod.getEpochData().epoch.seq)
+
+            if this_epoch < self.start_epoch:
+                waiting_start += 1
+                if waiting_start % 1000 == 0:
+                    logging.info(f"Waiting to start reconciliation {this_epoch=} <= {self.start_epoch=}")
+
+                continue
+
+            if this_epoch > self.end_epoch + 1:
+                reached_end = True
+                # status done event will contain last actual transfer amount
+                self.calc_transfer_amount = actual_transfer_amount
+                continue
+
+            if this_epoch > prev_epoch and prev_epoch != 0:
+                # now in next epoch
+                if transfer_epoch != this_epoch - 1:
+                    transfer_epoch = this_epoch - 1
+                    logging.info(f"Reconciling {this_epoch=} {transfer_epoch=}")
+
+                # New epoch - find balance change in source and destination accounts before verifying
+                # wait for the whole duration of the epoch
+                # Increase in source_account will be ignored for this epoch
+
+                this_epoch_source = self.get_source_account_balance()
+                this_epoch_destination = self.get_destination_account_balance()
+                if this_epoch_source == transfer_epoch_source:
+                    if log_undetected:
+                        logging.info(
+                            f"No source balance change detected...{this_epoch=} {transfer_epoch=} {this_epoch_source=} {transfer_epoch_source=}"
+                        )
+                        log_undetected = False
+                        actual_transfer_amount = 0
+                    continue
+
+                # did we detect a change in the destination account?
+
+                if this_epoch_destination == transfer_epoch_destination:
+                    # small delay in transfer possible - so wait for updated balance - timeout less than epoch
+                    timeout = int(networkMod.get_network_param("validators.epoch.length").network_parameter.value) - 2
+                    now = time.time()
+                    while (
+                        self.get_destination_account_balance() == this_epoch_destination and now + timeout > time.time()
+                    ):
+                        logging.info(f"Waiting for destination balance to update after transfer...")
+                        time.sleep(0.5)
+                    if self.get_destination_account_balance() == this_epoch_destination:
+                        raise AssertionError(
+                            f"Source balance changed but destination didn't? {this_epoch_destination=} {transfer_epoch_destination=} {this_epoch_source=} {transfer_epoch_source=}"
+                        )
+
+                logging.info(f"Detected account balance change on change of epoch {this_epoch=} {transfer_epoch=}")
+                actual_transfer_amount = this_epoch_destination - transfer_epoch_destination
+
+                # cater for transfer in during current epoch
+                if this_epoch_source > transfer_epoch_source:
+                    logging.info(
+                        f"Detected a transfer to source account {this_epoch=} {transfer_epoch=} - source "
+                        f"balance increased from {transfer_epoch_source} to {this_epoch_source}, destination balance increased"
+                        f" to {this_epoch_destination} from {transfer_epoch_destination}"
+                    )
+
+                    # need to work out the expected transfer amount - taking into account the topup in prev epoch
+                    calc_source_balance = this_epoch_source
+                    expected_transfer_amount = self.calculated_transfer_amount(
+                        source_balance=calc_source_balance + actual_transfer_amount
+                    )
+                    logging.info(
+                        f"Verifying recurring epoch {this_epoch=} {transfer_epoch=} "
+                        f"{actual_transfer_amount=} == {expected_transfer_amount=}"
+                    )
+                    if not math.isclose(expected_transfer_amount, actual_transfer_amount):
+                        raise AssertionError(
+                            f"Failed to reconcile after transfer in during target epoch {transfer_epoch} {actual_transfer_amount=} {expected_transfer_amount=}"
+                        )
+
+                else:
+                    logging.info(
+                        f"Detected source account depleted {this_epoch=} {transfer_epoch=} - source balance"
+                        f" decreased from {transfer_epoch_source} to {this_epoch_source}, destination balance increased"
+                        f" to {this_epoch_destination} from {transfer_epoch_destination}"
+                    )
+
+                    expected_transfer_amount = self.calculated_transfer_amount(source_balance=transfer_epoch_source)
+                    logging.info(
+                        f"Verifying recurring epoch {this_epoch=} {transfer_epoch=} "
+                        f"{actual_transfer_amount=} == {expected_transfer_amount=}"
+                    )
+                    if not transfer_epoch_source - actual_transfer_amount == this_epoch_source:
+                        raise AssertionError(
+                            f"Failed to reconcile decrease in source balance for target epoch {this_epoch=} {transfer_epoch=} {actual_transfer_amount=} {this_epoch_source=} {transfer_epoch_source=}"
+                        )
+
+                    if not math.isclose(expected_transfer_amount, actual_transfer_amount):
+                        raise AssertionError(
+                            f"Failed to reconcile after transfer in during target epoch {this_epoch=} {transfer_epoch=} {actual_transfer_amount=} {expected_transfer_amount=}"
+                        )
+
+                transfer_epoch_source = self.get_source_account_balance()
+                transfer_epoch_destination = self.get_destination_account_balance()
+                self.confirmed_transfer_total += actual_transfer_amount
+                logging.info(f"Reconciled {this_epoch=} {transfer_epoch=} using {expected_transfer_amount=}")
+                prev_epoch = this_epoch
+
+            else:
+                prev_epoch = this_epoch
+
+        return
 
 
 class Market(Proposal):
@@ -2104,7 +2607,7 @@ class Oracle:
         settle_filter_condition="GtThanEqual",
         settle_filter_key_type="Integer",
         settle_filter_value="0",
-        settle_key_name="prices.BTC.value",
+        settle_key_name: str = None,
         settlement_number_decimal_places: int = 3,
         open_oracle_keys: list = [],
         settlement_filters=None,
@@ -2123,7 +2626,11 @@ class Oracle:
         self.settle_data_source_spec_type = settle_data_source_spec_type
         self.settle_wallet_id = settle_wallet_id
         self.settle_public_key = settle_public_key
-        self.settle_key_name = settle_key_name
+        if settle_key_name is None:
+            # ensure key_name is unique for oracle object
+            self.settle_key_name = "prices.BTC.value" + utils.stringRand(5)
+        else:
+            self.settle_key_name = settle_key_name
         self.settle_filter_value = settle_filter_value
         self.settle_filter_condition = settle_filter_condition
         self.settle_filter_key_type = settle_filter_key_type

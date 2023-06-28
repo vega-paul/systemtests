@@ -980,7 +980,7 @@ def get_api_key_rotations_for_node(node_id=None):
     raise AssertionError(f"Did not find key rotation transactions for node {node_id}")
 
 
-def get_erc20_multisig_signer_added_bundles(node_id, submitter, epoch_seq):
+def get_erc20_multisig_signer_added_bundles(node_id, submitter, epoch_seq, confirm_sig_length=False):
     logging.info(f"looking for multisig add bundles for nodeid {node_id} submitter {submitter} epoch_seq {epoch_seq}")
     now = time.time()
     while time.time() <= now + 30:
@@ -997,6 +997,13 @@ def get_erc20_multisig_signer_added_bundles(node_id, submitter, epoch_seq):
                 continue
         time.sleep(0.2)
         continue
+
+    if confirm_sig_length:
+        logging.info(f"Retrieved signature bundle {jsons}")
+        assert (
+            len(jsons["bundles"]["edges"][0]["node"]["signatures"]) == get_erc20_signature_length()
+        ), f"Signature length incorrect"
+
     logging.info(f"failed to find add bundles for {node_id} for submitter {submitter}")
     return None
 
@@ -1016,7 +1023,7 @@ def wait_for_validator_performance_score_update(node=None, expected_value=None):
     assert False, f"Expected value not found, value found is {n_performance_score}"
 
 
-def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq):
+def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq, confirm_sig_length=False):
     logging.info(
         f"looking for multisig remove bundles for nodeid {node_id} submitter {submitter} epoch_seq {epoch_seq}"
     )
@@ -1035,6 +1042,12 @@ def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq):
                 continue
         time.sleep(0.2)
         continue
+
+    if confirm_sig_length:
+        logging.info(f"Retrieved signature bundle {jsons}")
+        assert (
+            len(jsons["bundles"]["edges"][0]["node"]["signatures"]) == get_erc20_signature_length()
+        ), f"Signature length incorrect"
 
     logging.info(f"failed to find remove bundles for {node_id} for submitter {submitter}")
     return None
