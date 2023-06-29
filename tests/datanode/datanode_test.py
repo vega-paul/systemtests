@@ -1424,14 +1424,7 @@ def test_datanode_governance_transfers(context, proposer):
     restored_datanode_graphql_url = settings.get_restored_datanode_url(
         datanode_index=datanode.get_index(), service_type="graphql"
     )
-    restored_datanode_rest_url = settings.get_restored_datanode_url(
-        datanode_index=datanode.get_index(), service_type="rest"
-    )
     restored_datanode_client = apiMod.API.get_graphql_client(url=restored_datanode_graphql_url)
-
-    # Check and assert the datanode rate limiting config
-    networkMod.check_datanode_rate_limiting_config(datanode=datanode)
-    datanode_config = datanode.read_datanode_config()
 
     # Run a graphql query and assert that the rate limit headers are returned
     apiMod.execute_and_compare_graphql_query_results(

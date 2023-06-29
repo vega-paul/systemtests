@@ -385,3 +385,15 @@ def get_transfer_requests_for_party(
     raise AssertionError(
         f"ListTransfers failed to produce expected data {expected_no_of_transfers=} {expected_status=}"
     )
+
+
+def get_all_transfers(wait_time=10):
+    now = time.time()
+    while time.time() <= now + wait_time:
+        request = trd_v2.ListTransfersRequest()
+        response = api.grpc_stub_trd_data_v2.ListTransfers(request)
+        if response:
+            response = MessageToDict(response, including_default_value_fields=True)
+            transfers = [edge["node"] for edge in response["transfers"]["edges"]]
+            return transfers
+    raise AssertionError(f"ListTransfers failed to produce expected data - no data")

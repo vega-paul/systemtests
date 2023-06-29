@@ -1984,7 +1984,7 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
         destination_type="General",
         destination=destination_accounts[1],
         asset_id=settings.context["gov_transfer_asset_1"],
-        transfer_deliver_on=time.time() + 70,  # expected to complete sometime after full restart
+        transfer_deliver_on=time.time() + 40,  # expected to complete sometime after full restart
     )
     _transfer_enacted_dormant.propose(proposer)
 
@@ -2008,7 +2008,7 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
         destination=destination_accounts[3],
         asset_id=settings.context["gov_transfer_asset_3"],
         start_offset=2,
-        end_offset=18,  # expected to resume after full restart and complete
+        end_offset=12,  # expected to resume after full restart and complete
     )
     _transfer_recurr_active.propose(proposer)
 
@@ -2037,10 +2037,34 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
     assert len(governMod.GetProposalByID(_transfer_recurr_dormant.id)) == 1
     assert len(governMod.GetProposalByID(_transfer_recurr_active.id)) == 1
 
-    assert len(_transfer_one_off_delivered.wait_for_transfer_status(status="STATUS_DONE")) > 0
-    assert len(_transfer_enacted_dormant.wait_for_transfer_status(status="STATUS_DONE", timeout=30)) > 0
-    assert len(_transfer_recurr_dormant.wait_for_transfer_status(status="STATUS_DONE")) > 0
-    assert len(_transfer_recurr_active.wait_for_transfer_status(status="STATUS_DONE", timeout=30)) > 0
+    transfer_ids = [
+        _transfer_recurr_active.id,
+        _transfer_recurr_dormant.id,
+        _transfer_enacted_dormant.id,
+        _transfer_one_off_delivered.id,
+    ]
+    all_done = False
+    timeout = 60
+    start = time.time()
+    while not all_done and time.time() < start + timeout:
+        transfers = transferMod.get_all_transfers()
+        for tr in transfers:
+            try:
+                transfer_index = transfer_ids.index(tr["id"])
+            except ValueError:
+                continue
+
+            if tr["status"] != "STATUS_DONE":
+                break
+            else:
+                transfer_ids.pop(transfer_index)
+                logging.info(f"Transfer confirmed {tr}")
+        if len(transfer_ids) == 0:
+            all_done = True
+
+    assert all_done, f"Did not find all transfers to reach STATUS_DONE, outstanding {transfer_ids}"
+    now = time.time()
+    logging.info(f"Found all correct transfers in {[now-start]}secs")
 
     # check expected balances reconcile
     post_source_balance = _transfer_one_off_delivered.get_source_account_balance()
@@ -2053,6 +2077,14 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
         post_destination_balance
         == _transfer_one_off_delivered.pre_destination_balance + _transfer_one_off_delivered.calc_transfer_amount
     )
+
+    post_source_balance = _transfer_recurr_active.get_source_account_balance()
+    post_destination_balance = _transfer_recurr_active.get_destination_account_balance()
+    total_transferred = (
+        (_transfer_recurr_active.end_offset - _transfer_recurr_active.start_offset) + 1
+    ) * _transfer_recurr_active.calc_transfer_amount
+    assert post_source_balance == _transfer_recurr_active.pre_source_balance - total_transferred
+    assert post_destination_balance == _transfer_recurr_active.pre_destination_balance + total_transferred
 
     post_source_balance = _transfer_enacted_dormant.get_source_account_balance()
     post_destination_balance = _transfer_enacted_dormant.get_destination_account_balance()
@@ -2067,21 +2099,8 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
 
     post_source_balance = _transfer_recurr_dormant.get_source_account_balance()
     post_destination_balance = _transfer_recurr_dormant.get_destination_account_balance()
-    assert (
-        post_source_balance
-        == _transfer_recurr_dormant.pre_source_balance - _transfer_recurr_dormant.calc_transfer_amount
-    )
-    assert (
-        post_destination_balance
-        == _transfer_recurr_dormant.pre_destination_balance + _transfer_recurr_dormant.calc_transfer_amount
-    )
-
-    post_source_balance = _transfer_recurr_active.get_source_account_balance()
-    post_destination_balance = _transfer_recurr_active.get_destination_account_balance()
-    assert (
-        post_source_balance == _transfer_recurr_active.pre_source_balance - _transfer_recurr_active.calc_transfer_amount
-    )
-    assert (
-        post_destination_balance
-        == _transfer_recurr_active.pre_destination_balance + _transfer_recurr_active.calc_transfer_amount
-    )
+    total_transferred = (
+        (_transfer_recurr_dormant.end_offset - _transfer_recurr_dormant.start_offset) + 1
+    ) * _transfer_recurr_dormant.calc_transfer_amount
+    assert post_source_balance == _transfer_recurr_dormant.pre_source_balance - total_transferred
+    assert post_destination_balance == _transfer_recurr_dormant.pre_destination_balance + total_transferred

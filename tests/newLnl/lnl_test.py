@@ -1388,7 +1388,7 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
         source_type="Reward",
         destination_type="General",
         destination=destination_accounts[0],
-        asset_id=settings.context["gov_transfer_asset0"],
+        asset_id=settings.context["gov_transfer_asset_0"],
     )
     _transfer_one_off.propose(proposer)
 
@@ -1399,7 +1399,7 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
         source_type="Reward",
         destination_type="General",
         destination=destination_accounts[1],
-        asset_id=context["gov_transfer_asset1"],
+        asset_id=context["gov_transfer_asset_1"],
         start_offset=2,
         end_offset=12,
     )
@@ -1413,7 +1413,7 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
         source_type="Reward",
         destination_type="General",
         destination=destination_accounts[2],
-        asset_id=context["gov_transfer_asset2"],
+        asset_id=context["gov_transfer_asset_2"],
         start_offset=20,
         end_offset=20,
     )

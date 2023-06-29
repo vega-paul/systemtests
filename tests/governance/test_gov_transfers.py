@@ -639,6 +639,8 @@ def test_governance_transfer_amounts_best_effort(
     proposal.fraction_of_balance * source.balance, proposal.amount, NETWORK_MAX_AMOUNT, NETWORK_MAX_FRACTION *
     source.balance. The transfer is recorded in Vega ledger movements even if the amount is derived as zero
     (0028-GOVE-100)
+
+    Type value can only hold “all or nothing" or "best effort” (0028-GOVE-082)
     """
 
     # Network Amount may be reqd to change for calcs so check for that
@@ -713,6 +715,8 @@ def test_governance_transfer_amounts_all_or_nothing(
     If the type of transfer is “All or nothing” then the minimum of either fraction_of_balance * source_balance and
     the transfer amount is transfers between accounts. The transfer is recorded in Vega ledger movements even if the
     amount is derived as zero (0028-GOVE-099)
+
+    Type value can only hold “all or nothing" or "best effort” (0028-GOVE-082)
     """
 
     _transfer = GovernanceTransfer(
@@ -1014,7 +1018,7 @@ def test_governance_transfer_cancel_during_recurring(proposer, general_funding, 
     _transfer.propose(proposer)
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
 
-    # allow a few epoch transfers to run
+    # allow a few epoch to pass before cancelling the transfer
     utils.pause_until_new_epoch(no_epochs=2)
     _cancel_transfer = GovernanceTransfer(transfer_id=_transfer.id)
     _cancel_transfer.propose(proposer)
@@ -1061,7 +1065,7 @@ def test_governance_transfer_cancel_wrong_transfers(proposer, general_funding, t
 
     """
 
-    # Rejected cancel for one-off transfer
+    # Propose a cancellation of a one-off transfer - should be rejected
     _transfer = GovernanceTransfer(
         transfer_type="All_Or_Nothing",
         amount=0.5,
