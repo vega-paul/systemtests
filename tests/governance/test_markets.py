@@ -677,6 +677,7 @@ def test_parent_and_successor_market_have_same_product_and_assets(context, asset
     child.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert child.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
     assert f"must use asset {asset}" in child.error_details
+    import pdb; pdb.set_trace()
 
     child = Market(
         context, proposer, assetId=asset, ins_quote="WRONG", parent_market_id=parent.id, insurance_pool_fraction="0.5"
@@ -892,7 +893,6 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
 
     marketsTrading.wait_for_market_state(child.id, expected_state="STATE_REJECTED")
     assert marketsTrading.get_market_data(child.id, "marketTradingMode") == "CLOSED?!"
-    import pdb; pdb.set_trace()
 
     ordersMod.reset_market(context, market=child.id)
 
@@ -905,6 +905,31 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     parent.vote()
     marketsTrading.wait_for_market_state(market_id=parent.id, expected_state="PENDING")
     ordersMod.reset_market(context, market=parent.id)
-    import pdb;pdb.set_trace()
     # TODO: Check the insurance balance of child and parent.
     raise AssertionError(f"Finish implementing test!")
+
+
+def test_propose_successor_on_expired_terminated_market(context, proposer, traders):
+    """
+    0081-SUCM-018 - Propose a successor market which specifies a parent which is settled, and for which the successor time window has expired. The proposal is declined.
+    """
+    # Ensure param set low so that we can't do it.
+    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="1s")
+    parent = Market(context, proposer=proposer)
+    parent.propose(proposer)
+
+    # Terminate and settle market
+    parent.oracle.send_termination_value("True")
+    parent.oracle.send_settlement_data(500)
+
+    def wait_til_successor_window_passed(market_id):
+        val = networkMod.get_network_param("market.liquidity.successorLaunchWindowLength").network_parameter.value
+        assert val[-1] == "s", f"Function only equipped to deal with seconds. Fix if you need others!"
+        val = int(val[:-1])
+        market_terminated = marketsTrading.get_market_data(market_id)
+        import pdb; pdb.set_trace()
+
+    wait_til_successor_window_passed(parent.id)
+    # Propose two children which will go straight into opening auction, and a third which will be "Proposed
+    child1 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child1.propose(proposer)
