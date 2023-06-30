@@ -1,6 +1,9 @@
 from __future__ import annotations
+import uuid
+from decorators import timefunc
 from modules import govMod
 from modules.govMod import governMod
+from google.protobuf.empty_pb2 import Empty
 from modules.govMod.governMod import (
     Proposal,
     Oracle,
@@ -10,6 +13,8 @@ from modules import utils
 from modules import networkMod
 import datetime
 import logging
+from modules.walletMod import walletsMod
+from settings import sideDict, tifDict, orderTypeDict
 
 from vega import (
     governance_pb2 as gov,
@@ -105,20 +110,22 @@ class SpotMarket(Proposal):
         self.rmod_tau = rmod_tau
         self.dec = dec
         self.pos_dec = pos_dec
-        if self.assetId is None:
-            self.assetId = context["AssetID"]
+        # if self.assetId is None:
+        #     self.assetId = context["AssetID"]
 
         self.spot_product = create_spot_product(self.ins_base, self.ins_quote, self.ins_name)
-        govMod.governMod.param_change(context, keyChange="limits.markets.proposeSpotEnabled", valChange="1")
+        # included in genesis.tmpl
+        # govMod.governMod.param_change(context, keyChange="limits.markets.proposeSpotEnabled", valChange="1") 
 
-        if self.liqProv is None:
-            logging.info(f"Will build and supply default liqProv")
-            self.liqProv = marketsTrading.build_liq_profile(self.assetId)
-        else:
-            # use custom liq profile whatever provided
-            if self.liqProv != {}:
+        if self.submit_lp is True:
+            if self.liqProv is None:
+                logging.info(f"Will build and supply default liqProv")
+                self.liqProv = marketsTrading.build_liq_profile(self.assetId)
+            elif self.liqProv != {}:
+                # use custom liq profile whatever provided
                 logging.info(f"Custom liqProv supplied")
-                lp_keys = ["assetId", "provider", "commitment", "fee", "buy_shape", "sell_shape"]
+                lp_keys = ["assetId", "provider", "commitment", "fee"]
+                # lp_keys = ["assetId", "provider", "commitment", "fee", "buy_shape", "sell_shape"]
 
                 # check structure supplied for unexpected keys
                 if not all([key in lp_keys for key in self.liqProv]):
@@ -131,17 +138,19 @@ class SpotMarket(Proposal):
                     self.liqProv.get("assetId", self.assetId),
                     commitment=self.liqProv.get("commitment", None),
                     fee=self.liqProv.get("fee", None),
-                    sell_shape=self.liqProv.get("sell_shape", None),
-                    buy_shape=self.liqProv.get("buy_shape", None),
+                    # sell_shape=self.liqProv.get("sell_shape", None),
+                    # buy_shape=self.liqProv.get("buy_shape", None),
                 )
             else:
-                logging.info(f"No liq provision required for this proposal")
+                raise AssertionError(f"Submit LP is {self.submit_lp} but LP not provided")
+        else:
+            logging.info(f"No liq provision required for this proposal")
 
-        if len(self.liqProv) > 0:
+        if self.submit_lp is True and len(self.liqProv) > 0:
             self.cmt_amnt = self.liqProv.get("commitment")
             self.lpfee = self.liqProv.get("fee")
-            self.lp_buys = self.liqProv.get("buy_shape")
-            self.lp_sells = self.liqProv.get("sell_shape")
+            # self.lp_buys = self.liqProv.get("buy_shape")
+            # self.lp_sells = self.liqProv.get("sell_shape")
 
         if self.maturity is None:
             fmt = "%Y-%m-%dT%H:%M:%SZ"
@@ -204,13 +213,17 @@ class SpotMarket(Proposal):
                     return
 
     def generate_submission(self):
-        logging.info("Generate submisson called for submitting  new spot market")
+        logging.info("Generate submisson called for submitting new spot market")
         return cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 new_spot_market=gov.NewSpotMarket(
                     changes=gov.NewSpotMarketConfiguration(
                         instrument=gov.InstrumentConfiguration(
-                            code=self.ins_code, name=self.ins_name, spot=self.spot_product
+                            code=self.ins_code, name=self.ins_name, spot=gov.SpotProduct(
+                                base_asset=self.ins_base,
+                                quote_asset=self.ins_quote,
+                                name=self.ins_name
+                            )
                         ),
                         log_normal=mrkt.LogNormalRiskModel(
                             risk_aversion_parameter=self.rmod_ravp,
@@ -237,7 +250,7 @@ class SpotMarket(Proposal):
     def submit_liquidity_provision(self):
         logging.info(f"[{type(self).__name__.upper()}] submitting liquidity provision {self.id}")
 
-        asset_name = next((key for key, value in self.context.items() if value == self.assetId))
+        asset_name = next((key for key, value in self.context.items() if value == self.ins_quote))
         #
         # setup/topup lp_provider if provided
         #
@@ -254,8 +267,8 @@ class SpotMarket(Proposal):
             trader=lp_provider,
             commitment=str(self.cmt_amnt),
             fee=self.lpfee,
-            buyshape=self.lp_buys,
-            sellshape=self.lp_sells,
+            # buyshape=self.lp_buys,
+            # sellshape=self.lp_sells,
             ref="spot_market_lp",
             already_scaled=True,
         )
@@ -274,6 +287,204 @@ class SpotMarket(Proposal):
             )
         except KeyError:
             raise AssertionError(f"Liquidity Provision failed - no hash {liq_prov}")
+
+    @timefunc
+    def reset_market(
+        self,
+        context,
+        state_reqd="TRADING_MODE_CONTINUOUS",
+        bestBid=100,
+        bestAsk=100000,
+        recursive=False
+    ):
+        md = marketsTrading.get_market_data(marketId=self.id)
+        current_state = md["marketTradingMode"]
+        market_state = md["marketState"]
+        supplied_stake = md["suppliedStake"]
+        target_stake = md["targetStake"]
+        lp_fee = md["liquidityProviderFeeShare"]
+        logging.info(f"Current spot market data {current_state=} {market_state=} {target_stake=} {supplied_stake=} {lp_fee=}")
+       
+
+        if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
+            # opening auction also falls in here
+            # if not keep_orders and "OPENING" not in current_state:
+            #     cancel_all_market_orders(context, market)
+            self.submit_price_orders_volume(context, self.id, bestBid, bestAsk)
+
+        try:
+            marketsTrading.market_check(self.id, reqd_state=state_reqd)
+        except AssertionError:
+            if not recursive:
+                # Very occasionally there wasn't long enough left to read all required state and cancel the correct orders.
+                # By *this* point, however, data-node has had 5 seconds to catch up, and a single recursive call will allow
+                # another 3 seconds. If state hasn't caught up by this point, that's a bug. If there's still a failure to reset
+                # after here, it's like a sign that something is actually wrong.
+                logging.info(
+                    "Failed to reset market. Very occasionally, this happens because data-node is slow. Retry once."
+                )
+                self.reset_market(
+                    context,
+                    market=self.id,
+                    state_reqd=state_reqd,
+                    bestBid=bestBid,
+                    bestAsk=bestAsk,
+                    keep_orders=False,
+                    recursive=True,  # So that we don't potentially enter an infinite loop!
+                )
+            else:
+                logging.info("!!!!!!!!!!!!Second attempt to reset market failed!")
+                # We already failed once, we've been called again. raise the error!
+                raise
+
+    @timefunc
+    def submit_price_orders_volume(self, context, marketId, worstBid=100, worstAsk=100100):
+        logging.info("Provide market liquidity - create/update auction trader sets")
+        marketsTrading.traders(context, trader_type="auction_buy_volume_traders", count=1, asset_to_deposit=self.ins_quote)
+        marketsTrading.traders(context, trader_type="auction_sell_volume_traders", count=1, asset_to_deposit=self.ins_base)
+        networkMod.top_up_asset_balance(context["auction_buy_volume_traders"], asset=self.ins_quote, min_required=10000)
+        networkMod.top_up_asset_balance(context["auction_sell_volume_traders"], asset=self.ins_base, min_required=10000)
+
+        logging.info(f"Provide market liquidity - submit orders to provide price and volume to market")
+        _buy_tr = context["auction_buy_volume_traders"]
+        _sell_tr = context["auction_sell_volume_traders"]
+
+        # ensure market exists on datanode
+        marketsTrading.get_market(marketId)
+
+        logging.info(f"Lets now create orders to price price and liquidity {marketId}")
+        order_profile_dict = [
+            {"market": marketId, "size": 5, "price": 1001, "side": "Buy", "trader": _buy_tr[0], "tforce": "GTC"},
+            {"market": marketId, "size": 5, "price": 951, "side": "Sell", "trader": _sell_tr[0], "tforce": "GTC"},
+            {"market": marketId, "size": 5, "price": 900, "side": "Buy", "trader": _buy_tr[0], "tforce": "GTC"},
+            {"market": marketId, "size": 5, "price": 1200, "side": "Sell", "trader": _sell_tr[0], "tforce": "GTC"},
+            {"market": marketId, "size": 1, "price": worstBid, "side": "Buy", "trader": _buy_tr[0], "tforce": "GTC"},
+            {"market": marketId, "size": 1, "price": worstAsk, "side": "Sell", "trader": _sell_tr[0], "tforce": "GTC"},
+        ]
+        order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+
+        # one pair of orders should have matched so we wait for that
+        passive_id = order_list[0][1]
+        aggressive_id = order_list[1][1]
+        marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
+
+
+def limit_order_submit(
+    self,
+    context,
+    market,
+    side,
+    price,
+    trader,
+    tforce,
+    size=1,
+    expireInSecs=None,
+    confirm_order=True,
+    confirm_datanode=False,
+    ord_ref=None,
+    already_scaled=False,
+    confirm_status=True,
+    reason=None,
+    tx_err=None,
+    return_request_command=False,
+    return_epoch=False,
+    post_only: bool = False,
+    reduce_only: bool = False,
+):
+    # check and convert price and size in case set to exponential
+    pubkey = context["pubkeys"][trader]
+    ord_id = None
+    if ord_ref is None:
+        ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
+    else:
+        if ord_ref in context["current_test_name"]:
+            raise AssertionError(
+                f"Cannot submit order with reference partially matching testId - pls choose a unique order reference"
+            )
+    expiresAt = 0
+    if expireInSecs:
+        if isinstance(expireInSecs, int):
+            expiresAt = int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) + int(expireInSecs) * 1000000000
+        else:
+            expiresAt = int(expireInSecs)
+
+    if not already_scaled:
+        precision_size = marketsTrading.apply_position_precision(market, size)
+        precision_price = marketsTrading.apply_market_precision(market, price)
+    else:
+        precision_price = price
+        precision_size = size
+
+    req = {
+        "orderSubmission": {
+            "marketId": market,
+            "price": str(precision_price),
+            "size": str(precision_size),
+            "side": sideDict.get(side)["Val"],
+            "timeInForce": tifDict.get(tforce)["Val"],
+            "expiresAt": expiresAt,
+            "type": orderTypeDict.get("Limit")["Val"],
+            "reference": ord_ref,
+            "post_only": post_only,
+            "reduce_only": reduce_only,
+        }
+    }
+    if return_request_command:
+        return req
+    logging.info(f"Submitting Limit order with ref: {ord_ref} {req}")
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    epoch_seq = networkMod.getEpochData().epoch.seq
+    if "txHash" not in wallet_response:
+        assert not confirm_order, f"Unexpected error for order: {wallet_response}"
+        logging.info(f"txHash not in wallet_response: {wallet_response=}")
+        return wallet_response
+    if tx_err:
+        assert tx_err in utils.find_failed_transaction_by_hash(wallet_response["txHash"])
+        return
+    txHash = wallet_response["txHash"]
+
+    if confirm_order:
+        logging.info(f"Confirming limit order {ord_ref}")
+        try:
+            ord_id = self.find_and_verify_order_event(
+                context,
+                market=market,
+                trader=trader,
+                size=precision_size,
+                side=side,
+                price=precision_price,
+                ordRef=ord_ref,
+                tforce=tforce,
+                ordtype="Limit",
+                already_scaled=True,
+                status=confirm_status,
+                reason=reason,
+                post_only=post_only,
+                reduce_only=reduce_only,
+            )
+        except Exception as e:
+            if "Could not find expected order event" in str(e):
+                trace_missing_order(ord_ref, pubkey, txHash)
+            raise
+        if ord_id in [None, False]:
+            trace_missing_order(ord_ref, pubkey, txHash)
+            logging.info(f"Could not find order in event stream. Checking to see if it can be found via API:")
+            order = Get_Order_ByRef(ord_ref)
+            raise AssertionError(
+                f"Could not find expected order event in event log by ID. Finding by order reference found: {order}"
+            )
+        if return_epoch:
+            return_params = ord_ref, ord_id, epoch_seq
+        else:
+            return_params = ord_ref, ord_id
+    else:
+        return_params = wallet_response
+    if confirm_datanode:
+        Get_Order_ByRef(ord_ref)
+    else:
+        set_last_order(ord_ref)
+    return return_params
+
 
 
 def create_spot_product(ins_base, ins_quote, ins_name):
