@@ -1142,9 +1142,9 @@ class GovernanceTransfer(Proposal):
         self.already_scaled = already_scaled
         self.fraction_of_balance = fraction_of_balance
 
-        # if ID passed in the assume cancellation proposal needed
+        # if transfer id supplied then assume cancellation therefore
+        # no need for attribute validation
         if transfer_id is not None:
-            self.ref = None
             return
 
         # Valid transfers will have valid source_type, destination_type if supplied
@@ -1234,7 +1234,6 @@ class GovernanceTransfer(Proposal):
         )
         return submission
 
-
     def generate_transfer(self):
         if self.start_epoch is not None:
             changes = gov.NewTransferConfiguration(
@@ -1275,7 +1274,6 @@ class GovernanceTransfer(Proposal):
             return self.generate_cancel()
         else:
             return self.generate_transfer()
-
 
     def get_source_account_balance(self, expected_value=None):
         if self.source_type == "Reward":
