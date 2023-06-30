@@ -13,8 +13,8 @@ def test_spot_market(context, proposer):
 
     proposer = proposer
     # traders = marketsTrading.traders(context, count=4, new_trader_set=True)
-    base_asset = f"base_asset_{utils.stringRand(9)}"
-    quote_asset = f"quote_asset_{utils.stringRand(9)}"
+    base_asset = "base_asset"
+    quote_asset = "quote_asset"
 
     base_asset_obj = astsMod.create_asset(context=context, asset_name=base_asset)
     quote_asset_obj = astsMod.create_asset(context=context, asset_name=quote_asset)
@@ -30,7 +30,7 @@ def test_spot_market(context, proposer):
 
     _propose.propose(proposer)
     # _propose.reset_market(context)
-    ordersMod.reset_market(context, _propose.id, asset_to_use=quote_asset_obj, keep_orders=True, top_up_lp=False, cancel_lps=False, base_asset=base_asset_obj)
+    ordersMod.reset_market(context, _propose.id, asset_to_use=quote_asset, keep_orders=True, top_up_lp=False, cancel_lps=False, base_asset=base_asset)
     mkt_data = marketsTrading.get_market_data(_propose.id)
     # reset market from orders mod
     # submit buy order
