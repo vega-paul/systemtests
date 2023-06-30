@@ -267,6 +267,7 @@ def test_gov_transfer_one_off_reward_insurance_insurance(proposer, transfer_mark
 def test_gov_transfer_invalid_types(asset, proposer):
     """
     Governance transfer proposals with invalid source or destination account types will get rejected by the blockchain. (0028-GOVE-077)
+    Destination Type can be any of the predefined types in the above table (0028-GOVE-086)
     """
     # first identify all the valid combos
     permitted = [

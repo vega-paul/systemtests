@@ -2043,28 +2043,7 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
         _transfer_enacted_dormant.id,
         _transfer_one_off_delivered.id,
     ]
-    all_done = False
-    timeout = 60
-    start = time.time()
-    while not all_done and time.time() < start + timeout:
-        transfers = transferMod.get_all_transfers()
-        for tr in transfers:
-            try:
-                transfer_index = transfer_ids.index(tr["id"])
-            except ValueError:
-                continue
-
-            if tr["status"] != "STATUS_DONE":
-                break
-            else:
-                transfer_ids.pop(transfer_index)
-                logging.info(f"Transfer confirmed {tr}")
-        if len(transfer_ids) == 0:
-            all_done = True
-
-    assert all_done, f"Did not find all transfers to reach STATUS_DONE, outstanding {transfer_ids}"
-    now = time.time()
-    logging.info(f"Found all correct transfers in {[now-start]}secs")
+    transferMod.wait_for_tranfers_done(transfer_ids)
 
     # check expected balances reconcile
     post_source_balance = _transfer_one_off_delivered.get_source_account_balance()

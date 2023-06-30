@@ -1378,7 +1378,7 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
 
     # setup three reward assets - deposited
 
-    destination_accounts = rewardMod.setup_treasury_data(count=3)
+    destination_accounts, assets = rewardMod.setup_treasury_data(count=3)
 
     # active one-off - will attempt delivery during restart
     _transfer_one_off = governMod.GovernanceTransfer(
@@ -1388,7 +1388,7 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
         source_type="Reward",
         destination_type="General",
         destination=destination_accounts[0],
-        asset_id=settings.context["gov_transfer_asset_0"],
+        asset_id=assets[0],
     )
     _transfer_one_off.propose(proposer)
 
@@ -1399,7 +1399,7 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
         source_type="Reward",
         destination_type="General",
         destination=destination_accounts[1],
-        asset_id=context["gov_transfer_asset_1"],
+        asset_id=assets[1],
         start_offset=2,
         end_offset=12,
     )
@@ -1413,7 +1413,7 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
         source_type="Reward",
         destination_type="General",
         destination=destination_accounts[2],
-        asset_id=context["gov_transfer_asset_2"],
+        asset_id=assets[2],
         start_offset=20,
         end_offset=20,
     )

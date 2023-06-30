@@ -397,3 +397,30 @@ def get_all_transfers(wait_time=10):
             transfers = [edge["node"] for edge in response["transfers"]["edges"]]
             return transfers
     raise AssertionError(f"ListTransfers failed to produce expected data - no data")
+
+
+def wait_for_tranfers_done(transfer_ids, timeout=60):
+    """
+    Waits until all transfers supplied reach a status of Done
+    """
+    all_done = False
+    start = time.time()
+    while not all_done and time.time() < start + timeout:
+        transfers = get_all_transfers()
+        for tr in transfers:
+            try:
+                transfer_index = transfer_ids.index(tr["id"])
+            except ValueError:
+                continue
+
+            if tr["status"] != "STATUS_DONE":
+                break
+            else:
+                transfer_ids.pop(transfer_index)
+                logging.info(f"Transfer confirmed {tr}")
+        if len(transfer_ids) == 0:
+            all_done = True
+
+    assert all_done, f"Did not find all transfers to reach STATUS_DONE, outstanding {transfer_ids}"
+    now = time.time()
+    logging.info(f"Found all correct transfers in {[now - start]}secs")

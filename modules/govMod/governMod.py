@@ -1126,7 +1126,7 @@ class GovernanceTransfer(Proposal):
     ):
         super().__init__()
 
-        self.transfer_id = None
+        self.transfer_id = transfer_id
         self.submission_type = None
         self.cancel_block = None
         self.cancel_txHash = None
@@ -1144,11 +1144,11 @@ class GovernanceTransfer(Proposal):
 
         # if ID passed in the assume cancellation proposal needed
         if transfer_id is not None:
-            self.transfer_id = transfer_id
             self.ref = None
             return
 
-        # validation
+        # Valid transfers will have valid source_type, destination_type if supplied
+        # Supplied invalid asset/pubkey will be used for trx if deemed invalid
 
         try:
             valid_source_type = settings.accTypeDict.get(source_type)["Name"]
@@ -1221,53 +1221,61 @@ class GovernanceTransfer(Proposal):
             self.pre_source_balance = 0
             self.pre_destination_balance = 0
 
+    def generate_cancel(self):
+        changes = gov.CancelTransferConfiguration(transfer_id=self.transfer_id)
+        terms = gov.ProposalTerms(
+            cancel_transfer=gov.CancelTransfer(changes=changes),
+        )
+        submission = cmd.ProposalSubmission(
+            terms=terms,
+            rationale=gov.ProposalRationale(
+                title=f"Governance Cancel Transfer", description="Submit Governance Cancel Transfer"
+            ),
+        )
+        return submission
+
+
+    def generate_transfer(self):
+        if self.start_epoch is not None:
+            changes = gov.NewTransferConfiguration(
+                recurring=gov.RecurringTransfer(start_epoch=self.start_epoch, end_epoch=self.end_epoch)
+            )
+        else:
+            changes = gov.NewTransferConfiguration(one_off=gov.OneOffTransfer(deliver_on=self.transfer_deliver_on))
+
+        changes.source_type = settings.accTypeDict.get(self.source_type)["Val"]
+        changes.source = self.source
+
+        try:
+            changes.transfer_type = settings.gov_transfer_type_dict.get(self.transfer_type)["Val"]
+        except TypeError:
+            changes.transfer_type = self.transfer_type
+
+        changes.amount = str(self.amount)
+        changes.asset = self.asset_id
+        changes.fraction_of_balance = str(self.fraction_of_balance)
+        changes.destination_type = settings.accTypeDict.get(self.destination_type)["Val"]
+        changes.destination = self.destination_pk
+
+        terms = gov.ProposalTerms(
+            new_transfer=gov.NewTransfer(changes=changes),
+        )
+
+        submission = cmd.ProposalSubmission(
+            terms=terms,
+            rationale=gov.ProposalRationale(
+                title=f"Governance Transfer: {self.transfer_type}", description="Submit Governance Transfer"
+            ),
+        )
+        submission.reference = self.ref
+        return submission
+
     def generate_submission(self):
         if self.transfer_id is not None:
-            changes = gov.CancelTransferConfiguration(transfer_id=self.transfer_id)
-            terms = gov.ProposalTerms(
-                cancel_transfer=gov.CancelTransfer(changes=changes),
-            )
-            submission = cmd.ProposalSubmission(
-                terms=terms,
-                rationale=gov.ProposalRationale(
-                    title=f"Governance Cancel Transfer", description="Submit Governance Cancel Transfer"
-                ),
-            )
-
+            return self.generate_cancel()
         else:
-            if self.start_epoch is not None:
-                changes = gov.NewTransferConfiguration(
-                    recurring=gov.RecurringTransfer(start_epoch=self.start_epoch, end_epoch=self.end_epoch)
-                )
-            else:
-                changes = gov.NewTransferConfiguration(one_off=gov.OneOffTransfer(deliver_on=self.transfer_deliver_on))
+            return self.generate_transfer()
 
-            changes.source_type = settings.accTypeDict.get(self.source_type)["Val"]
-            changes.source = self.source
-
-            try:
-                changes.transfer_type = settings.gov_transfer_type_dict.get(self.transfer_type)["Val"]
-            except TypeError:
-                changes.transfer_type = self.transfer_type
-
-            changes.amount = str(self.amount)
-            changes.asset = self.asset_id
-            changes.fraction_of_balance = str(self.fraction_of_balance)
-            changes.destination_type = settings.accTypeDict.get(self.destination_type)["Val"]
-            changes.destination = self.destination_pk
-
-            terms = gov.ProposalTerms(
-                new_transfer=gov.NewTransfer(changes=changes),
-            )
-
-            submission = cmd.ProposalSubmission(
-                terms=terms,
-                rationale=gov.ProposalRationale(
-                    title=f"Governance Transfer: {self.transfer_type}", description="Submit Governance Transfer"
-                ),
-            )
-            submission.reference = self.ref
-        return submission
 
     def get_source_account_balance(self, expected_value=None):
         if self.source_type == "Reward":
@@ -1396,15 +1404,6 @@ class GovernanceTransfer(Proposal):
         assert len(GetProposalByID(self.id)) > 0
         assert CheckFinalProposalState(settings.context, self.ref, max_wait=5, state="Enacted")
         assert GetVoteCountForProposalId(settings.context, self.id, "yes") == vote_count
-
-    def wait_for_transfer_status(self, status, timeout=10):
-        transfer_events = utils.scan_events(
-            busEventTypeDict.get("Transfer")["Name"],
-            search_list=[self.id, status],
-            rows_reqd=1,
-            tmout=time.time() + timeout,
-        )
-        return transfer_events
 
     def check_transfer_event(self):
         if len(self.transfer_events) == 0:
