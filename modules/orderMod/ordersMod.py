@@ -1937,29 +1937,33 @@ def leave_price_mon_auction(context, marketId):
 
 
 @timefunc
-def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, asset_to_use="AssetID"):
+def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, asset_to_use="AssetID", base_asset="BaseAssetID"):
     logging.info("Provide market liquidity - create/update auction trader sets")
-    marketsTrading.traders(context, trader_type="auction_volume_traders", count=2, asset_to_deposit=asset_to_use)
-    networkMod.top_up_asset_balance(context["auction_volume_traders"], asset=asset_to_use, min_required=10000)
+    marketsTrading.traders(context, trader_type="auction_buy_volume_traders", count=1, asset_to_deposit=asset_to_use)
+    marketsTrading.traders(context, trader_type="auction_sell_volume_traders", count=1, asset_to_deposit=base_asset)
+    networkMod.top_up_asset_balance(context["auction_buy_volume_traders"], asset=asset_to_use, min_required=10000)
+    networkMod.top_up_asset_balance(context["auction_sell_volume_traders"], asset=base_asset, min_required=10000)
+    
 
     logging.info(f"Provide market liquidity - submit orders to provide price and volume to market")
-    _tr = context["auction_volume_traders"]
+    _buy_tr = context["auction_buy_volume_traders"]
+    _sell_tr = context["auction_sell_volume_traders"]
 
     # ensure market exists on datanode
     marketsTrading.get_market(marketId)
 
     # check LP state
-    lp = marketsTrading.GetLiqProvOrders(context, live=False, marketId=marketId, max_wait=10)
-    log_and_check_lp_status(lp)
+    # lp = marketsTrading.GetLiqProvOrders(context, live=False, marketId=marketId, max_wait=10)
+    # log_and_check_lp_status(lp)
 
     logging.info(f"Lets now create orders to price price and liquidity {marketId}")
     order_profile_dict = [
-        {"market": marketId, "size": 5, "price": 1001, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
-        {"market": marketId, "size": 5, "price": 951, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
-        {"market": marketId, "size": 5, "price": 900, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
-        {"market": marketId, "size": 5, "price": 1200, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
-        {"market": marketId, "size": 1, "price": bestBid, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
-        {"market": marketId, "size": 1, "price": bestAsk, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
+        {"market": marketId, "size": 5, "price": 1001, "side": "Buy", "trader": _buy_tr[0], "tforce": "GTC"},
+        {"market": marketId, "size": 5, "price": 951, "side": "Sell", "trader": _sell_tr[0], "tforce": "GTC"},
+        {"market": marketId, "size": 5, "price": 900, "side": "Buy", "trader": _buy_tr[0], "tforce": "GTC"},
+        {"market": marketId, "size": 5, "price": 1200, "side": "Sell", "trader": _sell_tr[0], "tforce": "GTC"},
+        {"market": marketId, "size": 1, "price": bestBid, "side": "Buy", "trader": _buy_tr[0], "tforce": "GTC"},
+        {"market": marketId, "size": 1, "price": bestAsk, "side": "Sell", "trader": _sell_tr[0], "tforce": "GTC"},
     ]
     order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
 
@@ -2006,6 +2010,7 @@ def reset_market(
     asset_to_use="AssetID",
     top_up_lp=True,
     cancel_lps=True,
+    base_asset="BaseAssetID"
 ):
     md = marketsTrading.get_market_data(marketId=market)
     current_state = md["marketTradingMode"]
@@ -2049,7 +2054,7 @@ def reset_market(
         # opening auction also falls in here
         if not keep_orders and "OPENING" not in current_state:
             cancel_all_market_orders(context, market)
-        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use, base_asset)
 
     try:
         marketsTrading.market_check(market, reqd_state=state_reqd)
