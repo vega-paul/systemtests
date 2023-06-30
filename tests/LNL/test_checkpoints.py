@@ -175,18 +175,6 @@ def check_network_params(network_params):
         # Those parameters have not been added to genesis so they have default value
         "network.liquidity.successorLaunchWindowLength",  # https://github.com/vegaprotocol/vega/pull/8300
         "spot.market.trading.enabled",  # https://github.com/vegaprotocol/vega/pull/8327
-        #### START: https://github.com/vegaprotocol/vega/pull/7466
-        "governance.proposal.transfer.minClose",
-        "governance.proposal.transfer.maxClose",
-        "governance.proposal.transfer.minEnact",
-        "governance.proposal.transfer.maxEnact",
-        "governance.proposal.transfer.requiredParticipation",
-        "governance.proposal.transfer.requiredMajority",
-        "governance.proposal.transfer.minProposerBalance",
-        "governance.proposal.transfer.minVoterBalance",
-        "governance.proposal.transfer.maxAmount",
-        "governance.proposal.transfer.maxFraction",
-        #### END: https://github.com/vegaprotocol/vega/pull/7466
         "market.liquidity.successorLaunchWindowLength",  # https://github.com/vegaprotocol/vega/pull/8406
     ]
 
