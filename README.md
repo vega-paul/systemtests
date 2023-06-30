@@ -154,6 +154,12 @@ curl -sSL https://install.python-poetry.org | python3 - --version 1.3.2
 
 Typically, the system test repository which contains two poetry files, `poetry.lock` and `pyproject.toml`. These contain the packages and the dependencies required to run the tests.
 
+First, set the python version that poetry should use:
+
+```sh
+poetry env use 3.8.15
+```
+
 To install all the dependencies in a 'virtual' python environment:
 
 ```sh
