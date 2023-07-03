@@ -18,8 +18,10 @@ from modules.utils import assertion_rewriter
 from settings import *
 from modules.utils import utils
 from modules.apiMod import apiMod
+from modules.assetsMod import astsMod
 from modules import govMod
 from modules.networkMod import networkMod
+from modules.vegacapsule import network
 
 api = apiMod.get_api()
 
@@ -104,7 +106,8 @@ def check_for_network_errors():
                 (
                     n,
                     datetime.strptime(
-                        n.statistics(as_json=True)["vegaTime"][:desired_date_precision], "%Y-%m-%dT%H:%M:%S.%f"
+                        n.statistics(as_json=True)["vegaTime"][:desired_date_precision].strip("Z"),
+                        "%Y-%m-%dT%H:%M:%S.%f",
                     ).timestamp(),
                 )
                 for n in nodes
@@ -354,6 +357,7 @@ def set_up(request, channel_setup, context):
     clean_eventscanner_dir()  # Can only do this once existing processes have been killed
 
     start_scanners()
+
     context["current_test_name"] = request.node.name[:90]
     enact_net_param_overrides()
 
