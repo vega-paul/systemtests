@@ -557,7 +557,8 @@ class Proposal:
             self.event = json.loads(event_thread.result[0])  # found proposal event at reqd state
             if event_type == "Proposal":
                 self.state = self.event["proposal"]["state"]
-                self.state_block = self.event["id"].split("-")[0]
+                self.state_block = int(self.event["id"].split("-")[0])
+                self.state_seq = int(self.event["id"].split("-")[1])
                 self.end_state_epoch = networkMod.get_api_epoch_data()["seq"]
                 # store final proposal state from event
         if event_type == "Proposal" and self.event is not None:
@@ -1038,7 +1039,7 @@ class UpdateMarket(Proposal):
 
 class FreeFormProposal(Proposal):
     """
-    Class  defintion for free form proposals
+    Class definition for free form proposals
     Enactment offset invalid but provided for datanode search time window
     """
 
@@ -1097,11 +1098,9 @@ class GovernanceTransfer(Proposal):
 
     def __init__(
         self,
-        context,
-        proposer,
-        source_type,
-        destination_type,
-        asset_id,
+        source_type=None,
+        destination_type=None,
+        asset_id=None,
         amount=1,
         transfer_type="Best_Effort",
         source="",
@@ -1121,18 +1120,35 @@ class GovernanceTransfer(Proposal):
         check_transfer_amount=None,
         reference=None,
         get_balances=True,
+        cancel_submitter=None,
+        transfer_id=None,
+        ref=None,
     ):
         super().__init__()
 
-        # validation
+        self.transfer_id = transfer_id
+        self.submission_type = None
+        self.cancel_block = None
+        self.cancel_txHash = None
+        self.cancel_submitter = cancel_submitter
+        self.context = settings.context
         self.confirmed_transfer_total = None
-        if destination_type in ["Insurance", "General"]:
-            assert len(destination) > 0, f"Must supply destination for this transfer"
-        if source_type in ["Insurance", "General"]:
-            assert len(source) > 0, f"Must supply source for this transfer"
-        assert transfer_type in ["Best_Effort", "All_Or_Nothing"], f"Invalid transfer_type for this transfer"
-        self.context = context
-        self.proposer = proposer
+        self.transfer_type = transfer_type
+        self.expected_end_status = expected_end_status
+        self.check_transfer_amount = check_transfer_amount
+        self.one_off = one_off
+        self.closeTimeOffset = closeTimeOffset
+        self.enactTimeOffset = enactTimeOffset
+        self.already_scaled = already_scaled
+        self.fraction_of_balance = fraction_of_balance
+
+        # if transfer id supplied then assume cancellation therefore
+        # no need for attribute validation
+        if transfer_id is not None:
+            return
+
+        # Valid transfers will have valid source_type, destination_type if supplied
+        # Supplied invalid asset/pubkey will be used for trx if deemed invalid
 
         try:
             valid_source_type = settings.accTypeDict.get(source_type)["Name"]
@@ -1148,18 +1164,16 @@ class GovernanceTransfer(Proposal):
 
         self.asset_id = asset_id
         try:
-            next((key for key, value in self.context.items() if value == self.asset_id))
+            next((key for key, value in settings.context.items() if value == self.asset_id))
         except StopIteration:
             logging.info(f"Supplied asset not found in context for governance transfer proposal")
         self.source = source
-        self.transfer_type = settings.gov_transfer_type_dict.get(transfer_type)["Val"]
-        self.already_scaled = already_scaled
-        self.fraction_of_balance = fraction_of_balance
+        self.transfer_type = transfer_type
         self.destination = destination
 
         if self.destination_type == "General":
             try:
-                self.destination_pk = context["pubkeys"][self.destination]
+                self.destination_pk = settings.context["pubkeys"][self.destination]
             except KeyError:
                 self.destination_pk = self.destination
         elif self.destination_type == "Insurance":
@@ -1167,12 +1181,6 @@ class GovernanceTransfer(Proposal):
         else:
             self.destination_pk = ""
 
-        self.transfer_type = transfer_type
-        self.expected_end_status = expected_end_status
-        self.check_transfer_amount = check_transfer_amount
-        self.one_off = one_off
-        self.closeTimeOffset = closeTimeOffset
-        self.enactTimeOffset = enactTimeOffset
         # define a time for delivery
         if start_offset is not None:
             self.start_offset = start_offset
@@ -1195,11 +1203,8 @@ class GovernanceTransfer(Proposal):
         else:
             self.amount = amount
 
-        if reference is None:
-            self.reference = utils.stringRand(10)
-        else:
-            self.reference = reference
-
+        ref = utils.stringRand(15) if ref is None else ref
+        self.ref = ref
         self.calc_balances = calc_balances
 
         # allow for test to calc and dictate what the actual transfer_amount should be rather
@@ -1216,7 +1221,20 @@ class GovernanceTransfer(Proposal):
             self.pre_source_balance = 0
             self.pre_destination_balance = 0
 
-    def generate_submission(self):
+    def generate_cancel(self):
+        changes = gov.CancelTransferConfiguration(transfer_id=self.transfer_id)
+        terms = gov.ProposalTerms(
+            cancel_transfer=gov.CancelTransfer(changes=changes),
+        )
+        submission = cmd.ProposalSubmission(
+            terms=terms,
+            rationale=gov.ProposalRationale(
+                title=f"Governance Cancel Transfer", description="Submit Governance Cancel Transfer"
+            ),
+        )
+        return submission
+
+    def generate_transfer(self):
         if self.start_epoch is not None:
             changes = gov.NewTransferConfiguration(
                 recurring=gov.RecurringTransfer(start_epoch=self.start_epoch, end_epoch=self.end_epoch)
@@ -1226,7 +1244,12 @@ class GovernanceTransfer(Proposal):
 
         changes.source_type = settings.accTypeDict.get(self.source_type)["Val"]
         changes.source = self.source
-        changes.transfer_type = settings.gov_transfer_type_dict.get(self.transfer_type)["Val"]
+
+        try:
+            changes.transfer_type = settings.gov_transfer_type_dict.get(self.transfer_type)["Val"]
+        except TypeError:
+            changes.transfer_type = self.transfer_type
+
         changes.amount = str(self.amount)
         changes.asset = self.asset_id
         changes.fraction_of_balance = str(self.fraction_of_balance)
@@ -1243,8 +1266,14 @@ class GovernanceTransfer(Proposal):
                 title=f"Governance Transfer: {self.transfer_type}", description="Submit Governance Transfer"
             ),
         )
-        submission.reference = self.reference
+        submission.reference = self.ref
         return submission
+
+    def generate_submission(self):
+        if self.transfer_id is not None:
+            return self.generate_cancel()
+        else:
+            return self.generate_transfer()
 
     def get_source_account_balance(self, expected_value=None):
         if self.source_type == "Reward":
@@ -1317,7 +1346,7 @@ class GovernanceTransfer(Proposal):
             logging.info(
                 f"Calculating transfer amount->{min_calculated=} {self.fraction_of_balance=} {self.amount=} {self.fraction_of_source_balance=} {self.source_balance=} {self.network_max_amount=} {self.network_max_fraction=} {self.network_fraction_of_source_balance=}"
             )
-        else:
+        elif self.transfer_type == "All_Or_Nothing":
             min_calculated = min(
                 self.fraction_of_source_balance,
                 self.amount,
@@ -1326,14 +1355,15 @@ class GovernanceTransfer(Proposal):
             logging.info(
                 f"Calculating transfer amount->{min_calculated=} {self.amount=} {self.fraction_of_source_balance=}"
             )
-
+        else:
+            min_calculated = 0
         if source_balance is not None:
             return min_calculated
         else:
             self.calc_transfer_amount = min_calculated
 
     @timefunc
-    def confirm_transfer_persisted(self, status_to_find="STATUS_DONE"):
+    def confirm_transfer_persisted(self, status_to_find="STATUS_DONE", vote_count=1, expected=True):
         """
         Search for transfer event using proposal id
         """
@@ -1358,14 +1388,20 @@ class GovernanceTransfer(Proposal):
             rows_reqd=1,
             tmout=time.time() + tmout,
         )
+        if not expected:
+            assert (
+                len(self.transfer_events) == 0
+            ), f"Didnt expect any transfer events but found some {self.transfer_events}"
+            return
+
         self.check_transfer_event()
         self.assert_transfer_event(self.transfer_events[0])
 
         # verify transfer using API
 
         assert len(GetProposalByID(self.id)) > 0
-        assert CheckFinalProposalState(self.context, self.ref, max_wait=5, state="Enacted")
-        assert GetVoteCountForProposalId(self.context, self.id, "yes") == 1
+        assert CheckFinalProposalState(settings.context, self.ref, max_wait=5, state="Enacted")
+        assert GetVoteCountForProposalId(settings.context, self.id, "yes") == vote_count
 
     def check_transfer_event(self):
         if len(self.transfer_events) == 0:
@@ -1406,7 +1442,7 @@ class GovernanceTransfer(Proposal):
                 assert transfer_dict["recurringGovernance"].get("endEpoch") == str(self.end_epoch)
         else:
             assert "recurringGovernance" not in transfer_dict
-        assert transfer_dict["reference"] == self.ref  # should be self.reference
+        assert transfer_dict["reference"] == self.ref
         assert transfer_dict["status"] == self.transfer_status
         assert transfer_dict["toAccountType"] == settings.accTypeDict.get(self.destination_type)["Name"]
 
@@ -2134,6 +2170,7 @@ class BaseAsset:
             maxDeposit=self.maxDeposit,
             quantum=self.quantum,
         )
+        self.current_proposal.reference = self.ref
         self.current_proposal.propose(*args, **kwargs)
 
     def update_propose(self, *args, **kwargs):
