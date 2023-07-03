@@ -14,15 +14,6 @@ from string import Template
 from modules.utils.dicts import sort_dict
 import pathlib
 
-# Release is pushed in the pipeline. Pipeline also exposes two additional environment variables:
-# - PROTOCOL_UPGRADE_EXTERNAL_RELEASE_REPOSITORY - repository, where release is pushed
-# - PROTOCOL_UPGRADE_EXTERNAL_RELEASE_VERSION - release tag
-protocol_upgrade_release_repository = (
-    os.environ["PROTOCOL_UPGRADE_EXTERNAL_RELEASE_REPOSITORY"]
-    if "PROTOCOL_UPGRADE_EXTERNAL_RELEASE_REPOSITORY" in os.environ
-    and os.environ["PROTOCOL_UPGRADE_EXTERNAL_RELEASE_REPOSITORY"] != ""
-    else "vegaprotocol/vega-dev-releases"
-)
 
 # The default version(vega-v99.99.0+dev) is created by the makefile
 protocol_upgrade_release_version = (
@@ -362,23 +353,15 @@ def do_protocol_upgrade():
         if "Visor" not in node or node["Visor"] is None or "ConfigFilePath" not in node["Visor"]:
             assert False, f"Protocol upgrade cannot be done. Node {node['Name']} does not use vegavisor"
 
-    assert (
-        protocol_upgrade_release_repository != ""
-    ), "Env variable PROTOCOL_UPGRADE_EXTERNAL_RELEASE_REPOSITORY is missing"
-    assert protocol_upgrade_release_version != "", "Env variable PROTOCOL_UPGRADE_EXTERNAL_RELEASE_VERSION is missing"
 
-    # For auto_install feature we do not need to prepare visor folders as visor have to do it when downloading binaries.
-    # Binaries should be also uploaded to externall repository(by the pipeline or in other way) before this step is executed
-    future_tag = protocol_upgrade_release_version
-    if not auto_install:
-        future_binary_path = pathlib.Path(settings.NETWORK_HOME_PATH.parent, protocol_upgrade_release_version)
-        assert pathlib.Path(
-            future_binary_path
-        ).exists(), f"Need {protocol_upgrade_release_version} available to run these tests."
+    future_binary_path = pathlib.Path(settings.NETWORK_HOME_PATH.parent, protocol_upgrade_release_version)
+    assert pathlib.Path(
+        future_binary_path
+    ).exists(), f"Need {protocol_upgrade_release_version} available to run these tests."
 
-        run_config = prepare_visor_run_config(future_binary_path)
-        future_tag = vega_commands.get_sem_version(future_binary_path)
-        network.Network.protocol_upgrade(run_config_path=run_config, release_tag=future_tag)
+    run_config = prepare_visor_run_config(future_binary_path)
+    future_tag = vega_commands.get_sem_version(future_binary_path)
+    network.Network.protocol_upgrade(run_config_path=run_config, release_tag=future_tag)
 
     statistics = networkMod.get_api_statistics().statistics
 
