@@ -106,6 +106,19 @@ def check_balances(balances):
                     break
             assert found, f"Missing expected received reward for maker {party_id=} {balance=} {market_id}"
             continue
+        elif "*ACCOUNT_TYPE_REWARD_LP_RECEIVED_FEES" in party_id:
+            market_id = party_id.split("___")[1]
+
+            account_changes = accountsMod.list_balance_changes(
+                account_type="Reward_LPFees", asset_id=asset, market_id=market_id
+            )
+            found = False
+            for change in account_changes:
+                if "balance" in change and change["balance"] == balance:
+                    found = True
+                    break
+            assert found, f"Missing expected received reward for maker {party_id=} {balance=} {market_id}"
+            continue
 
         account = accountsMod.get_api_accounts(party_id)
         logging.info(account)
