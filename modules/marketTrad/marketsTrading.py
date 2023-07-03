@@ -1605,6 +1605,13 @@ def wait_for_orders_count(market_id, exp_count, order_side=None, order_price=Non
     ), f"Unable to match orders by side={order_side} and price={order_price} count of '{len(market_orders_by_side_and_price)}' with expected value {exp_count}"
 
 
+def get_market_state(market_id):
+    """Returns the state of the specified market"""
+    market = get_market(market_id)
+    if "state" in market:
+        return market["state"]
+
+
 def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=False):
     market = get_market(market_id)
     state = None
@@ -1614,13 +1621,11 @@ def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=Fa
     c = 0
     start = time.time()
     while time.time() <= start + timeout:
-        market = get_market(market_id)
-        if "state" in market:
-            state = market["state"]
-            if state == expected_state:
-                logging.info(f"Reached expected state: {state} {market_id}")
-                if not wait_timeout:
-                    break
+        get_market_state()
+        if state == expected_state:
+            logging.info(f"Reached expected state: {state} {market_id}")
+            if not wait_timeout:
+                break
         time.sleep(0.2)
         c += 1
         if c % 5 == 0:

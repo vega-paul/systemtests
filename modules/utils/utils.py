@@ -3,23 +3,22 @@ import sys
 
 # Thead pool processes will also need to rewrite their assertions. Main process won't need to do it twice. Thead pool
 # processes will import this file first, since worker_init lives here.
-from typing import List
-
-import psycopg2
-
 if "modules.utils.assertion_rewriter" not in sys.modules:
     import modules.utils.assertion_rewriter
 
+
+from dateutil import tz
+from google.protobuf.empty_pb2 import Empty
 import json
 import logging.handlers
-import multiprocessing.pool
-import time
-import uuid
 from logging.handlers import QueueHandler, QueueListener
-import threading
-from google.protobuf.empty_pb2 import Empty
+import multiprocessing.pool
+import psycopg2
+import time
+from typing import List
 import threading
 import settings
+import uuid
 from decorators import timefunc
 from modules.apiMod.apiMod import get_api
 from modules.walletMod import walletsMod
@@ -839,6 +838,30 @@ def get_epoch_for_event(event):
         if event_block_height > epoch_first_block:
             return epoch_num
     raise AssertionError(f"Could not find epoch for event")
+
+
+def get_vegatime_for_block_event(event):
+    """Returns the vegatime of the block."""
+    json_dict = json.loads(event)
+    event_block_height = int(json_dict["id"].split("-")[0])
+    from modules.utils.tendermint import block_details
+
+    details = block_details(event_block_height)
+    return details["block"]["header"]["time"]
+
+
+def vega_time_to_timetstamp(vega_time):
+    """Converts a vega time string to a python datettime timestamp"""
+    desired_date_precision = 26  # Vega sometimes strips/adds precision
+    from_zone = tz.tzutc()
+    to_zone = tz.tzlocal()
+    dt = datetime.datetime.strptime(
+        vega_time[:desired_date_precision].strip("Z"),
+        "%Y-%m-%dT%H:%M:%S.%f",
+    )
+    # Correct timestamp, then return
+    dt = dt.replace(tzinfo=from_zone)
+    return dt.timestamp()
 
 
 def pause_until_scanner_ready(event_type, max_wait=10):

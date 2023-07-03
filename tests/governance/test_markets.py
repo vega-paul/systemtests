@@ -677,7 +677,9 @@ def test_parent_and_successor_market_have_same_product_and_assets(context, asset
     child.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert child.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
     assert f"must use asset {asset}" in child.error_details
-    import pdb; pdb.set_trace()
+    import pdb
+
+    pdb.set_trace()
 
     child = Market(
         context, proposer, assetId=asset, ins_quote="WRONG", parent_market_id=parent.id, insurance_pool_fraction="0.5"
@@ -710,6 +712,7 @@ def test_modify_the_parent_of_a_pending_market(context, proposer):
 
     assert marketsTrading.get_market(child.id)["parentId"] == parent2.id
 
+
 def wait_for_equity_like_share(market_id, value, timeout=5):
     now = time.time()
     while time.time() < now + timeout:
@@ -726,7 +729,9 @@ def wait_for_equity_like_share_greater(market_id, value, timeout=5):
     now = time.time()
     while time.time() < now + timeout:
         try:
-            found_value = int(marketsTrading.get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
+            found_value = int(
+                marketsTrading.get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"]
+            )
             if found_value > int(value):
                 logging.info(f"Hooray")
                 return found_value
@@ -878,6 +883,9 @@ def test_first_child_is_only_successor(context, proposer, traders):
     raise AssertionError(f"Finish implementing test!")
 
 
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
 def test_parent_of_successor_in_proposed_state(context, proposer):
     """
     0081-SUCM-008 - Successor markets can be enacted if the parent market is still in the "proposed" state. There is no virtual stake to copy over and no insurance pool balance to transfer
@@ -897,7 +905,7 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     ordersMod.reset_market(context, market=child.id)
 
     # Check we did it all in itme.
-    marketsTrading.wait_for_market_state(market_id=parent.id, expected_state="PROPOSED") # Possibly pending?
+    marketsTrading.wait_for_market_state(market_id=parent.id, expected_state="PROPOSED")  # Possibly pending?
     marketsTrading.wait_for_market_state(market_id=child.id, expected_state="CONTINUOUS")
 
     # TODO: Check the insurance balance of child.
@@ -909,14 +917,23 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     raise AssertionError(f"Finish implementing test!")
 
 
-def test_propose_successor_on_expired_terminated_market(context, proposer, traders):
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+@pytest.mark.parametrize("terminate_in", ["auction", "continuous"])
+def test_propose_successor_on_expired_terminated_market(context, proposer, traders, terminate_in):
     """
     0081-SUCM-018 - Propose a successor market which specifies a parent which is settled, and for which the successor time window has expired. The proposal is declined.
     """
     # Ensure param set low so that we can't do it.
-    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="1s")
+    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="2s")
     parent = Market(context, proposer=proposer)
     parent.propose(proposer)
+
+    if terminate_in == "continuous":
+        ordersMod.reset_market(context, parent.id)
+    else:
+        assert terminate_in == "auction"
 
     # Terminate and settle market
     parent.oracle.send_termination_value("True")
@@ -925,11 +942,52 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
     def wait_til_successor_window_passed(market_id):
         val = networkMod.get_network_param("market.liquidity.successorLaunchWindowLength").network_parameter.value
         assert val[-1] == "s", f"Function only equipped to deal with seconds. Fix if you need others!"
-        val = int(val[:-1])
-        market_terminated = marketsTrading.get_market_data(market_id)
-        import pdb; pdb.set_trace()
+        window_length = int(val[:-1])
+        state = marketsTrading.get_market_state(market_id)
+        if state == "STATE_SETTLED":
+            event = find_market_settled_event(market_id)
+        elif state == "STATE_CANCELLED":
+            event = find_market_cancelled_event(market_id)
+        else:
+            raise AssertionError(f"Function doesn't know how to measure in current state: {state}")
+        close_time = utils.get_vegatime_for_block_event(event)
+        close_time = utils.vega_time_to_timetstamp(close_time)
+        window_expire_time = close_time + window_length
+        logging.info(f"Successor window expires in {int(time.time()-window_expire_time)}. Waiting...")
+        assert window_expire_time - time.time() < 60, f"Is this a mistake? Seems like a long time to wait."
+        while time.time() < window_expire_time:
+            time.sleep(0.2)
+        logging.info(f"Window should be expired.")
+
+    def find_market_state_event(market_id, state):
+        evts = utils.scan_events(
+            busEventTypeDict.get("MarketUpdated")["Name"],
+            marketId=market_id,
+            search_list=f'"state":"{state}"',
+            rows_reqd=1,
+        )
+        assert len(evts) == 1, f"Did not find expected settled events for market: {evts}"
+        return evts[0]
+
+    def find_market_settled_event(market_id):
+        return find_market_state_event(market_id, state="STATE_SETTLED")
+
+    def find_market_cancelled_event(market_id):
+        return find_market_state_event(market_id, state="STATE_CANCELLED")
+
+    # Propose one market and see what happens once the expiry window has passed.
+    child1 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child1.propose(proposer, state="Open")
 
     wait_til_successor_window_passed(parent.id)
     # Propose two children which will go straight into opening auction, and a third which will be "Proposed
-    child1 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
-    child1.propose(proposer)
+    child2 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child2.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert child2.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
+    assert f"market to succeed does not exist" in child2.error_details
+    import pdb
+
+    pdb.set_trace()
+
+
+# TODO: Same as case above but for "cancelled" (i.e: terminate during auction)
