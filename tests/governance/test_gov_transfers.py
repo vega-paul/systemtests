@@ -1,0 +1,804 @@
+import itertools
+import logging
+import time
+import uuid
+import pytest
+
+import settings
+from decorators import timefunc
+from modules.assetsMod import astsMod
+from modules.govMod import governMod
+from modules.govMod.governMod import GovernanceTransfer
+from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
+from modules.rewardMod import rewardMod
+
+
+@pytest.fixture(autouse=True)
+def setup_governance_asset(context):
+    assetname = "gov_transfer_asset"
+    astsMod.create_asset(context, asset_name=assetname)
+
+
+@pytest.fixture(scope="module")
+def transfer_asset(context):
+    assetname = "gov_transfer_asset"
+    astsMod.create_asset(context, asset_name=assetname)
+    asset_id = context[assetname]
+    return asset_id
+
+
+@timefunc
+@pytest.fixture(scope="module")
+def transfer_market(context):
+    return governMod.market(context, prefix="gov_transfer_market", asset_to_use="gov_transfer_asset")
+
+
+@timefunc
+@pytest.fixture(scope="module")
+def transfer_market2(context):
+    return governMod.market(context, prefix="gov_transfer_market2", asset_to_use="gov_transfer_asset")
+
+
+@timefunc
+@pytest.fixture(scope="module")
+def treasury_funding(context):
+    """
+    Transfers from global reward will need to run this fuxture to setup an alternative (to VEGA) token for
+    treasury transfers
+    """
+    assetname = "gov_transfer_asset"
+    marketsTrading.traders(
+        context,
+        deposit=True,
+        update_balance=True,
+        asset_to_deposit=assetname,
+        deposit_amount=100_000,
+        trader_type="treasury_depositor",
+    )
+
+    rewardMod.fund_global_reward_account(
+        context=context, token_amount=100, asset_id=context[assetname], from_account=context["treasury_depositor"][0]
+    )
+
+
+@timefunc
+@pytest.fixture(scope="module")
+def general_funding(context):
+    assetname = "gov_transfer_asset"
+    return marketsTrading.traders(
+        context,
+        deposit=True,
+        update_balance=True,
+        asset_to_deposit=assetname,
+        deposit_amount=0.00055,
+        trader_type="gov_transfer_party",
+    )[0]
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_gov_transfer_proposer_min_reqs(context, transfer_market):
+    """
+    The transfer proposer must have at a staking balance which matches or exceeds minProposerBalance network parameter
+    for this proposal type (0028-GOVE-073)
+    """
+    minProposerBalance = int(networkMod.return_network_param(key="governance.proposal.transfer.minProposerBalance")) - 1
+    stake_holder_profiles = ("below_min_proposer", 1, minProposerBalance)
+    less_min_balance_proposer = networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)[0][0]
+    _transfer = GovernanceTransfer(
+        context,
+        less_min_balance_proposer,
+        source_type="Reward",
+        asset_id=context["gov_transfer_asset"],
+        amount=1,
+        destination_type="Insurance",
+        destination=transfer_market,
+    )
+    _transfer.propose(less_min_balance_proposer, proposal_exception_expected=True)
+    assert not _transfer.success
+    assert "proposer have insufficient governance token" in _transfer.error_details
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_gov_transfer_one_off_reward_general(context, proposer, general_funding, treasury_funding):
+    """
+    A proposal to transfer tokens between Network treasury and Party general account(s) is valid (0028-GOVE-128)
+    Governance transfer proposal and all associated data are returned via the governance APIs (0028-GOVE-074)
+    Source can be left blank for a transfer type of Network Treasury (0028-GOVE-079)
+    """
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_gov_transfer_one_off_insurance_general(context, proposer, transfer_market, general_funding):
+    """
+    A proposal to transfer tokens between Market insurance pool account and Party account(s) is valid (0028-GOVE-120)
+    """
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_gov_transfer_one_off_reward_insurance_reward(context, proposer, transfer_market, treasury_funding):
+    """
+    A proposal to transfer tokens between Network treasury and market insurance pool account is valid (0028-GOVE-121)
+    """
+
+    # transfer from reward to insurance
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=context["gov_transfer_asset"],
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - int(_transfer.calc_transfer_amount)
+    assert post_destination_balance == _transfer.pre_destination_balance + int(_transfer.calc_transfer_amount)
+
+    # now transfer back to insurance
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Reward",
+        asset_id=context["gov_transfer_asset"],
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_gov_transfer_one_off_reward_insurance_insurance(
+    context, proposer, transfer_market, transfer_market2, treasury_funding
+):
+    """
+    A proposal to transfer tokens between Market insurance pool account and Market insurance pool account is valid (0028-GOVE-122)
+    """
+
+    # transfer from reward to insurance
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=context["gov_transfer_asset"],
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - int(_transfer.calc_transfer_amount)
+    assert post_destination_balance == _transfer.pre_destination_balance + int(_transfer.calc_transfer_amount)
+
+    # now transfer back to insurance
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Insurance",
+        destination=transfer_market2,
+        asset_id=context["gov_transfer_asset"],
+    )
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_gov_transfer_invalid_types(context, asset, proposer):
+    """
+    Invalid source and destination account types will cause the proposal to reject (0028-GOVE-077)
+    """
+
+    # first identify all the valid combos
+    permitted = [
+        ("Reward", "General"),
+        ("Insurance", "Insurance"),
+        ("Insurance", "General"),
+        ("Insurance", "Reward"),
+        ("Reward", "Insurance"),
+    ]
+
+    # grab all account types
+    account_types = [type for type in settings.accTypeDict]
+
+    # now iterate over all available account types and build combos
+    all_combos = list(itertools.product(account_types, account_types))
+    invalid_combos = set(all_combos) - set(permitted)
+
+    for invalid_combo in invalid_combos:
+        source_type = invalid_combo[0]
+        destination_type = invalid_combo[1]
+
+        random_uuid = f"{uuid.uuid4()}"
+
+        _transfer = GovernanceTransfer(
+            context,
+            proposer=proposer,
+            asset_id=asset,
+            source_type=source_type,
+            source=random_uuid,
+            destination=random_uuid,
+            destination_type=destination_type,
+            calc_balances=False,
+            get_balances=False,
+        )
+        # sometimes submission does not contain any invalid type - thats ok
+        logging.info(f"Submitting {source_type=} {destination_type=}")
+
+        # submission contains both types - lets submit
+
+        _transfer.propose(proposer, wallet_exception_expected=True)
+        assert any(
+            err in _transfer.wallet_exception
+            for err in ["Insurance not found for market", "is required", "is not a valid value"]
+        )
+        assert any(field in _transfer.wallet_exception for field in ["source_type", "destination_type"])
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_governance_transfer_invalid_fields(context, proposer, transfer_market):
+    """
+    For proposal source/destination types of Market Insurance the source/destination must be a valid marketID else the proposal is rejected by the blockchain. (0028-GOVE-081)
+    """
+    invalid_market_address = context["pubkeys"][proposer]
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=invalid_market_address,
+        destination_type="General",
+        destination=proposer,
+        asset_id=context["gov_transfer_asset"],
+        calc_balances=False,
+        get_balances=False,
+    )
+    _transfer.propose(proposer, proposal_exception_expected=True)
+    assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Insurance",
+        destination=invalid_market_address,
+        asset_id=context["gov_transfer_asset"],
+        calc_balances=False,
+        get_balances=False,
+    )
+    _transfer.propose(proposer, proposal_exception_expected=True)
+    assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=invalid_market_address,
+        calc_balances=False,
+        already_scaled=True,
+        get_balances=False,
+    )
+
+    _transfer.propose(proposer, wallet_exception_expected=True)
+    assert (
+        "proposal_submission.terms.change.new_transfer.changes.destination (is not a valid value)"
+        in _transfer.wallet_exception
+    )
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+@pytest.mark.parametrize("fraction_of_balance", [1.01, 0, -0.01, "A"])
+def test_governance_transfer_fraction_of_balance(
+    context, proposer, general_funding, treasury_funding, fraction_of_balance
+):
+    """
+    Fraction of balance must be submitted as a positive (else will cause the proposal to reject) and will be processed
+    as a fraction of the source accounts balance (0028-GOVE-085)
+    """
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        fraction_of_balance=fraction_of_balance,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        calc_balances=False,
+    )
+
+    _transfer.propose(proposer, wallet_exception_expected=True)
+    assert any(
+        err in _transfer.wallet_exception
+        for err in [
+            "proposal_submission.terms.change.new_transfer.changes.fraction_of_balance (must be positive)",
+            "proposal_submission.terms.change.new_transfer.changes.fraction_of_balance (is not a valid value)",
+            "proposal_submission.terms.change.new_transfer.changes.fraction_of_balance (must be less than or equal to 1)",
+        ]
+    )
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+@pytest.mark.parametrize(
+    "amount_source, amount, fraction_of_balance, network_max_amount, network_max_fraction, calc_transfer_amount",
+    [
+        ("amount", 100, 0.1, 100000000000000000000, 1, 100),
+        (
+            "fraction_of_source_balance",
+            100000000000000000000,
+            0.0001,
+            100000000000000000000,
+            1,
+            9999999999999999,
+        ),
+        ("network_max_amount", 100000000000000000000, 0.23, 500000000000000, 1, 500000000000000),
+        (
+            "network_fraction_of_source_balance",
+            100000000000000000000,
+            0.23,
+            100000000000000000000,
+            0.0005,
+            49994749999999999,
+        ),
+    ],
+)
+def test_governance_transfer_amounts_best_effort(
+    context,
+    asset,
+    proposer,
+    treasury_funding,
+    general_funding,
+    amount_source,
+    amount,
+    fraction_of_balance,
+    network_max_amount,
+    network_max_fraction,
+    calc_transfer_amount,
+):
+    """
+    Transfer amounts will be accepted and processed in asset precision 0028-GOVE-083
+
+    If the type of transfer is “Best effort” then the transfer amount is derived from the minimum of
+    proposal.fraction_of_balance * source.balance, proposal.amount, NETWORK_MAX_AMOUNT, NETWORK_MAX_FRACTION *
+    source.balance. The transfer is recorded in Vega ledger movements even if the amount is derived as zero
+    (0028-GOVE-100)
+    """
+
+    # Network Amount may be reqd to change for calcs so check for that
+    actual_network_max_amount = int(
+        networkMod.get_network_param("governance.proposal.transfer.maxAmount").network_parameter.value
+    )
+    if str(network_max_amount) != str(actual_network_max_amount):
+        governMod.param_change(
+            context, keyChange="governance.proposal.transfer.maxAmount", valChange=network_max_amount
+        )
+
+    # Network Fraction may be reqd to change for calcs so check for that
+    actual_network_max_fraction = networkMod.get_network_param(
+        "governance.proposal.transfer.maxFraction"
+    ).network_parameter.value
+    if str(network_max_fraction) != str(actual_network_max_fraction):
+        governMod.param_change(
+            context, keyChange="governance.proposal.transfer.maxFraction", valChange=network_max_fraction
+        )
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        amount=amount,
+        transfer_type="Best_Effort",
+        fraction_of_balance=fraction_of_balance,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - int(_transfer.calc_transfer_amount)
+    assert post_destination_balance == _transfer.pre_destination_balance + int(_transfer.calc_transfer_amount)
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+@pytest.mark.parametrize(
+    "amount_source, amount, fraction_of_balance, network_max_amount, network_max_fraction, calc_transfer_amount",
+    [
+        ("amount", 100, 0.1, 100000000000000000000, 1, 100),
+        (
+            "fraction_of_source_balance",
+            100000000000000000000,
+            0.0001,
+            100000000000000000000,
+            1,
+            9999999999999999,
+        ),
+    ],
+)
+def test_governance_transfer_amounts_all_or_nothing(
+    context,
+    asset,
+    proposer,
+    treasury_funding,
+    general_funding,
+    amount_source,
+    amount,
+    fraction_of_balance,
+    network_max_amount,
+    network_max_fraction,
+    calc_transfer_amount,
+):
+    """
+    If the type of transfer is “All or nothing” then the minimum of either fraction_of_balance * source_balance and
+    the transfer amount is transfers between accounts. The transfer is recorded in Vega ledger movements even if the
+    amount is derived as zero (0028-GOVE-099)
+    """
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        amount=amount,
+        fraction_of_balance=fraction_of_balance,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        already_scaled=True,
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # Confirm balances received
+    # We do need to wait for expected global balance here as the test iteration speed sometimes does not allow time
+    # for the datandoe to refresh the global balance after the previous transfer
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_governance_transfer_one_off_delivery(context, proposer, treasury_funding, general_funding):
+    """
+    If the proposal is one off it can define a time for delivery. Whenever the block time is after the delivery
+    time, the transfer will execute. If there is no delivery time the one off transfer will execute immediately
+    0028-GOVE-106
+    """
+
+    delivery_on = int(time.time() + 20)
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        transfer_deliver_on=delivery_on,
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+
+    # confirm balances not received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance != _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance != _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+
+    _transfer.wait_for_delivery_time()
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+
+    # deliverOn less than current time - delivery immediate
+
+    delivery_on = time.time() - 1
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        transfer_deliver_on=delivery_on,
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_governance_transfer_recurring_negative(context, proposer, treasury_funding, general_funding):
+    """
+    For a recurring proposal, the proposal is only active from defined start epoch and optional end epoch, the
+    transfer will be executed every epoch while the proposal is active. (0028-GOVE-104)
+    """
+
+    # start epoch before current epoch
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=2,
+        end_offset=-1,
+    )
+
+    _transfer.propose(proposer, wallet_exception_expected=True)
+    assert "Invalid params" in _transfer.wallet_exception
+
+    # start epoch too early
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=-5,
+        end_offset=0,
+    )
+
+    _transfer.propose(proposer, proposal_exception_expected=True)
+    assert "start epoch in the past" in _transfer.error_details
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_governance_transfer_confirm_recurring_amounts(context, proposer, treasury_funding, general_funding):
+    """
+    For a recurring proposal, the proposal is only active from defined start epoch and optional end epoch, the
+    transfer will be executed every epoch while the proposal is active. (0028-GOVE-104)
+
+    No fees are incurred by the transfer and therefore the number of tokens deducted from the source account
+    should always equal the tokens added to the destination account (0028-GOVE-101)
+    """
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=2,
+        end_offset=5,
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+    _transfer.confirm_recurring_epochs()
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
+
+    # new transfer to ensure funds are exhausted in one epoch
+    # reward will have 100_000 tokens less 0.5 tokens
+    # force 100% of source balance using fraction of 1 and amount is source balance so 100% should be attempted
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        fraction_of_balance=1,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=2,
+        end_offset=2,
+        already_scaled=True,
+    )
+    _transfer.amount = _transfer.get_source_account_balance()
+    _transfer.calculated_transfer_amount()
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+    _transfer.confirm_recurring_epochs(expected_last_epoch=1)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_governance_transfer_missing_acount(context, proposer, general_funding, asset):
+    """
+    Attempt proposal with missing source account
+    """
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        transfer_type="All_Or_Nothing",
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["AssetID"],
+        start_offset=4,
+        end_offset=4,
+    )
+    _transfer.propose(proposer, proposal_exception_expected=True)
+    assert "account does not exist" in _transfer.error_details
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_governance_transfer_recurring_continues_with_zero_source(context, proposer, general_funding, transfer_market2):
+    """
+    A governance approved recurring transfer will continue even if the source account balance is 0.
+    In such case the amount transferred will be seen to be 0. (0028-GOVE-095)
+    """
+
+    # empty reward account
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        fraction_of_balance=1,
+        transfer_type="All_Or_Nothing",
+        source_type="Insurance",
+        source=transfer_market2,
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=3,
+        end_offset=6,
+    )
+
+    _transfer.propose(proposer)
+
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+    _transfer.confirm_recurring_epochs()
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
+    assert int(_transfer.get_source_account_balance()) == 0
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_governance_transfer_recurring_fund_mid_transfer_window(
+    context, proposer, transfer_market, treasury_funding, general_funding
+):
+    """
+    During a recurring transfer fund the source account and ensure extra tokens are distributed
+    """
+
+    cur_epoch = int(networkMod.getEpochData().epoch.seq)
+    # initiate future epoch topup
+    _transfer_top_up = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=context["gov_transfer_asset"],
+        start_epoch=cur_epoch + 5,
+        end_epoch=cur_epoch + 6,
+    )
+    _transfer_top_up.propose(proposer)
+
+    # initiate future epoch topup
+    _transfer_top_up2 = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=transfer_market,
+        asset_id=context["gov_transfer_asset"],
+        start_epoch=cur_epoch + 6,
+        end_epoch=cur_epoch + 7,
+    )
+    _transfer_top_up2.propose(proposer)
+
+    # transfer from reward to insurance
+
+    _transfer = GovernanceTransfer(
+        context,
+        proposer,
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_epoch=cur_epoch + 4,
+        end_epoch=cur_epoch + 10,
+    )
+    _transfer.propose(proposer)
+    _transfer.confirm_recurring_epochs()
+    _transfer.confirm_transfer_persisted()
