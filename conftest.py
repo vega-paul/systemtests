@@ -120,7 +120,12 @@ def check_for_network_errors():
             problem_nodes.extend(hung_nodes)
             break
 
-    logging.info(f"The following nodes do not appear to be producing new blocks: {[n.get_name() for n in nodes]}")
+    if len(problem_nodes) > 0:
+        logging.info(
+            f"The following nodes do not appear to be producing new blocks: {[n.get_name() for n in problem_nodes]}"
+        )
+    else:
+        logging.info(f"Network appears to be alive. No problems detected with any nodes.")
 
     # Look for errors in the logs to add.
     for node in problem_nodes:
