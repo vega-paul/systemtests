@@ -18,8 +18,10 @@ from modules.utils import assertion_rewriter
 from settings import *
 from modules.utils import utils
 from modules.apiMod import apiMod
+from modules.assetsMod import astsMod
 from modules import govMod
 from modules.networkMod import networkMod
+from modules.vegacapsule import network
 
 api = apiMod.get_api()
 
@@ -104,7 +106,8 @@ def check_for_network_errors():
                 (
                     n,
                     datetime.strptime(
-                        n.statistics(as_json=True)["vegaTime"][:desired_date_precision], "%Y-%m-%dT%H:%M:%S.%f"
+                        n.statistics(as_json=True)["vegaTime"][:desired_date_precision].strip("Z"),
+                        "%Y-%m-%dT%H:%M:%S.%f",
                     ).timestamp(),
                 )
                 for n in nodes
@@ -120,7 +123,12 @@ def check_for_network_errors():
             problem_nodes.extend(hung_nodes)
             break
 
-    logging.info(f"The following nodes do not appear to be producing new blocks: {[n.get_name() for n in nodes]}")
+    if len(problem_nodes) > 0:
+        logging.info(
+            f"The following nodes do not appear to be producing new blocks: {[n.get_name() for n in problem_nodes]}"
+        )
+    else:
+        logging.info(f"Network appears to be alive. No problems detected with any nodes.")
 
     # Look for errors in the logs to add.
     for node in problem_nodes:
@@ -349,6 +357,7 @@ def set_up(request, channel_setup, context):
     clean_eventscanner_dir()  # Can only do this once existing processes have been killed
 
     start_scanners()
+
     context["current_test_name"] = request.node.name[:90]
     enact_net_param_overrides()
 
@@ -419,12 +428,7 @@ def all_test_setup_teardown(request, context, report_acs):
 
     if request.node.failed:
         logging.info("Saving logs for failed test")
-    # Network tests may/will restart the loggers, so can't rely on contents of logs being as expected.
-    # TODO: Fix handling those logs gracefully, collecting all in that case.
-    if request.node.get_closest_marker("network_infra") is None:
-        save_logs(request, last_log_lines)
-    else:
-        save_logs(request, [])
+    save_logs(request, last_log_lines)
     # LNL tests don't want network params reset at the end of each test.
     if request.node.get_closest_marker("lnl_create") is None:
         utils.reset_network_params(context)
