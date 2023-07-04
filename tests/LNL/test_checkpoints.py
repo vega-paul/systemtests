@@ -380,6 +380,10 @@ def check_new_checkpoint(balances, delegates, broken_party_totals):
 
 
 def check_stake_linkings(stake_linkings):
+    known_broken_parties = {
+        # https://github.com/vegaprotocol/vega/pull/8662/files
+        'fc11eb9935f013380d3880cd6eb2a3d92018acea08164c2b963b04001e92cc6b': "-600000000000000000000"
+    }
     staking_totals = {}
     party_events = {}
 
@@ -427,7 +431,11 @@ def check_stake_linkings(stake_linkings):
     broken_parties = []
     for party, expected_total in staking_totals.items():
         party_api_total = int(networkMod.get_parties_stake(partyId=party)["currentStakeAvailable"])
-        if expected_total != party_api_total:
+        if party in known_broken_parties and known_broken_parties[party] == str(expected_total):
+            logging.info(
+                f"Known broken party {party} expected api total {expected_total} does not match api total: {party_api_total}"
+            )
+        elif expected_total != party_api_total:
             logging.info(
                 f"Party {party} expected api total {expected_total} does not match api total: {party_api_total}"
             )
