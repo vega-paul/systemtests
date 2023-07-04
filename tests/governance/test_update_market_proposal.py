@@ -600,13 +600,10 @@ def test_party_requirements_for_update_market_trx(context):
 
 def test_network_proposals_requiredParticipationLP_param_change_impact(context):  # , net_param, upd_value, error_text):
     """
-    # 0028-GOVE-065
-    # Change of the network parameter governance.proposal.updateMarket.requiredParticipationLP will immediately change the
-    # required LP vote participation (measured in ELS) a market change proposal requires for all future proposals.
-    # Proposals that have already been submitted are not affected.
-
-    for the update markets you have the possibility to submit a proposal or vote for the proposal with either enough stake or enough lp share, it's not required to have one or the other, only one of those is enough.
-    Now when the vote closes, the first of these count which reach the require participation for the vote to pass, makes the vote to pass. e.g: lp share > requiredParticipation OR stake > requiredPartiticipaiton.
+    0028-GOVE-065
+    Change of the network parameter governance.proposal.updateMarket.requiredParticipationLP will immediately change the
+    required LP vote participation (measured in ELS) a market change proposal requires for all future proposals.
+    Proposals that have already been submitted are not affected.
     """
 
     min_spam_voting_token = int(
