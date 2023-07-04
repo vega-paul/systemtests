@@ -189,6 +189,15 @@ def check_network_params(network_params):
         "network.liquidity.successorLaunchWindowLength",  # https://github.com/vegaprotocol/vega/pull/8300
         "spot.market.trading.enabled",  # https://github.com/vegaprotocol/vega/pull/8327
         "market.liquidity.successorLaunchWindowLength",  # https://github.com/vegaprotocol/vega/pull/8406
+        # START: https://github.com/vegaprotocol/vega/pull/8566
+        "market.liquidityV2.bondPenaltyParameter",
+        "market.liquidityV2.earlyExitPenalty",
+        "market.liquidityV2.maximumLiquidityFeeFactorLevel",
+        "market.liquidityV2.sla.nonPerformanceBondPenaltyMax",
+        "market.liquidityV2.sla.nonPerformanceBondPenaltySlope",
+        "market.liquidityV2.stakeToCcyVolume",
+        # END: https://github.com/vegaprotocol/vega/pull/8566
+        "spam.protection.max.stopOrdersPerMarket", # https://github.com/vegaprotocol/vega/pull/8537
     ]
 
     # With that done, we can compare, and keep a list of the different params
