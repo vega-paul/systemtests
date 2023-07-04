@@ -2203,3 +2203,21 @@ def wait_for_mtm_timestamp_to_be(market, value, timeout=5):
             return
         time.sleep(0.2)  # standard sleep time for system-tests
     assert mtm_timestamp >= value, "Expect MTM timestamp not found"
+
+
+def get_party_els(market_id, pubkey, wait=False, timeout=10):
+    assert len(pubkey) == 64
+    now = time.time()
+    while now + timeout > time.time():
+        market_data = get_market_data(marketId=market_id)
+        lpfs = market_data["liquidityProviderFeeShare"]
+        try:
+            pubkey_fee_share = [fee_share for fee_share in lpfs if fee_share["party"] == pubkey][0]
+        except IndexError:
+            if wait:
+                continue
+            logging.info(f"No ELS for {pubkey=}")
+            return None
+        else:
+            logging.info(f"No ELS for {pubkey=} is {pubkey_fee_share['equityLikeShare']}")
+            return float(pubkey_fee_share["equityLikeShare"])

@@ -3,6 +3,7 @@ import deepdiff
 import pytest
 
 import settings
+from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
@@ -490,22 +491,77 @@ def test_upd_mkt_targetstake_timewindow(context):
 
 @pytest.mark.updatemarket
 @pytest.mark.full
-def test_upd_mkt_minEquityLikeShare(context):
+def test_party_requirements_for_update_market_trx(context):
     """
-    Verify that if governance.proposal.market.minEquityLikeShare = 0 and if a party meets the
-    governance.proposal.updateMarket.minProposerBalance threshold then said party can submit
-    a market change proposal. (0028-GOVE-060)
+    Verify that if `governance.proposal.updateMarket.minProposerEquityLikeShare = 0.00001` and if a party has no
+    equity-like share in the market, but meets the `governance.proposal.updateMarket.minProposerBalance`
+    threshold then said party can submit a market change proposal 0028-GOVE-134
     """
-    governMod.param_change(context, "governance.proposal.updateMarket.minProposerEquityLikeShare", "0")
-
+    governMod.param_change(context, "governance.proposal.updateMarket.minProposerEquityLikeShare", "0.00001")
+    min_proposer_els = float(
+        networkMod.get_network_param(
+            "governance.proposal.updateMarket.minProposerEquityLikeShare"
+        ).network_parameter.value
+    )
+    min_proposer_balance = int(
+        networkMod.get_network_param("governance.proposal.updateMarket.minProposerBalance").network_parameter.value
+    )
+    stake_holder_profiles = [("below_min_update_market", 1, min_proposer_balance - 1)]
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, deposit=False)
     proposer = context["valid_proposer_traders"][0]
-    proposer2 = context["valid_proposer_traders"][1]
+    update_proposer = context["valid_proposer_traders"][0]
+    update_proposer_pk = context["pubkeys"][update_proposer]
+
+    # Party meets the minProposerBalance and has no ELS - enacts
+
     market = Market(context, proposer)
     market.propose(proposer)
-    updated_market = UpdateMarket(context, market.id, proposer2)
+    els = marketsTrading.get_party_els(market.id, update_proposer_pk)
+    els = 0 if els is None else els
+    assert els == 0
+    updated_market = UpdateMarket(context, market.id, update_proposer)
+    updated_market.propose(update_proposer)
 
-    updated_market.propose(proposer2)
-    wait_for_proposal_state(prop_id=updated_market.id, state="STATE_ENACTED")
+    update_proposer = context["below_min_update_market"][0][0]
+    update_proposer_pk = context["below_min_update_market"][0][1]
+
+    # party has less than minProposerBalance staked and an ELS<minProposerEquityLikeShare - proposal rejects
+
+    market = Market(context, proposer)
+    market.propose(proposer)
+    els = marketsTrading.get_party_els(market.id, update_proposer_pk)
+    els = 0 if els is None else els
+    assert els < min_proposer_els
+    updated_market = UpdateMarket(context, market.id, update_proposer)
+    updated_market.propose(update_proposer, state="Rejected", proposal_exception_expected=True)
+    assert updated_market.rejection_reason == "PROPOSAL_ERROR_INSUFFICIENT_TOKENS"
+
+    # Party does not meet the minProposerBalance and ELS>minProposerEquityLikeShare  - proposal declines
+
+    market = Market(context, proposer)
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+
+    # submit LP to get a positive ELS - desposit enough tokens to satisfy LP
+    astsMod.deposit_asset(context, trader_id=update_proposer, asset_id=context["AssetID"], amount=500000)
+
+    lp_ref = utils.stringRand(10)
+    ordersMod.ProvideLiquidity(
+        context,
+        marketId=market.id,
+        trader=update_proposer,
+        commitment=200000,
+        fee="0.01",
+        buyshape=[[1, "bestBidPrice", 0]],
+        sellshape=[[1, "bestOfferPrice", 0]],
+        ref=lp_ref,
+    )
+    ordersMod.wait_for_lp_by_reference(context, market.id, lp_ref)
+    els = marketsTrading.get_party_els(market.id, update_proposer_pk, wait=True)
+    assert els > 0 and els > min_proposer_els
+    updated_market = UpdateMarket(context, market.id, update_proposer)
+    updated_market.propose(update_proposer, state="Declined", proposal_exception_expected=True)
+    assert updated_market.declined_reason == "PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED"
 
 
 @pytest.mark.updatemarket
