@@ -991,3 +991,33 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
 
 
 # TODO: Same as case above but for "cancelled" (i.e: terminate during auction)
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_parent_rejected_before_child_closes(context, proposer):
+    """
+    0081-SUCM-??? - Parent market is rejected and proposal closed down before a successor market reaches vote closing/enacted
+    """
+    # Make a parent which will still be "proposed" when the new market leaves opening auction
+    parent = Market(context, proposer=proposer, closeTimeOffset=30, enactTimeOffset=31)
+    parent.propose(proposer, state="Open")
+
+    # Propose a child and take it straight out of opening auction
+    child = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+        submit_lp=False,
+        closeTimeOffset=35,
+        enactTimeOffset=37,
+    )
+    child.propose(proposer, state="Open")
+
+    marketsTrading.wait_for_market_state(parent.id, expected_state="STATE_REJECTED", timeout=45)
+    marketsTrading.wait_for_market_state(child.id, expected_state="STATE_REJECTED", timeout=45)
+
+    governMod.wait_for_proposal_state(parent.id, "STATE_DECLINED", wait=45)
+    governMod.wait_for_proposal_state(child.id, "STATE_DECLINED", wait=45)
