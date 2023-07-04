@@ -503,13 +503,11 @@ def test_party_requirements_for_update_market_trx(context):
             "governance.proposal.updateMarket.minProposerEquityLikeShare"
         ).network_parameter.value
     )
-    min_proposer_balance = int(
-        networkMod.get_network_param("governance.proposal.updateMarket.minProposerBalance").network_parameter.value
-    )
+    min_proposer_balance = governMod.minimum_proposer_stake("UpdateMarket")
     stake_holder_profiles = [("below_min_update_market", 1, min_proposer_balance - 1)]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, deposit=False)
     proposer = context["valid_proposer_traders"][0]
-    update_proposer = context["valid_proposer_traders"][0]
+    update_proposer = context["valid_proposer_traders"][1]
     update_proposer_pk = context["pubkeys"][update_proposer]
 
     # Party meets the minProposerBalance and has no ELS - enacts
@@ -522,26 +520,12 @@ def test_party_requirements_for_update_market_trx(context):
     updated_market = UpdateMarket(context, market.id, update_proposer)
     updated_market.propose(update_proposer)
 
-    update_proposer = context["below_min_update_market"][0][0]
-    update_proposer_pk = context["below_min_update_market"][0][1]
+    # Party meets the minProposerBalance and ELS<minProposerEquityLikeShare - proposal enacts
 
-    # party has less than minProposerBalance staked and an ELS<minProposerEquityLikeShare - proposal rejects
-
+    governMod.param_change(context, "governance.proposal.updateMarket.minProposerEquityLikeShare", "0.5")
     market = Market(context, proposer)
     market.propose(proposer)
-    els = marketsTrading.get_party_els(market.id, update_proposer_pk)
-    els = 0 if els is None else els
-    assert els < min_proposer_els
-    updated_market = UpdateMarket(context, market.id, update_proposer)
-    updated_market.propose(update_proposer, state="Rejected", proposal_exception_expected=True)
-    assert updated_market.rejection_reason == "PROPOSAL_ERROR_INSUFFICIENT_TOKENS"
-
-    # Party does not meet the minProposerBalance and ELS>minProposerEquityLikeShare  - proposal declines
-
-    market = Market(context, proposer)
-    market.propose(proposer)
-    ordersMod.reset_market(context, market.id)
-
+    ordersMod.reset_market(context, market.id, top_up_lp=False)
     # submit LP to get a positive ELS - desposit enough tokens to satisfy LP
     astsMod.deposit_asset(context, trader_id=update_proposer, asset_id=context["AssetID"], amount=500000)
 
@@ -556,64 +540,85 @@ def test_party_requirements_for_update_market_trx(context):
         sellshape=[[1, "bestOfferPrice", 0]],
         ref=lp_ref,
     )
-    ordersMod.wait_for_lp_by_reference(context, market.id, lp_ref)
+    lp = marketsTrading.GetLiqProvOrders(context, marketId=market.id, reference=lp_ref, expected_count=1)
+    assert lp["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_ACTIVE"
+
     els = marketsTrading.get_party_els(market.id, update_proposer_pk, wait=True)
-    assert els > 0 and els > min_proposer_els
+    els = 0 if els is None else els
+    assert els > 0
     updated_market = UpdateMarket(context, market.id, update_proposer)
-    updated_market.propose(update_proposer, state="Declined", proposal_exception_expected=True)
+    updated_market.propose(update_proposer)
+
+    # party has less than minProposerBalance staked and an ELS<minProposerEquityLikeShare - proposal rejects
+
+    below_update_proposer = context["below_min_update_market"][0][0]
+    below_update_proposer_pk = context["below_min_update_market"][0][1]
+    market = Market(context, proposer)
+    market.propose(proposer)
+    els = marketsTrading.get_party_els(market.id, below_update_proposer_pk)
+    els = 0 if els is None else els
+    assert els < min_proposer_els
+    updated_market = UpdateMarket(context, market.id, below_update_proposer)
+    updated_market.propose(below_update_proposer, state="Rejected", proposal_exception_expected=True)
+    assert updated_market.rejection_reason == "PROPOSAL_ERROR_INSUFFICIENT_TOKENS"
+
+    # Party does not meet the minProposerBalance and ELS>minProposerEquityLikeShare  - proposal declines
+
+    governMod.param_change(context, "governance.proposal.updateMarket.minProposerEquityLikeShare", "0.3")
+    min_proposer_els = float(
+        networkMod.get_network_param(
+            "governance.proposal.updateMarket.minProposerEquityLikeShare"
+        ).network_parameter.value
+    )
+
+    market = Market(context, proposer)
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+
+    # submit LP to get a positive ELS - desposit enough tokens to satisfy LP
+    astsMod.deposit_asset(context, trader_id=below_update_proposer, asset_id=context["AssetID"], amount=500000)
+
+    lp_ref = utils.stringRand(10)
+    ordersMod.ProvideLiquidity(
+        context,
+        marketId=market.id,
+        trader=below_update_proposer,
+        commitment=200000,
+        fee="0.01",
+        buyshape=[[1, "bestBidPrice", 0]],
+        sellshape=[[1, "bestOfferPrice", 0]],
+        ref=lp_ref,
+    )
+    lp = marketsTrading.GetLiqProvOrders(context, marketId=market.id, reference=lp_ref, expected_count=1)
+    assert lp["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_ACTIVE"
+    els = marketsTrading.get_party_els(market.id, below_update_proposer_pk, wait=True)
+    assert els > 0 and els > min_proposer_els
+    updated_market = UpdateMarket(context, market.id, below_update_proposer)
+    updated_market.propose(below_update_proposer, state="Declined", proposal_exception_expected=True)
     assert updated_market.declined_reason == "PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED"
 
 
-@pytest.mark.updatemarket
-@pytest.mark.full
-def test_upd_mkt_positive_minEquityLikeShare(context):
+def test_network_proposals_requiredParticipationLP_param_change_impact(context):  # , net_param, upd_value, error_text):
     """
-    Verify that if governance.proposal.market.minEquityLikeShare = 0 and if a party meets the
-    governance.proposal.updateMarket.minProposerBalance threshold then said party can submit
-    a market change proposal. (0028-GOVE-060)
-    negative case when governance.proposal.updateMarket.minProposerEquityLikeShare is > 0
+    # 0028-GOVE-065
+    # Change of the network parameter governance.proposal.updateMarket.requiredParticipationLP will immediately change the
+    # required LP vote participation (measured in ELS) a market change proposal requires for all future proposals.
+    # Proposals that have already been submitted are not affected.
+
+    for the update markets you have the possibility to submit a proposal or vote for the proposal with either enough stake or enough lp share, it's not required to have one or the other, only one of those is enough.
+    Now when the vote closes, the first of these count which reach the require participation for the vote to pass, makes the vote to pass. e.g: lp share > requiredParticipation OR stake > requiredPartiticipaiton.
     """
-    governMod.param_change(context, "governance.proposal.updateMarket.minProposerEquityLikeShare", "0.5")
 
-    proposer = context["threshold_proposer_traders"][0]
-    proposer2 = context["threshold_proposer_traders"][1]
-    market = Market(context, proposer)
-    market.propose(proposer)
-    updated_market = UpdateMarket(context, market.id, proposer2)
+    min_spam_voting_token = int(
+        networkMod.get_network_param("spam.protection.voting.min.tokens").network_parameter.value
+    )
+    voter_stake_holders = [("min_spam_less_min_voting_balance", 2, min_spam_voting_token)]
+    networkMod.stakeholders(context, stakeholder_type=voter_stake_holders)
+    context["min_spam_less_min_voting_balance_voters"] = [x[0] for x in context["min_spam_less_min_voting_balance"]]
 
-    updated_market.propose(proposer2, state="Rejected", proposal_exception_expected=True)
-    assert "PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE" in updated_market.rejection_reason
-
-
-@pytest.mark.full
-@pytest.mark.parametrize(
-    "net_param, upd_value, error_text",
-    [
-        ("minProposerEquityLikeShare", "0.99", "PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE"),
-        ("requiredParticipationLP", "0.99", "PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED"),
-        ("requiredMajorityLP", "0.99", "PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED"),
-    ],
-)
-def test_future_proposals_affected_by_updating_network_param(context, net_param, upd_value, error_text):
-    """
-    0028-GOVE-064
-    Change of the network parameter governance.proposal.updateMarket.minProposerEquityLikeShare will immediately change
-    the minimum proposer ELS for a market change proposal for all future proposals. Proposals that have already been
-    submitted are not affected.
-    0028-GOVE-065
-    Change of the network parameter governance.proposal.updateMarket.requiredParticipationLP will immediately change the
-    required LP vote participation (measured in ELS) a market change proposal requires for all future proposals.
-    Proposals that have already been submitted are not affected.
-    0028-GOVE-066
-    Change of the network parameter governance.proposal.updateMarket.requiredMajorityLP will immediately change the
-    required LP vote majority (measured in ELS) a market change proposal requires for all future proposals. Proposals
-    that have already been submitted are not affected.
-    """
-    # prepare the stakeholders
-    min_stake = governMod.minimum_proposer_stake("UpdateMarket")
-    stake_holder_profiles = [("ELS_proposers", 3, min_stake * 200)]
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, force_new=True)
-    sh1, sh2, sh3 = context["ELS_proposers"][0][0], context["ELS_proposers"][1][0], context["ELS_proposers"][2][0]
+    sh1 = context["valid_proposer_traders"][0]
+    sh2 = context["min_spam_less_min_voting_balance_voters"][0]
+    sh3 = context["min_spam_less_min_voting_balance_voters"][1]
 
     # propose a market with a valid proposer
     market = Market(context, proposer=sh1)
@@ -625,7 +630,7 @@ def test_future_proposals_affected_by_updating_network_param(context, net_param,
         context=context,
         marketId=market.id,
         trader=sh2,
-        commitment=300,
+        commitment=300000,
         fee=0.3,
         buyshape=[[2, "bestBidPrice", 1]],
         sellshape=[[13, "bestOfferPrice", 1]],
@@ -637,7 +642,55 @@ def test_future_proposals_affected_by_updating_network_param(context, net_param,
         context=context,
         marketId=market.id,
         trader=sh3,
-        commitment=100,
+        commitment=300000,
+        fee=0.3,
+        buyshape=[[2, "bestBidPrice", 1]],
+        sellshape=[[13, "bestOfferPrice", 1]],
+        ref=utils.stringRand(10),
+        already_scaled=False,
+    )
+    governMod.param_change(context, "governance.proposal.updateMarket.requiredMajority", "0.5")
+    governMod.param_change(context, "governance.proposal.updateMarket.requiredMajorityLP", "0.5")
+    governMod.param_change(context, "governance.proposal.updateMarket.requiredParticipationLP", "0")
+
+    market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)
+    market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Enacted")
+
+    market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id, enactTimeOffset=20)
+    market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Passed")
+    governMod.param_change(context, "governance.proposal.updateMarket.requiredParticipationLP", "0.99")
+    wait_for_proposal_state(prop_id=market_upd.id, state="STATE_ENACTED", wait=10)
+
+    market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)
+    market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Declined")
+
+
+def test_network_proposals_requiredMajorityLP_param_change_impact(context):
+    """
+    0028-GOVE-066
+    Change of the network parameter governance.proposal.updateMarket.requiredMajorityLP will immediately change the
+    required LP vote majority (measured in ELS) a market change proposal requires for all future proposals. Proposals
+    that have already been submitted are not affected.
+    """
+
+    voters = marketsTrading.traders(
+        context, count=2, deposit=True, trader_type="requiredMajorityLP_test", new_trader_set=True
+    )
+    sh1 = context["valid_proposer_traders"][0]
+    sh2 = context["threshold_voter_traders"][0]
+    sh3 = context["threshold_voter_traders"][1]
+
+    # propose a market with a valid proposer
+    market = Market(context, proposer=sh1)
+    market.propose(sh1)
+    ordersMod.reset_market(context, market.id)
+
+    # provide liquidity from the other two stakeholders
+    ordersMod.ProvideLiquidity(
+        context=context,
+        marketId=market.id,
+        trader=sh2,
+        commitment=3000,
         fee=0.3,
         buyshape=[[2, "bestBidPrice", 1]],
         sellshape=[[13, "bestOfferPrice", 1]],
@@ -645,21 +698,28 @@ def test_future_proposals_affected_by_updating_network_param(context, net_param,
         already_scaled=False,
     )
 
-    # set the participation for VEGA to high so that we will consider ELS instead
-    governMod.param_change(context, f"governance.proposal.updateMarket.requiredParticipation", "1")
+    ordersMod.ProvideLiquidity(
+        context=context,
+        marketId=market.id,
+        trader=sh3,
+        commitment=3000,
+        fee=0.3,
+        buyshape=[[2, "bestBidPrice", 1]],
+        sellshape=[[13, "bestOfferPrice", 1]],
+        ref=utils.stringRand(10),
+        already_scaled=False,
+    )
+    governMod.param_change(context, "governance.proposal.updateMarket.requiredMajority", "0.75")
+    governMod.param_change(context, "governance.proposal.updateMarket.requiredMajorityLP", "0.75")
+    governMod.param_change(context, "governance.proposal.updateMarket.requiredParticipationLP", "0")
 
-    # update the required network param to a ridiculous value and fail to propose a market update
-    governMod.param_change(context, f"governance.proposal.updateMarket.{net_param}", upd_value)
-    market_upd = UpdateMarket(context, proposer=sh3, marketId=market.id)
-    if error_text == "PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE":
-        # proposer does not have enough ELS and proposal is rejected
-        market_upd.propose(sh3, voter_profile=[sh3], state="Rejected", proposal_exception_expected=True)
-        assert error_text in market_upd.rejection_reason
-        return
+    market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)
+    market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Enacted")
 
-    # sh3 will vote YES with ~0.74 els, sh2 will vote NO with ~0.22
-    # so we have a participation of ~0.97 and a vote YES majority of ~0.74
-    # so when participation is 0.99 the proposal will be declined
-    # and when the majority is 0.99 is will also be declined
-    market_upd.propose(sh1, voter_profile=[sh3, sh2], vote_profile=["Y", "N"], state="Declined")
-    assert error_text in market_upd.declined_reason
+    market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id, enactTimeOffset=20)
+    market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Passed")
+    governMod.param_change(context, "governance.proposal.updateMarket.requiredMajorityLP", "0.99")
+    wait_for_proposal_state(prop_id=market_upd.id, state="STATE_ENACTED", wait=10)
+
+    market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)
+    market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Declined")

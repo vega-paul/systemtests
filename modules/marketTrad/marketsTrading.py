@@ -991,9 +991,9 @@ def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, reference=
         )
     elif reference is not None:
         request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, reference=reference, live=live)
-
-    start = time.time()
     jsons = {}
+    logged_found_nothing = False
+    start = time.time()
     while time.time() - start <= max_wait:
         response = api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
@@ -1003,7 +1003,9 @@ def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, reference=
                 logging.info(f"Found expected number of LPs")
                 return jsons
             elif total_lps < expected_count:
-                logging.info(f"Not yet found expected number of LPs")
+                if not logged_found_nothing:
+                    logging.info(f"Not yet found expected number of LPs")
+                    logged_found_nothing = True
                 continue
             else:
                 logging.info(f"Found more {total_lps} lp orders than expected {expected_count}!")
@@ -1014,7 +1016,9 @@ def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, reference=
             else:
                 return jsons
     if expected_count > 0:
-        raise AssertionError(f"Did not find expected LPs for market {marketId=} {partyId=} {expected_count=}")
+        raise AssertionError(
+            f"Did not find expected LPs for market {marketId=} {partyId=} {reference=} {expected_count=}"
+        )
     else:
         return jsons
 
@@ -2219,5 +2223,5 @@ def get_party_els(market_id, pubkey, wait=False, timeout=10):
             logging.info(f"No ELS for {pubkey=}")
             return None
         else:
-            logging.info(f"No ELS for {pubkey=} is {pubkey_fee_share['equityLikeShare']}")
+            logging.info(f"ELS for {pubkey=} is {pubkey_fee_share['equityLikeShare']}")
             return float(pubkey_fee_share["equityLikeShare"])

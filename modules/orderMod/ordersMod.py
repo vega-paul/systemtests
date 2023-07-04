@@ -2486,20 +2486,6 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
     return market, insurance_pool_bal
 
 
-def wait_for_lp_by_reference(context, market_id, reference, timeout=10):
-    now = time.time()
-    while now + timeout > time.time():
-        try:
-            lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market_id, reference=reference)[
-                "liquidityProvisions"
-            ]["edges"][0]["node"]
-            logging.info(f"{lp_for_market=}")
-            return lp_for_market
-        except AttributeError:
-            continue
-    raise AssertionError(f"Unable to find lp order using {market_id=} {reference=}")
-
-
 def wait_for_all_lp_status(context, market, status="STATUS_STOPPED", timeout=10):
     """
     Iterate over LP orders in market and ensure all match expected status
