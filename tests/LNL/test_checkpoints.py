@@ -391,7 +391,7 @@ def check_new_checkpoint(balances, delegates, broken_party_totals):
 def check_stake_linkings(stake_linkings):
     known_broken_parties = {
         # https://github.com/vegaprotocol/vega/pull/8662/files
-        'fc11eb9935f013380d3880cd6eb2a3d92018acea08164c2b963b04001e92cc6b': "-600000000000000000000"
+        'fc11eb9935f013380d3880cd6eb2a3d92018acea08164c2b963b04001e92cc6b': "-600000000000000000000",
     }
     staking_totals = {}
     party_events = {}

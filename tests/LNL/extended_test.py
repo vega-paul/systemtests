@@ -188,6 +188,11 @@ def compare_accounts(before_pup, after_pup):
 
 
 def compare_parties_stake(before_pup, after_pup):
+    known_broken_parties = {
+        # https://github.com/vegaprotocol/vega/pull/8662/files
+        'fc11eb9935f013380d3880cd6eb2a3d92018acea08164c2b963b04001e92cc6b': "-600000000000000000000"
+    }
+
     assert len(before_pup) == 1
     assert len(after_pup) == 1
     assert "partiesStake" in before_pup[0], "Invalid response from parties stake API before pup"
@@ -204,8 +209,11 @@ def compare_parties_stake(before_pup, after_pup):
         after_pup[0]["partiesStake"], key=lambda set: (set["party"] + set["currentStakeAvailable"])
     )
 
+    good_linking_before_pup = [value for value in linking_before_pup if value["party"] not in known_broken_parties]
+    good_linking_after_pup = [value for value in linking_after_pup if value["party"] not in known_broken_parties]
+
     assert not json_compare(
-        linking_before_pup, linking_after_pup
+        good_linking_before_pup, good_linking_after_pup
     ), "Compared stake linking before and after protocol upgrade are not the same"
 
 
