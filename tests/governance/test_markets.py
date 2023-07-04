@@ -586,8 +586,10 @@ def test_list_successor_markets_parent_and_children(context, proposer):
 @pytest.mark.full
 def test_list_successor_markets_full_history(context, proposer):
     """
-    0081-SUCM-012: It is possible to fetch a market "parent / successor chain" containing the initial market
-    and the full successor line
+    It is possible to fetch a market "parent / successor chain" containing the initial market and the full successor line via:
+    0081-SUCM-012 - GRPC
+    0081-SUCM-023 - GraphQL
+    0081-SUCM-024 - REST
     """
     parent = Market(context, proposer)
     parent.propose(proposer)
@@ -608,6 +610,27 @@ def test_list_successor_markets_full_history(context, proposer):
     assert markets[1]["node"]["market"]["id"] == child2.id
     assert markets[2]["node"]["market"]["id"] == child1.id
     assert markets[3]["node"]["market"]["id"] == parent.id
+
+    # GraphQL
+    successor_markets_graphql_query = 'query {successorMarkets (marketId:"%s" fullHistory:true) {edges {node {market {id}}}}}' % child1.id
+    successor_markets_graphql = apiMod.API.execute_graphql_query(successor_markets_graphql_query)
+    graphql_markets = successor_markets_graphql["successorMarkets"]["edges"]
+    assert len(graphql_markets) == 4
+    assert graphql_markets[0]["node"]["market"]["id"] == child3.id
+    assert graphql_markets[1]["node"]["market"]["id"] == child2.id
+    assert graphql_markets[2]["node"]["market"]["id"] == child1.id
+    assert graphql_markets[3]["node"]["market"]["id"] == parent.id
+
+    # REST
+    successor_endpoint = f"/api/v2/successor_markets/{child1.id}"
+    data_node_url = settings.get_base_url()["data_rest_url"]
+    response = api.get_rest(rest_base_url=data_node_url, urls=[successor_endpoint], params={"includeFullHistory": True})
+    rest_markets = response.json()["markets"]["edges"]
+    assert len(rest_markets) == 4
+    assert rest_markets[0]["node"]["market"]["id"] == child3.id
+    assert rest_markets[1]["node"]["market"]["id"] == child2.id
+    assert rest_markets[2]["node"]["market"]["id"] == child1.id
+    assert rest_markets[3]["node"]["market"]["id"] == parent.id
 
 
 @pytest.mark.successor_markets
@@ -988,10 +1011,6 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
     import pdb
 
     pdb.set_trace()
-
-
-# TODO: Same as case above but for "cancelled" (i.e: terminate during auction)
-
 
 @pytest.mark.successor_markets
 @pytest.mark.markets
