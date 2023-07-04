@@ -15,6 +15,7 @@ parties_accounts_query = (
 )
 assets_query = "query Assets {assetsConnection {edges {node {id}}}}"
 markets_query = "query Markets {marketsConnection {edges {node {id}}}}"
+transfer_query = "query Transfers {transfersConnection {edges {node {id}}}}"
 
 
 def test_Assets():

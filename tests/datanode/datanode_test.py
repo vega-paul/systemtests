@@ -8,6 +8,7 @@ import glob
 import pytest
 import math
 from modules.networkMod import networkMod
+from modules.rewardMod import rewardMod
 from modules.utils import utils
 from modules.govMod import governMod
 from modules.vegacapsule import network
@@ -1324,3 +1325,108 @@ def test_datanode_iceberg_orders(context, market, traders):
     iceberg_order = datanode.get_datanode_order_by_ref(order_ref=ord_ref)
     logging.info(f"Retrieved iceberg order is {iceberg_order}")
     ordersMod.assert_iceberg_order_fields(iceberg_order=iceberg_order)
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+@pytest.mark.network_history
+def test_datanode_governance_transfers(context, proposer):
+    """
+    A datanode restored from network history will contain any recurring and one-off transfers created prior to the
+    restore and these can be retrieved via APIs on the new datanode.(0028-GOVE-127)
+
+    Active or dormant governance transfer (one-off or recurring) must be included in snapshots and data nodes which
+     join the network will support retrieval of the transfer data (0028-GOVE-133)
+    """
+
+    # create data
+
+    # setup three reward assets - deposited
+
+    assetname = "gov_transfer_asset"
+    astsMod.create_asset(context, asset_name=assetname)
+
+    marketsTrading.traders(
+        context,
+        deposit=True,
+        update_balance=True,
+        asset_to_deposit=assetname,
+        deposit_amount=100_000,
+        trader_type="treasury_depositor",
+    )
+
+    rewardMod.fund_global_reward_account(
+        context=context, token_amount=100, asset_id=context[assetname], from_account=context["treasury_depositor"][0]
+    )
+
+    general_funding = marketsTrading.traders(
+        context,
+        deposit=True,
+        update_balance=True,
+        asset_to_deposit=assetname,
+        deposit_amount=0.00001,
+        trader_type="gov_transfer_party",
+    )[0]
+
+    # active one-off
+    _transfer_one_off = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.1,
+        transfer_deliver_on=int(time.time()),
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=settings.context["gov_transfer_asset"],
+    )
+    _transfer_one_off.propose(proposer)
+
+    # active recurring
+    _transfer_recurr = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.1,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=2,
+        end_offset=12,
+    )
+    _transfer_recurr.propose(proposer)
+
+    # dormant recurring
+    _transfer_recurr_dormant = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.2,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=20,
+        end_offset=20,
+    )
+    _transfer_recurr_dormant.propose(proposer)
+
+    _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_DONE")
+    _transfer_recurr.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+    _transfer_recurr_dormant.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+
+    # Then wait for a new snapshot to be created
+    utils.wait_for_new_snapshot()
+
+    # First create a new datanode from latest dehistory
+    datanode = networkMod.add_datanode(
+        context=context,
+        datanode_start_block="FROM_LATEST",
+        core_node_start_block="FROM_OLD_SNAPSHOT",
+        enable_rate_limiting=True,
+    )
+
+    restored_datanode_graphql_url = settings.get_restored_datanode_url(
+        datanode_index=datanode.get_index(), service_type="graphql"
+    )
+    restored_datanode_client = apiMod.API.get_graphql_client(url=restored_datanode_graphql_url)
+
+    # Run a graphql query and assert that the rate limit headers are returned
+    apiMod.execute_and_compare_graphql_query_results(
+        query=transfer_query, restored_datanode_client=restored_datanode_client, assert_data_match=True
+    )

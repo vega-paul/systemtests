@@ -4,6 +4,8 @@ import time
 
 import pytest
 from web3.exceptions import ContractLogicError
+
+import settings
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
@@ -1361,3 +1363,100 @@ def test_recurring_reward_with_checkpoint_restart_in(context, offset):
     # Check rewards were being paid out.
     lnlMod.check_rewards_new_lnl(json_converted_checkpoint, delegators)
     t.transfer_cancel()
+
+
+@pytest.mark.gov_transfers
+def test_governance_transfer_recurring_network_resume(context, proposer):
+    """
+    Enacted and active recurring governance transfers must be included in LNL banking checkpoint and resume after
+    the checkpoint restore.(0028-GOVE-105)
+
+    Active or dormant governance transfer (one-off or recurring) must be included in checkpoint and where the network
+    is down during the proposed delivery time, the transfer will occur as soon as the network is available. For
+    recurring transfers the transfers spanning the restore will continue until the end epoch. (0028-GOVE-103)
+    """
+
+    # setup three reward assets - deposited
+
+    destination_accounts, assets = rewardMod.setup_treasury_data(count=3)
+
+    # active one-off - will attempt delivery during restart
+    _transfer_one_off = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.1,
+        transfer_deliver_on=int(time.time() + 60),
+        source_type="Reward",
+        destination_type="General",
+        destination=destination_accounts[0],
+        asset_id=assets[0],
+    )
+    _transfer_one_off.propose(proposer)
+
+    # active recurring
+    _transfer_recurr = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.1,
+        source_type="Reward",
+        destination_type="General",
+        destination=destination_accounts[1],
+        asset_id=assets[1],
+        start_offset=2,
+        end_offset=12,
+    )
+    _transfer_recurr.propose(proposer)
+    number_of_epochs1 = (_transfer_recurr.end_offset - _transfer_recurr.start_offset) + 1
+
+    # dormant recurring
+    _transfer_recurr_dormant = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.2,
+        source_type="Reward",
+        destination_type="General",
+        destination=destination_accounts[2],
+        asset_id=assets[2],
+        start_offset=20,
+        end_offset=20,
+    )
+    _transfer_recurr_dormant.propose(proposer)
+    number_of_epochs2 = (_transfer_recurr_dormant.end_offset - _transfer_recurr_dormant.start_offset) + 1
+
+    _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+    _transfer_recurr.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+    _transfer_recurr_dormant.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+
+    checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
+    network.Network.start_network_from_checkpoint(checkpoint_file)
+
+    # reconcile any post checkpoint epoch transfers
+    _transfer_recurr.confirm_recurring_epochs()
+    _transfer_recurr.confirm_transfer_persisted(status_to_find="STATUS_DONE", vote_count=0)
+
+    _transfer_recurr_dormant.confirm_recurring_epochs()
+    _transfer_recurr_dormant.confirm_transfer_persisted(status_to_find="STATUS_DONE", vote_count=0)
+
+    # confirm balances received
+    post_source_balance = _transfer_recurr.get_source_account_balance()
+    post_destination_balance = _transfer_recurr.get_destination_account_balance()
+    assert post_source_balance == _transfer_recurr.pre_source_balance - (
+        number_of_epochs1 * _transfer_recurr.calc_transfer_amount
+    )
+    assert post_destination_balance == _transfer_recurr.pre_destination_balance + (
+        number_of_epochs1 * _transfer_recurr.calc_transfer_amount
+    )
+
+    post_source_balance = _transfer_recurr_dormant.get_source_account_balance()
+    post_destination_balance = _transfer_recurr_dormant.get_destination_account_balance()
+    assert post_source_balance == _transfer_recurr_dormant.pre_source_balance - (
+        number_of_epochs2 * _transfer_recurr_dormant.calc_transfer_amount
+    )
+    assert post_destination_balance == _transfer_recurr_dormant.pre_destination_balance + (
+        number_of_epochs2 * _transfer_recurr_dormant.calc_transfer_amount
+    )
+
+    _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_DONE", vote_count=0)
+    post_source_balance = _transfer_one_off.get_source_account_balance()
+    post_destination_balance = _transfer_one_off.get_destination_account_balance()
+    assert post_source_balance == _transfer_one_off.pre_source_balance - _transfer_one_off.calc_transfer_amount
+    assert (
+        post_destination_balance == _transfer_one_off.pre_destination_balance + _transfer_one_off.calc_transfer_amount
+    )
