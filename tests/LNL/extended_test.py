@@ -190,7 +190,7 @@ def compare_accounts(before_pup, after_pup):
 def compare_parties_stake(before_pup, after_pup):
     known_broken_parties = {
         # https://github.com/vegaprotocol/vega/pull/8662/files
-        'fc11eb9935f013380d3880cd6eb2a3d92018acea08164c2b963b04001e92cc6b': "-600000000000000000000"
+        "fc11eb9935f013380d3880cd6eb2a3d92018acea08164c2b963b04001e92cc6b": "-600000000000000000000"
     }
 
     assert len(before_pup) == 1
@@ -360,7 +360,6 @@ def do_protocol_upgrade():
     for node in vegacapsule.list_validators():
         if "Visor" not in node or node["Visor"] is None or "ConfigFilePath" not in node["Visor"]:
             assert False, f"Protocol upgrade cannot be done. Node {node['Name']} does not use vegavisor"
-
 
     future_binary_path = pathlib.Path(settings.NETWORK_HOME_PATH.parent, protocol_upgrade_release_version)
     assert pathlib.Path(
