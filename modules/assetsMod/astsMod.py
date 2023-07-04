@@ -261,10 +261,10 @@ def GetERC20AssetId(symbol=None):
     return our_assets[0]["id"]
 
 
-def get_asset_by_id(asset):
+def get_asset_by_id(asset, timeout=20):
     now = time.time()
     request = api.trd_v2.GetAssetRequest(asset_id=asset)
-    while time.time() <= now + 20:
+    while time.time() <= now + timeout:
         try:
             response = api.grpc_stub_trd_data_v2.GetAsset(request)
             return MessageToDict(response.asset, including_default_value_fields=True)

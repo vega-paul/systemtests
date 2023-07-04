@@ -101,15 +101,26 @@ def write_line(line):
 @pytest.fixture(scope="session")
 def context(request):
     logging.info(f"use_cache is set to: {USE_CACHE}")
-    c = {}
-    if USE_CACHE:
-        c = request.config.cache.get("context", c)
+    c = get_cached_context(request)
     settings.context = c
     network.Network.context_setup(c)
     yield c
     # No matter what, mark the context to be cached at the end of the test.
     request.config.cache.set("context", c)
     logging.info(f"Cache saving {c}")
+
+
+def get_cached_context(request):
+    """Returns the context object cached by previous tests, if it still applies."""
+    c = {}
+    if USE_CACHE:
+        c = request.config.cache.get("context", c)
+        # Check if old context is still valid: i.e: Did we restart the network, but still using USE_CACHE? If so, reset.
+        if "AssetID" in c:
+            if astsMod.get_asset_by_id(asset=c["AssetID"], timeout=1) is None:
+                logging.info(f"Resetting context because it isn't valid for this network")
+                c.clear()
+    return c
 
 
 @pytest.fixture

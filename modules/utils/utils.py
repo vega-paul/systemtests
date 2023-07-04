@@ -697,13 +697,8 @@ def scan_events(
                             if len(search_list) > 0 and not all(
                                 [search_string in row for search_string in search_list]
                             ):
-                                # This was not a relevant entry.
                                 continue
                             add_row = True
-                            if len(search_list) > 0:
-                                # TODO: Always provide a search list in this case. Currently these tests effectively
-                                #  sleep a default 10 seconds and then move on...
-                                lets_return = True
 
                         if event_type == "BUS_EVENT_TYPE_ACCOUNT":
                             if row_check(row, marketId) and row_check(row, tx_hash):
