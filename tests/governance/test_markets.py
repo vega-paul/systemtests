@@ -700,9 +700,6 @@ def test_parent_and_successor_market_have_same_product_and_assets(context, asset
     child.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert child.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
     assert f"must use asset {asset}" in child.error_details
-    import pdb
-
-    pdb.set_trace()
 
     child = Market(
         context, proposer, assetId=asset, ins_quote="WRONG", parent_market_id=parent.id, insurance_pool_fraction="0.5"
@@ -1008,9 +1005,7 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
     child2.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert child2.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
     assert f"market to succeed does not exist" in child2.error_details
-    import pdb
 
-    pdb.set_trace()
 
 @pytest.mark.successor_markets
 @pytest.mark.markets
