@@ -21,7 +21,16 @@ from modules.walletMod import walletsMod
 from modules.apiMod import apiMod
 from vega import vega_pb2 as vega
 from vega.commands.v1 import commands_pb2 as cmd
-from settings import sideDict, tifDict, orderTypeDict, peggOrdRef, busEventTypeDict, statusDict, orderErrorDict
+from settings import (
+    sideDict,
+    tifDict,
+    orderTypeDict,
+    peggOrdRef,
+    busEventTypeDict,
+    statusDict,
+    orderErrorDict,
+    stopOrderExpiryStrategyDict,
+)
 
 last_order_ref = None
 last_order_time = None
@@ -423,6 +432,158 @@ def iceberg_order_submit(
             raise
     if confirm_order:
         assert ord_id is not None, f"Unable to confirm iceberg order from events after retries"
+        return_params = ord_ref, ord_id
+    else:
+        return_params = ord_ref
+    if confirm_datanode:
+        Get_Order_ByRef(ord_ref)
+    else:
+        set_last_order(ord_ref)
+    return return_params
+
+
+def stop_order_submit(
+    falls_below=True,
+    rises_above=True,
+    falls_below_expiry_strategy="Cancel",
+    falls_below_trailing_percent=0.5,
+    falls_below_price=None,
+    rises_above_expiry_strategy="Cancel",
+    rises_above_trailing_percent=0.5,
+    rises_above_price=None,
+    market_id=None,
+    size=1,
+    side=None,
+    trader=None,
+    tforce=None,
+    expireInSecs=None,
+    pegRef=None,
+    pegOffset=None,
+    confirm_order=True,
+    confirm_status=None,
+    confirm_datanode=False,
+    ord_ref=None,
+    ordtype="Limit",
+    error_msg=None,
+    wallet_error_msg=None,
+    already_scaled=False,
+    price=None,
+    post_only: bool = False,
+    reduce_only: bool = False,
+):
+    pubkey = settings.context["pubkeys"][trader]
+    ord_id = None
+
+    if falls_below:
+        if falls_below_trailing_percent is None and falls_below_price is None:
+            assert False, f"Both training percentage and price can't be None, please provide one of the values."
+
+    if rises_above:
+        if rises_above_trailing_percent is None and rises_above_price is None:
+            assert False, f"Both training percentage and price can't be None, please provide one of the values."
+
+    if not already_scaled:
+        precision_price = marketsTrading.apply_market_precision(market_id, price)
+        precision_size = marketsTrading.apply_position_precision(market_id, size)
+        precision_rises_above_price = marketsTrading.apply_position_precision(market_id, rises_above_price)
+        precision_falls_below_price = marketsTrading.apply_position_precision(market_id, falls_below_price)
+    else:
+        precision_price = price
+        precision_size = size
+        precision_rises_above_price = rises_above_price
+        precision_falls_below_price = falls_below_price
+
+    if ord_ref is None:
+        ord_ref = f"{settings.context['current_test_name']}-{str(uuid.uuid4())[:8]}"
+
+    if expireInSecs > 0:
+        if isinstance(expireInSecs, int):
+            expires_at = int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) + int(expireInSecs) * 1000000000
+        else:
+            expires_at = int(expireInSecs)
+    else:
+        expires_at = int(expireInSecs)
+
+    submission = cmd.StopOrdersSubmission()
+
+    if rises_above:
+        submission.rises_above.expires_at = expires_at
+        submission.rises_above.expiry_strategy = stopOrderExpiryStrategyDict.get(rises_above_expiry_strategy)["Val"]
+        if rises_above_price is not None:
+            submission.rises_above.price = str(precision_rises_above_price)
+        else:
+            submission.rises_above.trailing_percent_offset = str(rises_above_trailing_percent)
+
+        submission.rises_above.order_submission.type = orderTypeDict.get(ordtype)["Val"]
+        submission.rises_above.order_submission.time_in_force = tifDict.get(tforce)["Val"]
+        submission.rises_above.order_submission.market_id = market_id
+        submission.rises_above.order_submission.side = sideDict.get(side)["Val"]
+        submission.rises_above.order_submission.size = precision_size
+        submission.rises_above.order_submission.reference = ord_ref
+        submission.rises_above.order_submission.price = str(precision_price)
+        submission.rises_above.order_submission.post_only = post_only
+        submission.rises_above.order_submission.reduce_only = reduce_only
+
+    if falls_below:
+        submission.falls_below.expires_at = expires_at
+        submission.falls_below.expiry_strategy = stopOrderExpiryStrategyDict.get(falls_below_expiry_strategy)["Val"]
+        if falls_below_price is not None:
+            submission.falls_below.price = str(precision_falls_below_price)
+        else:
+            submission.falls_below.trailing_percent_offset = str(falls_below_trailing_percent)
+
+        submission.falls_below.order_submission.type = orderTypeDict.get(ordtype)["Val"]
+        submission.falls_below.order_submission.time_in_force = tifDict.get(tforce)["Val"]
+        submission.falls_below.order_submission.market_id = market_id
+        submission.falls_below.order_submission.side = sideDict.get(side)["Val"]
+        submission.falls_below.order_submission.size = precision_size
+        submission.falls_below.order_submission.reference = ord_ref
+        submission.falls_below.order_submission.price = str(precision_price)
+        submission.falls_below.order_submission.post_only = post_only
+        submission.falls_below.order_submission.reduce_only = reduce_only
+
+    req = {"stopOrdersSubmission": MessageToDict(submission, including_default_value_fields=True)}
+
+    logging.info(f"Submitting stop order with ref: {ord_ref} {req}")
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, trader, req)
+    if wallet_error_msg:
+        assert wallet_error_msg in wallet_response
+        return False, False
+    if "txHash" not in wallet_response:
+        if confirm_order:
+            raise AssertionError(f"Error submitting stop order. Wallet returned: {wallet_response}")
+        return wallet_response
+    if error_msg:
+        txHash = wallet_response["txHash"]
+        tx_error = utils.find_failed_transaction_by_hash(txHash)
+        assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
+        assert (
+            error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+        ), f"Error message mismatch {error_msg} in {tx_error}"
+
+    if confirm_order:
+        logging.info(f"Confirming stop order {ord_ref}")
+        try:
+            ord_id = find_and_verify_order_event(
+                settings.context,
+                market=market_id,
+                trader=trader,
+                size=precision_size,
+                pegOrdRef=pegRef,
+                ordRef=ord_ref,
+                tforce=tforce,
+                ordtype=ordtype,
+                status=confirm_status,
+                already_scaled=True,
+                post_only=post_only,
+                reduce_only=reduce_only,
+            )
+        except Exception as e:
+            if "Could not find expected order event" in str(e):
+                trace_missing_order(ord_ref, pubkey, txHash)
+            raise
+    if confirm_order:
+        assert ord_id is not None, f"Unable to confirm stop order from events after retries"
         return_params = ord_ref, ord_id
     else:
         return_params = ord_ref
