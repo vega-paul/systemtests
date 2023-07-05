@@ -597,7 +597,8 @@ def test_party_requirements_for_update_market_trx(context):
     updated_market.propose(below_update_proposer, state="Declined", proposal_exception_expected=True)
     assert updated_market.declined_reason == "PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED"
 
-
+@pytest.mark.updatemarket
+@pytest.mark.full
 def test_network_proposals_requiredParticipationLP_param_change_impact(context):  # , net_param, upd_value, error_text):
     """
     0028-GOVE-065
@@ -627,7 +628,7 @@ def test_network_proposals_requiredParticipationLP_param_change_impact(context):
         context=context,
         marketId=market.id,
         trader=sh2,
-        commitment=300000,
+        commitment=3000000,
         fee=0.3,
         buyshape=[[2, "bestBidPrice", 1]],
         sellshape=[[13, "bestOfferPrice", 1]],
@@ -639,7 +640,7 @@ def test_network_proposals_requiredParticipationLP_param_change_impact(context):
         context=context,
         marketId=market.id,
         trader=sh3,
-        commitment=300000,
+        commitment=3000,
         fee=0.3,
         buyshape=[[2, "bestBidPrice", 1]],
         sellshape=[[13, "bestOfferPrice", 1]],
@@ -656,12 +657,14 @@ def test_network_proposals_requiredParticipationLP_param_change_impact(context):
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id, enactTimeOffset=20)
     market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Passed")
     governMod.param_change(context, "governance.proposal.updateMarket.requiredParticipationLP", "0.99")
+    assert governMod.get_proposal(market_upd.id)['data']['proposal']['state'] == "STATE_PASSED"
     wait_for_proposal_state(prop_id=market_upd.id, state="STATE_ENACTED", wait=10)
 
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)
     market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Declined")
 
-
+@pytest.mark.updatemarket
+@pytest.mark.full
 def test_network_proposals_requiredMajorityLP_param_change_impact(context):
     """
     0028-GOVE-066
@@ -687,7 +690,7 @@ def test_network_proposals_requiredMajorityLP_param_change_impact(context):
         context=context,
         marketId=market.id,
         trader=sh2,
-        commitment=3000,
+        commitment=3000000,
         fee=0.3,
         buyshape=[[2, "bestBidPrice", 1]],
         sellshape=[[13, "bestOfferPrice", 1]],
@@ -706,8 +709,8 @@ def test_network_proposals_requiredMajorityLP_param_change_impact(context):
         ref=utils.stringRand(10),
         already_scaled=False,
     )
-    governMod.param_change(context, "governance.proposal.updateMarket.requiredMajority", "0.75")
-    governMod.param_change(context, "governance.proposal.updateMarket.requiredMajorityLP", "0.75")
+    governMod.param_change(context, "governance.proposal.updateMarket.requiredMajority", "0.5")
+    governMod.param_change(context, "governance.proposal.updateMarket.requiredMajorityLP", "0.5")
     governMod.param_change(context, "governance.proposal.updateMarket.requiredParticipationLP", "0")
 
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)
@@ -716,6 +719,7 @@ def test_network_proposals_requiredMajorityLP_param_change_impact(context):
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id, enactTimeOffset=20)
     market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Passed")
     governMod.param_change(context, "governance.proposal.updateMarket.requiredMajorityLP", "0.99")
+    assert governMod.get_proposal(market_upd.id)['data']['proposal']['state'] == "STATE_PASSED"
     wait_for_proposal_state(prop_id=market_upd.id, state="STATE_ENACTED", wait=10)
 
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)

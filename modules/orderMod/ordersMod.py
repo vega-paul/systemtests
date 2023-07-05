@@ -1692,20 +1692,24 @@ def LiqProOrderShapes(shapeL=None, market=None, prec=None):
 
 
 def log_and_check_lp_status(lp):
+
     if "edges" in lp["liquidityProvisions"]:
         if len(lp["liquidityProvisions"]["edges"]) > 0:
-            pass
-    else:
-        logging.info(f"No LP data to log")
+            lp_commitment = lp["liquidityProvisions"]["edges"][0]["node"]["commitmentAmount"]
+            lp_fee = lp["liquidityProvisions"]["edges"][0]["node"]["fee"]
+            lp_id = lp["liquidityProvisions"]["edges"][0]["node"]["id"]
+            lp_party_id = lp["liquidityProvisions"]["edges"][0]["node"]["partyId"]
+            lp_status = lp["liquidityProvisions"]["edges"][0]["node"]["status"]
+            lp_ref = lp["liquidityProvisions"]["edges"][0]["node"]["reference"]
+            logging.info(f"Market LP {lp_status=} {lp_id=} {lp_ref=} {lp_commitment=} {lp_fee=} {lp_party_id=}")
+            assert lp_status in ["STATUS_PENDING", "STATUS_ACTIVE",
+                                 "STATUS_UNDEPLOYED"], "LP is not in a recoverable status!!"
 
-    lp_commitment = lp["liquidityProvisions"]["edges"][0]["node"]["commitmentAmount"]
-    lp_fee = lp["liquidityProvisions"]["edges"][0]["node"]["fee"]
-    lp_id = lp["liquidityProvisions"]["edges"][0]["node"]["id"]
-    lp_party_id = lp["liquidityProvisions"]["edges"][0]["node"]["partyId"]
-    lp_status = lp["liquidityProvisions"]["edges"][0]["node"]["status"]
-    lp_ref = lp["liquidityProvisions"]["edges"][0]["node"]["reference"]
-    logging.info(f"Market LP {lp_status=} {lp_id=} {lp_ref=} {lp_commitment=} {lp_fee=} {lp_party_id=}")
-    assert lp_status in ["STATUS_PENDING", "STATUS_ACTIVE", "STATUS_UNDEPLOYED"], "LP is not in a recoverable status!!"
+        else:
+            logging.info(f"No LP data to log")
+    else:
+        logging.info(f"LP API returns empty response - no data to log")
+
 
 
 @timefunc
