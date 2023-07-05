@@ -128,6 +128,9 @@ def test_gov_transfer_one_off_reward_general(proposer, general_funding, treasury
     For enacted proposals a token transfer will occur at the time of enactment between the source and destination
     account if sufficient tokens are held in the source account. A transaction result event will show the successful
     transfer between two accounts (0028-GOVE-094)
+
+    A proposal to transfer tokens between Network treasury and Party general account(s) is valid (0028-GOVE-128)
+
     """
 
     _transfer = GovernanceTransfer(
@@ -177,7 +180,8 @@ def test_gov_transfer_one_off_insurance_general(proposer, transfer_market, gener
 @pytest.mark.gov_transfers
 def test_gov_transfer_one_off_reward_insurance_reward(proposer, transfer_market, treasury_funding):
     """
-    A proposal to transfer tokens between Market insurance pool account and Network treasury is valid 0028-GOVE-128
+    A proposal to transfer tokens between Market insurance pool account and Network treasury is valid 0028-GOVE-132
+
     """
 
     # transfer from reward to insurance
@@ -330,6 +334,7 @@ def test_governance_transfers_market_types(proposer, treasury_funding):
         asset_id=settings.context["gov_transfer_asset"],
     )
     _transfer.propose(proposer)
+    marketsTrading.wait_for_market_state(_market.id, "STATE_PENDING")
     _transfer.confirm_transfer_persisted()
 
     _transfer = GovernanceTransfer(
