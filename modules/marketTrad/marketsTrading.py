@@ -992,7 +992,7 @@ def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, reference=
     elif reference is not None:
         request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, reference=reference, live=live)
     jsons = {}
-    logged_found_nothing = False
+    logged_found_less_expected = False
     start = time.time()
     while time.time() - start <= max_wait:
         response = api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
@@ -1003,9 +1003,9 @@ def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, reference=
                 logging.info(f"Found expected number of LPs")
                 return jsons
             elif total_lps < expected_count:
-                if not logged_found_nothing:
+                if not logged_found_less_expected:
                     logging.info(f"Not yet found expected number of LPs")
-                    logged_found_nothing = True
+                    logged_found_less_expected = True
                 continue
             else:
                 logging.info(f"Found more {total_lps} lp orders than expected {expected_count}!")
@@ -2220,8 +2220,8 @@ def get_party_els(market_id, pubkey, wait=False, timeout=10):
         except IndexError:
             if wait:
                 continue
-            logging.info(f"No ELS for {pubkey=}")
-            return None
+            logging.info(f"No ELS for {pubkey=} - defaulting 0")
+            return 0
         else:
             logging.info(f"ELS for {pubkey=} is {pubkey_fee_share['equityLikeShare']}")
-            return float(pubkey_fee_share["equityLikeShare"])
+            return Decimal(pubkey_fee_share["equityLikeShare"])

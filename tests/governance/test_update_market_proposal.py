@@ -515,7 +515,6 @@ def test_party_requirements_for_update_market_trx(context):
     market = Market(context, proposer)
     market.propose(proposer)
     els = marketsTrading.get_party_els(market.id, update_proposer_pk)
-    els = 0 if els is None else els
     assert els == 0
     updated_market = UpdateMarket(context, market.id, update_proposer)
     updated_market.propose(update_proposer)
@@ -544,7 +543,6 @@ def test_party_requirements_for_update_market_trx(context):
     assert lp["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_ACTIVE"
 
     els = marketsTrading.get_party_els(market.id, update_proposer_pk, wait=True)
-    els = 0 if els is None else els
     assert els > 0
     updated_market = UpdateMarket(context, market.id, update_proposer)
     updated_market.propose(update_proposer)
@@ -556,13 +554,13 @@ def test_party_requirements_for_update_market_trx(context):
     market = Market(context, proposer)
     market.propose(proposer)
     els = marketsTrading.get_party_els(market.id, below_update_proposer_pk)
-    els = 0 if els is None else els
     assert els < min_proposer_els
     updated_market = UpdateMarket(context, market.id, below_update_proposer)
     updated_market.propose(below_update_proposer, state="Rejected", proposal_exception_expected=True)
     assert updated_market.rejection_reason == "PROPOSAL_ERROR_INSUFFICIENT_TOKENS"
 
-    # Party does not meet the minProposerBalance and ELS>minProposerEquityLikeShare  - proposal declines
+    # Party does not meet the minProposerBalance and ELS>minProposerEquityLikeShare  - fails to meet participation
+    # threshold - proposal declines
 
     governMod.param_change(context, "governance.proposal.updateMarket.minProposerEquityLikeShare", "0.3")
     min_proposer_els = float(
@@ -575,7 +573,12 @@ def test_party_requirements_for_update_market_trx(context):
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
 
-    # submit LP to get a positive ELS - desposit enough tokens to satisfy LP
+    # submit LP to get a positive ELS - deposit enough tokens to satisfy LP
+
+    # For the update markets you have the possibility to submit a proposal or vote for the proposal with either enough
+    # stake or enough lp share, it's not required to have one or the other, only one of those is enough.
+    # Now when the vote closes, the first of these count which reach the required participation for the vote to pass,
+    # makes the vote pass. e.g: lp share > requiredParticipation OR stake > requiredParticipation.
     astsMod.deposit_asset(context, trader_id=below_update_proposer, asset_id=context["AssetID"], amount=500000)
 
     lp_ref = utils.stringRand(10)
@@ -595,7 +598,7 @@ def test_party_requirements_for_update_market_trx(context):
     assert els > 0 and els > min_proposer_els
     updated_market = UpdateMarket(context, market.id, below_update_proposer)
     updated_market.propose(below_update_proposer, state="Declined", proposal_exception_expected=True)
-    assert updated_market.declined_reason == "PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED"
+    assert updated_market.declined_reason == "PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED"
 
 @pytest.mark.updatemarket
 @pytest.mark.full
@@ -647,9 +650,12 @@ def test_network_proposals_requiredParticipationLP_param_change_impact(context):
         ref=utils.stringRand(10),
         already_scaled=False,
     )
-    governMod.param_change(context, "governance.proposal.updateMarket.requiredMajority", "0.5")
-    governMod.param_change(context, "governance.proposal.updateMarket.requiredMajorityLP", "0.5")
-    governMod.param_change(context, "governance.proposal.updateMarket.requiredParticipationLP", "0")
+    proposal_dict = [
+        {"proposer": sh1, "keyChange": "governance.proposal.updateMarket.requiredMajority", "valChange": "0.5"},
+        {"proposer": sh1, "keyChange": "governance.proposal.updateMarket.requiredMajorityLP", "valChange": "0.5"},
+        {"proposer": sh1, "keyChange": "governance.proposal.updateMarket.requiredParticipationLP", "valChange": "0"},
+    ]
+    utils.submit_to_pool(context, governMod.param_change, proposal_dict)
 
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)
     market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Enacted")
@@ -657,8 +663,8 @@ def test_network_proposals_requiredParticipationLP_param_change_impact(context):
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id, enactTimeOffset=20)
     market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Passed")
     governMod.param_change(context, "governance.proposal.updateMarket.requiredParticipationLP", "0.99")
-    assert governMod.get_proposal(market_upd.id)['data']['proposal']['state'] == "STATE_PASSED"
-    wait_for_proposal_state(prop_id=market_upd.id, state="STATE_ENACTED", wait=10)
+    assert governMod.GetProposalByID(market_upd.id)['data']['proposal']['state'] == "STATE_PASSED"
+    wait_for_proposal_state(prop_id=market_upd.id, state="STATE_ENACTED", wait=20)
 
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)
     market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Declined")
@@ -709,9 +715,13 @@ def test_network_proposals_requiredMajorityLP_param_change_impact(context):
         ref=utils.stringRand(10),
         already_scaled=False,
     )
-    governMod.param_change(context, "governance.proposal.updateMarket.requiredMajority", "0.5")
-    governMod.param_change(context, "governance.proposal.updateMarket.requiredMajorityLP", "0.5")
-    governMod.param_change(context, "governance.proposal.updateMarket.requiredParticipationLP", "0")
+
+    proposal_dict = [
+        {"proposer": sh1, "keyChange": "governance.proposal.updateMarket.requiredMajority", "valChange": "0.5"},
+        {"proposer": sh1, "keyChange": "governance.proposal.updateMarket.requiredMajorityLP", "valChange": "0.5"},
+        {"proposer": sh1, "keyChange": "governance.proposal.updateMarket.requiredParticipationLP", "valChange": "0"},
+    ]
+    utils.submit_to_pool(context, governMod.param_change, proposal_dict)
 
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)
     market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Enacted")
@@ -719,8 +729,8 @@ def test_network_proposals_requiredMajorityLP_param_change_impact(context):
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id, enactTimeOffset=20)
     market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Passed")
     governMod.param_change(context, "governance.proposal.updateMarket.requiredMajorityLP", "0.99")
-    assert governMod.get_proposal(market_upd.id)['data']['proposal']['state'] == "STATE_PASSED"
-    wait_for_proposal_state(prop_id=market_upd.id, state="STATE_ENACTED", wait=10)
+    assert governMod.GetProposalByID(market_upd.id)['data']['proposal']['state'] == "STATE_PASSED"
+    wait_for_proposal_state(prop_id=market_upd.id, state="STATE_ENACTED", wait=20)
 
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)
     market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Declined")
