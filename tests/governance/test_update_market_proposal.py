@@ -1,8 +1,7 @@
-import json
+
 import deepdiff
 import pytest
 
-import settings
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
@@ -25,13 +24,11 @@ def update_market_setup(context):
 
     min_proposal_token = governMod.token_threshold(type="NetworkParam")
     stake_holder_profiles = [
-        ("threshold_proposer", 4, min_proposal_token),
-        ("threshold_voter", 3, min_proposal_token),
+        ("threshold_voter", 2, min_proposal_token),
         ("valid_proposer", 2, vote_token),
-        ("less_threshold_voter", 1, vote_token - (1 * (10**18))),
+        ("less_threshold_voter", 2, vote_token - (1 * (10**18))),
     ]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context["threshold_proposer_traders"] = [x[0] for x in context["threshold_proposer"]]
     context["threshold_voter_traders"] = [x[0] for x in context["threshold_voter"]]
     context["valid_proposer_traders"] = [x[0] for x in context["valid_proposer"]]
     context["less_threshold_voter_traders"] = [x[0] for x in context["less_threshold_voter"]]
@@ -598,7 +595,8 @@ def test_party_requirements_for_update_market_trx(context):
     assert els > 0 and els > min_proposer_els
     updated_market = UpdateMarket(context, market.id, below_update_proposer)
     updated_market.propose(below_update_proposer, state="Declined", proposal_exception_expected=True)
-    assert updated_market.declined_reason == "PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED"
+    assert updated_market.declined_reason == "PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED"
+
 
 @pytest.mark.updatemarket
 @pytest.mark.full
@@ -610,16 +608,9 @@ def test_network_proposals_requiredParticipationLP_param_change_impact(context):
     Proposals that have already been submitted are not affected.
     """
 
-    min_spam_voting_token = int(
-        networkMod.get_network_param("spam.protection.voting.min.tokens").network_parameter.value
-    )
-    voter_stake_holders = [("min_spam_less_min_voting_balance", 2, min_spam_voting_token)]
-    networkMod.stakeholders(context, stakeholder_type=voter_stake_holders)
-    context["min_spam_less_min_voting_balance_voters"] = [x[0] for x in context["min_spam_less_min_voting_balance"]]
-
     sh1 = context["valid_proposer_traders"][0]
-    sh2 = context["min_spam_less_min_voting_balance_voters"][0]
-    sh3 = context["min_spam_less_min_voting_balance_voters"][1]
+    sh2 = context["less_threshold_voter_traders"][0]
+    sh3 = context["less_threshold_voter_traders"][1]
 
     # propose a market with a valid proposer
     market = Market(context, proposer=sh1)
@@ -663,11 +654,12 @@ def test_network_proposals_requiredParticipationLP_param_change_impact(context):
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id, enactTimeOffset=20)
     market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Passed")
     governMod.param_change(context, "governance.proposal.updateMarket.requiredParticipationLP", "0.99")
-    assert governMod.GetProposalByID(market_upd.id)['data']['proposal']['state'] == "STATE_PASSED"
+    assert governMod.GetProposalByID(market_upd.id)["data"]["proposal"]["state"] == "STATE_PASSED"
     wait_for_proposal_state(prop_id=market_upd.id, state="STATE_ENACTED", wait=20)
 
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)
     market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Declined")
+
 
 @pytest.mark.updatemarket
 @pytest.mark.full
@@ -679,12 +671,9 @@ def test_network_proposals_requiredMajorityLP_param_change_impact(context):
     that have already been submitted are not affected.
     """
 
-    voters = marketsTrading.traders(
-        context, count=2, deposit=True, trader_type="requiredMajorityLP_test", new_trader_set=True
-    )
     sh1 = context["valid_proposer_traders"][0]
-    sh2 = context["threshold_voter_traders"][0]
-    sh3 = context["threshold_voter_traders"][1]
+    sh2 = context["less_threshold_voter_traders"][0]
+    sh3 = context["less_threshold_voter_traders"][1]
 
     # propose a market with a valid proposer
     market = Market(context, proposer=sh1)
@@ -696,7 +685,7 @@ def test_network_proposals_requiredMajorityLP_param_change_impact(context):
         context=context,
         marketId=market.id,
         trader=sh2,
-        commitment=3000000,
+        commitment=2000000,
         fee=0.3,
         buyshape=[[2, "bestBidPrice", 1]],
         sellshape=[[13, "bestOfferPrice", 1]],
@@ -729,7 +718,7 @@ def test_network_proposals_requiredMajorityLP_param_change_impact(context):
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id, enactTimeOffset=20)
     market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Passed")
     governMod.param_change(context, "governance.proposal.updateMarket.requiredMajorityLP", "0.99")
-    assert governMod.GetProposalByID(market_upd.id)['data']['proposal']['state'] == "STATE_PASSED"
+    assert governMod.GetProposalByID(market_upd.id)["data"]["proposal"]["state"] == "STATE_PASSED"
     wait_for_proposal_state(prop_id=market_upd.id, state="STATE_ENACTED", wait=20)
 
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)

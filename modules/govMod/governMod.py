@@ -3172,6 +3172,7 @@ def GetBusErrStream(estream=None):
         except grpc.RpcError as e:
             logging.info("End of Error Stream")
 
+
 def GetProposalByRef(context, ref=None, state=None, partyId=None):
     req = api.trd_v2.GetGovernanceDataRequest(reference=ref)
     try:
