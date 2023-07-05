@@ -612,7 +612,9 @@ def test_list_successor_markets_full_history(context, proposer):
     assert markets[3]["node"]["market"]["id"] == parent.id
 
     # GraphQL
-    successor_markets_graphql_query = 'query {successorMarkets (marketId:"%s" fullHistory:true) {edges {node {market {id}}}}}' % child1.id
+    successor_markets_graphql_query = (
+        'query {successorMarkets (marketId:"%s" fullHistory:true) {edges {node {market {id}}}}}' % child1.id
+    )
     successor_markets_graphql = apiMod.API.execute_graphql_query(successor_markets_graphql_query)
     graphql_markets = successor_markets_graphql["successorMarkets"]["edges"]
     assert len(graphql_markets) == 4
