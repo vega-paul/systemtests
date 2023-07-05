@@ -2290,6 +2290,10 @@ def wait_for_order_status(order_ref, status, timeout=10):
     logging.info(f"Waiting for order {order_ref} to have status: {status}")
     order_status = False
 
+    # sometimes a predetermined order for cancellation will no longer be suitable
+    # status by the time we parse the list - may of moved to an state which we cannot cancel such as filled
+
+
     order = Get_Order_ByRef(order_ref)
     if "status" in order:
         order_status = order["status"]
