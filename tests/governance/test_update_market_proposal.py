@@ -1,3 +1,5 @@
+from _decimal import Decimal
+
 import deepdiff
 import pytest
 
@@ -20,17 +22,18 @@ def update_market_setup(context):
         governMod.param_change(context, "validators.epoch.length", "5s")
 
     vote_token = governMod.token_threshold(type="UpdateMarket")
+    spam_min_vote = Decimal(networkMod.get_network_param("spam.protection.voting.min.tokens").network_parameter.value)
 
     min_proposal_token = governMod.token_threshold(type="NetworkParam")
     stake_holder_profiles = [
         ("threshold_voter", 2, min_proposal_token),
         ("valid_proposer", 2, vote_token),
-        ("less_threshold_voter", 2, vote_token - (1 * (10**18))),
+        ("spam_min_voter", 2, spam_min_vote),
     ]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
     context["threshold_voter_traders"] = [x[0] for x in context["threshold_voter"]]
     context["valid_proposer_traders"] = [x[0] for x in context["valid_proposer"]]
-    context["less_threshold_voter_traders"] = [x[0] for x in context["less_threshold_voter"]]
+    context["spam_min_voter_traders"] = [x[0] for x in context["spam_min_voter"]]
     marketsTrading.traders(context, 2, trader_type="mktupd_traders", deposit=True, new_trader_set=True)
 
 
@@ -69,7 +72,7 @@ def test_upd_mkt_majority_not_reached(context):
     Verify that a market change proposal does not get enacted if enough LPs participate and vote
     for BUT governance tokens holders participate beyond threshold and vote against (majority not reached). (0028-GOVE-032)
     """
-    voter1 = context["less_threshold_voter_traders"][0]
+    voter1 = context["spam_min_voter_traders"][0]
     proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer)
     market.propose(proposer)
@@ -599,7 +602,7 @@ def test_party_requirements_for_update_market_trx(context):
 
 @pytest.mark.updatemarket
 @pytest.mark.full
-def test_network_proposals_requiredParticipationLP_param_change_impact(context):  # , net_param, upd_value, error_text):
+def test_network_proposals_requiredParticipationLP_param_change_impact(context):
     """
     0028-GOVE-065
     Change of the network parameter governance.proposal.updateMarket.requiredParticipationLP will immediately change the
@@ -608,8 +611,8 @@ def test_network_proposals_requiredParticipationLP_param_change_impact(context):
     """
 
     sh1 = context["valid_proposer_traders"][0]
-    sh2 = context["less_threshold_voter_traders"][0]
-    sh3 = context["less_threshold_voter_traders"][1]
+    sh2 = context["spam_min_voter_traders"][0]
+    sh3 = context["spam_min_voter_traders"][1]
 
     # propose a market with a valid proposer
     market = Market(context, proposer=sh1)
@@ -621,7 +624,7 @@ def test_network_proposals_requiredParticipationLP_param_change_impact(context):
         context=context,
         marketId=market.id,
         trader=sh2,
-        commitment=3000000,
+        commitment=2000000,
         fee=0.3,
         buyshape=[[2, "bestBidPrice", 1]],
         sellshape=[[13, "bestOfferPrice", 1]],
@@ -671,8 +674,8 @@ def test_network_proposals_requiredMajorityLP_param_change_impact(context):
     """
 
     sh1 = context["valid_proposer_traders"][0]
-    sh2 = context["less_threshold_voter_traders"][0]
-    sh3 = context["less_threshold_voter_traders"][1]
+    sh2 = context["spam_min_voter_traders"][0]
+    sh3 = context["spam_min_voter_traders"][1]
 
     # propose a market with a valid proposer
     market = Market(context, proposer=sh1)
