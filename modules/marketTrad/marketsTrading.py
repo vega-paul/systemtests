@@ -1613,15 +1613,12 @@ def get_market_state(market_id):
 
 
 def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=False):
-    market = get_market(market_id)
-    state = None
-    if "state" in market:
-        state = market["state"]
+    state = get_market_state(market_id)
     logging.info(f"State is currently: {state} {market_id}")
     c = 0
     start = time.time()
     while time.time() <= start + timeout:
-        get_market_state()
+        state = get_market_state(market_id)
         if state == expected_state:
             logging.info(f"Reached expected state: {state} {market_id}")
             if not wait_timeout:

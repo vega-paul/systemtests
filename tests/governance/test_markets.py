@@ -910,7 +910,7 @@ def test_first_child_is_only_successor(context, proposer, traders):
 @pytest.mark.full
 def test_parent_of_successor_in_proposed_state(context, proposer):
     """
-    0081-SUCM-008 - Successor markets can be enacted if the parent market is still in the "proposed" state. There is no virtual stake to copy over and no insurance pool balance to transfer
+    0081-SUCM-008 - Successor markets cannot be enacted if the parent market is still in the "proposed" state. There is no virtual stake to copy over and no insurance pool balance to transfer
     """
     # Make a parent which will still be "proposed" when the new market leaves opening auction
     parent = Market(context, proposer=proposer, closeTimeOffset=30, enactTimeOffset=31)
@@ -1014,10 +1014,10 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
 @pytest.mark.full
 def test_parent_rejected_before_child_closes(context, proposer):
     """
-    0081-SUCM-??? - Parent market is rejected and proposal closed down before a successor market reaches vote closing/enacted
+    0081-SUCM-027 - Parent market is rejected and proposal closed down before a successor market reaches vote closing/enacted
     """
-    # Make a parent which will still be "proposed" when the new market leaves opening auction
-    parent = Market(context, proposer=proposer, closeTimeOffset=30, enactTimeOffset=31)
+    # Make a parent which will be declined before the child leaves opening auction
+    parent = Market(context, proposer=proposer, closeTimeOffset=9, enactTimeOffset=10)
     parent.propose(proposer, state="Open")
 
     # Propose a child and take it straight out of opening auction
@@ -1027,13 +1027,13 @@ def test_parent_rejected_before_child_closes(context, proposer):
         parent_market_id=parent.id,
         insurance_pool_fraction=0.5,
         submit_lp=False,
-        closeTimeOffset=35,
-        enactTimeOffset=37,
+        closeTimeOffset=11,
+        enactTimeOffset=12,
     )
     child.propose(proposer, state="Open")
 
-    marketsTrading.wait_for_market_state(parent.id, expected_state="STATE_REJECTED", timeout=45)
-    marketsTrading.wait_for_market_state(child.id, expected_state="STATE_REJECTED", timeout=45)
+    marketsTrading.wait_for_market_state(parent.id, expected_state="STATE_REJECTED", timeout=15)
+    marketsTrading.wait_for_market_state(child.id, expected_state="STATE_REJECTED", timeout=15)
 
-    governMod.wait_for_proposal_state(parent.id, "STATE_DECLINED", wait=45)
-    governMod.wait_for_proposal_state(child.id, "STATE_DECLINED", wait=45)
+    governMod.wait_for_proposal_state(parent.id, "STATE_DECLINED", wait=15)
+    governMod.wait_for_proposal_state(child.id, "STATE_FAILED", wait=15)
