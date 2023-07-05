@@ -9,7 +9,7 @@ network "vega-mainnet-0011" {
 
   pre_start {}
 
-  genesis_template_file = "./node_set_templates/snapshot-test/genesis.json"
+  genesis_template_url = "https://raw.githubusercontent.com/vegaprotocol/networks/master/mainnet1/genesis.json"
 
   node_set "validators" {
     count = 1
@@ -19,7 +19,7 @@ network "vega-mainnet-0011" {
     ethereum_wallet_pass = "ch41nw4ll3t-3th3r3um-p4ssphr4e3"
 
     config_templates {
-		vega_file = "./net_configs/mainnet_snapshot/vega_validator.toml"
+		vega_file = "./net_configs/mainnet_snapshot/vega_validator.toml.tmpl"
 		tendermint = ""
     }
   }
