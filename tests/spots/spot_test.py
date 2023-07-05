@@ -11,7 +11,6 @@ def test_spot_market(context, proposer):
     create a spot market for base asset and quoted asset and submit a trade
     '''
 
-    proposer = proposer
     # traders = marketsTrading.traders(context, count=4, new_trader_set=True)
     base_asset = "base_asset"
     quote_asset = "quote_asset"
