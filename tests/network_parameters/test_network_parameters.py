@@ -12,9 +12,10 @@ from modules.vegacapsule.network import Network
 
 from modules.networkMod.networkMod import GetNetworkParams
 from modules.networkMod import networkMod
-from settings import *
+from settings import PROPOSAL_BASE_TIME
 from modules.marketTrad import marketsTrading
 import threading
+import logging
 
 
 @pytest.fixture(autouse=True, scope="module")
@@ -938,8 +939,14 @@ def run_change_network_param_test(context, param):
             f"Please specify corresponding values in the params dictionary of the test."
         )
 
-    # Change param
-    rejected_param_change = NetworkParam(context, keyChange=param.get("param_string"), valChange=new_value)
+    # Change param and increased teh timeoffset to 1 second to prevent false fails
+    rejected_param_change = NetworkParam(
+        context,
+        keyChange=param.get("param_string"),
+        valChange=new_value,
+        closeTimeOffset=PROPOSAL_BASE_TIME + 1,
+        enactTimeOffset=PROPOSAL_BASE_TIME + 1,
+    )
     proposer = context["valid_proposer"][0][0]
 
     # Get proposal rejection reason and error details

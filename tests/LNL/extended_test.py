@@ -14,15 +14,6 @@ from string import Template
 from modules.utils.dicts import sort_dict
 import pathlib
 
-# Release is pushed in the pipeline. Pipeline also exposes two additional environment variables:
-# - PROTOCOL_UPGRADE_EXTERNAL_RELEASE_REPOSITORY - repository, where release is pushed
-# - PROTOCOL_UPGRADE_EXTERNAL_RELEASE_VERSION - release tag
-protocol_upgrade_release_repository = (
-    os.environ["PROTOCOL_UPGRADE_EXTERNAL_RELEASE_REPOSITORY"]
-    if "PROTOCOL_UPGRADE_EXTERNAL_RELEASE_REPOSITORY" in os.environ
-    and os.environ["PROTOCOL_UPGRADE_EXTERNAL_RELEASE_REPOSITORY"] != ""
-    else "vegaprotocol/vega-dev-releases"
-)
 
 # The default version(vega-v99.99.0+dev) is created by the makefile
 protocol_upgrade_release_version = (
@@ -197,6 +188,11 @@ def compare_accounts(before_pup, after_pup):
 
 
 def compare_parties_stake(before_pup, after_pup):
+    known_broken_parties = {
+        # https://github.com/vegaprotocol/vega/pull/8662/files
+        "fc11eb9935f013380d3880cd6eb2a3d92018acea08164c2b963b04001e92cc6b": "-600000000000000000000"
+    }
+
     assert len(before_pup) == 1
     assert len(after_pup) == 1
     assert "partiesStake" in before_pup[0], "Invalid response from parties stake API before pup"
@@ -213,8 +209,11 @@ def compare_parties_stake(before_pup, after_pup):
         after_pup[0]["partiesStake"], key=lambda set: (set["party"] + set["currentStakeAvailable"])
     )
 
+    good_linking_before_pup = [value for value in linking_before_pup if value["party"] not in known_broken_parties]
+    good_linking_after_pup = [value for value in linking_after_pup if value["party"] not in known_broken_parties]
+
     assert not json_compare(
-        linking_before_pup, linking_after_pup
+        good_linking_before_pup, good_linking_after_pup
     ), "Compared stake linking before and after protocol upgrade are not the same"
 
 
@@ -362,23 +361,14 @@ def do_protocol_upgrade():
         if "Visor" not in node or node["Visor"] is None or "ConfigFilePath" not in node["Visor"]:
             assert False, f"Protocol upgrade cannot be done. Node {node['Name']} does not use vegavisor"
 
-    assert (
-        protocol_upgrade_release_repository != ""
-    ), "Env variable PROTOCOL_UPGRADE_EXTERNAL_RELEASE_REPOSITORY is missing"
-    assert protocol_upgrade_release_version != "", "Env variable PROTOCOL_UPGRADE_EXTERNAL_RELEASE_VERSION is missing"
+    future_binary_path = pathlib.Path(settings.NETWORK_HOME_PATH.parent, protocol_upgrade_release_version)
+    assert pathlib.Path(
+        future_binary_path
+    ).exists(), f"Need {protocol_upgrade_release_version} available to run these tests."
 
-    # For auto_install feature we do not need to prepare visor folders as visor have to do it when downloading binaries.
-    # Binaries should be also uploaded to externall repository(by the pipeline or in other way) before this step is executed
-    future_tag = protocol_upgrade_release_version
-    if not auto_install:
-        future_binary_path = pathlib.Path(settings.NETWORK_HOME_PATH.parent, protocol_upgrade_release_version)
-        assert pathlib.Path(
-            future_binary_path
-        ).exists(), f"Need {protocol_upgrade_release_version} available to run these tests."
-
-        run_config = prepare_visor_run_config(future_binary_path)
-        future_tag = vega_commands.get_sem_version(future_binary_path)
-        network.Network.protocol_upgrade(run_config_path=run_config, release_tag=future_tag)
+    run_config = prepare_visor_run_config(future_binary_path)
+    future_tag = vega_commands.get_sem_version(future_binary_path)
+    network.Network.protocol_upgrade(run_config_path=run_config, release_tag=future_tag)
 
     statistics = networkMod.get_api_statistics().statistics
 
