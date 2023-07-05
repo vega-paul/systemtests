@@ -279,6 +279,8 @@ class Proposal:
             time_to_arrive_on_data_node = 5
             if state == "Enacted":
                 self.event_wait_time = utils.nanoseconds_to_seconds(self.enactment_time) + time_to_arrive_on_data_node
+                # https://github.com/vegaprotocol/vega/issues/8479 can lead to multiple additional block delays.
+                self.event_wait_time = self.event_wait_time + 4
             else:
                 self.event_wait_time = utils.nanoseconds_to_seconds(self.closing_time) + time_to_arrive_on_data_node
 
