@@ -2293,22 +2293,25 @@ def wait_for_order_status(order_ref, status, timeout=10):
     # sometimes a predetermined order for cancellation will no longer be suitable
     # status by the time we parse the list - may of moved to an state which we cannot cancel such as filled
 
-
     order = Get_Order_ByRef(order_ref)
     if "status" in order:
         order_status = order["status"]
     logging.info(order)
-    c = 1
-    start = time.time()
-    while time.time() <= start + timeout and order_status != status:
-        c += 1
-        time.sleep(0.2)
-        order = Get_Order_ByRef(order_ref)
-        if "status" in order:
-            order_status = order["status"]
-        if c % 5 == 0:
-            logging.info(f"Waiting for order {order_ref} to have status: {status}")
-    assert order_status == status
+
+    if order_status == "STATUS_FILLED" and status != "STATUS_FILLED":
+        logging.info(f"Will not wait for order {order_ref} to have status: {status} - now filled")
+    else:
+        c = 1
+        start = time.time()
+        while time.time() <= start + timeout and order_status != status:
+            c += 1
+            time.sleep(0.2)
+            order = Get_Order_ByRef(order_ref)
+            if "status" in order:
+                order_status = order["status"]
+            if c % 5 == 0:
+                logging.info(f"Waiting for order {order_ref} to have status: {status}")
+        assert order_status == status
 
 
 def wait_for_order_price_to_equal(ord_ref, expected_price, timeout=10):
