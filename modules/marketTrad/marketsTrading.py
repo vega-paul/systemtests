@@ -662,6 +662,22 @@ def list_markets():
     return jsons
 
 
+def list_successor_markets(marketId=None, full_history=False, wait=10):
+    request = trd_v2.ListSuccessorMarketsRequest(market_id=marketId, include_full_history=full_history)
+    try:
+        response = api.grpc_stub_trd_data_v2.ListSuccessorMarkets(request)
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+
+    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+    return jsons
+
+
 def get_market_data(marketId=None, marketData=None):
     request = trd_v2.GetLatestMarketDataRequest(market_id=marketId)
     response = None
