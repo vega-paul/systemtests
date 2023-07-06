@@ -5,10 +5,8 @@ from decorators import timefunc
 
 from modules.govMod.governMod import (
     Proposal,
-
 )
 from modules import utils
-from modules import networkMod
 
 import logging
 
@@ -19,14 +17,11 @@ from vega import (
 )
 from vega.commands.v1 import commands_pb2 as cmd
 
-from modules.apiMod.apiMod import get_api
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from settings import get_context, PROPOSAL_BASE_TIME
-
-api = get_api()
 
 
 class SpotMarket(Proposal):
@@ -58,7 +53,7 @@ class SpotMarket(Proposal):
         time_window=10,
         base_asset=None,
         quote_asset=None,
-        auction_price=950
+        auction_price=950,
     ):
         super().__init__()
         self.cmt_amnt = 0
@@ -87,7 +82,7 @@ class SpotMarket(Proposal):
             self.base_asset = "base_asset"
         else:
             self.base_asset_id = base_asset
-            self.base_asset =  next((key for key, value in settings.context.items() if value == self.base_asset_id))
+            self.base_asset = next((key for key, value in settings.context.items() if value == self.base_asset_id))
         if quote_asset is None:
             self.quote_asset_id = self.context["quote_asset"]
             self.quote_asset = "quote_asset"
@@ -134,45 +129,6 @@ class SpotMarket(Proposal):
             ),
         )
 
-    def submit_liquidity_provision(self):
-        logging.info(f"[{type(self).__name__.upper()}] submitting liquidity provision {self.id}")
-
-        asset_name = next((key for key, value in self.context.items() if value == self.ins_quote))
-        #
-        # setup/topup lp_provider if provided
-        #
-        if self.lp_provider is not None:
-            lp_provider = self.lp_provider
-        else:
-            lp_provider = self.proposer
-
-        networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
-
-        liq_prov = ordersMod.ProvideLiquidity(
-            context=self.context,
-            marketId=self.id,
-            trader=lp_provider,
-            commitment=str(self.cmt_amnt),
-            fee=self.lpfee,
-            ref="spot_market_lp",
-            already_scaled=True,
-        )
-        try:
-            self.liq_prov_hash = liq_prov["transactionHash"]
-            assert (
-                len(
-                    utils.scan_events(
-                        "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
-                        marketId=self.id,
-                        tx_hash=liq_prov["transactionHash"],
-                        rows_reqd=1,
-                    )
-                )
-                == 1
-            )
-        except KeyError:
-            raise AssertionError(f"Liquidity Provision failed - no hash {liq_prov}")
-
     @timefunc
     def reset_market(self, state_reqd="TRADING_MODE_CONTINUOUS"):
         md = marketsTrading.get_market_data(marketId=self.id)
@@ -207,8 +163,22 @@ class SpotMarket(Proposal):
 
     def submit_spot_crossing_orders(self):
         order_profile_dict = [
-            {"market": self.id, "size": 1, "price": self.auction_price, "side": "Buy", "trader": self.auction_traders[0], "tforce": "GTC"},
-            {"market": self.id, "size": 1, "price": self.auction_price, "side": "Sell", "trader": self.auction_traders[1], "tforce": "GTC"},
+            {
+                "market": self.id,
+                "size": 1,
+                "price": self.auction_price,
+                "side": "Buy",
+                "trader": self.auction_traders[0],
+                "tforce": "GTC",
+            },
+            {
+                "market": self.id,
+                "size": 1,
+                "price": self.auction_price,
+                "side": "Sell",
+                "trader": self.auction_traders[1],
+                "tforce": "GTC",
+            },
         ]
 
         order_list = utils.submit_to_pool(self.context, ordersMod.limit_order_submit, order_profile_dict)

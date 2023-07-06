@@ -2083,8 +2083,11 @@ def spot_traders(
     """
 
     for asset in assets_to_deposit:
-        trader_list = (traders(context, count, deposit, update_balance, asset, deposit_amount, trader_type, new_trader_set))
+        trader_list = traders(
+            context, count, deposit, update_balance, asset, deposit_amount, trader_type, new_trader_set
+        )
     return trader_list
+
 
 @timefunc
 def traders(
