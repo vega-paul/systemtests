@@ -586,11 +586,62 @@ def stop_order_submit(
         assert ord_id is not None, f"Unable to confirm stop order from events after retries"
         return_params = ord_ref, ord_id
     else:
-        return_params = ord_ref
+        return_params = ord_ref, None
     if confirm_datanode:
         Get_Order_ByRef(ord_ref)
     else:
         set_last_order(ord_ref)
+    return return_params
+
+
+def stop_order_cancel(
+    market_id=None,
+    stop_ord_id=None,
+    trader=None,
+    confirm_order=False,
+    confirm_status=None,
+    confirm_datanode=False,
+    error_msg=None,
+    wallet_error_msg=None,
+):
+    pubkey = settings.context["pubkeys"][trader]
+
+    submission = cmd.StopOrdersCancellation()
+
+    if market_id is not None:
+        submission.market_id = market_id
+
+    if stop_ord_id is not None:
+        submission.stop_order_id = stop_ord_id
+
+    req = {"stopOrdersCancellation": MessageToDict(submission, including_default_value_fields=True)}
+
+    logging.info(f"Submitting stop order cancellation request: {req}")
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, trader, req)
+    if wallet_error_msg:
+        assert wallet_error_msg in wallet_response
+        return False, False
+    if "txHash" not in wallet_response:
+        if confirm_order:
+            raise AssertionError(f"Error submitting stop order. Wallet returned: {wallet_response}")
+        return wallet_response
+    if error_msg:
+        txHash = wallet_response["txHash"]
+        tx_error = utils.find_failed_transaction_by_hash(txHash)
+        assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
+        assert (
+            error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+        ), f"Error message mismatch {error_msg} in {tx_error}"
+
+    if confirm_order:
+        assert stop_ord_id is not None, f"Unable to confirm stop order from events after retries"
+        return_params = stop_ord_id, stop_ord_id
+    else:
+        return_params = stop_ord_id
+    if confirm_datanode:
+        Get_Order_ByRef(stop_ord_id)
+    else:
+        set_last_order(stop_ord_id)
     return return_params
 
 

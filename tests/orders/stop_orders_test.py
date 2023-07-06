@@ -32,6 +32,57 @@ def test_stop_order_submit(context, market, traders, order_param):
         tforce="GTC",
     )
 
+    md = marketsTrading.get_market_data(marketId=market)
+    logging.info(f"Market data before placing stop order is {md}")
+
+    ord_ref, id = ordersMod.stop_order_submit(
+        context,
+        market_id=market,
+        price=1300,
+        size=10,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce=order_param[0],
+        expireInSecs=order_param[1],
+        rises_above_price=None,
+        falls_below_price=None,
+        confirm_order=False,
+        confirm_status=order_param[2],
+        post_only=False,
+        reduce_only=True,
+    )
+
+    time.sleep(3)
+    ordersMod.stop_order_cancel(trader=context["traders"][0], market_id=market)
+    logging.info("Finished ")
+    time.sleep(5)
+
+
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        ("FOK", 300, True),
+    ],
+    indirect=True,
+)
+def test_stop_order_submit_triggering_bug(context, market, traders, order_param):
+    """
+    STOP Orders submission
+    """
+    # Place an order for a trader , for the stop order to be successful
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=10,
+        price=960,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+
+    md = marketsTrading.get_market_data(marketId=market)
+    logging.info(f"Market data before placing stop order is {md}")
+
     ord_ref, id = ordersMod.stop_order_submit(
         context,
         market_id=market,
@@ -43,11 +94,68 @@ def test_stop_order_submit(context, market, traders, order_param):
         expireInSecs=order_param[1],
         rises_above_price=150000000,
         falls_below_price=600,
-        confirm_order=True,
+        confirm_order=False,
         confirm_status=order_param[2],
         post_only=False,
         reduce_only=True,
     )
+
+    stop_order_events = utils.scan_events(settings.busEventTypeDict.get("StopOrder")["Name"], OnlyFirstOrder=False)
+    logging.info(f" Stop Order events - {stop_order_events}")
+
+
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        ("FOK", 300, True),
+    ],
+    indirect=True,
+)
+def test_stop_order_submit_cancellation_bug(context, market, traders, order_param):
+    """
+    STOP Orders submission
+    """
+    # Place an order for a trader , for the stop order to be successful
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=10,
+        price=960,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+
+    md = marketsTrading.get_market_data(marketId=market)
+    logging.info(f"Market data before placing stop order is {md}")
+
+    ord_ref, id = ordersMod.stop_order_submit(
+        context,
+        market_id=market,
+        price=1300,
+        size=10,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce=order_param[0],
+        expireInSecs=order_param[1],
+        rises_above_price=None,
+        falls_below_price=None,
+        confirm_order=False,
+        confirm_status=order_param[2],
+        post_only=False,
+        reduce_only=True,
+    )
+
+    stop_order_events = utils.scan_events(settings.busEventTypeDict.get("StopOrder")["Name"], OnlyFirstOrder=False)
+    logging.info(f" Stop Order events before cancellation - {stop_order_events}")
+
+    time.sleep(3)
+    ordersMod.stop_order_cancel(trader=context["traders"][0], market_id=market)
+    logging.info("Finished ")
+    time.sleep(5)
+
+    stop_order_events = utils.scan_events(settings.busEventTypeDict.get("StopOrder")["Name"], OnlyFirstOrder=False)
+    logging.info(f" Stop Order events after cancellation - {stop_order_events}")
 
 
 @pytest.mark.full

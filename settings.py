@@ -944,6 +944,10 @@ busEventTypeDict = {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ORDER,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ORDER),
     },
+    "StopOrder": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_STOP_ORDER,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_STOP_ORDER),
+    },
     "ExpiredOrders": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_EXPIRED_ORDERS,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_EXPIRED_ORDERS),
