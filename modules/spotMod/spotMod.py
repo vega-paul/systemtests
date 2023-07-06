@@ -1,6 +1,218 @@
 from __future__ import annotations
 import uuid
 from decorators import timefunc
+from google.protobuf.empty_pb2 import Empty
+from modules.govMod.governMod import (
+    Proposal,
+    Oracle,
+    define_price_monitoring_trigger,
+)
+from modules import utils
+from modules import networkMod
+import datetime
+import logging
+from modules.walletMod import walletsMod
+from settings import sideDict, tifDict, orderTypeDict
+
+from vega import (
+    governance_pb2 as gov,
+    markets_pb2 as mrkt,
+)
+from vega.commands.v1 import commands_pb2 as cmd
+import settings
+from modules.apiMod.apiMod import get_api
+from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
+from modules.orderMod import ordersMod
+from modules.utils import utils
+from settings import (
+    get_context,
+    PROPOSAL_BASE_TIME
+)
+
+api = get_api()
+
+
+class SpotMarket(Proposal):
+    """
+    class creates spot market object
+    """
+
+    _needs_validation_timestamp = False
+
+    def __init__(
+        self,
+        rmod_ravp=0.001,
+        rmodp_r=0.016,
+        rmodp_sgm=1.5,
+        rmodp_mu=0,
+        price_mon_triggers=None,
+        maturity=None,
+        product="Spot",
+        dec=5,
+        pos_dec=5,
+        ins_code="CRYPTO:VEGA CORE SYS TEST",
+        ins_name="BTC/ETH",
+        rmod_tau=0.00011407711613050422,
+        closeTimeOffset=PROPOSAL_BASE_TIME,
+        enactTimeOffset=PROPOSAL_BASE_TIME + 1,  # Can make 0 after https://github.com/vegaprotocol/vega/issues/8477
+        close_time=None,
+        enact_time=None,
+        scaling_factor=5,
+        time_window=10,
+
+        base_asset=None,
+        quote_asset=None
+    ):
+        super().__init__()
+        self.cmt_amnt = 0
+        self.context = get_context()
+        self.closeTimeOffset = closeTimeOffset
+        self.enactTimeOffset = enactTimeOffset
+        self.close_time = close_time
+        self.enact_time = enact_time
+        self.rmod_ravp = rmod_ravp
+        self.rmodp_r = rmodp_r
+        self.rmodp_sgm = rmodp_sgm
+        self.rmodp_mu = rmodp_mu
+        self.price_monitoring_triggers = price_mon_triggers
+        self.maturity = maturity
+        self.ins_code = ins_code
+        self.ins_name = ins_name
+        self.product = product
+        self.rmod_tau = rmod_tau
+        self.dec = dec
+        self.pos_dec = pos_dec
+        self.time_window = time_window
+        self.scaling_factor = scaling_factor
+
+        if base_asset is None:
+            self.base_asset = self.context["base_asset"]
+        else:
+            self.base_asset = base_asset
+        if quote_asset is None:
+            self.quote_asset = self.context["quote_asset"]
+        else:
+            self.quote_asset = quote_asset
+
+        self.spot_product = create_spot_product(self.base_asset, self.quote_asset, self.ins_name)
+
+        if self.maturity is None:
+            fmt = "%Y-%m-%dT%H:%M:%SZ"
+            t = datetime.datetime.now() + datetime.timedelta(seconds=(86400 * 90))
+            self.maturity = datetime.datetime.strftime(t, fmt)
+        self.pmParams = define_price_monitoring_trigger(self.price_monitoring_triggers)
+
+
+        self.liq_monitoring_triggers = {
+            "scaling_factor": self.scaling_factor,
+            "time_window": self.time_window,
+
+        }
+
+        self.tags = ["asset_class:n/a", "product:spot"]
+
+    def generate_submission(self):
+        logging.info("Generate submission called for submitting new spot market")
+        return cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                new_spot_market=gov.NewSpotMarket(
+                    changes=gov.NewSpotMarketConfiguration(
+                        instrument=gov.InstrumentConfiguration(
+                            code=self.ins_code, name=self.ins_name, spot=gov.SpotProduct(
+                                base_asset=self.base_asset,
+                                quote_asset=self.quote_asset,
+                                name=self.ins_name
+                            )
+                        ),
+                        log_normal=mrkt.LogNormalRiskModel(
+                            risk_aversion_parameter=self.rmod_ravp,
+                            tau=self.rmod_tau,
+                            params=mrkt.LogNormalModelParams(r=self.rmodp_r, sigma=self.rmodp_sgm, mu=self.rmodp_mu),
+                        ),
+                        decimal_places=self.dec,
+                        position_decimal_places=self.pos_dec,
+                        metadata=self.tags,
+                        price_monitoring_parameters=self.pmParams,
+                        target_stake_parameters=mrkt.TargetStakeParameters(
+                            time_window=self.liq_monitoring_triggers["time_window"],
+                            scaling_factor=self.liq_monitoring_triggers["scaling_factor"],
+                        ),
+                    ),
+                ),
+            ),
+            rationale=gov.ProposalRationale(
+                title="Spot Market Proposal",
+                description="Proposal submitted to enact a new Spot Market",
+            ),
+        )
+
+    def submit_liquidity_provision(self):
+        logging.info(f"[{type(self).__name__.upper()}] submitting liquidity provision {self.id}")
+
+        asset_name = next((key for key, value in self.context.items() if value == self.ins_quote))
+        #
+        # setup/topup lp_provider if provided
+        #
+        if self.lp_provider is not None:
+            lp_provider = self.lp_provider
+        else:
+            lp_provider = self.proposer
+
+        networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
+
+        liq_prov = ordersMod.ProvideLiquidity(
+            context=self.context,
+            marketId=self.id,
+            trader=lp_provider,
+            commitment=str(self.cmt_amnt),
+            fee=self.lpfee,
+            # buyshape=self.lp_buys,
+            # sellshape=self.lp_sells,
+            ref="spot_market_lp",
+            already_scaled=True,
+        )
+        try:
+            self.liq_prov_hash = liq_prov["transactionHash"]
+            assert (
+                    len(
+                        utils.scan_events(
+                            "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
+                            marketId=self.id,
+                            tx_hash=liq_prov["transactionHash"],
+                            rows_reqd=1,
+                        )
+                    )
+                    == 1
+            )
+        except KeyError:
+            raise AssertionError(f"Liquidity Provision failed - no hash {liq_prov}")
+
+    @timefunc
+    def reset_market(
+            self,
+            context,
+            state_reqd="TRADING_MODE_CONTINUOUS",
+            bestBid=100,
+            bestAsk=100000,
+            recursive=False
+    ):
+        md = marketsTrading.get_market_data(marketId=self.id)
+        current_state = md["marketTradingMode"]
+        market_state = md["marketState"]
+        supplied_stake = md["suppliedStake"]
+        target_stake = md["targetStake"]
+        lp_fee = md["liquidityProviderFeeShare"]
+        logging.info(
+            f"Current spot market data {current_state=} {market_state=} {target_stake=} {supplied_stake=} {lp_fee=}")
+
+    @timefunc
+Marking files as viewed can help keep track of your progress, but will not affect your submitted reviewViewed
+Comment on this file
+@@ -0,0 +1,526 @@
+from __future__ import annotations
+import uuid
+from decorators import timefunc
 from modules import govMod
 from modules.govMod import governMod
 from google.protobuf.empty_pb2 import Empty
@@ -115,7 +327,7 @@ class SpotMarket(Proposal):
 
         self.spot_product = create_spot_product(self.ins_base, self.ins_quote, self.ins_name)
         # included in genesis.tmpl
-        # govMod.governMod.param_change(context, keyChange="limits.markets.proposeSpotEnabled", valChange="1") 
+        # govMod.governMod.param_change(context, keyChange="limits.markets.proposeSpotEnabled", valChange="1")
 
         if self.submit_lp is True:
             if self.liqProv is None:
@@ -304,12 +516,11 @@ class SpotMarket(Proposal):
         target_stake = md["targetStake"]
         lp_fee = md["liquidityProviderFeeShare"]
         logging.info(f"Current spot market data {current_state=} {market_state=} {target_stake=} {supplied_stake=} {lp_fee=}")
-       
+
 
         if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
             # opening auction also falls in here
-            # if not keep_orders and "OPENING" not in current_state:
-            #     cancel_all_market_orders(context, market)
+            ordersMod.cancel_all_market_orders(context, self.id)
             self.submit_price_orders_volume(context, self.id, bestBid, bestAsk)
 
         try:
@@ -367,6 +578,7 @@ class SpotMarket(Proposal):
         passive_id = order_list[0][1]
         aggressive_id = order_list[1][1]
         marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
+
 
 
 def limit_order_submit(

@@ -207,7 +207,8 @@ EOT
 		"governance.proposal.freeform.minClose": "1s",
 		"governance.proposal.freeform.requiredParticipation": "0.00000015",
         "limits.assets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
-        "limits.markets.proposeEnabledFrom": "2021-12-17T14:34:26Z"
+        "limits.markets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
+    	"limits.markets.proposeSpotEnabled": "1"
 	  },
 	  "network_limits": {
 		"propose_asset_enabled": true,
