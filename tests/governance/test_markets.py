@@ -547,7 +547,7 @@ def test_list_successor_markets_parent_only(context, proposer):
     parent = Market(context, proposer)
     parent.propose(proposer)
 
-    markets = marketsTrading.list_successor_markets(parent.id, True)["markets"]["edges"]
+    markets = marketsTrading.list_successor_markets(parent.id, True)["successorMarkets"]["edges"]
     assert len(markets) == 1
     assert markets[0]["node"]["market"]["id"] == parent.id
 
@@ -573,7 +573,7 @@ def test_list_successor_markets_parent_and_children(context, proposer):
     child3 = Market(context, proposer, parent_market_id=child2.id, insurance_pool_fraction=0.5)
     child3.propose(proposer)
 
-    markets = marketsTrading.list_successor_markets(child1.id, False)["markets"]["edges"]
+    markets = marketsTrading.list_successor_markets(child1.id, False)["successorMarkets"]["edges"]
     assert len(markets) == 3
     # by default, if no pagination is provided, the default pagination lists items newest to oldest
     # we must check that the market ids are returned in the right order
@@ -611,7 +611,7 @@ def test_list_successor_markets_full_history(context, proposer):
     child3 = Market(context, proposer, parent_market_id=child2.id, insurance_pool_fraction=0.5)
     child3.propose(proposer)
 
-    markets = marketsTrading.list_successor_markets(child1.id, True)["markets"]["edges"]
+    markets = marketsTrading.list_successor_markets(child1.id, True)["successorMarkets"]["edges"]
     assert len(markets) == 4
     # by default, if no pagination is provided, the default pagination lists items newest to oldest
     assert markets[0]["node"]["market"]["id"] == child3.id
