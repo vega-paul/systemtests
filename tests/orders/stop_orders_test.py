@@ -3,6 +3,7 @@ import pytest
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
+from modules.apiMod import apiMod
 from modules.utils import utils
 import settings
 import logging
@@ -102,6 +103,21 @@ def test_stop_order_submit_triggering_bug(context, market, traders, order_param)
 
     stop_order_events = utils.scan_events(settings.busEventTypeDict.get("StopOrder")["Name"], OnlyFirstOrder=False)
     logging.info(f" Stop Order events - {stop_order_events}")
+
+    # Retrieve the stop orders
+    stop_orders_grpc = ordersMod.get_all_stop_orders(assert_response=False)
+    logging.info(f"Stop orders retrieved via gRPC is {stop_orders_grpc}")
+
+    # Try graphql
+    stop_orders_graphql_query = "query AllStopOrders {stopOrders  {edges {node {id}}}}"
+    stop_orders_graphql = apiMod.API.execute_graphql_query(stop_orders_graphql_query)
+    logging.info(f"Stop orders retrieved via graphql is {stop_orders_graphql}")
+
+    # Try REST
+    stop_orders_rest = apiMod.api.get_rest(
+        rest_base_url=settings.get_base_url()["data_rest_url"], urls=["/api/v2/stoporders"]
+    )
+    logging.info(f"Stop orders retrieved via REST is {stop_orders_rest}")
 
 
 @pytest.mark.parametrize(

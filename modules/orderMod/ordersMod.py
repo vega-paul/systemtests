@@ -2726,3 +2726,27 @@ def assert_iceberg_order_fields(iceberg_order=None):
     ), f"Iceberg order reservedRemaining field not found"
     assert int(iceberg_order.get("size")) > 0, f"Iceberg order size field not found"
     assert int(iceberg_order.get("remaining")) > 0, f"Iceberg order remaining field not found"
+
+
+def get_all_stop_orders(timeout=30, assert_response=True):
+    order = {}
+    now = time.time()
+    while time.time() <= now + timeout:
+        try:
+            # request = api.trd_v2.ListStopOrdersRequest(filter=api.trd_v2.StopOrderFilter(reference=str(ref_id)))
+            request = api.trd_v2.ListStopOrdersRequest()
+            response = api.grpc_stub_trd_data_v2.ListStopOrders(request)
+            if len(response.orders.edges) == 0:
+                continue
+            else:
+                # Note: there is nothing stopping multiple orders having the same reference; how
+                #       do we know we've got the one we want?
+                order = to_json(response.orders.edges[0].node)
+                break
+        except IndexError or grpc.RpcError:
+            time.sleep(0.2)
+    if assert_response:
+        if len(order) == 0:
+            logging.info(f"Stop Order not found")
+        assert order, f"Unable to retrieve ListStopOrders within {timeout=} seconds"
+    return order
