@@ -431,7 +431,7 @@ def test_List_Markets(context, traders, proposer):
 
 @pytest.mark.full
 @pytest.mark.grpc
-def test_List_Market_by_id(context, traders, proposer):
+def test_List_Market_by_id_specific(context, traders, proposer):
     """
     0020-APIS-007 - Retrive a specific market via REST & GRPC
     """
@@ -476,7 +476,7 @@ def test_List_Market_by_id(context, traders, proposer):
 
 @pytest.mark.full
 @pytest.mark.grpc
-def test_List_Market_by_id(context, traders, proposer):
+def test_List_Market_by_id_all(context, traders, proposer):
     """
     0020-APIS-008 - Retrive all assets via REST & GRPC
     """

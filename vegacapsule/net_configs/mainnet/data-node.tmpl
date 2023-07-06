@@ -25,6 +25,7 @@ AutoInitialiseFromNetworkHistory = false
 [SQLStore]
   Enabled = true
   WipeOnStartup = false
+  VerboseMigration = true
   [SQLStore.ConnectionConfig]
     Database = "vega{{.NodeNumber}}"
     Host = "localhost"
@@ -74,7 +75,7 @@ AutoInitialiseFromNetworkHistory = false
 
 
 [NetworkHistory]
-  Level = "Debug"
+  Level = "Info"
   Enabled = true
   WipeOnStartup = false
   AddSnapshotsToStore = true

@@ -1124,6 +1124,21 @@ vegaNodeSignatureKind = {
     },
 }
 
+stopOrderExpiryStrategyDict = {
+    "Unspecified": {
+        "Val": vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_UNSPECIFIED,
+        "Name": vega_pb2.StopOrder.ExpiryStrategy.Name(vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_UNSPECIFIED),
+    },
+    "Cancel": {
+        "Val": vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_CANCELS,
+        "Name": vega_pb2.StopOrder.ExpiryStrategy.Name(vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_CANCELS),
+    },
+    "Submit": {
+        "Val": vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_SUBMIT,
+        "Name": vega_pb2.StopOrder.ExpiryStrategy.Name(vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_SUBMIT),
+    },
+}
+
 
 gov_transfer_type_dict = {
     "Unspecified": {

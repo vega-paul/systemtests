@@ -870,6 +870,7 @@ def test_datanode_start_stop_restart_from_network_history(context):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8672")
 @pytest.mark.datanode_core_datadiff
 @pytest.mark.full
 @pytest.mark.network_history
