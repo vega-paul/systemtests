@@ -13,7 +13,8 @@ def spot_setup():
     settings.context["quote_asset"] = asset_workers[1]
 
 
-@pytest.mark.network_infra
+@pytest.mark.spot
+@pytest.mark.full
 def test_spot_market(proposer):
     """
     create a spot market for base asset and quoted asset and submit a trade
