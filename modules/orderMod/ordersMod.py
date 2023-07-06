@@ -2167,7 +2167,6 @@ def reset_market(
     asset_to_use="AssetID",
     top_up_lp=True,
     cancel_lps=True,
-    base_asset="BaseAssetID",
 ):
     md = marketsTrading.get_market_data(marketId=market)
     current_state = md["marketTradingMode"]
@@ -2211,7 +2210,7 @@ def reset_market(
         # opening auction also falls in here
         if not keep_orders and "OPENING" not in current_state:
             cancel_all_market_orders(context, market)
-        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use, base_asset)
+        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
 
     try:
         marketsTrading.market_check(market, reqd_state=state_reqd)

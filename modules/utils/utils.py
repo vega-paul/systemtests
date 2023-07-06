@@ -34,10 +34,8 @@ import zipfile
 import os, glob
 import git
 import grpc
-from modules.vegacapsule import network
 import vega.api.v1.core_pb2 as core_v1_api
 from data_node.api.v2 import trading_data_pb2 as trd_v2
-from settings import context, get_context
 import random
 import datetime
 import dateutil.parser

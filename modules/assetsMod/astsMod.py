@@ -7,7 +7,6 @@ import grpc
 import requests
 from google.protobuf.json_format import MessageToDict
 import modules.utils.utils as utils
-import settings
 from modules.acctsMod import accountsMod
 from modules.apiMod import apiMod
 from modules.govMod import governMod
