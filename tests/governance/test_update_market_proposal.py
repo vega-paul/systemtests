@@ -67,18 +67,52 @@ def test_update_market(context):
 
 @pytest.mark.updatemarket
 @pytest.mark.full
-def test_upd_mkt_majority_not_reached(context):
+def test_upd_mkt_majority_vote_for_majority_not_reached(context):
     """
-    Verify that a market change proposal does not get enacted if enough LPs participate and vote
-    for BUT governance tokens holders participate beyond threshold and vote against (majority not reached). (0028-GOVE-032)
+    Verify that a market change proposal does not get enacted if enough LPs participate and vote for BUT governance
+    tokens holders participate beyond threshold and vote against (majority not reached). (0028-GOVE-032)
+
     """
     voter1 = context["spam_min_voter_traders"][0]
+    voter2 = context["spam_min_voter_traders"][1]
+    voter3 = context["threshold_voter_traders"][0]
+
     proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer)
     market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+
+    # provide liquidity from the other two stakeholders
+    ordersMod.ProvideLiquidity(
+        context=context,
+        marketId=market.id,
+        trader=voter1,
+        commitment=3000000,
+        fee=0.3,
+        buyshape=[[2, "bestBidPrice", 1]],
+        sellshape=[[13, "bestOfferPrice", 1]],
+        ref=utils.stringRand(10),
+        already_scaled=False,
+    )
+
+    ordersMod.ProvideLiquidity(
+        context=context,
+        marketId=market.id,
+        trader=voter2,
+        commitment=3000000,
+        fee=0.3,
+        buyshape=[[2, "bestBidPrice", 1]],
+        sellshape=[[13, "bestOfferPrice", 1]],
+        ref=utils.stringRand(10),
+        already_scaled=False,
+    )
+
     updated_market = UpdateMarket(context, market.id, proposer)
-    updated_market.propose(proposer, state="Declined", voter_profile=[voter1], vote_profile=["Y"])
+    updated_market.propose(
+        proposer, state="Declined", voter_profile=[voter1, voter2, voter3], vote_profile=["Y", "Y", "N"]
+    )
     wait_for_proposal_state(prop_id=updated_market.id, state="STATE_DECLINED")
+    assert updated_market.declined_reason == "PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED"
 
 
 @pytest.mark.full
