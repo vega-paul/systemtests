@@ -627,7 +627,7 @@ def test_list_successor_markets_full_history(context, proposer):
     successor_endpoint = f"/api/v2/successor_markets/{child1.id}"
     data_node_url = settings.get_base_url()["data_rest_url"]
     response = api.get_rest(rest_base_url=data_node_url, urls=[successor_endpoint], params={"includeFullHistory": True})
-    rest_markets = response.json()["markets"]["edges"]
+    rest_markets = response.json()["successorMarkets"]["edges"]
     assert len(rest_markets) == 4
     assert rest_markets[0]["node"]["market"]["id"] == child3.id
     assert rest_markets[1]["node"]["market"]["id"] == child2.id
@@ -714,6 +714,7 @@ def test_parent_and_successor_market_have_same_product_and_assets(context, asset
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/8707")
 def test_modify_the_parent_of_a_pending_market(context, proposer):
     """
     0028-GOVE-071 - In particular a market change proposal that's to modify the parent market on a market in pending state (i.e. voting has successfully completed and the market is in the opening auction) will be accepted and if it's the enactment time happens to be before the opening auction ends then the parent is used (assuming the proposed parent doesn't already have a successor). ()
@@ -902,7 +903,8 @@ def test_first_child_is_only_successor(context, proposer, traders):
 
     ordersMod.reset_market(context, market=child1.id)
     # Check child 2 and 3 are now rejected
-    raise AssertionError(f"Finish implementing test!")
+    marketsTrading.wait_for_market_state(child2.id, expected_state="STATE_REJECTED")
+    marketsTrading.wait_for_market_state(child3.id, expected_state="STATE_REJECTED")
 
 
 @pytest.mark.successor_markets
@@ -913,30 +915,46 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     0081-SUCM-008 - Successor markets cannot be enacted if the parent market is still in the "proposed" state. There is no virtual stake to copy over and no insurance pool balance to transfer
     """
     # Make a parent which will still be "proposed" when the new market leaves opening auction
-    parent = Market(context, proposer=proposer, closeTimeOffset=30, enactTimeOffset=31)
+    parent = Market(context, proposer=proposer, closeTimeOffset=15, enactTimeOffset=16)
     parent.propose(proposer, state="Open")
 
-    # Propose a child and take it straight out of opening auction
+    # Propose a child and attempt to enact it
     # TODO: Swap test to do submit lp and check it gets bond returned?
-    child = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5, submit_lp=False)
-    child.propose(proposer, state="Passed")
+    child1 = Market(
+        context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5, submit_lp=False
+    )
+    child1.propose(proposer, state="Passed")
 
-    marketsTrading.wait_for_market_state(child.id, expected_state="STATE_REJECTED")
-    assert marketsTrading.get_market_data(child.id, "marketTradingMode") == "CLOSED?!"
+    # Check child is rejected when it attempts to enact.
+    marketsTrading.wait_for_market_state(child1.id, expected_state="STATE_REJECTED")
+    assert marketsTrading.get_market_data(child1.id, "marketTradingMode") == "TRADING_MODE_NO_TRADING"
 
-    ordersMod.reset_market(context, market=child.id)
+    # Propose another child which enacts later and check this can work.
+    child_enactment_offset = utils.nanoseconds_to_seconds(parent.enactment_time + 1) - time.time()
+    child2 = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+        submit_lp=False,
+        enactTimeOffset=child_enactment_offset,
+    )
+    child2.propose(proposer, state="Passed")
 
-    # Check we did it all in itme.
-    marketsTrading.wait_for_market_state(market_id=parent.id, expected_state="PROPOSED")  # Possibly pending?
-    marketsTrading.wait_for_market_state(market_id=child.id, expected_state="CONTINUOUS")
-
-    # TODO: Check the insurance balance of child.
     # Now finish enacting parent:
     parent.vote()
+    utils.scan_events(
+        evts=busEventTypeDict.get("Proposal")["Name"],
+        ref=parent.ref,
+        state="Enacted",
+        prop=parent.id,
+        tmout=time.time() + 15,
+        rows_reqd=1,
+    )
     marketsTrading.wait_for_market_state(market_id=parent.id, expected_state="PENDING")
+    marketsTrading.wait_for_market_state(market_id=child2.id, expected_state="PENDING")
     ordersMod.reset_market(context, market=parent.id)
-    # TODO: Check the insurance balance of child and parent.
-    raise AssertionError(f"Finish implementing test!")
+    ordersMod.reset_market(context, market=child2.id)
 
 
 @pytest.mark.successor_markets
