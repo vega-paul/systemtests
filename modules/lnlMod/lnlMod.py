@@ -668,7 +668,7 @@ def sync_genesis_with_network():
             continue
 
         details = dict()
-        details["ethereum_address"] = get_w3().toChecksumAddress(n["ethereumAddress"])
+        details["ethereum_address"] = get_w3().to_checksum_address(n["ethereumAddress"])
         details["vega_pub_key"] = n["pubKey"]
         details["tm_pub_key"] = n["tmPubKey"]
         details["vega_pub_key_index"] = 1

@@ -89,6 +89,9 @@ def check_for_network_errors():
             problem_nodes.append(node)
 
     nodes = [n for n in nodes if n not in problem_nodes]
+    if len(nodes) == 0:
+        logging.error(f"Vegacapsule reports no network nodes found! Is the network completely dead?")
+        return [f"Vegacapsule reports no network nodes found! Is the network completely dead?"]
     # Check which nodes still appear to be producing blocks
     block_heights = [(node, int(node.statistics(as_json=True)["blockHeight"])) for node in nodes]
     current_block = max([h for n, h in block_heights])
