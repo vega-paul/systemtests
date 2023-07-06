@@ -443,7 +443,7 @@ def test_validators_burn_nonce(context):
 
     time.sleep(withdrawal_delay)  # ensure sleep at least withdrawal delay
 
-    with pytest.raises(exceptions.SolidityError, match="nonce already used"):
+    with pytest.raises(exceptions.ContractLogicError, match="nonce already used"):
         bridge.withdraw_asset_to_ethereum(
             test_eth_account=traders_eth_address,
             address=token.address,

@@ -69,14 +69,14 @@ def eth_create_account(token, tokens=0):
         "from": main_eth_acc,
         "nonce": nonce,
         "to": new_eth_acc.address,
-        "value": get_w3().toWei(100, "ether"),
+        "value": get_w3().to_wei(100, "ether"),
         "gas": 6721975,
-        "gasPrice": get_w3().toWei("50", "gwei"),
+        "gasPrice": get_w3().to_wei("50", "gwei"),
     }
-    signed_tx = get_w3().eth.account.signTransaction(
+    signed_tx = get_w3().eth.account.sign_transaction(
         tx, private_key="0xa37f4c2a678aefb5037bf415a826df1540b330b7e471aa54184877ba901b9ef0"
     )
-    eth_txn_hash = get_w3().eth.sendRawTransaction(signed_tx.rawTransaction)
+    eth_txn_hash = get_w3().eth.send_raw_transaction(signed_tx.rawTransaction)
 
     if tokens > 0:
         dps = token.instance.functions.decimals().call()
@@ -252,31 +252,21 @@ def get_withdrawal_vega_approval(withdrawal_id):
     request = api.trd_v2.GetERC20WithdrawalApprovalRequest(withdrawal_id=withdrawal_id)
     logging.info(f"Waiting for core response to withdraw tokens using id {withdrawal_id}")
     c = 0
-    begin_time = time.time()
+
     erc20_signature_length = get_erc20_signature_length()
-    while True:
-        try:
-            response_erc20_vega = api.grpc_stub_trd_data_v2.GetERC20WithdrawalApproval(request)
-            if (
-                2 <= len(response_erc20_vega.signatures) < erc20_signature_length
-            ):  # some nice interval comparison to loop if partial signatures returned
-                continue
-            assert (
-                len(response_erc20_vega.signatures) == erc20_signature_length
-            ), f"Withdrawal Approval core response not reached signature expected length {erc20_signature_length}"
+    timeout = 60
+    begin_time = time.time()
+    while begin_time + timeout > time.time():
+        response_erc20_vega = api.grpc_stub_trd_data_v2.GetERC20WithdrawalApproval(request)
+        if len(response_erc20_vega.signatures) == erc20_signature_length:
             break
-        except grpc.RpcError as rpc_error:
-            logging.info(f"GRPC error ERC20WithdrawalApproval->{rpc_error}")
-            continue
-        except Exception as err:
-            if c % 5 == 0:
-                logging.info(f"Datanode response from grpc ERC20WithdrawalApproval->{err}")
-        finally:
-            c += 1
-            if c > 300:
-                logging.info("Giving up")
-                sys.exit(1)
-            time.sleep(0.2)
+        time.sleep(0.2)
+        c += 1
+        if c % 300 == 0:
+            logging.info(
+                f"Withdrawal Approval core response not reached signature expected length" f" {erc20_signature_length}"
+            )
+
     now = time.time()
     logging.info(f"Core approval check finished, took {now - begin_time}s")
     assert response_erc20_vega is not None, f"ERC20WithdrawalApproval is empty"
@@ -351,7 +341,7 @@ def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_
             "from": get_w3().eth.accounts[0],
         }
     )
-    tx_receipt = get_w3().eth.waitForTransactionReceipt(tx_hash)
+    tx_receipt = get_w3().eth.wait_for_transaction_receipt(tx_hash)
     logging.info(f"Receipt for deploying token contract: {tx_receipt}")
     assert "contractAddress" in tx_receipt
     token = get_w3().eth.contract(address=tx_receipt.contractAddress, abi=abi)
@@ -540,7 +530,7 @@ def get_contract_ABI(contract):
 
 def web3_instance(address, contract_abi):
     _abi = get_contract_ABI(contract=contract_abi)
-    _address_checksum = Web3.toChecksumAddress(address)
+    _address_checksum = Web3.to_checksum_address(address)
     instance = get_w3().eth.contract(_address_checksum, abi=_abi)
     logging.info(f"Setting Up web3 instances for {address} {contract_abi}")
     return instance, _address_checksum
@@ -1709,7 +1699,7 @@ def ensure_eth_account_is_imported(eth_priv_key, eth_address):
 
     # find builtin account with the most balance to spare
     builtin_account = max(get_eth_accounts(), key=get_w3().eth.get_balance)
-    value = get_w3().toWei(1, "ether")
+    value = get_w3().to_wei(1, "ether")
     txn = {"from": builtin_account, "to": eth_address, "value": value, "gas": 21000, "gasPrice": 0}
     txn_hash = get_w3().eth.send_transaction(txn)
     receipt = get_w3().eth.wait_for_transaction_receipt(txn_hash)
@@ -2315,8 +2305,8 @@ def submit_ethereum_key_rotation(
     context = get_context()
 
     ethereum_key_rotation_req = validator_cmd.EthereumKeyRotateSubmission(
-        new_address=get_w3().toChecksumAddress(ethereum_new_key),
-        current_address=get_w3().toChecksumAddress(ethereum_original_key),
+        new_address=get_w3().to_checksum_address(ethereum_new_key),
+        current_address=get_w3().to_checksum_address(ethereum_original_key),
         target_block=target_block,
         submitter_address=submitter,
         ethereum_signature=signature_proto.Signature(
