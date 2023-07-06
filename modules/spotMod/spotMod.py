@@ -58,7 +58,7 @@ class SpotMarket(Proposal):
         time_window=10,
         base_asset=None,
         quote_asset=None,
-            auction_price=950
+        auction_price=950
     ):
         super().__init__()
         self.cmt_amnt = 0
@@ -210,4 +210,8 @@ class SpotMarket(Proposal):
             {"market": self.id, "size": 1, "price": self.auction_price, "side": "Buy", "trader": self.auction_traders[0], "tforce": "GTC"},
             {"market": self.id, "size": 1, "price": self.auction_price, "side": "Sell", "trader": self.auction_traders[1], "tforce": "GTC"},
         ]
+
         order_list = utils.submit_to_pool(self.context, ordersMod.limit_order_submit, order_profile_dict)
+        passive_id = order_list[0][1]
+        aggressive_id = order_list[1][1]
+        marketsTrading.wait_for_trade(self.id, passive_id, aggressive_id, wait_time=10)
