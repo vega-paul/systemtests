@@ -2068,6 +2068,24 @@ def get_datanode_rest_api_market_data(market_id=None):
     return market_data
 
 
+def spot_traders(
+    context,
+    assets_to_deposit: list,
+    count=1,
+    deposit=None,
+    update_balance=False,
+    deposit_amount=100_000_000,
+    trader_type="spot_traders",
+    new_trader_set=False,
+):
+    """
+    Helper function to create a trader for spot markets with deposits to both base and quote supplied assets
+    """
+
+    for asset in assets_to_deposit:
+        trader_list = (traders(context, count, deposit, update_balance, asset, deposit_amount, trader_type, new_trader_set))
+    return trader_list
+
 @timefunc
 def traders(
     context,

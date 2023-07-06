@@ -10,15 +10,10 @@ from modules.spotMod import spotMod
 
 @pytest.fixture(autouse=True)
 def spot_setup():
-
-    asset_dict = [
-        {"asset_name": "base_asset"},
-        { "asset_name": "quote_asset"}
-    ]
-    asset_workers = utils.submit_to_pool(settings.get_context(),  astsMod.create_asset, asset_dict, send_context=True)
+    asset_dict = [{"asset_name": "base_asset"}, {"asset_name": "quote_asset"}]
+    asset_workers = utils.submit_to_pool(settings.get_context(), astsMod.create_asset, asset_dict, send_context=True)
     settings.context["base_asset"] = asset_workers[0]
     settings.context["quote_asset"] = asset_workers[1]
-
 
 
 @pytest.mark.network_infra
@@ -38,4 +33,3 @@ def test_spot_market(proposer):
     # submit buy order
     # submit sell order
     # spot orders match
-
