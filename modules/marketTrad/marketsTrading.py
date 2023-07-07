@@ -2074,7 +2074,7 @@ def spot_traders(
     deposit=None,
     update_balance=False,
     deposit_amount=100_000_000,
-    trader_type="traders",
+    trader_type="spot_traders",
     new_trader_set=False,
 ):
     """
