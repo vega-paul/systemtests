@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [2139](https://github.com/vegaprotocol/system-tests/pull/2139) - Include vega panics in test error information.
 - [1988](https://github.com/vegaprotocol/system-tests/pull/2085) - Improve LNL pipeline tests after mainnet trading is live
 - [1988](https://github.com/vegaprotocol/system-tests/pull/1988) - Coverage for MCAL 013
 - [2087](https://github.com/vegaprotocol/system-tests/pull/2087) - Use one event scanner process for all events. Use `TRANSACTION_RESULT` instead of `TX_ERROR`.
@@ -106,6 +107,7 @@
 - [1584](https://github.com/vegaprotocol/system-tests/issues/1584) - Add cover for `0057-TRAN-060`, `0057-TRAN-061`, `0057-TRAN-062`
 - [1824](https://github.com/vegaprotocol/system-tests/pull/1824) - Add extended LNL pipeline with protocol upgrade
 - [1868](https://github.com/vegaprotocol/system-tests/pull/1868) - Separate internal and external data sources for termination
+- [2171](https://github.com/vegaprotocol/system-tests/pull/2171) - Added initial happy path tests for successor markets.
 
 ### 🔨 Chores
 - [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo
@@ -147,6 +149,7 @@
 - [1924](https://github.com/vegaprotocol/system-tests/pull/1924) - fix: test coverage for `0027-ASSP-019` not marked correctly
 - [2028](https://github.com/vegaprotocol/system-tests/pull/2028) - fix: reset market cancels for all traders. No more cancel traders in context.
 - [2160](https://github.com/vegaprotocol/system-tests/pull/2160) - fix: Fix tests which fail due to change in auction timestamps behaviour.
+- [2205](https://github.com/vegaprotocol/system-tests/issues/2205) - Fix: wait long enough for market to terminate
 
 ### Tests
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
@@ -263,7 +266,14 @@
 - [1996](https://github.com/vegaprotocol/system-tests/pull/1996) - Test coverage for `0069-VCBS-078`
 - [2000](https://github.com/vegaprotocol/system-tests/pull/2000) - Fix for `0069-VCBS-058`
 - [1972](https://github.com/vegaprotocol/system-tests/pull/1972) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`
+- [2125](https://github.com/vegaprotocol/system-tests/pull/2125) - Add support and subset of test coverage for governance transfers
+- [2144](https://github.com/vegaprotocol/system-tests/pull/2144) - Fix the failing test `test_terminating_multiple_time_based_markets`
 - [2144](https://github.com/vegaprotocol/system-tests/pull/2144) - Fix the failing test `test_terminating_multiple_time_based_markets`
 - [2181](https://github.com/vegaprotocol/system-tests/pull/2181) - Fix for failing test `test_mtm_frequency`
+- [2181](https://github.com/vegaprotocol/system-tests/pull/2181) - Fix for failing test `test_mtm_frequency`
+- [2188](https://github.com/vegaprotocol/system-tests/issues/2188) - Test `Callouts` bleeds in retries
+- [2203](https://github.com/vegaprotocol/system-tests/pull/2203) - Upgrade python to `3.11.4`
 - [2188](https://github.com/vegaprotocol/system-tests/issues/2188) - Test `Callouts` bleeds in retries
 - [2180](https://github.com/vegaprotocol/system-tests/issues/2180) - Fix test `test_insurance_pool_behaviour_on_market_settlement`
+- [2190](https://github.com/vegaprotocol/system-tests/issues/2190) - Fix failing `test_network_parameters_parameter_data_types`  
+- [2232](https://github.com/vegaprotocol/system-tests/pull/2232) - Fix majority, participation and equity like share tests

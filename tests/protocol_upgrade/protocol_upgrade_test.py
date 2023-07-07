@@ -1,3 +1,5 @@
+import re
+
 import conftest
 from google.protobuf.json_format import MessageToDict
 import grpc
@@ -245,7 +247,13 @@ def test_reject_string_block_height():
     node = network.Network.list_nodes(mode="validator")[0]
     block_height = "SOME TEXT"
     pubkey = node.get_vega_pub_key()
-    with pytest.raises(Exception, match="'SOME TEXT' has type str, but expected one of: int, long"):
+
+    with pytest.raises(
+        Exception,
+        match=re.escape(
+            "Cannot set vega.commands.v1.ProtocolUpgradeProposal.upgrade_block_height to 'SOME TEXT': 'SOME TEXT' has type <class 'str'>, but expected one of: (<class 'int'>,) for field ProtocolUpgradeProposal.upgrade_block_height"
+        ),
+    ):
         logging.info(f"Submitting transaction for: {pubkey} to upgrade at block {block_height} to version {version}")
         submission = validator_cmd.ProtocolUpgradeProposal(upgrade_block_height=block_height, vega_release_tag=version)
         req = {"protocolUpgradeProposal": MessageToDict(submission, including_default_value_fields=True)}
@@ -1947,3 +1955,139 @@ def test_oracle_terminate_during_protocol_upgrade(context):
     )
     # Check all is as expected
     accountsMod.check_account_balances(traders[:4], final_expected_balances, wait=5, asset=asset)
+
+
+@pytest.mark.gov_transfers
+@pytest.mark.network_infra
+def test_governance_transfers_during_protocol_upgrade(context, proposer):
+    """
+    Transfer proposals in either a pre or post enactment state are restored after a protocol upgrade (0028-GOVE-102).
+
+    Recurring transfers proposed before an upgrade which start before, during or after an upgrade should complete on the
+     proposed end epoch (0028-GOVE-130)
+
+    One off delivery transfers proposed before an upgrade which are due to start during or after an upgrade should
+    complete either when the network is available again or at the proposed delivery date/time (0028-GOVE-131)
+    """
+    # Need no visor for this network, so that we can stop the network for as long as needed during upgrade.
+    tag = FUTURE_VERSION_TAG
+
+    # build selection of transfers, active and dormant to test survivability across upgrade
+    destination_accounts = rewardMod.setup_treasury_data(count=4)
+
+    _transfer_one_off_delivered = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=destination_accounts[0],
+        asset_id=settings.context["gov_transfer_asset_0"],
+    )
+    _transfer_one_off_delivered.propose(proposer)
+
+    _transfer_enacted_dormant = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=destination_accounts[1],
+        asset_id=settings.context["gov_transfer_asset_1"],
+        transfer_deliver_on=time.time() + 40,  # expected to complete sometime after full restart
+    )
+    _transfer_enacted_dormant.propose(proposer)
+
+    _transfer_recurr_dormant = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=destination_accounts[2],
+        asset_id=settings.context["gov_transfer_asset_2"],
+        start_offset=8,
+        end_offset=8,  # expected to complete immediately on full restart
+    )
+    _transfer_recurr_dormant.propose(proposer)
+
+    _transfer_recurr_active = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.5,
+        source_type="Reward",
+        destination_type="General",
+        destination=destination_accounts[3],
+        asset_id=settings.context["gov_transfer_asset_3"],
+        start_offset=2,
+        end_offset=12,  # expected to resume after full restart and complete
+    )
+    _transfer_recurr_active.propose(proposer)
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 1)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    # check for existence of transfer proposals
+    assert len(governMod.GetProposalByID(_transfer_one_off_delivered.id)) == 1
+    assert len(governMod.GetProposalByID(_transfer_enacted_dormant.id)) == 1
+    assert len(governMod.GetProposalByID(_transfer_recurr_dormant.id)) == 1
+    assert len(governMod.GetProposalByID(_transfer_recurr_active.id)) == 1
+
+    transfer_ids = [
+        _transfer_recurr_active.id,
+        _transfer_recurr_dormant.id,
+        _transfer_enacted_dormant.id,
+        _transfer_one_off_delivered.id,
+    ]
+    transferMod.wait_for_tranfers_done(transfer_ids)
+
+    # check expected balances reconcile
+    post_source_balance = _transfer_one_off_delivered.get_source_account_balance()
+    post_destination_balance = _transfer_one_off_delivered.get_destination_account_balance()
+    assert (
+        post_source_balance
+        == _transfer_one_off_delivered.pre_source_balance - _transfer_one_off_delivered.calc_transfer_amount
+    )
+    assert (
+        post_destination_balance
+        == _transfer_one_off_delivered.pre_destination_balance + _transfer_one_off_delivered.calc_transfer_amount
+    )
+
+    post_source_balance = _transfer_recurr_active.get_source_account_balance()
+    post_destination_balance = _transfer_recurr_active.get_destination_account_balance()
+    total_transferred = (
+        (_transfer_recurr_active.end_offset - _transfer_recurr_active.start_offset) + 1
+    ) * _transfer_recurr_active.calc_transfer_amount
+    assert post_source_balance == _transfer_recurr_active.pre_source_balance - total_transferred
+    assert post_destination_balance == _transfer_recurr_active.pre_destination_balance + total_transferred
+
+    post_source_balance = _transfer_enacted_dormant.get_source_account_balance()
+    post_destination_balance = _transfer_enacted_dormant.get_destination_account_balance()
+    assert (
+        post_source_balance
+        == _transfer_enacted_dormant.pre_source_balance - _transfer_enacted_dormant.calc_transfer_amount
+    )
+    assert (
+        post_destination_balance
+        == _transfer_enacted_dormant.pre_destination_balance + _transfer_enacted_dormant.calc_transfer_amount
+    )
+
+    post_source_balance = _transfer_recurr_dormant.get_source_account_balance()
+    post_destination_balance = _transfer_recurr_dormant.get_destination_account_balance()
+    total_transferred = (
+        (_transfer_recurr_dormant.end_offset - _transfer_recurr_dormant.start_offset) + 1
+    ) * _transfer_recurr_dormant.calc_transfer_amount
+    assert post_source_balance == _transfer_recurr_dormant.pre_source_balance - total_transferred
+    assert post_destination_balance == _transfer_recurr_dormant.pre_destination_balance + total_transferred

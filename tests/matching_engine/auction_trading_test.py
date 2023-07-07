@@ -9,23 +9,17 @@ from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.govMod import governMod
 from modules.utils import tendermint, utils
-from modules.assetsMod.astsMod import scale_to_asset_decimal_places
 import settings
 
 
-def add_mprec(amount, market=None, ovr=None):
-    market = settings.context["MarketID"] if market is None else market
-    return marketsTrading.apply_market_precision(market=market, price=amount, market_precision=ovr)
+def add_mprec(amount, market_id=None, ovr=None):
+    market_id = settings.context["MarketID"] if market_id is None else market_id
+    return marketsTrading.apply_market_precision(market=market_id, price=amount, market_precision=ovr)
 
 
-def add_pprec(size, market=None):
-    market = settings.context["MarketID"] if market is None else market
-    return marketsTrading.apply_position_precision(market=market, size=size)
-
-
-def add_aprec(bal, asset=None):
-    asset = settings.context["AssetID"] if asset is None else asset
-    return scale_to_asset_decimal_places(asset=asset, amount=bal)
+def add_pprec(size, market_id=None):
+    market_id = settings.context["MarketID"] if market_id is None else market_id
+    return marketsTrading.apply_position_precision(market=market_id, size=size)
 
 
 @pytest.fixture()
@@ -35,11 +29,6 @@ def marketId(context):
 
 @pytest.fixture(autouse=True, scope="module")
 def auction_trading_setup(context):
-    min_auction_duration = networkMod.return_network_param("market.auction.minimumDuration")
-    if min_auction_duration != "2s":
-        reset_network_param = True
-        governMod.param_change(context, "market.auction.minimumDuration", "2s")
-
     marketsTrading.traders(context, count=2, deposit=True)
     governMod.market(context)
     settings.context = context
@@ -286,7 +275,7 @@ def test_PeggedParkedIntoAuction(context, market):
         side="Sell",
         trader=context["traders"][1],
         tforce="GTC",
-        pegOffset=1000,
+        pegOffset=1,
         pegRef="bestOfferPrice",
     )
 

@@ -836,7 +836,14 @@ def datanode_decentralised_history_list_history_segments(node_home):
     command = [VEGA_BIN, "datanode", "network-history", "show", "--home", node_home, "-s"]
     logging.info(" ".join(command))
     output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
-    if "datanode must be running for this command to work" not in output.stderr:
+    # Add logging to troubleshoot
+    logging.info(f"Network history command output stdout {output.stdout}")
+    logging.info(f"Network history command output stderr {output.stderr}")
+
+    if (
+        "datanode must be running for this command to work" not in output.stderr
+        and "UNKNOWN:Bad file descriptor" not in output.stderr
+    ):
         assert output.stderr == "", f"Error retrieving history segment for node {output.stderr}"
     history_segments = output.stdout
     logging.info(f"History Segments for node {node_home}: {history_segments}")

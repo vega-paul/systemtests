@@ -1,3 +1,4 @@
+from datetime import datetime
 import glob
 import inspect
 import json
@@ -17,9 +18,10 @@ from modules.utils import assertion_rewriter
 from settings import *
 from modules.utils import utils
 from modules.apiMod import apiMod
+from modules.assetsMod import astsMod
 from modules import govMod
 from modules.networkMod import networkMod
-
+from modules.vegacapsule import network
 
 api = apiMod.get_api()
 
@@ -62,6 +64,97 @@ def pytest_runtest_makereport(item, call):
         logging.info(f"Marking test as failed for use in tearDown")
         logging.info(f"stderr {rep.failed}")
         item.failed = rep.failed
+        logging.info(f"Checking for network errors.")
+        errors = check_for_network_errors()
+        for i in range(len(errors)):
+            rep.longrepr.addsection(f"STACK FOUND IN VEGA LOGS. STACK {i+1} of {len(errors)}", errors[i])
+
+
+def check_for_network_errors():
+    """Checks the running network for errors."""
+    errors = []
+    # Deliberate late import because conftest is imported too early to happily import this module so early.
+    # Later refactory/tidying may alleviate this issue.
+    from modules.vegacapsule.network import Network
+
+    nodes = Network.list_nodes()
+
+    # Check which nodes are responding to API requests
+    problem_nodes = []
+    for node in nodes:
+        if Network.node_up(node):
+            logging.info(f"Node: {node.get_name()} is up.")
+        else:
+            logging.info(f"Node: {node.get_name()} is not up.")
+            problem_nodes.append(node)
+
+    nodes = [n for n in nodes if n not in problem_nodes]
+    if len(nodes) == 0:
+        logging.error(f"Vegacapsule reports no network nodes found! Is the network completely dead?")
+        return [f"Vegacapsule reports no network nodes found! Is the network completely dead?"]
+    # Check which nodes still appear to be producing blocks
+    block_heights = [(node, int(node.statistics(as_json=True)["blockHeight"])) for node in nodes]
+    current_block = max([h for n, h in block_heights])
+    timeout = time.time() + 10
+    while time.time() < timeout:
+        if len(nodes) == 0:
+            break
+
+        # Any node which is now above "current block" is producing new blocks.
+        nodes = [n for n in nodes if int(n.statistics(as_json=True)["blockHeight"]) <= current_block]
+
+        try:
+            desired_date_precision = 26  # Vega sometimes strips/adds precision
+            node_block_times = [
+                (
+                    n,
+                    datetime.strptime(
+                        n.statistics(as_json=True)["vegaTime"][:desired_date_precision].strip("Z"),
+                        "%Y-%m-%dT%H:%M:%S.%f",
+                    ).timestamp(),
+                )
+                for n in nodes
+            ]
+        except ValueError as e:
+            logging.exception(
+                f"Something went wrong attempting to parse the above block times: {[n.statistics(as_json=True)['vegaTime'] for n in nodes]}"
+            )
+            raise
+        # If they're all older than 10 seconds, let's assume it has all stopped working and jump this loop (to prevent many tests waiting 10 seconds one after the other if the network has died.
+        hung_nodes = [n for n, t in node_block_times if time.time() - t > 10]
+        if any(hung_nodes):
+            problem_nodes.extend(hung_nodes)
+            break
+
+    if len(problem_nodes) > 0:
+        logging.info(
+            f"The following nodes do not appear to be producing new blocks: {[n.get_name() for n in problem_nodes]}"
+        )
+    else:
+        logging.info(f"Network appears to be alive. No problems detected with any nodes.")
+
+    # Look for errors in the logs to add.
+    for node in problem_nodes:
+        errors.extend(find_stack_traces_in_node_logs(node))
+    return errors
+
+
+def find_stack_traces_in_node_logs(node):
+    """Looks for stack traces in the network logs"""
+
+    logs_dir = str(pathlib.Path(NETWORK_HOME_PATH, "logs"))
+    files = glob.glob(str(pathlib.Path(logs_dir, node.get_name())) + ("/*"))
+    stack_traces = []
+
+    for file in files:
+        with open(file, "r") as f:
+            file_contents = f.read()
+            stack_lines = [l for l in file_contents.split("\n") if "panic" in l]
+            stack_traces.extend(stack_lines)
+    # Replace weird newlines
+    stack_traces = [s.replace("\\n\\t", "\n") for s in stack_traces]
+
+    return stack_traces
 
 
 def clean_eventscanner_dir():
@@ -267,6 +360,7 @@ def set_up(request, channel_setup, context):
     clean_eventscanner_dir()  # Can only do this once existing processes have been killed
 
     start_scanners()
+
     context["current_test_name"] = request.node.name[:90]
     enact_net_param_overrides()
 
@@ -337,12 +431,7 @@ def all_test_setup_teardown(request, context, report_acs):
 
     if request.node.failed:
         logging.info("Saving logs for failed test")
-    # Network tests may/will restart the loggers, so can't rely on contents of logs being as expected.
-    # TODO: Fix handling those logs gracefully, collecting all in that case.
-    if request.node.get_closest_marker("network_infra") is None:
-        save_logs(request, last_log_lines)
-    else:
-        save_logs(request, [])
+    save_logs(request, last_log_lines)
     # LNL tests don't want network params reset at the end of each test.
     if request.node.get_closest_marker("lnl_create") is None:
         utils.reset_network_params(context)

@@ -1,5 +1,6 @@
 import concurrent.futures
 import logging
+import secrets
 import time
 from random import choices
 from string import ascii_uppercase
@@ -17,9 +18,8 @@ from modules.orderMod import ordersMod
 from modules.vegacapsule import network
 from settings import busEventTypeDict
 
-from secrets import token_bytes
-from coincurve import PublicKey
-from sha3 import keccak_256
+import secrets
+from eth_account import Account
 
 
 @pytest.fixture()
@@ -271,7 +271,7 @@ def test_invalid_list_asset_signature_bundle(context, proposer, deployed_unliste
             vega_asset_id=erc20_asset.vega_asset_id,
             lifetime_limit=erc20_asset.lifetime_limit,
             withdraw_threshold=erc20_asset.withdraw_threshold,
-            signature_bundle="",
+            signature_bundle="".encode(),
             nonce=nonce,
         )
     # Then try listing with one character removed from the valid bundle
@@ -376,7 +376,7 @@ def test_invalid_withdraw_signature_bundle(context, proposer, deployed_unlisted_
             amount=response_erc20_vega.amount,
             nonce=response_erc20_vega.nonce,
             creation=response_erc20_vega.creation,
-            signatures="",
+            signatures="".encode(),
         )
 
     # Then try withdrawing with one character removed from the valid bundle
@@ -948,11 +948,10 @@ def test_contract_invalid_address_validated(context, proposer):
 
 
 def get_random_eth_address():
-    private_key = keccak_256(token_bytes(32)).digest()
-    public_key = PublicKey.from_valid_secret(private_key).format(compressed=False)[1:]
-    addr = keccak_256(public_key).digest()[-20:]
-
-    return "0x" + addr.hex()
+    priv = secrets.token_hex(32)
+    private_key = "0x" + priv
+    acct = Account.from_key(private_key)
+    return acct.address
 
 
 @pytest.mark.full

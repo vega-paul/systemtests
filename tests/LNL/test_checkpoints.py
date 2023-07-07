@@ -106,6 +106,19 @@ def check_balances(balances):
                     break
             assert found, f"Missing expected received reward for maker {party_id=} {balance=} {market_id}"
             continue
+        elif "*ACCOUNT_TYPE_REWARD_LP_RECEIVED_FEES" in party_id:
+            market_id = party_id.split("___")[1]
+
+            account_changes = accountsMod.list_balance_changes(
+                account_type="Reward_LPFees", asset_id=asset, market_id=market_id
+            )
+            found = False
+            for change in account_changes:
+                if "balance" in change and change["balance"] == balance:
+                    found = True
+                    break
+            assert found, f"Missing expected received reward for maker {party_id=} {balance=} {market_id}"
+            continue
 
         account = accountsMod.get_api_accounts(party_id)
         logging.info(account)
@@ -175,19 +188,16 @@ def check_network_params(network_params):
         # Those parameters have not been added to genesis so they have default value
         "network.liquidity.successorLaunchWindowLength",  # https://github.com/vegaprotocol/vega/pull/8300
         "spot.market.trading.enabled",  # https://github.com/vegaprotocol/vega/pull/8327
-        #### START: https://github.com/vegaprotocol/vega/pull/7466
-        "governance.proposal.transfer.minClose",
-        "governance.proposal.transfer.maxClose",
-        "governance.proposal.transfer.minEnact",
-        "governance.proposal.transfer.maxEnact",
-        "governance.proposal.transfer.requiredParticipation",
-        "governance.proposal.transfer.requiredMajority",
-        "governance.proposal.transfer.minProposerBalance",
-        "governance.proposal.transfer.minVoterBalance",
-        "governance.proposal.transfer.maxAmount",
-        "governance.proposal.transfer.maxFraction",
-        #### END: https://github.com/vegaprotocol/vega/pull/7466
         "market.liquidity.successorLaunchWindowLength",  # https://github.com/vegaprotocol/vega/pull/8406
+        # START: https://github.com/vegaprotocol/vega/pull/8566
+        "market.liquidityV2.bondPenaltyParameter",
+        "market.liquidityV2.earlyExitPenalty",
+        "market.liquidityV2.maximumLiquidityFeeFactorLevel",
+        "market.liquidityV2.sla.nonPerformanceBondPenaltyMax",
+        "market.liquidityV2.sla.nonPerformanceBondPenaltySlope",
+        "market.liquidityV2.stakeToCcyVolume",
+        # END: https://github.com/vegaprotocol/vega/pull/8566
+        "spam.protection.max.stopOrdersPerMarket",  # https://github.com/vegaprotocol/vega/pull/8537
     ]
 
     # With that done, we can compare, and keep a list of the different params
@@ -379,6 +389,10 @@ def check_new_checkpoint(balances, delegates, broken_party_totals):
 
 
 def check_stake_linkings(stake_linkings):
+    known_broken_parties = {
+        # https://github.com/vegaprotocol/vega/pull/8662/files
+        "fc11eb9935f013380d3880cd6eb2a3d92018acea08164c2b963b04001e92cc6b": "-600000000000000000000",
+    }
     staking_totals = {}
     party_events = {}
 
@@ -426,7 +440,11 @@ def check_stake_linkings(stake_linkings):
     broken_parties = []
     for party, expected_total in staking_totals.items():
         party_api_total = int(networkMod.get_parties_stake(partyId=party)["currentStakeAvailable"])
-        if expected_total != party_api_total:
+        if party in known_broken_parties and known_broken_parties[party] == str(expected_total):
+            logging.info(
+                f"Known broken party {party} expected api total {expected_total} does not match api total: {party_api_total}"
+            )
+        elif expected_total != party_api_total:
             logging.info(
                 f"Party {party} expected api total {expected_total} does not match api total: {party_api_total}"
             )

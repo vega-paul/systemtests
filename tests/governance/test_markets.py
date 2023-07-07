@@ -4,6 +4,7 @@ import time
 
 import pytest
 
+import grpc
 import settings
 from modules.assetsMod import astsMod
 from modules.networkMod import networkMod
@@ -13,6 +14,8 @@ from modules.govMod import governMod
 from modules.govMod.governMod import Market, Asset
 from modules.orderMod import ordersMod
 from settings import busEventTypeDict, INVALID_TEST_ASSET_ID
+from modules.apiMod import apiMod
+from google.protobuf.json_format import MessageToDict
 
 context = None
 
@@ -22,6 +25,8 @@ context = None
 # minValidPrice = marketsTrading.remove_market_precision(market=None, precision_amount=num, override_market_precision=6)
 # maxValidPrice = marketsTrading.remove_market_precision(market=None, precision_amount=num2, override_market_precision=6)
 # print(minValidPrice, maxValidPrice)
+
+api = apiMod.get_api()
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -433,3 +438,308 @@ def test_market_with_no_lp(context):
         )
         == 0
     )
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_successor_market_with_invalid_parent_fails(context, proposer):
+    """
+    Ensure successor markets with an invalid parent id are rejected
+    """
+    market = Market(context, proposer=proposer, parent_market_id="deadbeef")
+    market.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert market.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
+    """
+    Ensure a market can be proposed, specifying a parent market.
+    001-MKTF-006 The parent market is visible via APIs in the form of the MarketID of the parent market.
+    001-MKTF-007 The success market is visible via APIs in the form of the MarketID of the successor market.
+    """
+    tr1 = traders[0]
+    tr2 = traders[1]
+
+    # First we need to create a valid parent market
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+
+    # Get the market into continuous with some trivial traders
+    ordersMod.reset_market(context, parent.id)
+
+    # Now create the child market.
+    child = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child.propose(proposer)
+
+    # Get the market into continuous with some trivial traders
+    ordersMod.reset_market(context, child.id, asset_to_use="asset_precision_12")
+    # Do some more trades to prove that things diverge.
+    order_profile_dict = [
+        {"market": child.id, "size": 1, "price": 1, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child.id, "size": 1, "price": 1, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+        {"market": child.id, "size": 1.1, "price": 1.00001, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child.id, "size": 1.1, "price": 1.00001, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+        {"market": child.id, "size": 0.1, "price": 0.00001, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child.id, "size": 0.1, "price": 0.00001, "side": "Sell", "trader": tr1, "tforce": "GTC"},
+        {"market": child.id, "size": 1.1239, "price": 1.1239, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child.id, "size": 1.1239, "price": 1.1239, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+    ]
+    orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    # TODO: Check market states!
+
+    api_parent = marketsTrading.get_market(parent.id)
+    api_successor = marketsTrading.get_market(child.id)
+
+    assert api_parent["successorMarketId"] == child.id
+    assert api_successor["parentMarketId"] == parent.id
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+@pytest.mark.parametrize("insurance_pool_fraction", ["-1", "100", "ALL", "None", "Some", "1.01", ""])
+def test_successor_market_with_invalid_insurance_pool_fraction(context, insurance_pool_fraction, proposer):
+    """
+    Ensure successor markets with an invalid insurance pool fraction are rejected
+    0081-SUCM-001 Market proposal may specify parent market ID. If it does then it must also specify
+    insurance pool fraction.
+    """
+    # First we need to create a valid parent market
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+
+    # Now we create the child and use the parent we created
+    child = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=insurance_pool_fraction)
+    child.propose(proposer, state="Rejected", wallet_exception_expected=True)
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_successor_market_with_incompatible_settlement_asset(context, proposer):
+    """
+    If the successor market specifies a different settlement asset in the product, the proposal is rejected
+    """
+    # First we need to create a valid parent market
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+
+    asset = Asset(decimals=12)
+    asset.propose(proposer)
+    # Now we create the child and use the parent we created
+    child = Market(context, proposer, assetId=asset.id, parent_market_id=parent.id, insurance_pool_fraction="0.5")
+    child.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert child.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_list_successor_markets_parent_only(context, proposer):
+    """
+    ListSuccessorMarkets should return the first market in the succession line
+    when there are no child markets.
+    """
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+
+    markets = marketsTrading.list_successor_markets(parent.id, True)["successorMarkets"]["edges"]
+    assert len(markets) == 1
+    assert markets[0]["node"]["market"]["id"] == parent.id
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_list_successor_markets_parent_and_children(context, proposer):
+    """
+    ListSuccessorMarkets should return the market requested and all its children
+    when include_full_history is False.
+    0081-SUCM-013 - When fetching a market that is part of a "parent / successor chain", we should see both the parent and each successor marketID
+    """
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+
+    child1 = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child1.propose(proposer)
+
+    child2 = Market(context, proposer, parent_market_id=child1.id, insurance_pool_fraction=0.5)
+    child2.propose(proposer)
+
+    child3 = Market(context, proposer, parent_market_id=child2.id, insurance_pool_fraction=0.5)
+    child3.propose(proposer)
+
+    markets = marketsTrading.list_successor_markets(child1.id, False)["successorMarkets"]["edges"]
+    assert len(markets) == 3
+    # by default, if no pagination is provided, the default pagination lists items newest to oldest
+    # we must check that the market ids are returned in the right order
+    # and that the parent and child linking is correct
+    assert markets[0]["node"]["market"]["id"] == child3.id
+    assert markets[0]["node"]["market"]["parentMarketId"] == child2.id
+    assert "successorMarketId" not in markets[0]["node"]["market"]
+
+    assert markets[1]["node"]["market"]["id"] == child2.id
+    assert markets[1]["node"]["market"]["parentMarketId"] == child1.id
+    assert markets[1]["node"]["market"]["successorMarketId"] == child3.id
+
+    assert markets[2]["node"]["market"]["id"] == child1.id
+    assert markets[2]["node"]["market"]["parentMarketId"] == parent.id
+    assert markets[2]["node"]["market"]["successorMarketId"] == child2.id
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_list_successor_markets_full_history(context, proposer):
+    """
+    0081-SUCM-012: It is possible to fetch a market "parent / successor chain" containing the initial market
+    and the full successor line
+    """
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+
+    child1 = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child1.propose(proposer)
+
+    child2 = Market(context, proposer, parent_market_id=child1.id, insurance_pool_fraction=0.5)
+    child2.propose(proposer)
+
+    child3 = Market(context, proposer, parent_market_id=child2.id, insurance_pool_fraction=0.5)
+    child3.propose(proposer)
+
+    markets = marketsTrading.list_successor_markets(child1.id, True)["successorMarkets"]["edges"]
+    assert len(markets) == 4
+    # by default, if no pagination is provided, the default pagination lists items newest to oldest
+    assert markets[0]["node"]["market"]["id"] == child3.id
+    assert markets[1]["node"]["market"]["id"] == child2.id
+    assert markets[2]["node"]["market"]["id"] == child1.id
+    assert markets[3]["node"]["market"]["id"] == parent.id
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_list_successor_markets_bad_market_id(context, proposer):
+    """
+    ListSuccessorMarkets should return an error if the market_id provided is invalid
+    """
+    try:
+        marketsTrading.list_successor_markets("invalid", True)
+    except grpc.RpcError as e:
+        assert e.args[0].code == grpc.StatusCode.INVALID_ARGUMENT
+        return
+    else:
+        assert False, "Expected RpcError"
+
+
+def wait_for_equity_like_share(market_id, value, timeout=5):
+    now = time.time()
+    while time.time() < now + timeout:
+        found_value = int(marketsTrading.get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
+        if found_value == int(value):
+            logging.info(f"Hooray")
+            return found_value
+        time.sleep(0.2)
+
+    raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} : {value}. Found: {found_value}")
+
+
+def wait_for_equity_like_share_greater(market_id, value, timeout=5):
+    now = time.time()
+    while time.time() < now + timeout:
+        try:
+            found_value = int(
+                marketsTrading.get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"]
+            )
+            if found_value > int(value):
+                logging.info(f"Hooray")
+                return found_value
+            logging.info(f"Did not find expected liquidityProviderFeeShare value. Found: {found_value}")
+        except IndexError as e:
+            logging.info(f"No liquidityProviderFeeShare found for market. Waiting...")
+        time.sleep(0.2)
+
+    raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} > {value}. Found: {found_value}")
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_successor_can_be_enacted_when_parent_in_opening_auction(context, proposer, traders):
+    """
+    0081-SUCM-009 Successor markets can be enacted when the parent market is in opening auction
+    """
+    parent = Market(context, proposer=proposer)
+    parent.propose(proposer, state="Passed")
+
+    child1 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child1.propose(proposer)
+
+    assert parent.state == "STATE_PASSED"
+    assert child1.state == "STATE_ENACTED"
+
+    assert governMod.CheckFinalProposalState(context, "", "Enacted", propId=parent.id, max_wait=30)
+    assert governMod.CheckFinalProposalState(context, "", "Enacted", propId=child1.id, max_wait=30)
+
+    # This is unlikely to ever happen where the parent market is not a child market and the successor to the parent is
+    # enacted  before the parent. In this case, there has been no trading on the parent, and therefore no equity like
+    # shares to be passed on to the successor.
+    md_parent_equity_like_share = wait_for_equity_like_share(parent.id, 0)
+    md_child_equity_like_share = wait_for_equity_like_share(parent.id, 0)
+
+    # Now we do a little trading on the first successor market to establish some ELS for that market
+    tr1 = traders[0]
+    tr2 = traders[1]
+    # Get the market into continuous with some trivial traders
+    ordersMod.reset_market(context, child1.id, cancel_lps=False)
+    # Do some more trades to prove that things diverge.
+    order_profile_dict = [
+        {"market": child1.id, "size": 1, "price": 1, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child1.id, "size": 1, "price": 1, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+        {"market": child1.id, "size": 1.1, "price": 1.00001, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child1.id, "size": 1.1, "price": 1.00001, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+        {"market": child1.id, "size": 0.1, "price": 0.00001, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child1.id, "size": 0.1, "price": 0.00001, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+        {"market": child1.id, "size": 1.1239, "price": 1.1239, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": child1.id, "size": 1.1239, "price": 1.1239, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+    ]
+    # That field is set to 1 here....
+    orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+
+    md_child1_equity_like_share = wait_for_equity_like_share_greater(child1.id, 0)
+
+    # Now we propose the next two successors in the succession chain
+    child2 = Market(context, proposer=proposer, parent_market_id=child1.id, insurance_pool_fraction=0.5)
+    child2.propose(proposer, state="Passed")
+
+    child3 = Market(context, proposer=proposer, parent_market_id=child2.id, insurance_pool_fraction=0.5)
+    child3.propose(proposer)
+
+    # The ELS of child2 should still be 0 as it has not been enacted, and the ELS of child3 should be the
+    # same as that of child1
+    md_child2 = marketsTrading.get_market_data(child2.id)
+    md_child2_els = md_child2["liquidityProviderFeeShare"][0]["equityLikeShare"]
+    assert md_child2_els == "0"
+
+    ordersMod.reset_market(context, child3.id, cancel_lps=False)
+    md_child3 = marketsTrading.get_market_data(child3.id)
+    md_child3_els = int(md_child3["liquidityProviderFeeShare"][0]["equityLikeShare"])
+    assert md_child3_els == md_child1_equity_like_share
+
+    # Now enact child2 and make sure it goes into continuous trading
+    assert governMod.CheckFinalProposalState(context, "", "Enacted", propId=child2.id, max_wait=30)
+    ordersMod.reset_market(context, child2.id, cancel_lps=False)
+
+    md_child2 = marketsTrading.get_market_data(child2.id)
+    md_child3 = marketsTrading.get_market_data(child3.id)
+
+    md_child2_els = int(md_child2["liquidityProviderFeeShare"][0]["equityLikeShare"])
+    md_child3_els = int(md_child3["liquidityProviderFeeShare"][0]["equityLikeShare"])
+
+    # Now that child2 has been enacted, the ELS of child2 and child3 should be the same as that of child1
+    assert md_child2_els == md_child1_equity_like_share
+    assert md_child3_els == md_child1_equity_like_share

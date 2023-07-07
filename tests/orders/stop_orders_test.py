@@ -1,0 +1,191 @@
+import time
+import pytest
+from modules.govMod import governMod
+from modules.orderMod import ordersMod
+from modules.marketTrad import marketsTrading
+from modules.utils import utils
+import settings
+import logging
+
+
+@pytest.mark.order_types
+@pytest.mark.stop_orders
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        ("FOK", 300, True),
+    ],
+    indirect=True,
+)
+def test_stop_order_submit(context, market, traders, order_param):
+    """
+    STOP Orders submission
+    """
+    # Place an order for a trader , for the stop order to be successful
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=10,
+        price=960,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+
+    ord_ref, id = ordersMod.stop_order_submit(
+        context,
+        market_id=market,
+        price=1300,
+        size=10,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce=order_param[0],
+        expireInSecs=order_param[1],
+        rises_above_price=150000000,
+        falls_below_price=600,
+        confirm_order=True,
+        confirm_status=order_param[2],
+        post_only=False,
+        reduce_only=True,
+    )
+
+
+@pytest.mark.full
+@pytest.mark.order_types
+@pytest.mark.stop_orders
+def test_stop_order_post_only_true_rejected(context, market, traders):
+    """
+    Stop orders submitted with post_only=True are rejected. (0014-ORDT-074)
+    """
+    ord_ref, id = ordersMod.stop_order_submit(
+        context,
+        market_id=market,
+        price=1300,
+        size=10,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="FOK",
+        expireInSecs=300,
+        rises_above_price=150000000,
+        falls_below_price=600,
+        confirm_order=True,
+        confirm_status=True,
+        post_only=True,
+        wallet_error_msg="order_submission.post_only (only valid for persistent orders, only valid for persistent orders)",
+    )
+
+
+@pytest.mark.full
+@pytest.mark.order_types
+@pytest.mark.stop_orders
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (0, 0.5, 600, 0.5, "stop_orders_submission.rises_below.trigger.price (must be positive)"),
+        (-100, 0.5, 600, 0.5, "stop_orders_submission.rises_below.trigger.price (must be positive)"),
+        (1200, 0.5, 0, 0.5, "stop_orders_submission.falls_below.trigger.price (must be positive)"),
+        (1200, 0.5, -600, 0.5, "stop_orders_submission.falls_below.trigger.price (must be positive)"),
+        (
+            None,
+            0,
+            None,
+            0.5,
+            "stop_orders_submission.rises_below.trigger.trailing_percent_offset (must be between 0 and 1)",
+        ),
+        (
+            None,
+            -1,
+            None,
+            0.5,
+            "stop_orders_submission.rises_below.trigger.trailing_percent_offset (must be between 0 and 1)",
+        ),
+        (
+            None,
+            0.5,
+            None,
+            0,
+            "stop_orders_submission.falls_below.trigger.trailing_percent_offset (must be between 0 and 1)",
+        ),
+        (
+            None,
+            0.5,
+            None,
+            -0.5,
+            "stop_orders_submission.falls_below.trigger.trailing_percent_offset (must be between 0 and 1)",
+        ),
+    ],
+    indirect=True,
+)
+def test_stop_order_post_only_true_rejected(context, market, traders, order_param):
+    """
+    Stop orders submitted with invalid values for trigger price (0, negative values)
+    and trailing percentage (0, negative values) are rejected. (0014-ORDT-075)
+    """
+    ord_ref, id = ordersMod.stop_order_submit(
+        context,
+        market_id=market,
+        price=1300,
+        size=10,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="FOK",
+        expireInSecs=300,
+        rises_above_price=order_param[0],
+        rises_above_trailing_percent=order_param[1],
+        falls_below_price=order_param[2],
+        falls_below_trailing_percent=order_param[3],
+        confirm_order=True,
+        confirm_status=True,
+        reduce_only=True,
+        wallet_error_msg=order_param[4],
+    )
+
+
+@pytest.mark.full
+@pytest.mark.order_types
+@pytest.mark.stop_orders
+def test_stop_order_invalid_expiry_rejected(context, market, traders):
+    """
+    Stop orders submitted with expiry in the past are rejected. (0014-ORDT-076)
+    """
+    ord_ref, id = ordersMod.stop_order_submit(
+        context,
+        market_id=market,
+        price=1300,
+        size=10,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="FOK",
+        expireInSecs=-300,
+        rises_above_price=150000000,
+        falls_below_price=600,
+        confirm_order=True,
+        confirm_status=True,
+        reduce_only=True,
+        wallet_error_msg="stop_orders_submission.falls_below.expires_at (must be positive), stop_orders_submission.rises_below.expires_at (must be positive)",
+    )
+
+
+@pytest.mark.full
+@pytest.mark.order_types
+@pytest.mark.stop_orders
+def test_stop_order_tif_gfa_rejected(context, market, traders):
+    """
+    GFA Stop orders submitted are rejected. (0014-ORDT-077)
+    """
+    ord_ref, id = ordersMod.stop_order_submit(
+        context,
+        market_id=market,
+        price=1300,
+        size=10,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="GFA",
+        expireInSecs=300,
+        rises_above_price=150000000,
+        falls_below_price=600,
+        confirm_order=True,
+        confirm_status=True,
+        reduce_only=True,
+        wallet_error_msg="order_submission.reduce_only (only valid for non-persistent orders, only valid for non-persistent orders)",
+    )

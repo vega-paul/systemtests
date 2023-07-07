@@ -585,9 +585,21 @@ accTypeDict = {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_BOND,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_BOND),
     },
+    "External": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_EXTERNAL,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_EXTERNAL),
+    },
+    "Global_Insurance": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_GLOBAL_INSURANCE,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_GLOBAL_INSURANCE),
+    },
     "Reward": {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_GLOBAL_REWARD,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_GLOBAL_REWARD),
+    },
+    "Pending_Transfers": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_PENDING_TRANSFERS,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_PENDING_TRANSFERS),
     },
     "Reward_MakerPaidFees": {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_MAKER_PAID_FEES,
@@ -604,6 +616,10 @@ accTypeDict = {
     "Reward_MarketProposer": {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS),
+    },
+    "Holding": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_HOLDING,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_HOLDING),
     },
 }
 
@@ -1108,6 +1124,37 @@ vegaNodeSignatureKind = {
     },
 }
 
+stopOrderExpiryStrategyDict = {
+    "Unspecified": {
+        "Val": vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_UNSPECIFIED,
+        "Name": vega_pb2.StopOrder.ExpiryStrategy.Name(vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_UNSPECIFIED),
+    },
+    "Cancel": {
+        "Val": vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_CANCELS,
+        "Name": vega_pb2.StopOrder.ExpiryStrategy.Name(vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_CANCELS),
+    },
+    "Submit": {
+        "Val": vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_SUBMIT,
+        "Name": vega_pb2.StopOrder.ExpiryStrategy.Name(vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_SUBMIT),
+    },
+}
+
+
+gov_transfer_type_dict = {
+    "Unspecified": {
+        "Val": gov.GovernanceTransferType.GOVERNANCE_TRANSFER_TYPE_UNSPECIFIED,
+        "Name": gov.GovernanceTransferType.Name(gov.GOVERNANCE_TRANSFER_TYPE_UNSPECIFIED),
+    },
+    "All_Or_Nothing": {
+        "Val": gov.GovernanceTransferType.GOVERNANCE_TRANSFER_TYPE_ALL_OR_NOTHING,
+        "Name": gov.GovernanceTransferType.Name(gov.GOVERNANCE_TRANSFER_TYPE_ALL_OR_NOTHING),
+    },
+    "Best_Effort": {
+        "Val": gov.GovernanceTransferType.GOVERNANCE_TRANSFER_TYPE_BEST_EFFORT,
+        "Name": gov.GovernanceTransferType.Name(gov.GOVERNANCE_TRANSFER_TYPE_BEST_EFFORT),
+    },
+}
+
 
 network_params = "app_state.network_parameters"
 test_level_param_changes = "param_changes"
@@ -1163,3 +1210,5 @@ off_book_status = [
 ORACLE_SOURCE_JSON = "ORACLE_SOURCE_JSON"
 ORACLE_SOURCE_UNSPECIFIED = "ORACLE_SOURCE_UNSPECIFIED"
 ORACLE_SOURCE_OPEN_ORACLE = "ORACLE_SOURCE_OPEN_ORACLE"
+
+max_timeout_s = 60 * 3

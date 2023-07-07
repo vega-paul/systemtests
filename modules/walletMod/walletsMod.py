@@ -486,7 +486,7 @@ class EthereumKeyRotator:
         self._refresh()
 
         self.previous_node_details = networkMod.get_node_details(node=self.master_key)
-        self.rotate_from = get_w3().toChecksumAddress(self.previous_node_details["ethereumAddress"])
+        self.rotate_from = get_w3().to_checksum_address(self.previous_node_details["ethereumAddress"])
         self.submitter_priv, self.submitter = networkMod.eth_generate_keypair()
 
         # Generate a new ethereum wallet with a new key
@@ -502,9 +502,9 @@ class EthereumKeyRotator:
         # rotate_eth_key calls a vega CLI that has to do a lot of work on the filesystem decrypting and reading files
         # and has been seen to take a variable about of time depending on how happy Jenkins is that day
         output = vega_commands.rotate_eth_key(
-            self.network_node, self.rotate_from, self.target_block, get_w3().toChecksumAddress(self.submitter)
+            self.network_node, self.rotate_from, self.target_block, get_w3().to_checksum_address(self.submitter)
         )
-        self.rotate_to = get_w3().toChecksumAddress(output["rotateTo"])
+        self.rotate_to = get_w3().to_checksum_address(output["rotateTo"])
 
         # check for tx-errors
         tx_error = utils.find_failed_transaction_by_hash(output["txHash"])
@@ -536,7 +536,7 @@ class EthereumKeyRotator:
         # Check the node details and ensure that the pubkey of the node has been changed to the new key
         node_detail = networkMod.get_node_details(node=self.master_key)
         assert (
-            get_w3().toChecksumAddress(node_detail["ethereumAddress"]) == self.rotate_to
+            get_w3().to_checksum_address(node_detail["ethereumAddress"]) == self.rotate_to
         ), f"node's pubkey has not changed on the datanode, expected {self.rotate_to} got {node_detail['ethereumAddress']}"
 
     def resolve_signatures(self, expect_signatures=True):

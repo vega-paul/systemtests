@@ -1087,7 +1087,7 @@ def test_change_reward_factor(context, require_five_nodes, new_node_generator):
     )
 
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
-    current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     logging.info(f"Starting reward balance {current_balance=}")
 
     # Setup a network with 5 Tendermint validators, 3 Ersatz Validators, network.validators.ersatz.rewardfactor = 0
