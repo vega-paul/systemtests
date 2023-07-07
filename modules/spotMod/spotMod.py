@@ -3,9 +3,7 @@ from __future__ import annotations
 import settings
 from decorators import timefunc
 
-from modules.govMod.governMod import (
-    Proposal,
-)
+from modules.govMod.governMod import Proposal, BaseMarket
 from modules import utils
 
 import logging
@@ -25,10 +23,6 @@ from settings import get_context, PROPOSAL_BASE_TIME
 
 
 class SpotMarketProposal(Proposal):
-    pass
-
-
-class SpotMarket(SpotMarketProposal):
     """
     class creates spot market object
     """
@@ -57,7 +51,6 @@ class SpotMarket(SpotMarketProposal):
         time_window=10,
         base_asset=None,
         quote_asset=None,
-        auction_price=950,
     ):
         super().__init__()
         self.cmt_amnt = 0
@@ -80,7 +73,6 @@ class SpotMarket(SpotMarketProposal):
         self.pos_dec = pos_dec
         self.time_window = time_window
         self.scaling_factor = scaling_factor
-        self.auction_price = auction_price
         if base_asset is None:
             self.base_asset_id = self.context["base_asset"]
             self.base_asset = "base_asset"
@@ -133,6 +125,19 @@ class SpotMarket(SpotMarketProposal):
             ),
         )
 
+
+class SpotMarket(BaseMarket):
+    def __init__(self):
+        self.context = settings.get_context()
+
+    @property
+    def base_asset(self):
+        return self.proposal.base_asset
+
+    @property
+    def quote_asset(self):
+        return self.proposal.quote_asset
+
     @timefunc
     def reset_market(self, state_reqd="TRADING_MODE_CONTINUOUS"):
         md = marketsTrading.get_market_data(marketId=self.id)
@@ -157,6 +162,7 @@ class SpotMarket(SpotMarketProposal):
     def top_up_spot_traders(self):
         logging.info("Provide market liquidity - create/update auction trader sets")
         self.auction_traders = marketsTrading.spot_traders(
+            self.context,
             trader_type="reset_spot_traders",
             count=2,
             deposit=True,
