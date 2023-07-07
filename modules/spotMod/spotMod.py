@@ -188,7 +188,3 @@ class SpotMarket(SpotMarketProposal):
         passive_id = order_list[0][1]
         aggressive_id = order_list[1][1]
         marketsTrading.wait_for_trade(self.id, passive_id, aggressive_id, wait_time=10)
-
-
-
-
