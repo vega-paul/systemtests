@@ -173,6 +173,7 @@ class SpotMarket(BaseMarket):
 
     def submit_spot_crossing_orders(
         self,
+        auction_price=950,
     ):
         order_profile_dict = [
             {
