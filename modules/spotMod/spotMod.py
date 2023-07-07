@@ -164,12 +164,15 @@ class SpotMarket(SpotMarketProposal):
             assets_to_deposit=[self.base_asset, self.quote_asset],
         )
 
-    def submit_spot_crossing_orders(self):
+    def submit_spot_crossing_orders(
+        self,
+        auction_price=950,
+    ):
         order_profile_dict = [
             {
                 "market": self.id,
                 "size": 1,
-                "price": self.auction_price,
+                "price": auction_price,
                 "side": "Buy",
                 "trader": self.auction_traders[0],
                 "tforce": "GTC",
@@ -177,7 +180,7 @@ class SpotMarket(SpotMarketProposal):
             {
                 "market": self.id,
                 "size": 1,
-                "price": self.auction_price,
+                "price": auction_price,
                 "side": "Sell",
                 "trader": self.auction_traders[1],
                 "tforce": "GTC",

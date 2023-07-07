@@ -1921,7 +1921,7 @@ class Market(Proposal):
             raise AssertionError(f"Liquidity Provision failed - no hash {liq_prov}")
 
 
-# Rename this later once we rename Market(Proposal) into MarketProposal(Propsal)
+# Rename this later once we rename Market(Proposal) into MarketProposal(Proposal)
 class BaseMarket:
     @classmethod
     def from_proposal(cls, proposal):
