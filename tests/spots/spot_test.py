@@ -19,6 +19,8 @@ def test_spot_market(proposer):
     """
     create a spot market for base asset and quoted asset and submit a trade
     """
-    _spot = spotMod.SpotMarket()
-    _spot.propose(proposer)
-    _spot.reset_market()
+    spot_proposal = spotMod.SpotMarketProposal()
+    spot_proposal.propose(proposer)
+
+    spot_market = spotMod.SpotMarket.from_proposal(spot_proposal)
+    spot_market.reset_market()
