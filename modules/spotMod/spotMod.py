@@ -4,7 +4,7 @@ import settings
 from decorators import timefunc
 
 from modules.govMod.governMod import (
-    Proposal,
+    Proposal, BaseMarket
 )
 from modules import utils
 
@@ -53,7 +53,6 @@ class SpotMarketProposal(Proposal):
         time_window=10,
         base_asset=None,
         quote_asset=None,
-        auction_price=950,
     ):
         super().__init__()
         self.cmt_amnt = 0
@@ -76,7 +75,6 @@ class SpotMarketProposal(Proposal):
         self.pos_dec = pos_dec
         self.time_window = time_window
         self.scaling_factor = scaling_factor
-        self.auction_price = auction_price
         if base_asset is None:
             self.base_asset_id = self.context["base_asset"]
             self.base_asset = "base_asset"
@@ -130,7 +128,20 @@ class SpotMarketProposal(Proposal):
         )
 
 
-class SpotMarket(Market):
+class SpotMarket(BaseMarket):
+
+
+    def __init__(self):
+        self.context = settings.get_context()
+
+    @property
+    def base_asset(self):
+        return self.proposal.base_asset
+
+
+    @property
+    def quote_asset(self):
+        return self.proposal.quote_asset
 
     @timefunc
     def reset_market(self, state_reqd="TRADING_MODE_CONTINUOUS"):
@@ -164,12 +175,12 @@ class SpotMarket(Market):
             assets_to_deposit=[self.base_asset, self.quote_asset],
         )
 
-    def submit_spot_crossing_orders(self):
+    def submit_spot_crossing_orders(self, auction_price=950,):
         order_profile_dict = [
             {
                 "market": self.id,
                 "size": 1,
-                "price": self.auction_price,
+                "price": auction_price,
                 "side": "Buy",
                 "trader": self.auction_traders[0],
                 "tforce": "GTC",
@@ -177,7 +188,7 @@ class SpotMarket(Market):
             {
                 "market": self.id,
                 "size": 1,
-                "price": self.auction_price,
+                "price": auction_price,
                 "side": "Sell",
                 "trader": self.auction_traders[1],
                 "tforce": "GTC",
