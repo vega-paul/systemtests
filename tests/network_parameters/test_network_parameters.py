@@ -356,6 +356,14 @@ def test_network_parameters_parameter_data_types(context):
     For each of the remaining parameter whether set in genesis.json or in a governance proposal
     we validate the data type, reject invalid and validate the range of allowable values;
     if these are invalid a useful error is returned. (0054-NETP-005)
+
+    Boundary values are respected for the network parameters
+        market.liquidityV2.bondPenaltyParameter valid values: >=0, <=1000 default value of 0.1 (0044-LIME-037)
+        market.liquidityV2.earlyExitPenalty valid values: >=0, <=1000 default value of 0.1 (0044-LIME-038)
+        market.liquidityV2.maximumLiquidityFeeFactorLevel valid values: >=0, <=1 default value of 1 (0044-LIME-039)
+        market.liquidityV2.sla.nonPerformanceBondPenaltySlope valid values: >=0, <=1000 default value of 2 (0044-LIME-040)
+        market.liquidityV2.sla.nonPerformanceBondPenaltyMax valid values: >=0, <=1 default value of 0.5 (0044-LIME-041)
+        market.liquidityV2.stakeToCcyVolume valid values: >=0, <=100 default value of 1 (0044-LIME-042)
     """
     params = [
         {
@@ -611,6 +619,66 @@ def test_network_parameters_parameter_data_types(context):
             "new_lower_value": "nil",
             "error_details": "unable to validate market.liquidity.stakeToCcyVolume: can't convert nil to decimal",
         },
+        {
+            "param_string": "market.liquidityV2.stakeToCcyVolume",
+            "new_lower_value": "True",
+            "error_details": "unable to validate market.liquidityV2.stakeToCcyVolume: can't convert True to decimal: exponent is not numeric",
+        },
+        {
+            "param_string": "market.liquidityV2.stakeToCcyVolume",
+            "new_lower_value": "nil",
+            "error_details": "unable to validate market.liquidityV2.stakeToCcyVolume: can't convert nil to decimal",
+        },
+        {
+            "param_string": "market.liquidityV2.sla.nonPerformanceBondPenaltyMax",
+            "new_lower_value": "True",
+            "error_details": "unable to validate market.liquidityV2.sla.nonPerformanceBondPenaltyMax: can't convert True to decimal: exponent is not numeric",
+        },
+        {
+            "param_string": "market.liquidityV2.sla.nonPerformanceBondPenaltyMax",
+            "new_lower_value": "nil",
+            "error_details": "unable to validate market.liquidityV2.sla.nonPerformanceBondPenaltyMax: can't convert nil to decimal",
+        },
+        {
+            "param_string": "market.liquidityV2.sla.nonPerformanceBondPenaltySlope",
+            "new_lower_value": "True",
+            "error_details": "unable to validate market.liquidityV2.sla.nonPerformanceBondPenaltySlope: can't convert True to decimal: exponent is not numeric",
+        },
+        {
+            "param_string": "market.liquidityV2.sla.nonPerformanceBondPenaltySlope",
+            "new_lower_value": "nil",
+            "error_details": "unable to validate market.liquidityV2.sla.nonPerformanceBondPenaltySlope: can't convert nil to decimal",
+        },
+        {
+            "param_string": "market.liquidityV2.maximumLiquidityFeeFactorLevel",
+            "new_lower_value": "True",
+            "error_details": "unable to validate market.liquidityV2.maximumLiquidityFeeFactorLevel: can't convert True to decimal: exponent is not numeric",
+        },
+        {
+            "param_string": "market.liquidityV2.maximumLiquidityFeeFactorLevel",
+            "new_lower_value": "nil",
+            "error_details": "unable to validate market.liquidityV2.maximumLiquidityFeeFactorLevel: can't convert nil to decimal",
+        },
+        {
+            "param_string": "market.liquidityV2.earlyExitPenalty",
+            "new_lower_value": "True",
+            "error_details": "unable to validate market.liquidityV2.earlyExitPenalty: can't convert True to decimal: exponent is not numeric",
+        },
+        {
+            "param_string": "market.liquidityV2.earlyExitPenalty",
+            "new_lower_value": "nil",
+            "error_details": "unable to validate market.liquidityV2.earlyExitPenalty: can't convert nil to decimal",
+        },
+        {
+            "param_string": "market.liquidityV2.bondPenaltyParameter",
+            "new_lower_value": "True",
+            "error_details": "unable to validate market.liquidityV2.bondPenaltyParameter: can't convert True to decimal: exponent is not numeric",
+        },
+        {
+            "param_string": "market.liquidityV2.bondPenaltyParameter",
+            "new_lower_value": "nil",
+            "error_details": "unable to validate market.liquidityV2.bondPenaltyParameter: can't convert nil to decimal",
+        },
     ]
 
     pool = utils.return_pool()
@@ -646,8 +714,88 @@ def test_network_parameters_parameter_ranges(context):
     """
     All network parameter ranges, as specified in the defaults file,
     are not able to be set less or greater than the range boundaries. (0054-NETP-006)
+
+    Boundary values are respected for the network parameters
+        market.liquidityV2.bondPenaltyParameter valid values: >=0, <=1000 default value of 0.1 (0044-LIME-037)
+        market.liquidityV2.earlyExitPenalty valid values: >=0, <=1000 default value of 0.1 (0044-LIME-038)
+        market.liquidityV2.maximumLiquidityFeeFactorLevel valid values: >=0, <=1 default value of 1 (0044-LIME-039)
+        market.liquidityV2.sla.nonPerformanceBondPenaltySlope valid values: >=0, <=1000 default value of 2 (0044-LIME-040)
+        market.liquidityV2.sla.nonPerformanceBondPenaltyMax valid values: >=0, <=1 default value of 0.5 (0044-LIME-041)
+        market.liquidityV2.stakeToCcyVolume valid values: >=0, <=100 default value of 1 (0044-LIME-042)
     """
     params = [
+        {
+            "param_string": "market.liquidityV2.stakeToCcyVolume",
+            "new_lower_value": "-1",
+            "new_upper_value": None,
+            "error_details": "unable to validate market.liquidityV2.stakeToCcyVolume: expect >= 0 got -1",
+        },
+        {
+            "param_string": "market.liquidityV2.stakeToCcyVolume",
+            "new_lower_value": None,
+            "new_upper_value": "101",
+            "error_details": "unable to validate market.liquidityV2.stakeToCcyVolume: expect <= 100 got 101",
+        },
+        {
+            "param_string": "market.liquidityV2.sla.nonPerformanceBondPenaltyMax",
+            "new_lower_value": "-0.1",
+            "new_upper_value": None,
+            "error_details": "unable to validate market.liquidityV2.sla.nonPerformanceBondPenaltyMax: expect >= 0 got -0.1",
+        },
+        {
+            "param_string": "market.liquidityV2.sla.nonPerformanceBondPenaltyMax",
+            "new_lower_value": None,
+            "new_upper_value": "1.1",
+            "error_details": "unable to validate market.liquidityV2.sla.nonPerformanceBondPenaltyMax: expect <= 1 got 1.1",
+        },
+        {
+            "param_string": "market.liquidityV2.sla.nonPerformanceBondPenaltySlope",
+            "new_lower_value": "-1",
+            "new_upper_value": None,
+            "error_details": "unable to validate market.liquidityV2.sla.nonPerformanceBondPenaltySlope: expect >= 0 got -1",
+        },
+        {
+            "param_string": "market.liquidityV2.sla.nonPerformanceBondPenaltySlope",
+            "new_lower_value": None,
+            "new_upper_value": "1001",
+            "error_details": "unable to validate market.liquidityV2.sla.nonPerformanceBondPenaltySlope: expect <= 1000 got 1001",
+        },
+        {
+            "param_string": "market.liquidityV2.maximumLiquidityFeeFactorLevel",
+            "new_lower_value": "-0.1",
+            "new_upper_value": None,
+            "error_details": "unable to validate market.liquidityV2.maximumLiquidityFeeFactorLevel: expect >= 0 got -0.1",
+        },
+        {
+            "param_string": "market.liquidityV2.maximumLiquidityFeeFactorLevel",
+            "new_lower_value": None,
+            "new_upper_value": "1.1",
+            "error_details": "unable to validate market.liquidityV2.maximumLiquidityFeeFactorLevel: expect <= 1 got 1.1",
+        },
+        {
+            "param_string": "market.liquidityV2.earlyExitPenalty",
+            "new_lower_value": "-0.1",
+            "new_upper_value": None,
+            "error_details": "unable to validate market.liquidityV2.earlyExitPenalty: expect >= 0 got -0.1",
+        },
+        {
+            "param_string": "market.liquidityV2.earlyExitPenalty",
+            "new_lower_value": None,
+            "new_upper_value": "1000.1",
+            "error_details": "unable to validate market.liquidityV2.earlyExitPenalty: expect <= 1000 got 1000.1",
+        },
+        {
+            "param_string": "market.liquidityV2.bondPenaltyParameter",
+            "new_lower_value": "-0.1",
+            "new_upper_value": None,
+            "error_details": "unable to validate market.liquidityV2.bondPenaltyParameter: expect >= 0 got -0.1",
+        },
+        {
+            "param_string": "market.liquidityV2.bondPenaltyParameter",
+            "new_lower_value": None,
+            "new_upper_value": "1000.1",
+            "error_details": "unable to validate market.liquidityV2.bondPenaltyParameter: expect <= 1000 got 1000.1",
+        },
         {
             "param_string": "market.liquidity.providers.fee.distributionTimeStep",
             "new_lower_value": "-1s",
