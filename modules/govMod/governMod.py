@@ -1666,6 +1666,8 @@ class Market(Proposal):
         oracle=None,
         rationale_title="Market Proposal",
         rationale_description=f"Proposal submitted to enact a new Market",
+        parent_market_id=None,
+        insurance_pool_fraction=None,
     ):
         super().__init__()
         self.submit_lp = submit_lp
@@ -1788,6 +1790,16 @@ class Market(Proposal):
         self.rationale_title = rationale_title
         self.rationale_description = rationale_description
 
+        if parent_market_id is not None:
+            self.parent_market_id = parent_market_id
+            if insurance_pool_fraction is None:
+                self.insurance_pool_fraction = 0.0
+            else:
+                self.insurance_pool_fraction = insurance_pool_fraction
+        else:
+            self.parent_market_id = None
+            self.insurance_pool_fraction = None
+
     def propose(
         self,
         proposer,
@@ -1828,6 +1840,18 @@ class Market(Proposal):
                     return
 
     def generate_submission(self):
+        successor = None
+
+        if self.parent_market_id is not None:
+            insurance_pool_fraction = ""
+            if self.insurance_pool_fraction is not None:
+                insurance_pool_fraction = str(self.insurance_pool_fraction)
+
+            successor = gov.SuccessorConfiguration(
+                parent_market_id=self.parent_market_id,
+                insurance_pool_fraction=insurance_pool_fraction,
+            )
+
         return cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 new_market=gov.NewMarket(
@@ -1845,6 +1869,7 @@ class Market(Proposal):
                         lp_price_range=str(self.lp_price_range),
                         linear_slippage_factor=str(self.linear_slippage_factor),
                         quadratic_slippage_factor=str(self.quadratic_slippage_factor),
+                        successor=successor,
                     ),
                 ),
             ),
