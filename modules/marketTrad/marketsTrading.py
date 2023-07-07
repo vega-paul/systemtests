@@ -662,6 +662,22 @@ def list_markets():
     return jsons
 
 
+def list_successor_markets(marketId=None, full_history=False, wait=10):
+    request = trd_v2.ListSuccessorMarketsRequest(market_id=marketId, include_full_history=full_history)
+    try:
+        response = api.grpc_stub_trd_data_v2.ListSuccessorMarkets(request)
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+
+    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+    return jsons
+
+
 def get_market_data(marketId=None, marketData=None):
     request = trd_v2.GetLatestMarketDataRequest(market_id=marketId)
     response = None
@@ -2225,3 +2241,11 @@ def get_party_els(market_id, pubkey, wait=False, timeout=10):
         else:
             logging.info(f"ELS for {pubkey=} is {pubkey_fee_share['equityLikeShare']}")
             return Decimal(pubkey_fee_share["equityLikeShare"])
+
+
+def get_market_volume_for_price(market_id=None, price=None, side="buy"):
+    market_depth = get_market_depth(marketId=market_id)
+    for i in range(len(market_depth[side])):
+        if market_depth[side][i]["price"] == str(price):
+            return int(market_depth[side][i]["volume"])
+    return 0

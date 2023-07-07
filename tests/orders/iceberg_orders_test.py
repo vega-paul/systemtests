@@ -29,15 +29,21 @@ def setup(context):
 def test_iceberg_order_submit(context, market, order_param):
     """
     A persistent (GTC, GTT, GFA, GFN) iceberg order that is not crossed with the order book is included in the order book with order book volume == initial peak size. No trades are generated (0014-ORDT-007)
+    API end points showing market-depth or price-level volume should include the full volume of iceberg orders (0014-ORDT-070)
     """
     total_size = 100
     peak_size = 10
     minimum_visible_size = 5
+    price = 950
+
+    market_volume_before_iceberg = marketsTrading.get_market_volume_for_price(
+        market_id=market, price=marketsTrading.apply_market_precision(market, price)
+    )
 
     ord_ref, id = ordersMod.iceberg_order_submit(
         context,
         market=market,
-        price=950,
+        price=price,
         size=total_size,
         side="Buy",
         trader=context["traders"][0],
@@ -64,6 +70,14 @@ def test_iceberg_order_submit(context, market, order_param):
     assert iceberg_details["minimumVisibleSize"] == str(
         marketsTrading.apply_position_precision(market, minimum_visible_size)
     )
+
+    market_volume_after_iceberg = marketsTrading.get_market_volume_for_price(
+        market_id=market, price=marketsTrading.apply_market_precision(market, price)
+    )
+    # Check if the updated volume includes the full volume of iceberg orders
+    assert market_volume_after_iceberg == market_volume_before_iceberg + marketsTrading.apply_position_precision(
+        market, total_size
+    ), f"Total volume after placing iceberg orders is incorrect."
 
 
 @pytest.mark.full
