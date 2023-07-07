@@ -51,7 +51,7 @@ class SpotMarketProposal(Proposal):
         time_window=10,
         base_asset=None,
         quote_asset=None,
-            auction_price=950
+        auction_price=950,
     ):
         super().__init__()
         self.cmt_amnt = 0
@@ -74,7 +74,7 @@ class SpotMarketProposal(Proposal):
         self.pos_dec = pos_dec
         self.time_window = time_window
         self.scaling_factor = scaling_factor
-        self.auction_price=auction_price
+        self.auction_price = auction_price
         if base_asset is None:
             self.base_asset_id = self.context["base_asset"]
             self.base_asset = "base_asset"
