@@ -63,6 +63,7 @@ def test_stop_order_submit(context, market, traders, order_param):
     "order_param",
     [
         ("FOK", 300, True),
+        ("IOC", 200, True),
     ],
     indirect=True,
 )
@@ -118,6 +119,7 @@ def test_stop_order_submit_triggering_bug(context, market, traders, order_param)
         rest_base_url=settings.get_base_url()["data_rest_url"], urls=["/api/v2/stoporders"]
     )
     logging.info(f"Stop orders retrieved via REST is {stop_orders_rest.text}")
+    time.sleep(10)
 
 
 @pytest.mark.parametrize(

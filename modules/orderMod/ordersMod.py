@@ -2738,9 +2738,7 @@ def get_all_stop_orders(
 
     while time.time() <= now + timeout:
         try:
-            request = api.trd_v2.ListStopOrdersRequest(
-                filter=api.trd_v2.StopOrderFilter(statuses=[status], party_ids=[party_id], marked_ids=[market_id])
-            )
+            request = api.trd_v2.ListStopOrdersRequest(filter=api.trd_v2.StopOrderFilter(statuses=[status]))
             response = api.grpc_stub_trd_data_v2.ListStopOrders(request)
             if len(response.orders.edges) == 0:
                 continue
