@@ -797,9 +797,11 @@ class UpdateMarket(Proposal):
         # Since "None" means something, we sadly have to insist on always passing the parent market if you want to keep
         # it the same
         self.parent_market_id = parent_market_id
+
+        # Also set insurance pool, if specified.
         if insurance_pool_fraction is not None:
             self.insurance_pool_fraction = insurance_pool_fraction
-        else:
+        elif "insurancePoolFraction" in self.curr_market_details:
             self.insurance_pool_fraction = self.curr_market_details["insurancePoolFraction"]
 
         # build termination spec from attributes (updated and current)
@@ -1023,19 +1025,7 @@ class UpdateMarket(Proposal):
             raise AssertionError(f"Supplied oracle condition is not a known condition {check_ds_termination_condition}")
 
     def generate_submission(self):
-        successor = None
-
-        if self.parent_market_id is not None:
-            insurance_pool_fraction = ""
-            if self.insurance_pool_fraction is not None:
-                insurance_pool_fraction = str(self.insurance_pool_fraction)
-
-            successor = gov.SuccessorConfiguration(
-                parent_market_id=self.parent_market_id,
-                insurance_pool_fraction=insurance_pool_fraction,
-            )
-
-        return cmd.ProposalSubmission(
+        submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 update_market=gov.UpdateMarket(
                     market_id=self.marketId,
@@ -1052,7 +1042,6 @@ class UpdateMarket(Proposal):
                         lp_price_range=str(self.lp_price_range),
                         linear_slippage_factor=str(self.linear_slippage_factor),
                         quadratic_slippage_factor=str(self.quadratic_slippage_factor),
-                        successor=successor,
                     ),
                 ),
             ),
@@ -1061,6 +1050,22 @@ class UpdateMarket(Proposal):
                 description="Update market",
             ),
         )
+
+        # If we're updating successor terms, do that.
+        if self.parent_market_id is not None:
+            insurance_pool_fraction = ""
+            if self.insurance_pool_fraction is not None:
+                insurance_pool_fraction = str(self.insurance_pool_fraction)
+
+            successor = gov.SuccessorConfiguration(
+                parent_market_id=self.parent_market_id,
+            )
+            if hasattr(self, "insurance_pool_fraction"):
+                successor.insurance_pool_fraction = insurance_pool_fraction
+
+            submission.terms.update_market.changes.successor = successor
+
+        return submission
 
 
 class FreeFormProposal(Proposal):
