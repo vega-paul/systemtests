@@ -2089,7 +2089,6 @@ def get_datanode_rest_api_market_data(market_id=None):
 
 
 def spot_traders(
-    context,
     assets_to_deposit: list,
     count=1,
     deposit=None,
@@ -2104,7 +2103,7 @@ def spot_traders(
 
     for asset in assets_to_deposit:
         trader_list = traders(
-            context, count, deposit, update_balance, asset, deposit_amount, trader_type, new_trader_set
+            settings.context, count, deposit, update_balance, asset, deposit_amount, trader_type, new_trader_set
         )
     return trader_list
 
