@@ -1923,7 +1923,6 @@ class Market(Proposal):
 
 # Rename this later once we rename Market(Proposal) into MarketProposal(Propsal)
 class BaseMarket:
-
     @classmethod
     def from_proposal(cls, proposal):
         """Returns a market from a proposal"""

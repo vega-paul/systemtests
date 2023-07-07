@@ -3,9 +3,7 @@ from __future__ import annotations
 import settings
 from decorators import timefunc
 
-from modules.govMod.governMod import (
-    Proposal, BaseMarket
-)
+from modules.govMod.governMod import Proposal, BaseMarket
 from modules import utils
 
 import logging
@@ -129,15 +127,12 @@ class SpotMarketProposal(Proposal):
 
 
 class SpotMarket(BaseMarket):
-
-
     def __init__(self):
         self.context = settings.get_context()
 
     @property
     def base_asset(self):
         return self.proposal.base_asset
-
 
     @property
     def quote_asset(self):
@@ -175,7 +170,10 @@ class SpotMarket(BaseMarket):
             assets_to_deposit=[self.base_asset, self.quote_asset],
         )
 
-    def submit_spot_crossing_orders(self, auction_price=950,):
+    def submit_spot_crossing_orders(
+        self,
+        auction_price=950,
+    ):
         order_profile_dict = [
             {
                 "market": self.id,
