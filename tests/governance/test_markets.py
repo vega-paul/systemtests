@@ -10,6 +10,7 @@ from modules.assetsMod import astsMod
 from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.marketTrad import marketsTrading
+from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.govMod import governMod
 from modules.govMod.governMod import Market, Asset
 from modules.orderMod import ordersMod
@@ -277,7 +278,8 @@ def test_user_offsets_precision(context):
     ordersMod.reset_market(context, market.id, asset_to_use="asset_precision_12")
     tr1 = context["market_traders"][0]
     md = marketsTrading.get_market_data(marketId=market.id)
-    lp_orders = marketsTrading.GetLiqProvOrders(context, partyId=proposer, marketId=market.id)["liquidityProvisions"][
+    liq_prov = LiquidityProvider()
+    lp_orders = liq_prov.GetLiqProvOrders(context, partyId=proposer, marketId=market.id)["liquidityProvisions"][
         "edges"
     ]
     # assert buy and sell shape offsets using market precision

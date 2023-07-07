@@ -4,6 +4,7 @@ import pytest
 import time
 from modules.walletMod import walletsMod
 from modules.govMod import governMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.orderMod import ordersMod
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
@@ -3166,7 +3167,8 @@ def test_LiqMonAuction_SelfTrade(context):
     allevts = marketsTrading.EBusGetAllEvents(ebus)
     print(allevts)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
-    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    liq_prov = LiquidityProvider()
+    lp = liq_prov.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
     lpdict = marketsTrading.GetLPResponseData(lp)
     assert "" not in lpdict.get("sells")
     assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
