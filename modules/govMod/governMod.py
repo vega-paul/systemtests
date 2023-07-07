@@ -72,7 +72,7 @@ def define_price_monitoring_trigger(triggers: list | dict):
     if trigger_list is not None:
         for trigger in trigger_list:
             if all(key in trigger.keys() for key in ["horizon", "probability", "auctionExtension"]) and all(
-                value is not None for value in trigger.values()
+                    value is not None for value in trigger.values()
             ):
                 pmTrigs.extend(
                     [
@@ -170,20 +170,20 @@ class Proposal:
         raise NotImplementedError("Must implement this function in subclass")
 
     def propose(
-        self,
-        proposer,
-        voter_profile=None,
-        ref=None,
-        vote_profile=None,
-        state="Enacted",
-        confirm_vote=False,
-        no_vote=False,
-        wallet_exception_expected=False,
-        proposal_exception_expected=False,
-        vote_wallet_exception=None,
-        vote_exception_expected=None,
-        submit_only=False,
-        **kwargs,
+            self,
+            proposer,
+            voter_profile=None,
+            ref=None,
+            vote_profile=None,
+            state="Enacted",
+            confirm_vote=False,
+            no_vote=False,
+            wallet_exception_expected=False,
+            proposal_exception_expected=False,
+            vote_wallet_exception=None,
+            vote_exception_expected=None,
+            submit_only=False,
+            **kwargs,
     ):
         if vote_exception_expected is None:
             vote_exception_expected = {}
@@ -307,13 +307,13 @@ class Proposal:
             raise AssertionError(f"Unknown required proposal state supplied {state}")
 
     def vote(
-        self,
-        voter_profile=None,
-        vote_profile="Y",
-        vote_closure_time=0,
-        confirm_vote=False,
-        vote_exception_expected=None,
-        vote_wallet_exception=None,
+            self,
+            voter_profile=None,
+            vote_profile="Y",
+            vote_closure_time=0,
+            confirm_vote=False,
+            vote_exception_expected=None,
+            vote_wallet_exception=None,
     ):
         """
         vote_wallet_exception
@@ -616,12 +616,12 @@ class NetworkParam(Proposal):
     _needs_validation_timestamp = False
 
     def __init__(
-        self,
-        context,
-        closeTimeOffset=PROPOSAL_BASE_TIME,
-        enactTimeOffset=PROPOSAL_BASE_TIME,
-        keyChange=None,
-        valChange=None,
+            self,
+            context,
+            closeTimeOffset=PROPOSAL_BASE_TIME,
+            enactTimeOffset=PROPOSAL_BASE_TIME,
+            keyChange=None,
+            valChange=None,
     ):
         super().__init__()
         self.context = context
@@ -647,42 +647,42 @@ class UpdateMarket(Proposal):
     _needs_validation_timestamp = False
 
     def __init__(
-        self,
-        context,
-        marketId,
-        proposer,
-        rmod_ravp=None,
-        rmodp_r=None,
-        rmodp_sgm=None,
-        rmodp_mu=None,
-        rmod_tau=None,
-        price_mon_triggers: dict | list = None,
-        liq_mon_triggers: dict = None,
-        ds_settlement_data_source_type=None,
-        ds_settlement_key_name=None,
-        ds_settlement_key_type=None,
-        ds_settlement_condition=None,
-        ds_settlement_value=None,
-        ds_settlement_public_key=None,
-        ds_termination_data_source_type=None,
-        ds_termination_key_name=None,
-        ds_termination_condition=None,
-        ds_termination_value=None,
-        ds_termination_key_type=None,
-        ds_termination_public_key=None,
-        product="Future",
-        ins_quote="USD",
-        time_window=None,  # core default
-        scaling_factor=None,  # core default
-        triggering_ratio=None,  # core default
-        auction_extension=None,  # core default
-        ins_code="CRYPTO:VEGA CORE SYS TEST",
-        closeTimeOffset=PROPOSAL_BASE_TIME,
-        enactTimeOffset=PROPOSAL_BASE_TIME,
-        proposal_title=None,
-        lp_price_range=None,
-        quadratic_slippage_factor=None,
-        linear_slippage_factor=None,
+            self,
+            context,
+            marketId,
+            proposer,
+            rmod_ravp=None,
+            rmodp_r=None,
+            rmodp_sgm=None,
+            rmodp_mu=None,
+            rmod_tau=None,
+            price_mon_triggers: dict | list = None,
+            liq_mon_triggers: dict = None,
+            ds_settlement_data_source_type=None,
+            ds_settlement_key_name=None,
+            ds_settlement_key_type=None,
+            ds_settlement_condition=None,
+            ds_settlement_value=None,
+            ds_settlement_public_key=None,
+            ds_termination_data_source_type=None,
+            ds_termination_key_name=None,
+            ds_termination_condition=None,
+            ds_termination_value=None,
+            ds_termination_key_type=None,
+            ds_termination_public_key=None,
+            product="Future",
+            ins_quote="USD",
+            time_window=None,  # core default
+            scaling_factor=None,  # core default
+            triggering_ratio=None,  # core default
+            auction_extension=None,  # core default
+            ins_code="CRYPTO:VEGA CORE SYS TEST",
+            closeTimeOffset=PROPOSAL_BASE_TIME,
+            enactTimeOffset=PROPOSAL_BASE_TIME,
+            proposal_title=None,
+            lp_price_range=None,
+            quadratic_slippage_factor=None,
+            linear_slippage_factor=None,
     ):
         super().__init__()
 
@@ -841,7 +841,7 @@ class UpdateMarket(Proposal):
             self.fut = None
 
     def apply_oracle_param_updates(
-        self,
+            self,
     ):
         """
         Builds class attributes for data source settlement and termination fields from any supplied attributes
@@ -1048,14 +1048,14 @@ class FreeFormProposal(Proposal):
     _needs_validation_timestamp = False
 
     def __init__(
-        self,
-        context,
-        proposer,
-        voter,
-        ref=None,
-        closeTimeOffset=PROPOSAL_BASE_TIME,
-        enactTimeOffset=None,
-        description=None,
+            self,
+            context,
+            proposer,
+            voter,
+            ref=None,
+            closeTimeOffset=PROPOSAL_BASE_TIME,
+            enactTimeOffset=None,
+            description=None,
     ):
         super().__init__()
         self.context = context
@@ -1099,32 +1099,32 @@ class GovernanceTransfer(Proposal):
     _needs_validation_timestamp = False
 
     def __init__(
-        self,
-        source_type=None,
-        destination_type=None,
-        asset_id=None,
-        amount=1,
-        transfer_type="Best_Effort",
-        source="",
-        destination="",
-        one_off=None,
-        start_offset=None,
-        end_offset=None,
-        start_epoch=None,
-        end_epoch=None,
-        fraction_of_balance: float = 0.01,
-        closeTimeOffset=PROPOSAL_BASE_TIME,
-        enactTimeOffset=PROPOSAL_BASE_TIME,
-        transfer_deliver_on=0,
-        expected_end_status="STATUS_DONE",
-        already_scaled=False,
-        calc_balances=True,
-        check_transfer_amount=None,
-        reference=None,
-        get_balances=True,
-        cancel_submitter=None,
-        transfer_id=None,
-        ref=None,
+            self,
+            source_type=None,
+            destination_type=None,
+            asset_id=None,
+            amount=1,
+            transfer_type="Best_Effort",
+            source="",
+            destination="",
+            one_off=None,
+            start_offset=None,
+            end_offset=None,
+            start_epoch=None,
+            end_epoch=None,
+            fraction_of_balance: float = 0.01,
+            closeTimeOffset=PROPOSAL_BASE_TIME,
+            enactTimeOffset=PROPOSAL_BASE_TIME,
+            transfer_deliver_on=0,
+            expected_end_status="STATUS_DONE",
+            already_scaled=False,
+            calc_balances=True,
+            check_transfer_amount=None,
+            reference=None,
+            get_balances=True,
+            cancel_submitter=None,
+            transfer_id=None,
+            ref=None,
     ):
         super().__init__()
 
@@ -1392,7 +1392,7 @@ class GovernanceTransfer(Proposal):
         )
         if not expected:
             assert (
-                len(self.transfer_events) == 0
+                    len(self.transfer_events) == 0
             ), f"Didnt expect any transfer events but found some {self.transfer_events}"
             return
 
@@ -1417,7 +1417,7 @@ class GovernanceTransfer(Proposal):
             raise AssertionError(f"Confirmation using event failed - found {self.transfer_events} for id={self.id}")
         else:
             assert (
-                len(self.transfer_events) == 1
+                    len(self.transfer_events) == 1
             ), f"Expected only {self.transfer_status} transfer event - found {self.transfer_events}"
             logging.info(f"Transfer event found {self.transfer_events[0]}")
             self.transfer_status = json.loads(self.transfer_events[0])["transfer"]["status"]
@@ -1549,7 +1549,7 @@ class GovernanceTransfer(Proposal):
                     timeout = int(networkMod.get_network_param("validators.epoch.length").network_parameter.value) - 2
                     now = time.time()
                     while (
-                        self.get_destination_account_balance() == this_epoch_destination and now + timeout > time.time()
+                            self.get_destination_account_balance() == this_epoch_destination and now + timeout > time.time()
                     ):
                         logging.info(f"Waiting for destination balance to update after transfer...")
                         time.sleep(0.5)
@@ -1630,44 +1630,44 @@ class Market(Proposal):
     _needs_validation_timestamp = False
 
     def __init__(
-        self,
-        context,
-        proposer,
-        assetId=None,
-        rmod_ravp=0.001,
-        rmodp_r=0.016,
-        rmodp_sgm=1.5,
-        rmodp_mu=0,
-        price_mon_triggers=None,
-        liq_mon_triggers=None,
-        maturity=None,
-        liqProv=None,
-        product="Future",
-        dec=5,
-        pos_dec=5,
-        ins_code="CRYPTO:VEGA CORE SYS TEST",
-        ins_name="Futures System-Tests Market",
-        ins_base="GBP",
-        ins_quote="USD",
-        rmod_tau=0.00011407711613050422,
-        closeTimeOffset=PROPOSAL_BASE_TIME,
-        enactTimeOffset=PROPOSAL_BASE_TIME + 1,  # Can make 0 after https://github.com/vegaprotocol/vega/issues/8477
-        close_time=None,
-        enact_time=None,
-        time_window=10,
-        scaling_factor=5,
-        triggering_ratio=0.01,
-        auction_extension=1,
-        lp_price_range=1.0,
-        lp_provider=None,
-        quadratic_slippage_factor=0,
-        linear_slippage_factor=0.01,
-        submit_lp=True,
-        oracle=None,
-        rationale_title="Market Proposal",
-        rationale_description=f"Proposal submitted to enact a new Market",
-        parent_market_id=None,
-        insurance_pool_fraction=None,
+            self,
+            context,
+            proposer,
+            assetId=None,
+            rmod_ravp=0.001,
+            rmodp_r=0.016,
+            rmodp_sgm=1.5,
+            rmodp_mu=0,
+            price_mon_triggers=None,
+            liq_mon_triggers=None,
+            maturity=None,
+            liqProv=None,
+            product="Future",
+            dec=5,
+            pos_dec=5,
+            ins_code="CRYPTO:VEGA CORE SYS TEST",
+            ins_name="Futures System-Tests Market",
+            ins_base="GBP",
+            ins_quote="USD",
+            rmod_tau=0.00011407711613050422,
+            closeTimeOffset=PROPOSAL_BASE_TIME,
+            enactTimeOffset=PROPOSAL_BASE_TIME + 1,  # Can make 0 after https://github.com/vegaprotocol/vega/issues/8477
+            close_time=None,
+            enact_time=None,
+            time_window=10,
+            scaling_factor=5,
+            triggering_ratio=0.01,
+            auction_extension=1,
+            lp_price_range=1.0,
+            lp_provider=None,
+            quadratic_slippage_factor=0,
+            linear_slippage_factor=0.01,
+            submit_lp=True,
+            oracle=None,
+            rationale_title="Market Proposal",
+            rationale_description=f"Proposal submitted to enact a new Market",
+            parent_market_id=None,
+            insurance_pool_fraction=None,
     ):
         super().__init__()
         self.submit_lp = submit_lp
@@ -1801,19 +1801,19 @@ class Market(Proposal):
             self.insurance_pool_fraction = None
 
     def propose(
-        self,
-        proposer,
-        voter_profile=None,
-        ref=None,
-        vote_profile="Y",
-        state="Enacted",
-        confirm_vote=False,
-        no_vote=False,
-        wallet_exception_expected=False,
-        proposal_exception_expected=False,
-        vote_wallet_exception=None,
-        vote_exception_expected=None,
-        submit_only=False,
+            self,
+            proposer,
+            voter_profile=None,
+            ref=None,
+            vote_profile="Y",
+            state="Enacted",
+            confirm_vote=False,
+            no_vote=False,
+            wallet_exception_expected=False,
+            proposal_exception_expected=False,
+            vote_wallet_exception=None,
+            vote_exception_expected=None,
+            submit_only=False,
     ):
         self.proposer = proposer
         super().propose(
@@ -1907,33 +1907,47 @@ class Market(Proposal):
         try:
             self.liq_prov_hash = liq_prov["transactionHash"]
             assert (
-                len(
-                    utils.scan_events(
-                        "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
-                        marketId=self.id,
-                        tx_hash=liq_prov["transactionHash"],
-                        rows_reqd=1,
+                    len(
+                        utils.scan_events(
+                            "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
+                            marketId=self.id,
+                            tx_hash=liq_prov["transactionHash"],
+                            rows_reqd=1,
+                        )
                     )
-                )
-                == 1
+                    == 1
             )
         except KeyError:
             raise AssertionError(f"Liquidity Provision failed - no hash {liq_prov}")
 
 
+# Rename this later once we rename Market(Proposal) into MarketProposal(Propsal)
+class BaseMarket:
+    @classmethod
+    def from_proposal(cls, proposal):
+        """Returns a market from a proposal"""
+        market = cls()
+        market.proposal = proposal
+        return market
+
+    @property
+    def id(self):
+        return self.proposal.id
+
+
 class BaseAssetProposal(Proposal):
     def __init__(
-        self,
-        context,
-        closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
-        enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
-        validTimeOffSec=PROPOSAL_BASE_TIME + 1,
-        name="test_asset",
-        sym="TAS",
-        ref=None,
-        decimals=18,
-        maxDeposit=100000000,
-        quantum=None,
+            self,
+            context,
+            closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
+            enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
+            validTimeOffSec=PROPOSAL_BASE_TIME + 1,
+            name="test_asset",
+            sym="TAS",
+            ref=None,
+            decimals=18,
+            maxDeposit=100000000,
+            quantum=None,
     ):
         super().__init__()
         self.context = context
@@ -2010,12 +2024,12 @@ class ERC20AssetProposal(BaseAssetProposal):
     """
 
     def __init__(
-        self,
-        *args,
-        contract_address=None,  # None if token is not yet deployed.
-        lifetime_limit=None,
-        withdraw_threshold=None,
-        **kwargs,
+            self,
+            *args,
+            contract_address=None,  # None if token is not yet deployed.
+            lifetime_limit=None,
+            withdraw_threshold=None,
+            **kwargs,
     ):
         super().__init__(*args, **kwargs)
         self.contract_address = contract_address
@@ -2042,12 +2056,12 @@ class BaseAssetUpdateProposal(BaseAssetProposal):
     _needs_validation_timestamp = False
 
     def __init__(
-        self,
-        *args,
-        lifetime_limit=None,
-        withdraw_threshold=None,
-        vega_asset_id=None,
-        **kwargs,
+            self,
+            *args,
+            lifetime_limit=None,
+            withdraw_threshold=None,
+            vega_asset_id=None,
+            **kwargs,
     ):
         super().__init__(*args, **kwargs)
         self.lifetime_limit = lifetime_limit
@@ -2103,11 +2117,11 @@ class ERC20AssetUpdateProposal(BaseAssetUpdateProposal):
     """
 
     def __init__(
-        self,
-        *args,
-        contract_address=None,
-        vega_asset_id=None,
-        **kwargs,
+            self,
+            *args,
+            contract_address=None,
+            vega_asset_id=None,
+            **kwargs,
     ):
         super().__init__(*args, **kwargs)
         self.contract_address = contract_address
@@ -2131,16 +2145,16 @@ class ERC20AssetUpdateProposal(BaseAssetUpdateProposal):
 
 class BaseAsset:
     def __init__(
-        self,
-        closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
-        enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
-        validTimeOffSec=PROPOSAL_BASE_TIME,
-        name="test_asset",
-        sym="TAS",
-        ref=None,
-        decimals=18,
-        maxDeposit=100000000,
-        quantum=None,
+            self,
+            closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
+            enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
+            validTimeOffSec=PROPOSAL_BASE_TIME,
+            name="test_asset",
+            sym="TAS",
+            ref=None,
+            decimals=18,
+            maxDeposit=100000000,
+            quantum=None,
     ):
         super().__init__()
         self.closeTimeOffset = closeTimeOffSec
@@ -2230,16 +2244,16 @@ class ERC20Asset(BaseAsset):
     """
 
     def __init__(
-        self,
-        *args,
-        faucet_amount=1000000000000000000,
-        totalSupply=100000000000,
-        contract_address=None,  # None if token is not yet deployed.
-        lifetime_limit=None,
-        withdraw_threshold=None,
-        vega_asset_id=None,
-        context_name=None,
-        **kwargs,
+            self,
+            *args,
+            faucet_amount=1000000000000000000,
+            totalSupply=100000000000,
+            contract_address=None,  # None if token is not yet deployed.
+            lifetime_limit=None,
+            withdraw_threshold=None,
+            vega_asset_id=None,
+            context_name=None,
+            **kwargs,
     ):
         super().__init__(*args, **kwargs)
         self.faucet_amount = faucet_amount
@@ -2344,9 +2358,9 @@ class ERC20Asset(BaseAsset):
                 f"Expecting lifetimelimit {self.lifetime_limit} and withdrawThreshold {self.withdraw_threshold}. Found: {asset['details']['erc20']}"
             )
             return (
-                asset["details"]["erc20"]["lifetimeLimit"] == str(self.lifetime_limit)
-                and asset["details"]["erc20"]["withdrawThreshold"] == str(self.withdraw_threshold)
-                and asset["status"] == expected_status
+                    asset["details"]["erc20"]["lifetimeLimit"] == str(self.lifetime_limit)
+                    and asset["details"]["erc20"]["withdrawThreshold"] == str(self.withdraw_threshold)
+                    and asset["status"] == expected_status
             )
 
         if len([a for a in assets if a["id"] == self.vega_asset_id]) > 0:
@@ -2427,13 +2441,13 @@ class ERC20Asset(BaseAsset):
         accountsMod.check_account_balances([trader], [balance_before], diff=[amount], wait=60, asset=self.vega_asset_id)
 
     def withdraw_asset(
-        self,
-        from_vega_wallet,
-        amount=None,
-        to_eth_acc=None,
-        add_precision=True,
-        withdraw_retry=False,
-        expected_status="STATUS_FINALIZED",
+            self,
+            from_vega_wallet,
+            amount=None,
+            to_eth_acc=None,
+            add_precision=True,
+            withdraw_retry=False,
+            expected_status="STATUS_FINALIZED",
     ):
         """
         Makes an ERC20 withdrawal via the asset bridge, from the supplied vega wallet, to the supplied eth account (or
@@ -2567,16 +2581,16 @@ def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vot
 
 
 def UpdateNetworkParam(
-    context,
-    proposer,
-    voter,
-    closeTimeOffset=12,
-    enactTimeOffset=13,
-    valTimeOffset=0,
-    voteVal="Y",
-    state="Enacted",
-    keyChange=None,
-    valChange=None,
+        context,
+        proposer,
+        voter,
+        closeTimeOffset=12,
+        enactTimeOffset=13,
+        valTimeOffset=0,
+        voteVal="Y",
+        state="Enacted",
+        keyChange=None,
+        valChange=None,
 ):
     party = context["pubkeys"][proposer]
     voter = [voter] if not type(voter) == list else voter
@@ -2657,24 +2671,24 @@ def UpdateNetworkParam(
 
 class Oracle:
     def __init__(
-        self,
-        term_wallet_id: str = None,
-        term_public_key: str = None,
-        term_data_source_spec_type: str = None,
-        term_key_name: str = "vegaprotocol.builtin.timestamp",
-        term_filter_condition: str = "Equals",
-        term_filter_key_type="Integer",
-        term_filter_value=True,
-        settle_wallet_id: str = None,
-        settle_public_key: str = None,
-        settle_data_source_spec_type: str = "external",
-        settle_filter_condition="GtThanEqual",
-        settle_filter_key_type="Integer",
-        settle_filter_value="0",
-        settle_key_name: str = None,
-        settlement_number_decimal_places: int = 3,
-        open_oracle_keys: list = [],
-        settlement_filters=None,
+            self,
+            term_wallet_id: str = None,
+            term_public_key: str = None,
+            term_data_source_spec_type: str = None,
+            term_key_name: str = "vegaprotocol.builtin.timestamp",
+            term_filter_condition: str = "Equals",
+            term_filter_key_type="Integer",
+            term_filter_value=True,
+            settle_wallet_id: str = None,
+            settle_public_key: str = None,
+            settle_data_source_spec_type: str = "external",
+            settle_filter_condition="GtThanEqual",
+            settle_filter_key_type="Integer",
+            settle_filter_value="0",
+            settle_key_name: str = None,
+            settlement_number_decimal_places: int = 3,
+            open_oracle_keys: list = [],
+            settlement_filters=None,
     ):
         self.exception_expected = None
         self.error = None
@@ -2711,7 +2725,7 @@ class Oracle:
         internal
         key_name="vegaprotocol.builtin.timestamp"
         filter_key_type="Timestamp"
-   
+
         external
         key_name=can be anything (including "vegaprotocol.builtin.timestamp")
         filter_key_type=Boolean/Timestamp
@@ -2725,7 +2739,7 @@ class Oracle:
         ethererum_key=must be supplied
 
         *Settlement*
-        
+
         external
         key_name=can be anything
         filter_key_type=Boolean/Integer
@@ -2926,7 +2940,7 @@ class Oracle:
     def assign_term_attributes(self):
         if self.term_filter_condition == True:
             assert (
-                self.term_data_source_spec_type == "external"
+                    self.term_data_source_spec_type == "external"
             ), f"Boolean conditons are only applicable for external termination data sources"
 
         if self.term_key_name == "vegaprotocol.builtin.timestamp":
@@ -2969,12 +2983,12 @@ class Oracle:
             assert f"unknown data source type {self.term_data_source_spec_type}"
 
     def send_message(
-        self,
-        message: dict,
-        pubkey: str = None,
-        source=settings.ORACLE_SOURCE_JSON,
-        exception_expected=False,
-        error=None,
+            self,
+            message: dict,
+            pubkey: str = None,
+            source=settings.ORACLE_SOURCE_JSON,
+            exception_expected=False,
+            error=None,
     ):
         """
         Source is parametrized, to allow for different oracle sources in the future (open oracle, coinbase, etc)
@@ -3010,13 +3024,13 @@ class Oracle:
         return resp
 
     def send_settlement_data(
-        self,
-        price,
-        precision=None,
-        already_scaled=False,
-        pubkey=None,
-        source=settings.ORACLE_SOURCE_JSON,
-        exception_expected=False,
+            self,
+            price,
+            precision=None,
+            already_scaled=False,
+            pubkey=None,
+            source=settings.ORACLE_SOURCE_JSON,
+            exception_expected=False,
     ):
         if not already_scaled:
             if precision is None:
@@ -3068,7 +3082,7 @@ def update_future_product(context, ins_quote, settl_spec, term_spec, binding_spe
 
 
 def UpdateNetworkParam_Chain_Submission(
-    context, trader, ref, closeTimeOffSec, enactTimeOffSec, validTimeOffSec, key, val
+        context, trader, ref, closeTimeOffSec, enactTimeOffSec, validTimeOffSec, key, val
 ):
     if validTimeOffSec >= closeTimeOffSec:
         sys.exit("validTimeOffSec >= closeTimeOffSec")
@@ -3114,9 +3128,9 @@ def CheckVoteForProposalId(context, trader, propId, vote):
         if vl:
             for j in range(0, len(jsons["data"][vote])):
                 if (
-                    jsons["data"][vote][j]["partyId"] == context["pubkeys"][trader]
-                    and jsons["data"][vote][j]["proposalId"] == propId
-                    and jsons["data"][vote][j]["value"] == proposalVoteDict.get(vote.upper())["Name"]
+                        jsons["data"][vote][j]["partyId"] == context["pubkeys"][trader]
+                        and jsons["data"][vote][j]["proposalId"] == propId
+                        and jsons["data"][vote][j]["value"] == proposalVoteDict.get(vote.upper())["Name"]
                 ):
                     logging.info(f"Found {vote} vote for prop/party on data-node")
                     voteCheck = True
@@ -3136,8 +3150,8 @@ def GetVoteCountForProposalId(context, propId, vote, partyId=None):
             for j in range(0, len(jsons["data"][vote])):
                 if partyId:
                     if (
-                        jsons["data"][vote][j]["partyId"] == context["pubkeys"][partyId]
-                        and jsons["data"][vote][j]["value"] == proposalVoteDict.get(vote.upper())["Name"]
+                            jsons["data"][vote][j]["partyId"] == context["pubkeys"][partyId]
+                            and jsons["data"][vote][j]["value"] == proposalVoteDict.get(vote.upper())["Name"]
                     ):
                         voteCount += 1
                 else:
@@ -3258,16 +3272,16 @@ def CheckFinalProposalState(context, ref, state, propId=None, partyId=None, reje
 
 
 def NewBuiltInAsset_Proposal_Chain_Submission(
-    context,
-    trader,
-    ref,
-    closeTimeOffSec,
-    enactTimeOffSec,
-    validTimeOffSec,
-    name,
-    sym,
-    decimals,
-    maxDeposit,
+        context,
+        trader,
+        ref,
+        closeTimeOffSec,
+        enactTimeOffSec,
+        validTimeOffSec,
+        name,
+        sym,
+        decimals,
+        maxDeposit,
 ):
     submission = cmd.ProposalSubmission(
         terms=gov.ProposalTerms(
@@ -3541,18 +3555,18 @@ def get_proposals():
 
 
 def market(
-    context,
-    state="Enacted",
-    prefix="MarketID",
-    asset_to_use="AssetID",
-    create_new=False,
-    continuous=True,
-    reset=False,
-    price_monitoring_triggers: dict | list = None,
-    proposal_exception_expected=None,
-    termination_data_source_type="external",
-    oracle=None,
-    lp_provider=None,
+        context,
+        state="Enacted",
+        prefix="MarketID",
+        asset_to_use="AssetID",
+        create_new=False,
+        continuous=True,
+        reset=False,
+        price_monitoring_triggers: dict | list = None,
+        proposal_exception_expected=None,
+        termination_data_source_type="external",
+        oracle=None,
+        lp_provider=None,
 ):
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"
@@ -3586,7 +3600,7 @@ def market(
         )
         _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
         assert (
-            _market.success is True
+                _market.success is True
         ), f"Market proposal fails to reach state required {state} - check logs for event found"
         context[marketKey] = _market.id
         if continuous:
@@ -3692,7 +3706,7 @@ class Voter:
 def submit_vote_and_check_rejected(context: dict, proposal_id: str, voter: Voter):
     vote_submission = just_submit_vote_without_wallet(context, proposal_id, voter)
     assert (
-        voted_max_times_err_msg in vote_submission.data
+            voted_max_times_err_msg in vote_submission.data
     ), f"Failed to check confirm that vote has been pre-block rejected"
 
 

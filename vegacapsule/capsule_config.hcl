@@ -193,12 +193,12 @@ EOT
         "governance.proposal.transfer.maxAmount": "100000000000000000000",
         "governance.proposal.transfer.maxFraction": "1",
 		"market.auction.maximumDuration": "168h0m0s",
-    "market.liquidityV2.bondPenaltyParameter": "0.1",
+        "market.liquidityV2.bondPenaltyParameter": "0.1",
 		"market.liquidityV2.maximumLiquidityFeeFactorLevel": "1",
-    "market.liquidityV2.earlyExitPenalty": "0.1",
-    "market.liquidityV2.sla.nonPerformanceBondPenaltySlope": "2",
-    "market.liquidityV2.sla.nonPerformanceBondPenaltyMax": "0.5",
-    "market.liquidityV2.stakeToCcyVolume": "1",
+        "market.liquidityV2.earlyExitPenalty": "0.1",
+        "market.liquidityV2.sla.nonPerformanceBondPenaltySlope": "2",
+        "market.liquidityV2.sla.nonPerformanceBondPenaltyMax": "0.5",
+        "market.liquidityV2.stakeToCcyVolume": "1",
 		"market.liquidity.bondPenaltyParameter": "0.1",
 		"market.liquidity.maximumLiquidityFeeFactorLevel": "0.3",
 		"market.liquidityProvision.shapes.maxSize": "10",
@@ -213,7 +213,8 @@ EOT
 		"governance.proposal.freeform.minClose": "1s",
 		"governance.proposal.freeform.requiredParticipation": "0.00000015",
         "limits.assets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
-        "limits.markets.proposeEnabledFrom": "2021-12-17T14:34:26Z"
+        "limits.markets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
+        "limits.markets.proposeSpotEnabled": "1"
 	  },
 	  "network_limits": {
 		"propose_asset_enabled": true,
