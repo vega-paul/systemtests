@@ -24,7 +24,7 @@ from modules.utils import utils
 from settings import get_context, PROPOSAL_BASE_TIME
 
 
-class SpotMarket(Proposal):
+class SpotMarketProposal(Proposal):
     """
     class creates spot market object
     """
@@ -128,6 +128,9 @@ class SpotMarket(Proposal):
                 description="Proposal submitted to enact a new Spot Market",
             ),
         )
+
+
+class SpotMarket(Market):
 
     @timefunc
     def reset_market(self, state_reqd="TRADING_MODE_CONTINUOUS"):
