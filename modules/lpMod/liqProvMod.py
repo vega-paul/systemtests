@@ -199,7 +199,7 @@ class LiquidityProvider:
             proposer = governMod.GetProposalByID(propID=market)["data"]["proposal"]["partyId"]
             wallet_id = utils.inverse_trader_lookup(context, proposer)
             logging.info(f"Market has no LP for provider {lp=} - will create one {market} using proposer {wallet_id}")
-            liqProv = marketsTrading.build_liq_profile(assetId)
+            liqProv = self.build_liq_profile(assetId)
 
             result = self.ProvideLiquidity(
                 context,
