@@ -24,7 +24,11 @@ from modules.utils import utils
 from settings import get_context, PROPOSAL_BASE_TIME
 
 
-class SpotMarket(Proposal):
+class SpotMarketProposal(Proposal):
+    pass
+
+
+class SpotMarket(SpotMarketProposal):
     """
     class creates spot market object
     """
@@ -184,3 +188,8 @@ class SpotMarket(Proposal):
         passive_id = order_list[0][1]
         aggressive_id = order_list[1][1]
         marketsTrading.wait_for_trade(self.id, passive_id, aggressive_id, wait_time=10)
+
+
+
+
+
