@@ -153,7 +153,6 @@ class SpotMarket(Proposal):
     def top_up_spot_traders(self):
         logging.info("Provide market liquidity - create/update auction trader sets")
         self.auction_traders = marketsTrading.spot_traders(
-            self.context,
             trader_type="reset_spot_traders",
             count=2,
             deposit=True,

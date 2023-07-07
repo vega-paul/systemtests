@@ -2069,22 +2069,24 @@ def get_datanode_rest_api_market_data(market_id=None):
 
 
 def spot_traders(
-    context,
-    assets_to_deposit: list,
+    assets_to_deposit: list=None,
     count=1,
     deposit=None,
     update_balance=False,
     deposit_amount=100_000_000,
-    trader_type="spot_traders",
+    trader_type="traders",
     new_trader_set=False,
 ):
     """
     Helper function to create a trader for spot markets with deposits to both base and quote supplied assets
     """
 
+    if len(assets_to_deposit) == 0:
+        assets_to_deposit = ["base_asset", "quote_asset"]
+
     for asset in assets_to_deposit:
         trader_list = traders(
-            context, count, deposit, update_balance, asset, deposit_amount, trader_type, new_trader_set
+            settings.context, count, deposit, update_balance, asset, deposit_amount, trader_type, new_trader_set
         )
     return trader_list
 
@@ -2133,9 +2135,9 @@ def traders(
             context["pubkeys"][user] = pubKey
             context[trader_type].append(user)
     users_to_top_up = context[trader_type][:count]
-    build_list = [(u, deposit_amount) for u in users_to_top_up]
-    if deposit and asset_to_deposit:
-        astsMod.deposit_assets(context, build_list, asset=asset_to_deposit)
+    build_list = [(trader, deposit_amount) for trader in users_to_top_up]
+    if deposit:
+        astsMod.deposit_assets(context, build_list, asset_to_deposit)
         logging.info(f"Trader processing - {deposit_amount=} {context[asset_to_deposit]=} {users_to_top_up=}")
     else:
         logging.info(f"No deposit due to args: {(deposit, asset_to_deposit)}")
