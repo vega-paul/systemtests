@@ -27,10 +27,19 @@ from settings import (
     default_lp_commitment,
 )
 
-class LiquidityProvider:
 
-    def LiqProvisionSubmission(self,
-        context, marketId=None, trader=None, commitAmt=None, fee=None, sells=None, buys=None, ref=None, error_msg=None
+class LiquidityProvider:
+    def LiqProvisionSubmission(
+        self,
+        context,
+        marketId=None,
+        trader=None,
+        commitAmt=None,
+        fee=None,
+        sells=None,
+        buys=None,
+        ref=None,
+        error_msg=None,
     ):
         submission = cmd.LiquidityProvisionSubmission(market_id=marketId)
         submission.fee = str(fee)
@@ -52,7 +61,6 @@ class LiquidityProvider:
                 error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
             ), f"Error message mismatch {error_msg} in {tx_error}"
         return wallet_response
-
 
     def LiqProvisionCancellation(self, context, trader, marketId=None):
         logging.info(f"Submitting LP order cancellation {marketId=} {trader=}")
@@ -110,7 +118,9 @@ class LiquidityProvider:
             for i in range(len(shapeL)):
                 offset = str(shapeL[i][2])
                 if prec is not None:
-                    offset_prec = marketsTrading.apply_market_precision(market=None, price=offset, market_precision=prec)
+                    offset_prec = marketsTrading.apply_market_precision(
+                        market=None, price=offset, market_precision=prec
+                    )
                 else:
                     if market is not None:
                         offset_prec = marketsTrading.apply_market_precision(market=market, price=offset)
@@ -229,7 +239,9 @@ class LiquidityProvider:
         assert assetId is not None
         commitment = default_lp_commitment if commitment is None else commitment
         fee = "0.3" if fee is None else fee
-        sell_shape = [{"proportion": 13, "reference": "bestOfferPrice", "offset": 1}] if sell_shape is None else sell_shape
+        sell_shape = (
+            [{"proportion": 13, "reference": "bestOfferPrice", "offset": 1}] if sell_shape is None else sell_shape
+        )
         buy_shape = [{"proportion": 2, "reference": "bestBidPrice", "offset": 1}] if buy_shape is None else buy_shape
 
         liqProvDict = dict()
@@ -261,7 +273,9 @@ class LiquidityProvider:
         liqProvDict["sell_shape"] = sell_shapes
         return liqProvDict
 
-    def GetLiqProvOrders(self, context, partyId=None, marketId=None, live=True, reference=None, expected_count=0, max_wait=5):
+    def GetLiqProvOrders(
+        self, context, partyId=None, marketId=None, live=True, reference=None, expected_count=0, max_wait=5
+    ):
         if partyId is None and reference is None:
             request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, live=live)
         elif partyId in context["pubkeys"]:
@@ -338,7 +352,6 @@ class LiquidityProvider:
             ref=ref,
             error_msg=error_msg,
         )
-
 
     def AmendLiquidity(
         self,

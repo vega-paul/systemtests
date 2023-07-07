@@ -952,6 +952,7 @@ def market_depth_stream_check_matches(
             logging.info(f"Failed finding a match. Here' s the market depth stream data:\n{stream_data}")
             return False
 
+
 def GetFeeFactorForMarket(marketId=None):
     response = api.grpc_stub_trd_data_v2.ListMarkets(Empty())
     if response:

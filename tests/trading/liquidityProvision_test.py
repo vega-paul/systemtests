@@ -216,7 +216,7 @@ def test_OpenAuctionLP(context):
         liqProv=liqProvDict,
     )
     ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
-    liq_prov = LiquidityProvider() 
+    liq_prov = LiquidityProvider()
     lp = liq_prov.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
     lpdict = marketsTrading.GetLPResponseData(lp)
     assert "" not in lpdict.get("sells")

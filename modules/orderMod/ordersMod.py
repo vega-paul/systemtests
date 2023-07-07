@@ -40,6 +40,7 @@ last_order_time = None
 api = apiMod.get_api()
 liq_prov = LiquidityProvider()
 
+
 def limit_order_submit(
     context,
     market,
@@ -1988,6 +1989,7 @@ def reset_market(
             logging.info("!!!!!!!!!!!!Second attempt to reset market failed!")
             # We already failed once, we've been called again. raise the error!
             raise
+
 
 def verify_event_field(event_order, expected, actual_val, lookup_dict=None):
     if expected is not None and event_order is not None:

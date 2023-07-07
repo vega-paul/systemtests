@@ -279,9 +279,7 @@ def test_user_offsets_precision(context):
     tr1 = context["market_traders"][0]
     md = marketsTrading.get_market_data(marketId=market.id)
     liq_prov = LiquidityProvider()
-    lp_orders = liq_prov.GetLiqProvOrders(context, partyId=proposer, marketId=market.id)["liquidityProvisions"][
-        "edges"
-    ]
+    lp_orders = liq_prov.GetLiqProvOrders(context, partyId=proposer, marketId=market.id)["liquidityProvisions"]["edges"]
     # assert buy and sell shape offsets using market precision
     assert lp_orders[0]["node"]["sells"][0]["liquidityOrder"]["offset"] == str(
         marketsTrading.apply_market_precision(market.id, price=market.liqProv["sell_shape"][0][2])

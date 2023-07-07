@@ -1795,6 +1795,7 @@ def scan_for_next_epoch(current_block=None):
             if block_id > current_block:
                 return
 
+
 def catch_rpc_error(func):
     try:
         return func()
