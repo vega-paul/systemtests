@@ -772,7 +772,7 @@ def get_api_asset_reward_pool(asset_id=None, expected_value=None, wait=10) -> in
         accounts = accountsMod.list_accounts(asset_id=asset_id, account_type="Reward")
         assert len(accounts) == 1
         reward_balance = accounts[0].balance
-        logging.info(f"Asset Id: {asset} Reward account: {accounts} Reward balance: {reward_balance}")
+        logging.info(f"Asset Id: {asset_id} Reward account: {accounts} Reward balance: {reward_balance}")
         if expected_value is None or expected_value == int(reward_balance):
             return int(reward_balance)
         else:
