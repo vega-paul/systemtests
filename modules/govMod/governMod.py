@@ -1921,6 +1921,16 @@ class Market(Proposal):
             raise AssertionError(f"Liquidity Provision failed - no hash {liq_prov}")
 
 
+class Market:
+
+    @classmethod
+    def from_proposal(cls, proposal):
+        """Returns a market from a proposal"""
+        c = cls()
+        c.id = proposal.id
+        return c
+
+
 class BaseAssetProposal(Proposal):
     def __init__(
         self,
