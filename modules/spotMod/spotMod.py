@@ -51,7 +51,7 @@ class SpotMarketProposal(Proposal):
         time_window=10,
         base_asset=None,
         quote_asset=None,
-            auction_price=950,
+        auction_price=950,
     ):
         super().__init__()
         self.cmt_amnt = 0

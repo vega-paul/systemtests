@@ -2089,7 +2089,7 @@ def get_datanode_rest_api_market_data(market_id=None):
 
 
 def spot_traders(
-    assets_to_deposit: list=None,
+    assets_to_deposit: list = None,
     count=1,
     deposit=None,
     update_balance=False,
