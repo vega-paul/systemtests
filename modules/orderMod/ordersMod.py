@@ -2728,13 +2728,19 @@ def assert_iceberg_order_fields(iceberg_order=None):
     assert int(iceberg_order.get("remaining")) > 0, f"Iceberg order remaining field not found"
 
 
-def get_all_stop_orders(timeout=30, assert_response=True):
+def get_all_stop_orders(
+    timeout=30, stop_order_ref=None, status=None, party_id=None, market_id=None, assert_response=True
+):
     order = {}
     now = time.time()
+    if status is not None:
+        status = settings.stopOrderStatusDict.get(status)["Name"]
+
     while time.time() <= now + timeout:
         try:
-            # request = api.trd_v2.ListStopOrdersRequest(filter=api.trd_v2.StopOrderFilter(reference=str(ref_id)))
-            request = api.trd_v2.ListStopOrdersRequest()
+            request = api.trd_v2.ListStopOrdersRequest(
+                filter=api.trd_v2.StopOrderFilter(statuses=[status], party_ids=[party_id], marked_ids=[market_id])
+            )
             response = api.grpc_stub_trd_data_v2.ListStopOrders(request)
             if len(response.orders.edges) == 0:
                 continue

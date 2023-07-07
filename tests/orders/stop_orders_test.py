@@ -105,7 +105,7 @@ def test_stop_order_submit_triggering_bug(context, market, traders, order_param)
     logging.info(f" Stop Order events - {stop_order_events}")
 
     # Retrieve the stop orders
-    stop_orders_grpc = ordersMod.get_all_stop_orders(assert_response=False)
+    stop_orders_grpc = ordersMod.get_all_stop_orders(status="Pending", assert_response=False)
     logging.info(f"Stop orders retrieved via gRPC is {stop_orders_grpc}")
 
     # Try graphql
@@ -117,7 +117,7 @@ def test_stop_order_submit_triggering_bug(context, market, traders, order_param)
     stop_orders_rest = apiMod.api.get_rest(
         rest_base_url=settings.get_base_url()["data_rest_url"], urls=["/api/v2/stoporders"]
     )
-    logging.info(f"Stop orders retrieved via REST is {stop_orders_rest}")
+    logging.info(f"Stop orders retrieved via REST is {stop_orders_rest.text}")
 
 
 @pytest.mark.parametrize(

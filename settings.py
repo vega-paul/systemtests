@@ -43,6 +43,7 @@ GENESIS_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR)}/genesis_files")
 MAINNET_GENESIS_FILE = pathlib.Path(f"{ROOT_DIR}/vegacapsule/net_configs/mainnet/genesis.json")
 RESUME_CP_DIR = pathlib.Path(f"{NETWORK_HOME_PATH}/checkpoint")
 USE_CACHE = os.getenv("USE_CACHE", "").lower() == "true"
+USE_CACHE = "true"
 VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")
 VEGA_BIN = os.getenv("VEGA_BIN", f"{NETWORK_HOME_PATH}/../vega")
 VEGATOOLS_BIN = os.getenv("VEGATOOLS_BIN", f"{NETWORK_HOME_PATH}/../vegatools")
@@ -353,6 +354,37 @@ statusDict = {
     "Parked": {
         "Val": vega_pb2.Order.Status.STATUS_PARKED,
         "Name": vega_pb2.Order.Status.Name(vega_pb2.Order.Status.STATUS_PARKED),
+    },
+}
+
+stopOrderStatusDict = {
+    "Unspecified": {
+        "Val": vega_pb2.StopOrder.Status.STATUS_UNSPECIFIED,
+        "Name": vega_pb2.StopOrder.Status.Name(vega_pb2.StopOrder.Status.STATUS_UNSPECIFIED),
+    },
+    "Stopped": {
+        "Val": vega_pb2.StopOrder.Status.STATUS_STOPPED,
+        "Name": vega_pb2.StopOrder.Status.Name(vega_pb2.StopOrder.Status.STATUS_STOPPED),
+    },
+    "Pending": {
+        "Val": vega_pb2.StopOrder.Status.STATUS_PENDING,
+        "Name": vega_pb2.StopOrder.Status.Name(vega_pb2.StopOrder.Status.STATUS_PENDING),
+    },
+    "Expired": {
+        "Val": vega_pb2.StopOrder.Status.STATUS_EXPIRED,
+        "Name": vega_pb2.StopOrder.Status.Name(vega_pb2.StopOrder.Status.STATUS_EXPIRED),
+    },
+    "Cancelled": {
+        "Val": vega_pb2.StopOrder.Status.STATUS_CANCELLED,
+        "Name": vega_pb2.StopOrder.Status.Name(vega_pb2.StopOrder.Status.STATUS_CANCELLED),
+    },
+    "Rejected": {
+        "Val": vega_pb2.StopOrder.Status.STATUS_REJECTED,
+        "Name": vega_pb2.StopOrder.Status.Name(vega_pb2.StopOrder.Status.STATUS_REJECTED),
+    },
+    "Triggered": {
+        "Val": vega_pb2.StopOrder.Status.STATUS_TRIGGERED,
+        "Name": vega_pb2.StopOrder.Status.Name(vega_pb2.StopOrder.Status.STATUS_TRIGGERED),
     },
 }
 
