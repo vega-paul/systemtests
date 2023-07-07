@@ -951,8 +951,8 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
         tmout=time.time() + 15,
         rows_reqd=1,
     )
-    marketsTrading.wait_for_market_state(market_id=parent.id, expected_state="PENDING")
-    marketsTrading.wait_for_market_state(market_id=child2.id, expected_state="PENDING")
+    marketsTrading.wait_for_market_state(market_id=parent.id, expected_state="STATE_PENDING")
+    marketsTrading.wait_for_market_state(market_id=child2.id, expected_state="STATE_PENDING")
     ordersMod.reset_market(context, market=parent.id)
     ordersMod.reset_market(context, market=child2.id)
 
