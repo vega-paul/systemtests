@@ -131,7 +131,6 @@ class SpotMarketProposal(Proposal):
 
 
 class SpotMarket(Market):
-
     @timefunc
     def reset_market(self, state_reqd="TRADING_MODE_CONTINUOUS"):
         md = marketsTrading.get_market_data(marketId=self.id)

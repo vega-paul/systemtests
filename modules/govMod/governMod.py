@@ -1922,7 +1922,6 @@ class Market(Proposal):
 
 
 class Market:
-
     @classmethod
     def from_proposal(cls, proposal):
         """Returns a market from a proposal"""
