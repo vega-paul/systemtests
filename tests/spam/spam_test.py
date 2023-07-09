@@ -39,7 +39,6 @@ def delegator_more_than_spam():
     settings.context["delegator_more_than_spam"] = responses[0]
 
 
-
 @pytest.fixture()
 @timefunc
 def proposer_less_than_spam():
@@ -50,7 +49,6 @@ def proposer_less_than_spam():
     settings.context["proposer_less_than_spam"] = responses[0]
 
 
-
 @pytest.fixture()
 @timefunc
 def voter_less_than_spam():
@@ -59,7 +57,6 @@ def voter_less_than_spam():
     stakeholder_type = ("voter_less_than_spam", 1, less_than_min_spam_tokens)
     responses = networkMod.stakeholders(settings.context, stakeholder_type, force_new=False, deposit=False)
     settings.context["voter_less_than_spam"] = responses[0]
-
 
 
 @pytest.fixture()

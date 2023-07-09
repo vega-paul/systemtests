@@ -145,7 +145,6 @@ def get_base_urls():
         network_addr = "127.0.0.1"
         ganache_addr = network_addr
 
-
     if MAINNET_TEST_CASE:
         # The mainnet port definition. To see more details read the documentation in the
         # vegacapsule/readme.md file.

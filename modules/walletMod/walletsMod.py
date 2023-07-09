@@ -620,8 +620,6 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
         logging.info(f"Failed to login to wallet {trader=} {r.status_code} {r.text}")
         return r.text
     else:
-
-
         if check_only:
             r = wallet.checktx(req)
         else:
