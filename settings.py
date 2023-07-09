@@ -135,16 +135,19 @@ def get_base_urls():
     network_addr = "127.0.0.1"
     ganache_addr = "127.0.0.1"
     if len(VEGACAPSULE_NET_ADDR) > 0:
-        logging.info(f"INFO: Using VEGACAPSULE_NET_ADDR: {VEGACAPSULE_NET_ADDR}")
+        print(f"INFO: Using VEGACAPSULE_NET_ADDR: {VEGACAPSULE_NET_ADDR}")
         network_addr = VEGACAPSULE_NET_ADDR.strip()
         # Patch for WSL2. This is required because ganache is working in different
         # network than rest of the vega network because of docker.
         ganache_addr = "127.0.0.1" if check_network("127.0.0.1", 8545) else network_addr
     elif check_network("127.0.0.1"):
-        logging.info("INFO: Detected network running on address 127.0.0.1")
+        print("INFO: Detected network running on address 127.0.0.1")
         network_addr = "127.0.0.1"
         ganache_addr = network_addr
-
+    elif check_network("host.docker.internal"):
+        print("INFO: Detected network running on address host.docker.internal")
+        network_addr = "host.docker.internal"
+        ganache_addr = network_addr
 
     if MAINNET_TEST_CASE:
         # The mainnet port definition. To see more details read the documentation in the
