@@ -1284,7 +1284,7 @@ def test_datanode_with_network_history_disabled(context):
 @pytest.mark.full
 @pytest.mark.network_history
 @pytest.mark.iceberg
-def test_datanode_iceberg_orders(context, market, traders):
+def test_datanode_iceberg_and_stop_orders(context, market, traders):
     """
     All data pertaining to iceberg orders is saved and can be restored using the snapshot (0014-ORDT-035)
     API end points should be available to query initial peak size, minimum peak size, quantity,
@@ -1311,6 +1311,49 @@ def test_datanode_iceberg_orders(context, market, traders):
         post_only=False,
         reduce_only=False,
     )
+
+    # Now submit a stop order
+    ord_ref, id = ordersMod.stop_order_submit(
+        falls_below=False,
+        rises_above=True,
+        market_id=market,
+        price=970,
+        size=10,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="FOK",
+        expireInSecs=0,
+        rises_above_price=970,
+        falls_below_price=None,
+        falls_below_expiry_strategy="Submit",
+        confirm_order=False,
+        confirm_status=True,
+        post_only=False,
+        reduce_only=True,
+    )
+
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=10,
+        price=971,
+        side="Buy",
+        trader=context["traders"][2],
+        tforce="GTC",
+    )
+
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=10,
+        price=971,
+        side="Sell",
+        trader=context["traders"][3],
+        tforce="GTC",
+    )
+
+    # Now check and make sure the stop order is triggered
+    stop_order = ordersMod.get_stop_order_by_id()
     # Then wait for a new snapshot to be created
     utils.wait_for_new_snapshot()
 
