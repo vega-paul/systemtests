@@ -9,6 +9,7 @@ from modules.marketTrad.marketsTrading import (
     wait_for_market_state,
     get_market,
 )
+from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
@@ -182,7 +183,8 @@ def test_market_cancelled(
     sell_shape = [[13, "bestOfferPrice", 50], [5, "midPrice", 150]]
 
     # submit LP
-    result = ordersMod.ProvideLiquidity(
+    liq_prov = LiquidityProvider()
+    result = liq_prov.ProvideLiquidity(
         context,
         marketId=market.id,
         trader=ruser,
