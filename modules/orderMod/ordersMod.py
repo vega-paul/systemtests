@@ -756,20 +756,6 @@ def cancel_all_market_orders(context, market, side=None):
     logging.info(f"Cancel Orders processed in {time.time() - now}s")
 
 
-def cancel_all_lps_for_market(context, market):
-    all_lp_for_market = liq_prov.GetLiqProvOrders(context, marketId=market)
-    target_stake = marketsTrading.get_market_data(market)
-    default_lp = all_lp_for_market[0]
-    for lp_node in all_lp_for_market.get("liquidityProvisions").get("edges"):
-        if lp_node.get("node").get("status") != "STATUS_CANCELLED":
-            trader = utils.inverse_trader_lookup(context, lp_node["node"].get("partyId"))
-            liq_prov.LiqProvisionCancellation(
-                context,
-                trader,
-                marketId=market,
-            )
-
-
 def cancel_order_request(
     market=None,
     orderId=None,
