@@ -738,6 +738,7 @@ def check_user_banned_response_headers(response_headers=None, ban_duration=None,
     else:
         assert int(response_headers["Ratelimit-Retry-After"]) == ban_duration
 
+
 def catch_rpc_error(func):
     try:
         return func()
