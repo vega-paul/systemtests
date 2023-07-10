@@ -6,6 +6,7 @@ import pytest
 from concurrent.futures import ThreadPoolExecutor
 
 from modules.govMod import governMod
+from modules.lpMod import liqProvMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
@@ -13,7 +14,6 @@ from modules.streamsMod import streams
 from modules.orderMod import ordersMod
 from modules.streamsMod.streams import Stream, CandleDuration
 from modules.utils import utils
-from modules.vegacapsule import network
 from settings import busEventTypeDict
 
 executor = ThreadPoolExecutor()
@@ -227,8 +227,8 @@ async def test_liquidity_provisions_stream(context, market, stream_traders):
     party_id = None
     _, tr2 = stream_traders
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.liquidity_provisions, market, party_id)
-    pub_key = context["pubkeys"][tr2]
-    ordersMod.ProvideLiquidity(
+    liq_prov = liqProvMod.LiquidityProvider()
+    liq_prov.ProvideLiquidity(
         context,
         market,
         tr2,
