@@ -32,6 +32,7 @@ class LiquidityProvider:
     def __init__(self, marketId=None):
         self._api = apiMod.get_api()
         self.marketId = marketId
+        assert self.marketId is not None
 
     def NewCommitment(self, context, trader=None, commit_amount=None, fee=None, ref=None, error_msg=None):
         submission = cmd.LiquidityProvisionSubmission()
@@ -166,7 +167,7 @@ class LiquidityProvider:
     #  LiqProvisionCancellation > CancelCommitment
     #  LiqProvisionAmendment > AmendCommitment
     #  GetLiqProvOrders > GetLiqProviders
-    #
+    
     #  The methods below will be removed. LP orders are treated as regular orders and OrdersMod
     #  should be used to handle lp orders
     #  Methods to be removed:
