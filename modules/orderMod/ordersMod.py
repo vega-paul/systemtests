@@ -21,7 +21,16 @@ from modules.walletMod import walletsMod
 from modules.apiMod import apiMod
 from vega import vega_pb2 as vega
 from vega.commands.v1 import commands_pb2 as cmd
-from settings import sideDict, tifDict, orderTypeDict, peggOrdRef, busEventTypeDict, statusDict, orderErrorDict
+from settings import (
+    sideDict,
+    tifDict,
+    orderTypeDict,
+    peggOrdRef,
+    busEventTypeDict,
+    statusDict,
+    orderErrorDict,
+    stopOrderExpiryStrategyDict,
+)
 
 last_order_ref = None
 last_order_time = None
@@ -252,71 +261,329 @@ def pegged_order_submit(
     precision_offset_price = marketsTrading.apply_market_precision(market, pegOffset)
     precision_size = marketsTrading.apply_position_precision(market, size)
 
-    retry_order_count = 0
-    while retry_order_count < 3:
-        if ord_ref is None:
-            ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
-        submission = cmd.OrderSubmission(market_id=market)
-        submission.type = orderTypeDict.get(ordtype)["Val"]
-        submission.time_in_force = tifDict.get(tforce)["Val"]
-        submission.side = sideDict.get(side)["Val"]
-        submission.size = int(precision_size)
-        submission.reference = ord_ref
-        submission.pegged_order.reference = peggOrdRef.get(pegRef)["Val"]
-        submission.pegged_order.offset = str(precision_offset_price)
+    if ord_ref is None:
+        ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
+    submission = cmd.OrderSubmission(market_id=market)
+    submission.type = orderTypeDict.get(ordtype)["Val"]
+    submission.time_in_force = tifDict.get(tforce)["Val"]
+    submission.side = sideDict.get(side)["Val"]
+    submission.size = int(precision_size)
+    submission.reference = ord_ref
+    submission.pegged_order.reference = peggOrdRef.get(pegRef)["Val"]
+    submission.pegged_order.offset = str(precision_offset_price)
 
-        if expireInSecs:
-            if isinstance(expireInSecs, int):
-                submission.expires_at = (
-                    int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) + int(expireInSecs) * 1000000000
-                )
-                # 120000000000
-            else:
-                submission.expires_at = int(expireInSecs)
-
-        req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
-        logging.info(f"Submitting Pegged order with ref: {ord_ref} {req}")
-        wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-        if "txHash" not in wallet_response:
-            if confirm_order:
-                raise AssertionError(f"Error submitting pegged order. Wallet returned: {wallet_response}")
-            return wallet_response
-        if error_msg:
-            txHash = wallet_response["txHash"]
-            tx_error = utils.find_failed_transaction_by_hash(txHash)
-            assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
-            assert (
-                error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
-            ), f"Error message mismatch {error_msg} in {tx_error}"
-
-        if confirm_order:
-            logging.info(f"Confirming pegged order {ord_ref}")
-            try:
-                ord_id = find_and_verify_order_event(
-                    context,
-                    market=market,
-                    trader=trader,
-                    size=precision_size,
-                    pegOrdRef=pegRef,
-                    pegOrdOff=precision_offset_price,
-                    ordRef=ord_ref,
-                    tforce=tforce,
-                    ordtype=ordtype,
-                    status=confirm_status,
-                    already_scaled=True,
-                )
-            except Exception as e:
-                if "Could not find expected order event" in str(e):
-                    trace_missing_order(ord_ref, pubkey, txHash)
-                raise
-            if ord_id is not None:
-                break
-            retry_order_count += 1
-            logging.info(f"Pegged Order confirm failed - retrying...{retry_order_count}")
+    if expireInSecs:
+        if isinstance(expireInSecs, int):
+            submission.expires_at = (
+                int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) + int(expireInSecs) * 1000000000
+            )
         else:
-            break
+            submission.expires_at = int(expireInSecs)
+
+    req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
+    logging.info(f"Submitting Pegged order with ref: {ord_ref} {req}")
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    if "txHash" not in wallet_response:
+        if confirm_order:
+            raise AssertionError(f"Error submitting pegged order. Wallet returned: {wallet_response}")
+        return wallet_response
+    if error_msg:
+        txHash = wallet_response["txHash"]
+        tx_error = utils.find_failed_transaction_by_hash(txHash)
+        assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
+        assert (
+            error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+        ), f"Error message mismatch {error_msg} in {tx_error}"
+
+    if confirm_order:
+        logging.info(f"Confirming pegged order {ord_ref}")
+        try:
+            ord_id = find_and_verify_order_event(
+                context,
+                market=market,
+                trader=trader,
+                size=precision_size,
+                pegOrdRef=pegRef,
+                pegOrdOff=precision_offset_price,
+                ordRef=ord_ref,
+                tforce=tforce,
+                ordtype=ordtype,
+                status=confirm_status,
+                already_scaled=True,
+            )
+        except Exception as e:
+            if "Could not find expected order event" in str(e):
+                trace_missing_order(ord_ref, pubkey, txHash)
+            raise
     if confirm_order:
         assert ord_id is not None, f"Unable to confirm pegged order from events after retries"
+        return_params = ord_ref, ord_id
+    else:
+        return_params = ord_ref
+    if confirm_datanode:
+        Get_Order_ByRef(ord_ref)
+    else:
+        set_last_order(ord_ref)
+    return return_params
+
+
+def iceberg_order_submit(
+    context,
+    market=None,
+    size=1,
+    side=None,
+    trader=None,
+    tforce=None,
+    expireInSecs=None,
+    pegRef=None,
+    pegOffset=None,
+    confirm_order=True,
+    confirm_status=None,
+    confirm_datanode=False,
+    ord_ref=None,
+    ordtype="Limit",
+    error_msg=None,
+    wallet_error_msg=None,
+    peak_size=None,
+    minimum_visible_size=None,
+    already_scaled=False,
+    price=None,
+    post_only: bool = False,
+    reduce_only: bool = False,
+):
+    pubkey = context["pubkeys"][trader]
+    ord_id = None
+
+    if not already_scaled:
+        precision_price = marketsTrading.apply_market_precision(market, price)
+        precision_size = marketsTrading.apply_position_precision(market, size)
+        precision_peak_size = marketsTrading.apply_position_precision(market, peak_size)
+        precision_minimum_visible = marketsTrading.apply_position_precision(market, minimum_visible_size)
+    else:
+        precision_price = price
+        precision_size = size
+        precision_peak_size = peak_size
+        precision_minimum_visible = minimum_visible_size
+
+    if ord_ref is None:
+        ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
+    submission = cmd.OrderSubmission(market_id=market)
+    submission.type = orderTypeDict.get(ordtype)["Val"]
+    submission.time_in_force = tifDict.get(tforce)["Val"]
+    submission.side = sideDict.get(side)["Val"]
+    submission.size = precision_size
+    submission.reference = ord_ref
+    try:
+        submission.iceberg_opts.peak_size = precision_peak_size
+        submission.iceberg_opts.minimum_visible_size = precision_minimum_visible
+    except ValueError as e:
+        assert wallet_error_msg in str(e)
+        return None, None
+    submission.price = str(precision_price)
+    submission.post_only = post_only
+    submission.reduce_only = reduce_only
+
+    if expireInSecs:
+        if isinstance(expireInSecs, int):
+            submission.expires_at = (
+                int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) + int(expireInSecs) * 1000000000
+            )
+        else:
+            submission.expires_at = int(expireInSecs)
+
+    req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
+    logging.info(f"Submitting iceberg order with ref: {ord_ref} {req}")
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    if wallet_error_msg:
+        assert wallet_error_msg in wallet_response
+        return False, False
+    if "txHash" not in wallet_response:
+        if confirm_order:
+            raise AssertionError(f"Error submitting iceberg order. Wallet returned: {wallet_response}")
+        return wallet_response
+    if error_msg:
+        txHash = wallet_response["txHash"]
+        tx_error = utils.find_failed_transaction_by_hash(txHash)
+        assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
+        assert (
+            error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+        ), f"Error message mismatch {error_msg} in {tx_error}"
+
+    if confirm_order:
+        logging.info(f"Confirming iceberg order {ord_ref}")
+        try:
+            ord_id = find_and_verify_order_event(
+                context,
+                market=market,
+                trader=trader,
+                size=precision_size,
+                pegOrdRef=pegRef,
+                ordRef=ord_ref,
+                tforce=tforce,
+                ordtype=ordtype,
+                status=confirm_status,
+                already_scaled=True,
+                post_only=post_only,
+                reduce_only=reduce_only,
+            )
+        except Exception as e:
+            if "Could not find expected order event" in str(e):
+                trace_missing_order(ord_ref, pubkey, txHash)
+            raise
+    if confirm_order:
+        assert ord_id is not None, f"Unable to confirm iceberg order from events after retries"
+        return_params = ord_ref, ord_id
+    else:
+        return_params = ord_ref
+    if confirm_datanode:
+        Get_Order_ByRef(ord_ref)
+    else:
+        set_last_order(ord_ref)
+    return return_params
+
+
+def stop_order_submit(
+    falls_below=True,
+    rises_above=True,
+    falls_below_expiry_strategy="Cancel",
+    falls_below_trailing_percent=0.5,
+    falls_below_price=None,
+    rises_above_expiry_strategy="Cancel",
+    rises_above_trailing_percent=0.5,
+    rises_above_price=None,
+    market_id=None,
+    size=1,
+    side=None,
+    trader=None,
+    tforce=None,
+    expireInSecs=None,
+    pegRef=None,
+    pegOffset=None,
+    confirm_order=True,
+    confirm_status=None,
+    confirm_datanode=False,
+    ord_ref=None,
+    ordtype="Limit",
+    error_msg=None,
+    wallet_error_msg=None,
+    already_scaled=False,
+    price=None,
+    post_only: bool = False,
+    reduce_only: bool = False,
+):
+    pubkey = settings.context["pubkeys"][trader]
+    ord_id = None
+
+    if falls_below:
+        if falls_below_trailing_percent is None and falls_below_price is None:
+            assert False, f"Both training percentage and price can't be None, please provide one of the values."
+
+    if rises_above:
+        if rises_above_trailing_percent is None and rises_above_price is None:
+            assert False, f"Both training percentage and price can't be None, please provide one of the values."
+
+    if not already_scaled:
+        precision_price = marketsTrading.apply_market_precision(market_id, price)
+        precision_size = marketsTrading.apply_position_precision(market_id, size)
+        precision_rises_above_price = marketsTrading.apply_position_precision(market_id, rises_above_price)
+        precision_falls_below_price = marketsTrading.apply_position_precision(market_id, falls_below_price)
+    else:
+        precision_price = price
+        precision_size = size
+        precision_rises_above_price = rises_above_price
+        precision_falls_below_price = falls_below_price
+
+    if ord_ref is None:
+        ord_ref = f"{settings.context['current_test_name']}-{str(uuid.uuid4())[:8]}"
+
+    if expireInSecs > 0:
+        if isinstance(expireInSecs, int):
+            expires_at = int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) + int(expireInSecs) * 1000000000
+        else:
+            expires_at = int(expireInSecs)
+    else:
+        expires_at = int(expireInSecs)
+
+    submission = cmd.StopOrdersSubmission()
+
+    if rises_above:
+        submission.rises_above.expires_at = expires_at
+        submission.rises_above.expiry_strategy = stopOrderExpiryStrategyDict.get(rises_above_expiry_strategy)["Val"]
+        if rises_above_price is not None:
+            submission.rises_above.price = str(precision_rises_above_price)
+        else:
+            submission.rises_above.trailing_percent_offset = str(rises_above_trailing_percent)
+
+        submission.rises_above.order_submission.type = orderTypeDict.get(ordtype)["Val"]
+        submission.rises_above.order_submission.time_in_force = tifDict.get(tforce)["Val"]
+        submission.rises_above.order_submission.market_id = market_id
+        submission.rises_above.order_submission.side = sideDict.get(side)["Val"]
+        submission.rises_above.order_submission.size = precision_size
+        submission.rises_above.order_submission.reference = ord_ref
+        submission.rises_above.order_submission.price = str(precision_price)
+        submission.rises_above.order_submission.post_only = post_only
+        submission.rises_above.order_submission.reduce_only = reduce_only
+
+    if falls_below:
+        submission.falls_below.expires_at = expires_at
+        submission.falls_below.expiry_strategy = stopOrderExpiryStrategyDict.get(falls_below_expiry_strategy)["Val"]
+        if falls_below_price is not None:
+            submission.falls_below.price = str(precision_falls_below_price)
+        else:
+            submission.falls_below.trailing_percent_offset = str(falls_below_trailing_percent)
+
+        submission.falls_below.order_submission.type = orderTypeDict.get(ordtype)["Val"]
+        submission.falls_below.order_submission.time_in_force = tifDict.get(tforce)["Val"]
+        submission.falls_below.order_submission.market_id = market_id
+        submission.falls_below.order_submission.side = sideDict.get(side)["Val"]
+        submission.falls_below.order_submission.size = precision_size
+        submission.falls_below.order_submission.reference = ord_ref
+        submission.falls_below.order_submission.price = str(precision_price)
+        submission.falls_below.order_submission.post_only = post_only
+        submission.falls_below.order_submission.reduce_only = reduce_only
+
+    req = {"stopOrdersSubmission": MessageToDict(submission, including_default_value_fields=True)}
+
+    logging.info(f"Submitting stop order with ref: {ord_ref} {req}")
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, trader, req)
+    if wallet_error_msg:
+        assert wallet_error_msg in wallet_response
+        return False, False
+    if "txHash" not in wallet_response:
+        if confirm_order:
+            raise AssertionError(f"Error submitting stop order. Wallet returned: {wallet_response}")
+        return wallet_response
+    if error_msg:
+        txHash = wallet_response["txHash"]
+        tx_error = utils.find_failed_transaction_by_hash(txHash)
+        assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
+        assert (
+            error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+        ), f"Error message mismatch {error_msg} in {tx_error}"
+
+    if confirm_order:
+        logging.info(f"Confirming stop order {ord_ref}")
+        try:
+            ord_id = find_and_verify_order_event(
+                settings.context,
+                market=market_id,
+                trader=trader,
+                size=precision_size,
+                pegOrdRef=pegRef,
+                ordRef=ord_ref,
+                tforce=tforce,
+                ordtype=ordtype,
+                status=confirm_status,
+                already_scaled=True,
+                post_only=post_only,
+                reduce_only=reduce_only,
+            )
+        except Exception as e:
+            if "Could not find expected order event" in str(e):
+                trace_missing_order(ord_ref, pubkey, txHash)
+            raise
+    if confirm_order:
+        assert ord_id is not None, f"Unable to confirm stop order from events after retries"
         return_params = ord_ref, ord_id
     else:
         return_params = ord_ref
@@ -1533,6 +1800,7 @@ def LiqProvisionSubmission(
 
 
 def LiqProvisionCancellation(context, trader, marketId=None):
+    logging.info(f"Submitting LP order cancellation {marketId=} {trader=}")
     submission = cmd.LiquidityProvisionCancellation(market_id=marketId)
     req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
@@ -1584,64 +1852,98 @@ def LiqProOrderShapes(shapeL=None, market=None, prec=None):
     return ordList
 
 
-@timefunc
-def top_up_lp_provider(context, market, lp_provider=None, exception=False):
-    """Ensures the supplied market has a liquidity profile for the supplied provider, and tops up the provider if
-    it is already providing liquidity on this market, if needed."""
-    # check if LP already exists - if so top up -else it may undeploy
+def log_and_check_lp_status(lp):
+    if "edges" in lp["liquidityProvisions"]:
+        if len(lp["liquidityProvisions"]["edges"]) > 0:
+            lp_commitment = lp["liquidityProvisions"]["edges"][0]["node"]["commitmentAmount"]
+            lp_fee = lp["liquidityProvisions"]["edges"][0]["node"]["fee"]
+            lp_id = lp["liquidityProvisions"]["edges"][0]["node"]["id"]
+            lp_party_id = lp["liquidityProvisions"]["edges"][0]["node"]["partyId"]
+            lp_status = lp["liquidityProvisions"]["edges"][0]["node"]["status"]
+            lp_ref = lp["liquidityProvisions"]["edges"][0]["node"]["reference"]
+            logging.info(f"Market LP {lp_status=} {lp_id=} {lp_ref=} {lp_commitment=} {lp_fee=} {lp_party_id=}")
+            assert lp_status in [
+                "STATUS_PENDING",
+                "STATUS_ACTIVE",
+                "STATUS_UNDEPLOYED",
+            ], "LP is not in a recoverable status!!"
 
-    if lp_provider is None:
-        proposer_pk = governMod.GetProposalByID(market)["data"]["proposal"]["partyId"]
-        lp_wallet_id = utils.inverse_trader_lookup(context, proposer_pk)
+        else:
+            logging.info(f"No LP data to log")
     else:
-        lp_wallet_id = lp_provider
+        logging.info(f"LP API returns empty response - no data to log")
 
-    lp = marketsTrading.GetLiqProvOrders(context, partyId=lp_wallet_id, marketId=market)
-    asset = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
 
-    if len(lp["liquidityProvisions"]["edges"]) > 0:
+@timefunc
+def top_up_default_lp_provider(context, market, exception=False):
+    """
+    Checks if a default LP exists for the marketEnsures the supplied market has a liquidity profile for the supplied provider, and tops up the provider if
+    If not we create one using proposer as the LP provider
+    if we find the LP we top the feeShare party from the LP data to avoid the LP cancelling
+    """
+    ref = "default_market_lp"
+
+    logging.info(f"Search for existing market {ref} LPs and topup or create one {market=} {exception=}")
+
+    lp = marketsTrading.GetLiqProvOrders(context, live=False, reference=ref, marketId=market, max_wait=10)
+    assetId = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"][
+        "settlementAsset"
+    ]
+
+    found_lp = False
+    if "edges" in lp["liquidityProvisions"]:
+        if len(lp["liquidityProvisions"]["edges"]) > 0:
+            found_lp = True
+
+    if found_lp:
+        log_and_check_lp_status(lp)
+        lp_provider = lp["liquidityProvisions"]["edges"][0]["node"]["partyId"]
+        lp_wallet_id = utils.inverse_trader_lookup(context, lp_provider)
         logging.info(
-            f"Found an LP so topping up LP provider to reduce risk of distressing the party and undeploying LP"
+            f"Found a Market LP {ref} topping up party to reduce risk of distressing the party and undeploying LP"
         )
         # setup/topup lp_provider if provided
-        asset_name = next((key for key, value in context.items() if value == asset))
+        logging.info("Attempting LP party top-up")
+        asset_name = next((key for key, value in context.items() if value == assetId))
         networkMod.top_up_asset_balance([lp_wallet_id], asset=asset_name, min_required=100000000)
 
+        # recheck LP
+        lp = marketsTrading.GetLiqProvOrders(context, live=False, partyId=lp_wallet_id, marketId=market, max_wait=10)
+        log_and_check_lp_status(lp)
+
     else:
-        logging.info(f"Market has no LP for provider - will create one {market}/{lp_wallet_id}")
-        return provide_default_liquidity(market, lp_wallet_id, exception=exception)
+        proposer = governMod.GetProposalByID(propID=market)["data"]["proposal"]["partyId"]
+        wallet_id = utils.inverse_trader_lookup(context, proposer)
+        logging.info(f"Market has no LP for provider {lp=} - will create one {market} using proposer {wallet_id}")
+        liqProv = marketsTrading.build_liq_profile(assetId)
 
-
-def provide_default_liquidity(market, lp_wallet_id, exception=False):
-    """Provides a default liquidity profile to the supplied market with the supplied wallet id."""
-    ref = "default_market_lp"
-    asset = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
-    liqProv = marketsTrading.build_liq_profile(asset)
-
-    result = ProvideLiquidity(
-        settings.get_context(),
-        marketId=market,
-        trader=lp_wallet_id,
-        commitment=liqProv.get("commitment"),
-        fee=liqProv.get("fee"),
-        buyshape=liqProv.get("buy_shape"),
-        sellshape=liqProv.get("sell_shape"),
-        ref=ref,
-        already_scaled=True,
-    )
-    if exception:
+        result = ProvideLiquidity(
+            context,
+            marketId=market,
+            trader=wallet_id,
+            commitment=liqProv.get("commitment"),
+            fee=liqProv.get("fee"),
+            buyshape=liqProv.get("buy_shape"),
+            sellshape=liqProv.get("sell_shape"),
+            ref=ref,
+            already_scaled=True,
+        )
+        if exception:
+            return result
+        assert "transactionHash" in result, f"ProvideLiquidity trx failed {result}"
+        scan_hash = result["transactionHash"]
+        lp_event = utils.scan_events("BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, rows_reqd=1)
+        if len(lp_event) > 0:
+            assert "STATUS_PENDING" in lp_event[0]
+            lp = marketsTrading.GetLiqProvOrders(context, live=False, partyId=wallet_id, marketId=market, max_wait=10)
+            log_and_check_lp_status(lp)
+            return result
+        else:
+            tx_err = utils.find_tx_errors([market, ref])
+            raise AssertionError(
+                f"Could not find liquidityProvisionSubmission event for confirmation {ref=} {tx_err=} {market=} {scan_hash=}"
+            )
         return result
-    assert "transactionHash" in result, f"ProvideLiquidity trx failed {result}"
-    lp_event = utils.scan_events(
-        "BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, tx_hash=result["transactionHash"], rows_reqd=1
-    )
-    if len(lp_event) > 0:
-        assert "STATUS_PENDING" in lp_event[0]
-        return result
-    else:
-        tx_err = utils.find_tx_errors([market, ref])
-        raise AssertionError(f"Could not find liquidityProvisionSubmission event for confirmation {tx_err=}")
-    return result
 
 
 def ProvideLiquidity(
@@ -1652,10 +1954,11 @@ def ProvideLiquidity(
     fee=None,
     buyshape=None,
     sellshape=None,
-    ref="",
+    ref=None,
     already_scaled=False,
     error_msg=None,
 ):
+    assert commitment is not None, "Must provide commitment when creating an LP"
     bshp = LiqProOrderShapes(buyshape, market=marketId)
     sshp = LiqProOrderShapes(sellshape, market=marketId)
     if not already_scaled:
@@ -1666,7 +1969,7 @@ def ProvideLiquidity(
         commitment_prec = commitment
     # Most places from where this function is called, the ref is set to some random 10 characters
     # This now is being replaced by a more meaningful reference
-    if ref != "default_liqprov":
+    if ref is None:
         ref = f"LIQPROV-{context['current_test_name'][:82]}-{str(uuid.uuid4())[:8]}"
     return LiqProvisionSubmission(
         context,
@@ -1808,8 +2111,14 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
     logging.info(f"Provide market liquidity - submit orders to provide price and volume to market")
     _tr = context["auction_volume_traders"]
 
-    logging.info(f"Lets now create orders to price price and liquidity")
+    # ensure market exists on datanode
+    marketsTrading.get_market(marketId)
 
+    # check LP state
+    lp = marketsTrading.GetLiqProvOrders(context, live=False, marketId=marketId, max_wait=10)
+    log_and_check_lp_status(lp)
+
+    logging.info(f"Lets now create orders to price price and liquidity {marketId}")
     order_profile_dict = [
         {"market": marketId, "size": 5, "price": 1001, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
         {"market": marketId, "size": 5, "price": 951, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
@@ -1824,7 +2133,6 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
     passive_id = order_list[0][1]
     aggressive_id = order_list[1][1]
     marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
-    marketsTrading.market_check(marketId)
 
 
 def GetOrdersByParty(pubkey, expected=False, wait=20):
@@ -1865,15 +2173,20 @@ def reset_market(
     top_up_lp=True,
     cancel_lps=True,
 ):
-    current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
-    logging.info(f"Reset - target state {state_reqd} current state {current_state} {market}")
+    md = marketsTrading.get_market_data(marketId=market)
+    current_state = md["marketTradingMode"]
+    market_state = md["marketState"]
+    supplied_stake = md["suppliedStake"]
+    target_stake = md["targetStake"]
+    lp_fee = md["liquidityProviderFeeShare"]
+    logging.info(f"Current market data {current_state=} {market_state=} {target_stake=} {supplied_stake=} {lp_fee=}")
 
     if cancel_lps:
         # remove all additional LPs if added
         cancel_additional_lps(context, market)
 
     if top_up_lp:
-        top_up_lp_provider(context, market)
+        top_up_default_lp_provider(context, market)
 
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
@@ -2113,7 +2426,7 @@ def batch_transaction_submit(
     return wallet_response["txHash"]
 
 
-def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, market=None) -> int:
+def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, **kwargs) -> int:
     """
     Trading scenario to closeout a party, empty accounts and transfer tokens to insurance pool
 
@@ -2122,6 +2435,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
     2. buy_provider trades with sell_provider to change mark price and because mark price changed, MTM happens, designated_loser is closed-out and network trades are produced
     3. Network trades with designated_loser
     4. Network trades with buy_provider
+
     """
 
     aux_deposit = 1000000
@@ -2186,7 +2500,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
         dec=0,
         pos_dec=0,
         liqProv=liqProvDict,
-        oracle=oracle,
+        oracle=kwargs.get("oracle", None),
     )
     market.propose(proposer)
 
@@ -2335,7 +2649,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, oracle=None, m
     accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "General", context[asset_name], 0)
     accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "Margin", context[asset_name], 0)
     logging.info(f"Insurance pool value now {insurance_pool_bal} for {market.id}")
-    return market.id, insurance_pool_bal
+    return market, insurance_pool_bal
 
 
 def wait_for_all_lp_status(context, market, status="STATUS_STOPPED", timeout=10):
@@ -2354,3 +2668,15 @@ def wait_for_all_lp_status(context, market, status="STATUS_STOPPED", timeout=10)
             # all match so lets return
             return
     raise AssertionError(f"Unable to confirm LP orders are all at {status=} {market=}")
+
+
+def assert_iceberg_order_fields(iceberg_order=None):
+    assert int(iceberg_order["icebergOrder"].get("peakSize")) > 0, f"Iceberg order peakSize field not found"
+    assert (
+        int(iceberg_order["icebergOrder"].get("minimumVisibleSize")) > 0
+    ), f"Iceberg order minimumVisibleSize field not found"
+    assert (
+        int(iceberg_order["icebergOrder"].get("reservedRemaining")) > 0
+    ), f"Iceberg order reservedRemaining field not found"
+    assert int(iceberg_order.get("size")) > 0, f"Iceberg order size field not found"
+    assert int(iceberg_order.get("remaining")) > 0, f"Iceberg order remaining field not found"

@@ -5,7 +5,7 @@ import os
 import modules.vegacapsule.commands as vegacapsule
 import modules.vegacapsule.vega_commands as vega_commands
 from modules.networkMod import networkMod
-from modules.lnlMod.lnlMod import json_compare
+from modules.lnlMod.lnlMod import json_compare, check_duplicated_accounts
 from modules.vegacapsule import network
 from modules.acctsMod import accountsMod
 from modules.utils import utils
@@ -14,15 +14,6 @@ from string import Template
 from modules.utils.dicts import sort_dict
 import pathlib
 
-# Release is pushed in the pipeline. Pipeline also exposes two additional environment variables:
-# - PROTOCOL_UPGRADE_EXTERNAL_RELEASE_REPOSITORY - repository, where release is pushed
-# - PROTOCOL_UPGRADE_EXTERNAL_RELEASE_VERSION - release tag
-protocol_upgrade_release_repository = (
-    os.environ["PROTOCOL_UPGRADE_EXTERNAL_RELEASE_REPOSITORY"]
-    if "PROTOCOL_UPGRADE_EXTERNAL_RELEASE_REPOSITORY" in os.environ
-    and os.environ["PROTOCOL_UPGRADE_EXTERNAL_RELEASE_REPOSITORY"] != ""
-    else "vegaprotocol/vega-dev-releases"
-)
 
 # The default version(vega-v99.99.0+dev) is created by the makefile
 protocol_upgrade_release_version = (
@@ -105,10 +96,7 @@ def check_accounts(api_accounts):
             and acc["type"] == account["type"]
             and account["asset"] == account["asset"]
         ]
-
-        assert len(all_party_accounts) == 1, "Multiple accounts found for (owner: {}, type: {}, asset: {})".format(
-            account["owner"], account["type"], account["asset"]
-        )
+        check_duplicated_accounts(all_party_accounts)
 
 
 def compare_markets(before_pup, after_pup):
@@ -120,12 +108,62 @@ def compare_markets(before_pup, after_pup):
     ), "Invalid number of markets before and after protocol upgrade"
 
     markets_before_pup = sorted(before_pup["markets"], key=lambda set: (set["id"]))
-
     markets_after_pup = sorted(after_pup["markets"], key=lambda set: (set["id"]))
 
     assert not json_compare(
-        markets_before_pup, markets_after_pup
+        json1=markets_before_pup,
+        json2=markets_after_pup,
+        exclude=["tradingMode", "state"],
     ), "Markets does not match before and after protocol upgrade"
+
+    # Market tradingMode can change from TRADING_MODE_NO_TRADING to TRADING_MODE_OPENING_AUCTION
+    # and the market state can chcange from STATE_PROPOSED to STATE_PENDING
+    markets_before_pup_dict = {market["id"]: market for market in markets_before_pup}
+    markets_after_pup_dict = {market["id"]: market for market in markets_after_pup}
+    for market_id in markets_before_pup_dict:
+        assert market_id in markets_after_pup_dict
+        market_before_pup = markets_after_pup_dict.get(market_id)
+        market_after_pup = markets_after_pup_dict.get(market_id)
+
+        if market_before_pup["tradingMode"] == "TRADING_MODE_NO_TRADING":
+            logging.info(
+                "Checking market trading mode transition for market {}. {} -> {}".format(
+                    market_id, market_before_pup["tradingMode"], market_after_pup["tradingMode"]
+                )
+            )
+
+            assert market_after_pup["tradingMode"] in [
+                "TRADING_MODE_NO_TRADING",
+                "TRADING_MODE_OPENING_AUCTION",
+            ], "Invalid market tradingMode transition. Mode changed from {} to {}".format(
+                market_before_pup["tradingMode"], market_after_pup["tradingMode"]
+            )
+        elif market_before_pup["tradingMode"] != market_after_pup["tradingMode"]:
+            assert False, "Different market({}) tradingMode beffore and after upgrade: got {}, {} expected".format(
+                market_id, market_after_pup["tradingMode"], market_before_pup["tradingMode"]
+            )
+
+        logging.info("Tradning mode for market {} did not change during the protocol upgrade".format(market_id))
+
+        if market_before_pup["state"] == "STATE_PROPOSED":
+            logging.info(
+                "Checking market state transition. {} -> {}".format(
+                    market_before_pup["state"], market_after_pup["state"]
+                )
+            )
+
+            assert market_after_pup["state"] in [
+                "STATE_PROPOSED",
+                "STATE_PENDING",
+            ], "Invalid market state transition. Canged from {} to {}".format(
+                market_before_pup["state"], market_after_pup["state"]
+            )
+        elif market_before_pup["state"] != market_after_pup["state"]:
+            assert False, "Different market({}) state beffore and after upgrade: got {}, {} expected".format(
+                market_id, market_after_pup["state"], market_before_pup["state"]
+            )
+
+        logging.info("State for market {} did not change during the protocol upgrade".format(market_id))
 
 
 def compare_accounts(before_pup, after_pup):
@@ -150,6 +188,11 @@ def compare_accounts(before_pup, after_pup):
 
 
 def compare_parties_stake(before_pup, after_pup):
+    known_broken_parties = {
+        # https://github.com/vegaprotocol/vega/pull/8662/files
+        "fc11eb9935f013380d3880cd6eb2a3d92018acea08164c2b963b04001e92cc6b": "-600000000000000000000"
+    }
+
     assert len(before_pup) == 1
     assert len(after_pup) == 1
     assert "partiesStake" in before_pup[0], "Invalid response from parties stake API before pup"
@@ -166,8 +209,11 @@ def compare_parties_stake(before_pup, after_pup):
         after_pup[0]["partiesStake"], key=lambda set: (set["party"] + set["currentStakeAvailable"])
     )
 
+    good_linking_before_pup = [value for value in linking_before_pup if value["party"] not in known_broken_parties]
+    good_linking_after_pup = [value for value in linking_after_pup if value["party"] not in known_broken_parties]
+
     assert not json_compare(
-        linking_before_pup, linking_after_pup
+        good_linking_before_pup, good_linking_after_pup
     ), "Compared stake linking before and after protocol upgrade are not the same"
 
 
@@ -315,23 +361,14 @@ def do_protocol_upgrade():
         if "Visor" not in node or node["Visor"] is None or "ConfigFilePath" not in node["Visor"]:
             assert False, f"Protocol upgrade cannot be done. Node {node['Name']} does not use vegavisor"
 
-    assert (
-        protocol_upgrade_release_repository != ""
-    ), "Env variable PROTOCOL_UPGRADE_EXTERNAL_RELEASE_REPOSITORY is missing"
-    assert protocol_upgrade_release_version != "", "Env variable PROTOCOL_UPGRADE_EXTERNAL_RELEASE_VERSION is missing"
+    future_binary_path = pathlib.Path(settings.NETWORK_HOME_PATH.parent, protocol_upgrade_release_version)
+    assert pathlib.Path(
+        future_binary_path
+    ).exists(), f"Need {protocol_upgrade_release_version} available to run these tests."
 
-    # For auto_install feature we do not need to prepare visor folders as visor have to do it when downloading binaries.
-    # Binaries should be also uploaded to externall repository(by the pipeline or in other way) before this step is executed
-    future_tag = protocol_upgrade_release_version
-    if not auto_install:
-        future_binary_path = pathlib.Path(settings.NETWORK_HOME_PATH.parent, protocol_upgrade_release_version)
-        assert pathlib.Path(
-            future_binary_path
-        ).exists(), f"Need {protocol_upgrade_release_version} available to run these tests."
-
-        run_config = prepare_visor_run_config(future_binary_path)
-        future_tag = vega_commands.get_sem_version(future_binary_path)
-        network.Network.protocol_upgrade(run_config_path=run_config, release_tag=future_tag)
+    run_config = prepare_visor_run_config(future_binary_path)
+    future_tag = vega_commands.get_sem_version(future_binary_path)
+    network.Network.protocol_upgrade(run_config_path=run_config, release_tag=future_tag)
 
     statistics = networkMod.get_api_statistics().statistics
 

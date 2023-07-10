@@ -101,15 +101,26 @@ def write_line(line):
 @pytest.fixture(scope="session")
 def context(request):
     logging.info(f"use_cache is set to: {USE_CACHE}")
-    c = {}
-    if USE_CACHE:
-        c = request.config.cache.get("context", c)
+    c = get_cached_context(request)
     settings.context = c
     network.Network.context_setup(c)
     yield c
     # No matter what, mark the context to be cached at the end of the test.
     request.config.cache.set("context", c)
     logging.info(f"Cache saving {c}")
+
+
+def get_cached_context(request):
+    """Returns the context object cached by previous tests, if it still applies."""
+    c = {}
+    if USE_CACHE:
+        c = request.config.cache.get("context", c)
+        # Check if old context is still valid: i.e: Did we restart the network, but still using USE_CACHE? If so, reset.
+        if "AssetID" in c:
+            if astsMod.get_asset_by_id(asset=c["AssetID"], timeout=1) is None:
+                logging.info(f"Resetting context because it isn't valid for this network")
+                c.clear()
+    return c
 
 
 @pytest.fixture
@@ -175,16 +186,14 @@ def asset(context):
 def market(context):
     try:
         return governMod.market(context, reset=True)
-    except Exception as e:
-        # For a very specific kind of failure, if we detect it in this fixture, we'd like to workaround.
-        if "Core did not match orders" in str(e):
-            market = context["MarketID"]
-            market_data = marketsTrading.get_market_data(market)
-            if market_data["extensionTrigger"] == "AUCTION_TRIGGER_LIQUIDITY_TARGET_NOT_MET":
-                # TODO: Fix this rather than grabbing a new market, and/or log the error as a failure at the end,
-                #  perhaps?
-                logging.warning("Previous test left market in unrecoverable state. Creating a new market.")
-                return governMod.market(context, create_new=True)
+    except Exception:
+        if "MarketID" in context:
+            logging.error(
+                f"Cleaning market from context in the hope one polluted market doesn't bring down a whole test run"
+            )
+            logging.error(f"Removed market from context: {context.pop('MarketID')}")
+        # Still raise the error. We were only hoping to clean up test state for future tests. We should still raise it.
+        raise
 
 
 @pytest.fixture(scope="function")

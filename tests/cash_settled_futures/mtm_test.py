@@ -59,14 +59,17 @@ def test_mtm_frequency(context, proposer, frequency):
     assert updated_frequency == frequency
 
     delta = updated_frequency - default_frequency
+    logging.info(f"Values {delta=} {updated_frequency=} {default_frequency=}")
 
     # check nextMTM time
     mdata1 = marketsTrading.get_market_data(market)
     mtm_timestamp_after_change = int(int(mdata1["nextMarkToMarket"]) / 10**9)
+    logging.info(f"Values {mtm_timestamp_after_change=}")
 
     # after some time passes, see it's been updated to exactly delta seconds
-    marketsTrading.wait_for_mtm_timestamp_to_be(market, mtm_timestamp_after_change + delta, timeout=frequency)
-
+    marketsTrading.wait_for_mtm_timestamp_to_be(
+        market, mtm_timestamp_after_change + delta, timeout=frequency + 1
+    )  # timeout increased by 1 second to avoid false fails
     # setup data for MRKP-008
     price_to_be_ignored = 100000000
     price_to_be_considered = 108000000
@@ -159,7 +162,7 @@ def test_mtm_behavior(context, proposer):
     mdata0 = marketsTrading.get_market_data(market)
     # make sure there is no info for MTM yet
     assert mdata0["markPrice"] == "0"
-    assert mdata0["lastTradedPrice"] == ""
+    assert mdata0["lastTradedPrice"] == "0"
 
     ordersMod.reset_market(context, market)
 

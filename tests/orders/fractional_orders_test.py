@@ -41,21 +41,11 @@ def test_fractional_order_size_is_calculated_with_pdp(
 
     initial_buy, initial_sell = accountsMod.get_balances(traders, "General", asset=fractional_asset)
 
-    oracle = governMod.Oracle(
-        context=context,
-        public_key=proposer,
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        settlement_condition="GtThan",
-        settlement_value="0",
-        termination_key_name="oracle.test.termination" + utils.stringRand(5),
-        termination_value="True",
-    )
     # propose market
     _market = governMod.Market(
         context,
         proposer=proposer,
         assetId=fractional_asset,
-        oracle=oracle,
         dec=market_decimals,
         pos_dec=position_decimals,
     )

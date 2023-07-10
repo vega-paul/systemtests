@@ -971,21 +971,25 @@ def test_order_market_closed(context, proposer):
     tr1 = context["order_status_traders"][0]
 
     oracle = governMod.Oracle(
-        context=context,
-        public_key=proposer,
-        settlement_key_name="oracle.test.settlement",
-        settlement_condition="GtThanEqual",
-        settlement_value="130",
-        termination_key_name="oracle.test.termination",
-        termination_value="True",
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination",
+        term_filter_value=True,
+        settle_wallet_id=proposer,
+        settle_filter_value="130",
+        settle_filter_condition="GtThanEqual",
+        settle_key_name="oracle.test.settlement",
     )
 
-    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
+    _market = governMod.Market(
+        context=context,
+        proposer=proposer,
+        oracle=oracle,
+    )
     _market.propose(proposer, state="Enacted")
 
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     order_ref = f"market_closed-{utils.stringRand(10)}"

@@ -98,6 +98,7 @@ check:
 	@echo "VEGACAPSULE_DIR=${VEGACAPSULE_DIR}"
 	@echo "VEGACAPSULE_NET_ADDR=${VEGACAPSULE_NET_ADDR}"
 	@echo "GOBIN=${GOBIN}"
+	@echo "PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=${PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION}"
 
 	@if [ ! -d "${SYSTEM_TEST_DIR}" ]; then \
 		echo -e "\n\tError: missing system-tests repo.\n\tPlease checkout system-tests into ${SYSTEM_TEST_DIR}.\n"; \
@@ -196,13 +197,15 @@ prepare-tests:
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-${GOARCH}" "${VEGACAPSULE_BIN}" \
 		&& cp "${VEGA_DIR}/vega-linux" "${VEGA_BIN_LINUX}" \
 		&& cp "${VEGA_DIR}/vega-${GOARCH}" "./vega" \
+		&& cp "${VEGA_DIR}/vega-${GOARCH}" "./vega-latest" \
 		&& cp "${VEGA_DIR}/vega-v99.99.0+dev-${GOARCH}" "./vega-v99.99.0+dev" \
 		&& cp "${VEGA_DIR}/visor-${GOARCH}" "./visor" \
-		&& cp "${VEGATOOLS_DIR}/vegatools-${GOARCH}" "./vegatools"
+		&& cp "${VEGATOOLS_DIR}/vegatools-${GOARCH}" "./vegatools" \
+		&& export PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
 	@echo "=== Prepare successful ==="
 	@echo "Preparing directory structure for system-tests in ${TESTS_DIR}: End"
 
-.PHONE: rebuild
+.PHONY: rebuild
 rebuild: check \
 		 vegacapsule-prepare \
 		 build-vegacapsule \
@@ -221,6 +224,7 @@ poetry-install:
 	@echo "Poetry install: Start"
 	@cd "$(call unquote,$(SYSTEM_TEST_DIR))" \
 		&& PYTHON_KEYRING_BACKEND=keyring.backends.fail.Keyring poetry install --no-interaction
+	@poetry run pip3 install git+https://github.com/ethereum/web3.py.git@804682622ff02ba7b9d15c58416b346b3e14f99e
 	@echo "Poetry install: End"
 
 # The start-nomad-only has no dependencies because we do not want to run them in jenkins file.
@@ -322,6 +326,7 @@ build-test-proto:
 .PHONY: run-tests
 run-tests: check
 	@echo "Run tests: Start"
+	export PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python && \
 	cd "$(call unquote,$(SYSTEM_TEST_DIR))" \
 		&& poetry run pytest -v \
 			-rs \

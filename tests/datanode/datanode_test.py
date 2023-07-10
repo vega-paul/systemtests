@@ -2,10 +2,13 @@ import asyncio
 import logging
 import time
 import uuid
+import zipfile
+import glob
 
 import pytest
 import math
 from modules.networkMod import networkMod
+from modules.rewardMod import rewardMod
 from modules.utils import utils
 from modules.govMod import governMod
 from modules.vegacapsule import network
@@ -18,7 +21,7 @@ from tests.API.graphql_test import *
 import settings
 from concurrent.futures import ThreadPoolExecutor
 from toxiproxy import Toxiproxy
-from modules.orderMod.ordersMod import limit_order_submit
+from modules.orderMod import ordersMod
 import urllib.parse
 import requests
 
@@ -867,6 +870,7 @@ def test_datanode_start_stop_restart_from_network_history(context):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8672")
 @pytest.mark.datanode_core_datadiff
 @pytest.mark.full
 @pytest.mark.network_history
@@ -1126,3 +1130,304 @@ def test_datanode_rate_limiting(context):
             query=parties_accounts_query, restored_datanode_client=restored_datanode_client, assert_data_match=False
         )
         assert "Error Status Code - " not in gql_datanode_response
+
+
+@pytest.mark.full
+@pytest.mark.network_history
+def test_datanode_network_history_export_as_csv(context):
+    """
+    All network history retained by a node for a given block span and type must be downloadable in CSV format.(0076-DANO-040)
+    """
+    selectors = api.get_yaml(f"{ROOT_DIR}/tests/API/", "grpc-rest-bindings.yml")
+    rest_base_url = get_base_url()["data_rest_url"]
+
+    # First get the list of network history segment
+    target_url = urllib.parse.urljoin(
+        api_v2_url, selectors["datanode.api.v2.TradingDataService.ListAllNetworkHistorySegments"]
+    )
+
+    response = api.get_rest(rest_base_url=rest_base_url, urls=[target_url])
+    assert response.status_code == 200, f"get response code: {response.status_code}"
+    as_json = response.json()
+
+    # Pick up a network segment and retrieve the end block for the segment and the chain ID
+    to_block = int(as_json["segments"][5]["toHeight"])
+    chain_id = as_json["segments"][5]["chainId"]
+    table_list = [
+        "TABLE_BALANCES",
+        "TABLE_BLOCKS",
+        "TABLE_CHECKPOINTS",
+        "TABLE_LEDGER",
+        "TABLE_ORDERS",
+        "TABLE_MARKET_DATA",
+        "TABLE_POSITIONS",
+        "TABLE_LIQUIDITY_PROVISIONS",
+        "TABLE_MARKETS",
+        "TABLE_DEPOSITS",
+        "TABLE_WITHDRAWALS",
+        "TABLE_BLOCKS",
+        "TABLE_REWARDS",
+    ]
+
+    # Clean up the download directory to make sure there aren't any residual files from previous runs / aborted tests
+    utils.clean_up_files(file_path=f"{NETWORK_HOME_PATH}/{chain_id}*.zip")
+    utils.clean_up_files(file_path=f"{NETWORK_HOME_PATH}/{chain_id}*.csv")
+
+    url = urllib.parse.urljoin(
+        api_v2_url,
+        selectors["datanode.api.v2.TradingDataService.ExportNetworkHistory"],
+    )
+
+    for table_name in table_list:
+        if table_name == "TABLE_BLOCKS":
+            from_block = int(as_json["segments"][5]["fromHeight"])
+            total_blocks = to_block - from_block + 1
+        else:
+            from_block = 1
+
+        target_url = url + f"?fromBlock={from_block}&toBlock={to_block}&table={table_name}"
+        response = api.get_rest(rest_base_url=rest_base_url, urls=[target_url])
+        assert response.status_code == 200, f"get response code: {response.status_code}"
+
+        download_zip_file = response.headers["content-disposition"].split("=")[1]
+        download_csv_file = download_zip_file.split(".")[0] + ".csv"
+
+        with open(f"{NETWORK_HOME_PATH}/{download_zip_file}", "wb") as f:
+            f.write(response.content)
+
+        # Unzip the artifact
+        with zipfile.ZipFile(f"{NETWORK_HOME_PATH}/{download_zip_file}", "r") as zip_ref:
+            zip_ref.extractall(f"{NETWORK_HOME_PATH}")
+
+        # Get the csv file name that's just been unzipped
+        download_csv_file = glob.glob(f"{NETWORK_HOME_PATH}/*.csv")[0]
+
+        # Count the total number of lines downloaded
+        with open(download_csv_file, "r") as fp:
+            line_count = len(fp.readlines())
+
+        if table_name == "TABLE_BLOCKS":
+            # Total number of lines should be equal to total number of blocks plus 1 to cater for the header line
+            assert line_count == total_blocks + 1
+        else:
+            assert line_count > 0
+
+        # Remove the zip file and clean up after ourselves
+        utils.clean_up_files(file_path=f"{NETWORK_HOME_PATH}/{download_zip_file}")
+        utils.clean_up_files(file_path=f"{download_csv_file}")
+
+
+@pytest.mark.full
+@pytest.mark.network_history
+@pytest.mark.data_node_panic
+def test_datanode_with_network_history_disabled(context):
+    """
+    Should be able to call network history related grpc end points to a datanode where network history is disabled
+    """
+    # First create a new datanode from latest network history but with network history disabled
+    datanode = networkMod.add_datanode(
+        context=context,
+        enable_network_history=False,
+    )
+
+    # Generate and store the rest and gql urls for the new datanode
+    datanode_rest_url = settings.get_restored_datanode_url(datanode_index=datanode.get_index(), service_type="rest")
+
+    datanode_graphql_url = settings.get_restored_datanode_url(
+        datanode_index=datanode.get_index(), service_type="graphql"
+    )
+
+    # Retrieve and store the block height to compare later in the test
+    datanode_block_height = int(datanode.statistics().block_height)
+    assets_target_url = data_selectors["datanode.api.v2.TradingDataService.ListAssets"]
+
+    # Issue a rest call and ensure the call is successful
+    rest_result = api.get_rest(rest_base_url=datanode_rest_url, urls=[assets_target_url])
+    assert int(rest_result.status_code) == 200
+
+    # Issue a resp call to network history related endpoint
+    # Should return 500 as network history is disabled for this datanode
+    network_history_target_url = data_selectors["datanode.api.v2.TradingDataService.GetNetworkHistoryStatus"]
+    rest_result = api.get_rest(rest_base_url=datanode_rest_url, urls=[network_history_target_url])
+    assert int(rest_result.status_code) == 500
+
+    # Now issue a grpc call to a network history related grpc endpoint
+    # Ensure that the network history not initialised error message is returned
+    response = datanode.get_most_recent_history_segment()
+    assert "network history service not initialised" in str(
+        response.trailing_metadata()[0][1]
+    ), "Expected error message not found."
+
+    # Wait for a couple of blocks to be processed
+    utils.pause_for_n_blocks(n_blocks=2)
+
+    # Now that a network history related grpc end point has been executed, make other calls to the datanode
+    # and make sure the datanode returns data meaning the datanode hasn't crashed and is up and running
+
+    # First make a grpc call to a non network history related endpoint i.e. statistics end point
+    curr_block_height = int(datanode.statistics().block_height)
+    assert curr_block_height > datanode_block_height
+
+    # Then make a rest call
+    rest_result = api.get_rest(rest_base_url=datanode_rest_url, urls=[assets_target_url])
+    assert int(rest_result.status_code) == 200
+
+    # Then make a graphql call
+    datanode_gql_client = apiMod.API.get_graphql_client(url=datanode_graphql_url)
+
+    # Run a graphql query
+    apiMod.execute_and_compare_graphql_query_results(
+        query=parties_query, restored_datanode_client=datanode_gql_client, assert_data_match=True
+    )
+
+
+@pytest.mark.full
+@pytest.mark.network_history
+@pytest.mark.iceberg
+def test_datanode_iceberg_orders(context, market, traders):
+    """
+    All data pertaining to iceberg orders is saved and can be restored using the snapshot (0014-ORDT-035)
+    API end points should be available to query initial peak size, minimum peak size, quantity,
+    displayed quantity and remaining (0014-ORDT-036)
+    """
+    # First create the iceberg order
+    total_size = 100
+    initial_peak_size = 10
+    minimum_peak_size = 5
+
+    ord_ref, id = ordersMod.iceberg_order_submit(
+        context,
+        market=market,
+        price=950,
+        size=total_size,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+        expireInSecs=0,
+        confirm_order=True,
+        confirm_status=True,
+        peak_size=initial_peak_size,
+        minimum_visible_size=minimum_peak_size,
+        post_only=False,
+        reduce_only=False,
+    )
+    # Then wait for a new snapshot to be created
+    utils.wait_for_new_snapshot()
+
+    # Then create a new datanode from latest network history
+    datanode = networkMod.add_datanode(
+        context=context,
+        datanode_start_block="FROM_LATEST",
+        core_node_start_block="FROM_OLD_SNAPSHOT",
+        enable_rate_limiting=False,
+    )
+
+    # Then retrieve the iceberg order and check the details
+    iceberg_order = datanode.get_datanode_order_by_ref(order_ref=ord_ref)
+    logging.info(f"Retrieved iceberg order is {iceberg_order}")
+    ordersMod.assert_iceberg_order_fields(iceberg_order=iceberg_order)
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+@pytest.mark.network_history
+def test_datanode_governance_transfers(context, proposer):
+    """
+    A datanode restored from network history will contain any recurring and one-off transfers created prior to the
+    restore and these can be retrieved via APIs on the new datanode.(0028-GOVE-127)
+
+    Active or dormant governance transfer (one-off or recurring) must be included in snapshots and data nodes which
+     join the network will support retrieval of the transfer data (0028-GOVE-133)
+    """
+
+    # create data
+
+    # setup three reward assets - deposited
+
+    assetname = "gov_transfer_asset"
+    astsMod.create_asset(context, asset_name=assetname)
+
+    marketsTrading.traders(
+        context,
+        deposit=True,
+        update_balance=True,
+        asset_to_deposit=assetname,
+        deposit_amount=100_000,
+        trader_type="treasury_depositor",
+    )
+
+    rewardMod.fund_global_reward_account(
+        context=context, token_amount=100, asset_id=context[assetname], from_account=context["treasury_depositor"][0]
+    )
+
+    general_funding = marketsTrading.traders(
+        context,
+        deposit=True,
+        update_balance=True,
+        asset_to_deposit=assetname,
+        deposit_amount=0.00001,
+        trader_type="gov_transfer_party",
+    )[0]
+
+    # active one-off
+    _transfer_one_off = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.1,
+        transfer_deliver_on=int(time.time()),
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=settings.context["gov_transfer_asset"],
+    )
+    _transfer_one_off.propose(proposer)
+
+    # active recurring
+    _transfer_recurr = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.1,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=2,
+        end_offset=12,
+    )
+    _transfer_recurr.propose(proposer)
+
+    # dormant recurring
+    _transfer_recurr_dormant = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.2,
+        source_type="Reward",
+        destination_type="General",
+        destination=general_funding,
+        asset_id=context["gov_transfer_asset"],
+        start_offset=20,
+        end_offset=20,
+    )
+    _transfer_recurr_dormant.propose(proposer)
+
+    _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_DONE")
+    _transfer_recurr.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+    _transfer_recurr_dormant.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+
+    # Then wait for a new snapshot to be created
+    utils.wait_for_new_snapshot()
+
+    # First create a new datanode from latest dehistory
+    datanode = networkMod.add_datanode(
+        context=context,
+        datanode_start_block="FROM_LATEST",
+        core_node_start_block="FROM_OLD_SNAPSHOT",
+        enable_rate_limiting=True,
+    )
+
+    restored_datanode_graphql_url = settings.get_restored_datanode_url(
+        datanode_index=datanode.get_index(), service_type="graphql"
+    )
+    restored_datanode_client = apiMod.API.get_graphql_client(url=restored_datanode_graphql_url)
+
+    # Run a graphql query and assert that the rate limit headers are returned
+    apiMod.execute_and_compare_graphql_query_results(
+        query=transfer_query, restored_datanode_client=restored_datanode_client, assert_data_match=True
+    )

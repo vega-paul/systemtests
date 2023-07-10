@@ -89,7 +89,9 @@ def test_issue_signatures(context, require_five_nodes, new_node_generator):
         networkMod.issues_signatures_submission(
             context, demoted_node["id"], "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED", eth_address, p
         )
-        resp = networkMod.get_erc20_multisig_signer_removed_bundles(ez[0]["id"], eth_address, demoted_epoch)
+        resp = networkMod.get_erc20_multisig_signer_removed_bundles(
+            ez[0]["id"], eth_address, demoted_epoch, confirm_sig_length=True
+        )
         bundle = resp["bundles"]["edges"][0]["node"]
         remove_nonce = bundle["nonce"]
         nonces.add(remove_nonce)
@@ -105,7 +107,9 @@ def test_issue_signatures(context, require_five_nodes, new_node_generator):
         networkMod.issues_signatures_submission(
             context, new_node["id"], "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED", eth_address, p
         )
-        resp = networkMod.get_erc20_multisig_signer_added_bundles(new_node["id"], eth_address, demoted_epoch)
+        resp = networkMod.get_erc20_multisig_signer_added_bundles(
+            new_node["id"], eth_address, demoted_epoch, confirm_sig_length=True
+        )
         bundle = resp["bundles"]["edges"][0]["node"]
         add_nonce = bundle["nonce"]
         nonces.add(add_nonce)
@@ -484,6 +488,7 @@ def assert_no_signatures_available(context, node_ids, kind, proposers):
                 kind,
                 eth_address,
                 proposers[i],
+                confirm=False,
             )
             if "transactionHash" in resp:
                 break

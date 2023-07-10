@@ -57,6 +57,7 @@ INVALID_TEST_ASSET_ID = "7c7045405979ca4287a0ac733bf76b2b180ddfacbd3f8750956ad91
 INVALID_TEST_PROPOSAL_ID = "b87b72b13c426cabb4fe929586dfd5eb3dd3b30ed0461269afc10679e2254d"
 VEGAWALLET_BIN = f"{NETWORK_HOME_PATH}/.."
 GLOBAL_REWARDS_ACCOUNT_NUMBER = "0000000000000000000000000000000000000000000000000000000000000000"
+PROPOSAL_BASE_TIME = int(os.getenv("PROPOSAL_BASE_TIME", 4))
 DATANODE_HISTORY_TABLES = [
     "blocks",
     "balances",
@@ -134,18 +135,14 @@ def get_base_urls():
     network_addr = "127.0.0.1"
     ganache_addr = "127.0.0.1"
     if len(VEGACAPSULE_NET_ADDR) > 0:
-        print(f"INFO: Using VEGACAPSULE_NET_ADDR: {VEGACAPSULE_NET_ADDR}")
+        logging.info(f"INFO: Using VEGACAPSULE_NET_ADDR: {VEGACAPSULE_NET_ADDR}")
         network_addr = VEGACAPSULE_NET_ADDR.strip()
         # Patch for WSL2. This is required because ganache is working in different
         # network than rest of the vega network because of docker.
         ganache_addr = "127.0.0.1" if check_network("127.0.0.1", 8545) else network_addr
     elif check_network("127.0.0.1"):
-        print("INFO: Detected network running on address 127.0.0.1")
+        logging.info("INFO: Detected network running on address 127.0.0.1")
         network_addr = "127.0.0.1"
-        ganache_addr = network_addr
-    elif check_network("host.docker.internal"):
-        print("INFO: Detected network running on address host.docker.internal")
-        network_addr = "host.docker.internal"
         ganache_addr = network_addr
 
     if MAINNET_TEST_CASE:
@@ -584,9 +581,21 @@ accTypeDict = {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_BOND,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_BOND),
     },
+    "External": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_EXTERNAL,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_EXTERNAL),
+    },
+    "Global_Insurance": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_GLOBAL_INSURANCE,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_GLOBAL_INSURANCE),
+    },
     "Reward": {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_GLOBAL_REWARD,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_GLOBAL_REWARD),
+    },
+    "Pending_Transfers": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_PENDING_TRANSFERS,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_PENDING_TRANSFERS),
     },
     "Reward_MakerPaidFees": {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_MAKER_PAID_FEES,
@@ -603,6 +612,10 @@ accTypeDict = {
     "Reward_MarketProposer": {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS),
+    },
+    "Holding": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_HOLDING,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_HOLDING),
     },
 }
 
@@ -1107,6 +1120,37 @@ vegaNodeSignatureKind = {
     },
 }
 
+stopOrderExpiryStrategyDict = {
+    "Unspecified": {
+        "Val": vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_UNSPECIFIED,
+        "Name": vega_pb2.StopOrder.ExpiryStrategy.Name(vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_UNSPECIFIED),
+    },
+    "Cancel": {
+        "Val": vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_CANCELS,
+        "Name": vega_pb2.StopOrder.ExpiryStrategy.Name(vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_CANCELS),
+    },
+    "Submit": {
+        "Val": vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_SUBMIT,
+        "Name": vega_pb2.StopOrder.ExpiryStrategy.Name(vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_SUBMIT),
+    },
+}
+
+
+gov_transfer_type_dict = {
+    "Unspecified": {
+        "Val": gov.GovernanceTransferType.GOVERNANCE_TRANSFER_TYPE_UNSPECIFIED,
+        "Name": gov.GovernanceTransferType.Name(gov.GOVERNANCE_TRANSFER_TYPE_UNSPECIFIED),
+    },
+    "All_Or_Nothing": {
+        "Val": gov.GovernanceTransferType.GOVERNANCE_TRANSFER_TYPE_ALL_OR_NOTHING,
+        "Name": gov.GovernanceTransferType.Name(gov.GOVERNANCE_TRANSFER_TYPE_ALL_OR_NOTHING),
+    },
+    "Best_Effort": {
+        "Val": gov.GovernanceTransferType.GOVERNANCE_TRANSFER_TYPE_BEST_EFFORT,
+        "Name": gov.GovernanceTransferType.Name(gov.GOVERNANCE_TRANSFER_TYPE_BEST_EFFORT),
+    },
+}
+
 
 network_params = "app_state.network_parameters"
 test_level_param_changes = "param_changes"
@@ -1158,3 +1202,9 @@ off_book_status = [
     "STATUS_EXPIRED",
     "STATUS_PARTIALLY_FILLED",
 ]
+
+ORACLE_SOURCE_JSON = "ORACLE_SOURCE_JSON"
+ORACLE_SOURCE_UNSPECIFIED = "ORACLE_SOURCE_UNSPECIFIED"
+ORACLE_SOURCE_OPEN_ORACLE = "ORACLE_SOURCE_OPEN_ORACLE"
+
+max_timeout_s = 60 * 3

@@ -9,23 +9,17 @@ from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.govMod import governMod
 from modules.utils import tendermint, utils
-from modules.assetsMod.astsMod import scale_to_asset_decimal_places
 import settings
 
 
-def add_mprec(amount, market=None, ovr=None):
-    market = settings.context["MarketID"] if market is None else market
-    return marketsTrading.apply_market_precision(market=market, price=amount, market_precision=ovr)
+def add_mprec(amount, market_id=None, ovr=None):
+    market_id = settings.context["MarketID"] if market_id is None else market_id
+    return marketsTrading.apply_market_precision(market=market_id, price=amount, market_precision=ovr)
 
 
-def add_pprec(size, market=None):
-    market = settings.context["MarketID"] if market is None else market
-    return marketsTrading.apply_position_precision(market=market, size=size)
-
-
-def add_aprec(bal, asset=None):
-    asset = settings.context["AssetID"] if asset is None else asset
-    return scale_to_asset_decimal_places(asset=asset, amount=bal)
+def add_pprec(size, market_id=None):
+    market_id = settings.context["MarketID"] if market_id is None else market_id
+    return marketsTrading.apply_position_precision(market=market_id, size=size)
 
 
 @pytest.fixture()
@@ -35,11 +29,6 @@ def marketId(context):
 
 @pytest.fixture(autouse=True, scope="module")
 def auction_trading_setup(context):
-    min_auction_duration = networkMod.return_network_param("market.auction.minimumDuration")
-    if min_auction_duration != "2s":
-        reset_network_param = True
-        governMod.param_change(context, "market.auction.minimumDuration", "2s")
-
     marketsTrading.traders(context, count=2, deposit=True)
     governMod.market(context)
     settings.context = context
@@ -286,7 +275,7 @@ def test_PeggedParkedIntoAuction(context, market):
         side="Sell",
         trader=context["traders"][1],
         tforce="GTC",
-        pegOffset=1000,
+        pegOffset=1,
         pegRef="bestOfferPrice",
     )
 
@@ -855,12 +844,15 @@ def test_create_new_market_opening_auction_duration(context):
     _market = governMod.Market(context, proposer, enactTimeOffset=auction_call_duration)
     _market.propose(proposer, state="Passed")
 
-    expected_auction_start = _market.event["proposal"]["timestamp"]
-    expected_auction_end = _market.event["proposal"]["terms"]["enactmentTimestamp"]
+    expected_auction_start = _market.closing_time
+    expected_auction_end = _market.enactment_time
     # Check if data node has been refreshed and the auction start time has been updated
 
     marketsTrading.wait_for_market_data_update(
         market_id=_market.id, param="auctionStart", exp_value=str(expected_auction_start)
+    )
+    marketsTrading.wait_for_market_data_update(
+        market_id=_market.id, param="auctionEnd", exp_value=str(expected_auction_end)
     )
 
     # Now get the updated market data and assert the auction duration
@@ -872,8 +864,10 @@ def test_create_new_market_opening_auction_duration(context):
     # Time difference is in nanoseconds , so covert to seconds before checking
     auction_open_duration = (auction_close_time - auction_open_time) / 1000000000
     assert (
-        auction_call_duration - auction_open_duration <= 5
-    ), f"Auction duration not within tolerance of 5, duration is {auction_call_duration - auction_open_duration}"
+        auction_call_duration - _market.closeTimeOffset
+    ) - auction_open_duration <= 5, (
+        f"Auction duration not within tolerance of 5, duration is {auction_call_duration - auction_open_duration}"
+    )
 
 
 @pytest.mark.full
@@ -933,7 +927,7 @@ def check_market_events_for_trading_mode(marketId, trading_mode):
 def test_opening_auction_opens(context):
     """
     0026-AUCT-009
-    A market which has been validated, is past it's enactment time and has sufficient traders/liquidity
+    A market which has been validated, is past its enactment time and has sufficient traders/liquidity
 
     0028-GOVE-025
     A market that has been proposed and successfully voted through doesn't leave the opening auction until the enactment
@@ -949,7 +943,8 @@ def test_opening_auction_opens(context):
     _market = governMod.Market(context, context["valid_proposer"][0][0])
     _market.propose(context["valid_proposer"][0][0], state="Enacted")
 
-    expected_auction_start = _market.event["proposal"]["timestamp"]
+    prop_timestamp = _market.event["proposal"]["timestamp"]
+    expected_auction_start = _market.closing_time
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 
@@ -1003,7 +998,7 @@ def test_opening_auction_opens_after_enactment(context):
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=enactTimeOffset)
     _market.propose(context["valid_proposer"][0][0], state="Passed")
 
-    expected_auction_start = _market.event["proposal"]["timestamp"]
+    expected_auction_start = _market.closing_time
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
     marketsTrading.wait_for_market_data_update(
@@ -1081,7 +1076,7 @@ def test_opening_auction_no_lp_doesnt_open(context):
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
     _market.propose(context["valid_proposer"][0][0], state="Passed")
 
-    expected_auction_start = _market.event["proposal"]["timestamp"]
+    expected_auction_start = _market.closing_time
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 
@@ -1148,7 +1143,7 @@ def test_opening_auction_too_much_opening_volume_increase_lp(context):
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
     _market.propose(context["valid_proposer"][0][0], state="Passed")
 
-    expected_auction_start = _market.event["proposal"]["timestamp"]
+    expected_auction_start = _market.closing_time
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 
@@ -1227,7 +1222,7 @@ def test_opening_auction_too_much_opening_volume_decrease_match(context):
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
     _market.propose(context["valid_proposer"][0][0], state="Passed")
 
-    expected_auction_start = _market.event["proposal"]["timestamp"]
+    expected_auction_start = _market.closing_time
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 
@@ -1331,7 +1326,7 @@ def test_opening_auction_no_best_bid(context):
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
     _market.propose(context["valid_proposer"][0][0], state="Passed")
 
-    expected_auction_start = _market.event["proposal"]["timestamp"]
+    expected_auction_start = _market.closing_time
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 
@@ -1402,7 +1397,7 @@ def test_opening_auction_no_best_ask(context):
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
     _market.propose(context["valid_proposer"][0][0], state="Passed")
 
-    expected_auction_start = _market.event["proposal"]["timestamp"]
+    expected_auction_start = _market.closing_time
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 

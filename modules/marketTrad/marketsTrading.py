@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+=======
+import json
+import logging
+>>>>>>> develop
 import math
 import time
 from decimal import Decimal
@@ -389,6 +394,29 @@ def get_positions(party, timeout=10):  # not used anywhere
     raise AssertionError(f"Timed out getting positions for party {party}")
 
 
+def get_position_size_for_market(party, market):
+    """
+    Returns total position size for a market for a given party.
+    Parameters
+    ----------
+    party
+    market
+
+    Returns (int) position_size
+    -------
+
+    """
+    logging.info(f"Looking for position size for party {party} for market {market}")
+    positions = get_positions(party)["positions"]
+    for node in positions["edges"]:
+        if node["node"]["marketId"] == market:
+            position_size = int(node["node"]["openVolume"])
+            logging.info(f"Found position size {position_size}")
+            return position_size
+    logging.info(f"Found no open position for party/market.")
+    return 0
+
+
 def wait_for_party_positions(
     context,
     trader,
@@ -632,6 +660,22 @@ def list_markets():
             raise e
     except Exception as e:
         raise e
+    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+    return jsons
+
+
+def list_successor_markets(marketId=None, full_history=False, wait=10):
+    request = trd_v2.ListSuccessorMarketsRequest(market_id=marketId, include_full_history=full_history)
+    try:
+        response = api.grpc_stub_trd_data_v2.ListSuccessorMarkets(request)
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     return jsons
 
@@ -956,46 +1000,45 @@ def market_depth_stream_check_matches(
             return False
 
 
-def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, expected_count=False, max_wait=10):
+def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, reference=None, expected_count=0, max_wait=5):
+    if partyId is None and reference is None:
+        request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, live=live)
+    elif partyId in context["pubkeys"]:
+        request = trd_v2.ListLiquidityProvisionsRequest(
+            market_id=marketId, party_id=context["pubkeys"][partyId], live=live
+        )
+    elif reference is not None:
+        request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, reference=reference, live=live)
+    jsons = {}
+    logged_found_less_expected = False
     start = time.time()
     while time.time() - start <= max_wait:
-        try:
-            if partyId is None:
-                request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, live=live)
-            elif partyId in context["pubkeys"]:
-                request = trd_v2.ListLiquidityProvisionsRequest(
-                    market_id=marketId, party_id=context["pubkeys"][partyId], live=live
-                )
-            else:
-                assert False, "party not found in the list"
-        except Exception as e:
-            print(str(e))
-            return str(e)
-        try:
-            response = api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
-            jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-            if jsons["liquidityProvisions"]:
-                if expected_count:
-                    total_lps = len(jsons["liquidityProvisions"]["edges"])
-                    if total_lps == expected_count:
-                        return jsons
-                    else:
-                        if total_lps < expected_count:
-                            continue
-                        else:
-                            logging.info(f"Found more {total_lps} lp orders than expected {expected_count}!")
-                            return jsons
+        response = api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
+        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+        if expected_count > 0:
+            total_lps = len(jsons["liquidityProvisions"]["edges"])
+            if total_lps == expected_count:
+                logging.info(f"Found expected number of LPs")
                 return jsons
-        except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.INTERNAL or e.code() == grpc.StatusCode.INVALID_ARGUMENT:
-                exceptionHandler.get_status_metadata(e)
+            elif total_lps < expected_count:
+                if not logged_found_less_expected:
+                    logging.info(f"Not yet found expected number of LPs")
+                    logged_found_less_expected = True
+                continue
             else:
-                raise e
-        except Exception as e:
-            raise e
-        time.sleep(2)
-    pubKey = context["pubkeys"][partyId]
-    assert False, f"No Liq. Prov for: {pubKey} on market: {marketId}"
+                logging.info(f"Found more {total_lps} lp orders than expected {expected_count}!")
+                return jsons
+        else:
+            if len(jsons["liquidityProvisions"]["edges"]) == 0:
+                time.sleep(0.2)
+            else:
+                return jsons
+    if expected_count > 0:
+        raise AssertionError(
+            f"Did not find expected LPs for market {marketId=} {partyId=} {reference=} {expected_count=}"
+        )
+    else:
+        return jsons
 
 
 def GetFeeFactorForMarket(marketId=None):
@@ -1651,9 +1694,7 @@ def wait_for_orders_count(market_id, exp_count, order_side=None, order_price=Non
 
 
 def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=False):
-    logging.info(market_id)
     market = get_market(market_id)
-    logging.info(market)
     state = None
     if "state" in market:
         state = market["state"]
@@ -1671,7 +1712,7 @@ def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=Fa
         time.sleep(0.2)
         c += 1
         if c % 5 == 0:
-            logging.info(f"State is currently: {state}  {market_id}")
+            logging.info(f"State is currently: {state} {market_id}")
     assert state == expected_state
 
 
@@ -1718,14 +1759,17 @@ def get_oracle_spec(id):
     return api.grpc_stub_trd_data_v2.GetOracleSpec(request)
 
 
+def get_market_precision(market):
+    return int(get_market(marketId=market)["decimalPlaces"])
+
+
 def apply_market_precision(market=None, price=None, market_precision=None, override_market_precision=None):
     if price is not None:
         if override_market_precision is None:
             if market_precision is None:
-                market_details = get_market(marketId=market)
-                if market_details is None:
+                market_precision = get_market_precision(market)
+                if market_precision is None:
                     return price
-                market_precision = market_details["decimalPlaces"]
         else:
             market_precision = override_market_precision
         precision_price = ("%.{0}f".format(market_precision) % float(price)).replace(".", "")
@@ -1784,7 +1828,7 @@ def return_price_bounds(marketId):
     return minValidPrice, maxValidPrice
 
 
-def check_price_mon_bounds_state(market_id, has_bounds=False, timeout=5):
+def check_price_mon_bounds_state(market_id, has_bounds=False, timeout=10):
     now = time.time()
     while now + timeout > time.time():
         md = get_market_data(market_id)
@@ -1797,7 +1841,7 @@ def check_price_mon_bounds_state(market_id, has_bounds=False, timeout=5):
                 assert True
                 return
         time.sleep(0.2)
-    raise AssertionError(f"Market {market_id} did not reach state 'bounds': {has_bounds}. Market data: {md}")
+    raise AssertionError(f"Expecting priceMonitoringBounds {has_bounds} for {market_id} {md=}")
 
 
 def check_market_response_elements(market_data=None):
@@ -2122,17 +2166,42 @@ def get_trade_values(market_id):
 def wait_for_mtm_timestamp_to_be(market, value, timeout=5):
     now = time.time()
     while time.time() <= now + timeout:
-        try:
-            market_data = get_market_data(market)
-            mtm_timestamp = int(int(market_data["nextMarkToMarket"]) / 10**9)
-            if mtm_timestamp == value:
-                return
-        except:
-            time.sleep(1)
+        market_data = get_market_data(market)
+        mtm_timestamp = int(int(market_data["nextMarkToMarket"]) / 10**9)
+        if mtm_timestamp == value:
+            return
+        time.sleep(0.2)  # standard sleep time for system-tests
     assert mtm_timestamp >= value, "Expect MTM timestamp not found"
+
 
 
 def list_candle_intervals(market_id):
     request = trd_v2.ListCandleIntervalsRequest(market_id=market_id)
     response = api.grpc_stub_trd_data_v2.ListCandleIntervals(request)
     return json.loads(MessageToJson(response, including_default_value_fields=True))
+
+def get_party_els(market_id, pubkey, wait=False, timeout=10):
+    assert len(pubkey) == 64
+    now = time.time()
+    while now + timeout > time.time():
+        market_data = get_market_data(marketId=market_id)
+        lpfs = market_data["liquidityProviderFeeShare"]
+        try:
+            pubkey_fee_share = [fee_share for fee_share in lpfs if fee_share["party"] == pubkey][0]
+        except IndexError:
+            if wait:
+                continue
+            logging.info(f"No ELS for {pubkey=} - defaulting 0")
+            return 0
+        else:
+            logging.info(f"ELS for {pubkey=} is {pubkey_fee_share['equityLikeShare']}")
+            return Decimal(pubkey_fee_share["equityLikeShare"])
+
+
+def get_market_volume_for_price(market_id=None, price=None, side="buy"):
+    market_depth = get_market_depth(marketId=market_id)
+    for i in range(len(market_depth[side])):
+        if market_depth[side][i]["price"] == str(price):
+            return int(market_depth[side][i]["volume"])
+    return 0
+

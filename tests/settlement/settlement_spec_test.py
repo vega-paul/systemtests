@@ -8,7 +8,7 @@ from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
 from modules.marketTrad import marketsTrading
-from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, GetPartyPosition
+from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
@@ -68,17 +68,24 @@ def test_full_balance_restored_if_no_position_exists(context, proposer, settleme
     """
     # create a regular trading session, as follows:
     # 1/3 create an oracle
+    randomstring = utils.stringRand(5)
+
     oracle = governMod.Oracle(
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination" + randomstring,
+        settle_wallet_id=proposer,
+        settle_filter_value="0",
+        settle_filter_condition="GtThanEqual",
+    )
+
+    # 2/3 create a market
+    _market = governMod.Market(
         context,
         proposer,
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        settlement_condition="GtThanEqual",
-        settlement_value="0",
-        termination_key_name="oracle.test.termination" + utils.stringRand(5),
-        termination_value="True",
+        assetId=asset,
+        oracle=oracle,
     )
-    # 2/3 create a market
-    _market = governMod.Market(context, proposer=proposer, assetId=asset, oracle=oracle)
+
     _market.propose(proposer, state="Enacted")
     # 3/3 Take the market into continuous trading
     ordersMod.reset_market(context, _market.id, keep_orders=True)
@@ -100,7 +107,7 @@ def test_full_balance_restored_if_no_position_exists(context, proposer, settleme
     buy_general_pre_trade, sell_general_pre_trade = get_balances(traders, asset=asset, type="General")
 
     # Send oracle message to cause the market to enter Trading Terminated
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
     # make sure there are no changes to balances since no trade has happened
     buy_margin_post_trade, sell_margin_post_trade = get_balances(traders, asset=asset, type="Margin", market=_market.id)
@@ -111,7 +118,7 @@ def test_full_balance_restored_if_no_position_exists(context, proposer, settleme
     assert sell_general_pre_trade == sell_general_post_trade
 
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)
-    oracle.send_message({oracle.settlement_key_name: "1100"})
+    oracle.send_message({oracle.settle_key_name: "1100"})
     wait_for_market_settled(_market.id)
     wait_for_balances_greater(traders, [buy_general_post_trade, sell_general_post_trade], type="General", asset=asset)
 
@@ -147,18 +154,27 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
 
     # create a regular trading session, as follows:
     # 1/3 create an oracle
+    randomstring = utils.stringRand(5)
+
     oracle = governMod.Oracle(
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination" + randomstring,
+        term_filter_value=True,
+        settle_key_name="oracle.test.settlement" + randomstring,
+        settle_wallet_id=proposer,
+        settle_filter_value="0",
+        settle_filter_condition="GtThanEqual",
+        settlement_number_decimal_places=5,
+    )
+
+    # 2/3 create a market
+    _market = governMod.Market(
         context,
         proposer,
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        settlement_condition="GtThanEqual",
-        settlement_value="0",
-        settlement_number_decimal_places=5,
-        termination_key_name="oracle.test.termination" + utils.stringRand(5),
-        termination_value="True",
+        assetId=asset,
+        oracle=oracle,
     )
-    # 2/3 create a market
-    _market = governMod.Market(context, proposer=proposer, assetId=asset, oracle=oracle)
+
     _market.propose(proposer, state="Enacted")
     # 3/3 Take the market into continuous trading
     ordersMod.reset_market(context, _market.id, keep_orders=True)
@@ -208,7 +224,7 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
         ordersMod.reset_market(context, _market.id, keep_orders=True, state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
     # Send oracle message to cause the market to enter Trading Terminated
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
@@ -270,16 +286,21 @@ def test_settlement_before_termination(context, proposer, settlement_traders, as
 
     buy_initial_balance, sell_initial_balance = get_balances(traders, asset=asset, type="General")
 
+    randomstring = utils.stringRand(5)
+
     oracle = governMod.Oracle(
-        context,
-        proposer,
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        settlement_condition="GtThanEqual",
-        settlement_value="0",
-        termination_key_name="oracle.test.termination" + utils.stringRand(5),
-        termination_value="True",
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination" + randomstring,
+        term_filter_value=True,
+        settle_key_name="oracle.test.settlement" + randomstring,
+        settle_wallet_id=proposer,
+        settle_filter_value="0",
+        settle_filter_condition="GtThanEqual",
+        settlement_number_decimal_places=5,
     )
-    _market = governMod.Market(context, proposer=proposer, assetId=asset, oracle=oracle)
+
+    # 2/3 create a market
+    _market = governMod.Market(context, proposer, assetId=asset, oracle=oracle)
     _market.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
@@ -332,7 +353,7 @@ def test_settlement_before_termination(context, proposer, settlement_traders, as
     marketsTrading.wait_for_party_positions(context, traders[1], openVolume=-200000)
 
     # terminate market
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.term_key_name: "True"})
     # automatic settlement should occur
     wait_for_market_settled(_market.id)
 
@@ -391,17 +412,26 @@ def test_collateral_taken_from(context, proposer, settlement_traders, asset, sou
 
     # create a regular trading session, as follows:
     # 1/3 create an oracle
+    randomstring = utils.stringRand(5)
+
     oracle = governMod.Oracle(
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination" + randomstring,
+        term_filter_value=True,
+        settle_key_name="oracle.test.settlement" + randomstring,
+        settle_wallet_id=proposer,
+        settle_filter_value="0",
+        settle_filter_condition="GtThanEqual",
+        settlement_number_decimal_places=5,
+    )
+
+    # 2/3 create a market
+    _market = governMod.Market(
         context,
         proposer,
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        settlement_condition="GtThanEqual",
-        settlement_value="0",
-        termination_key_name="oracle.test.termination" + utils.stringRand(5),
-        termination_value="True",
+        assetId=asset,
+        oracle=oracle,
     )
-    # 2/3 create a market
-    _market = governMod.Market(context, proposer=proposer, assetId=asset, oracle=oracle)
     _market.propose(proposer, state="Enacted")
     # 3/3 Take the market into continuous trading
     ordersMod.reset_market(context, _market.id, keep_orders=True)
@@ -441,7 +471,7 @@ def test_collateral_taken_from(context, proposer, settlement_traders, asset, sou
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
     # Send oracle message to cause the market to enter Trading Terminated
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 

@@ -144,7 +144,7 @@ def test_ethereum_key_rotation_nodewallet_to_clef(context):
     utils.pause_until_new_epoch()
 
     submitter_priv_key, submitter = networkMod.eth_generate_keypair()
-    submitter = get_w3().toChecksumAddress(submitter)
+    submitter = get_w3().to_checksum_address(submitter)
 
     vega_commands.import_ethereum_node_wallet(node_details=node, ethereum_key=ethereum_new_key)
     target_block, _ = send_ethereuem_rotation_command(node, ethereum_original_key, submitter)
@@ -159,8 +159,8 @@ def test_ethereum_key_rotation_nodewallet_to_clef(context):
     networkMod.confirm_ethereum_key_rotation(
         node_idx,
         node_wallet_pk,
-        get_w3().toChecksumAddress(ethereum_original_key),
-        get_w3().toChecksumAddress(ethereum_new_key),
+        get_w3().to_checksum_address(ethereum_original_key),
+        get_w3().to_checksum_address(ethereum_new_key),
         target_block,
     )
 
@@ -192,7 +192,7 @@ def test_ethereum_key_rotation_nodewallet_to_clef(context):
     contract.remove_signer(ethereum_original_key, remove_signatures_nonce, remove_signatures)
 
     networkMod.confirm_eth_key_rotation_removal(
-        node_id, submitter, get_w3().toChecksumAddress(ethereum_original_key), remove_signatures_nonce, epoch_seq
+        node_id, submitter, get_w3().to_checksum_address(ethereum_original_key), remove_signatures_nonce, epoch_seq
     )
 
     add_signature_response = networkMod.get_erc20_multisig_signer_added_bundles(node_id, submitter, str(epoch_seq))
@@ -207,7 +207,7 @@ def test_ethereum_key_rotation_nodewallet_to_clef(context):
     contract.add_signer(ethereum_new_key, add_signatures_nonce, add_signatures)
 
     networkMod.confirm_eth_key_rotation_addition(
-        node_id, get_w3().toChecksumAddress(ethereum_new_key), submitter, add_signatures_nonce, epoch_seq
+        node_id, get_w3().to_checksum_address(ethereum_new_key), submitter, add_signatures_nonce, epoch_seq
     )
 
     # check datanode APIs to evidence of key rotation
@@ -505,7 +505,7 @@ def test_rewards_after_rotation(context):
     # if theres something left in
     utils.pause_until_new_epoch()  # roll epoch to ensure crumbs form reward pool are paid out
     assert (
-        rewardMod.get_api_asset_reward_pool(asset=vega_asset_id) == 0
+        rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id) == 0
     ), f"cannot complete test reward pool is not empty, need static account balances over rotation"
 
     # pick a node whose key we will rotate
@@ -705,7 +705,7 @@ def send_ethereuem_rotation_command(network_node, original_key, submitter):
     logging.info(f"Rotating key on validator - current block {curr_block_height} target block {target_block}")
 
     rotate_output = vega_commands.rotate_eth_key(
-        network_node, original_key, target_block, get_w3().toChecksumAddress(submitter)
+        network_node, original_key, target_block, get_w3().to_checksum_address(submitter)
     )
     logging.info(f"output: {rotate_output}")
     return target_block, rotate_output["rotateTo"]

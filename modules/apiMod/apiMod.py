@@ -413,6 +413,7 @@ def append_graphql_fragment_with_query(query=None):
 def get_graphlql_input_parameters(context=None):
     input_params = {
         "partyId": context["valid_proposer"][0][1],
+        "partyIds": [context["valid_proposer"][0][1]],
         "marketId": context["MarketID"],
         "assetId": context["AssetID"],
         "proposalId": context["MarketID"],
@@ -422,6 +423,9 @@ def get_graphlql_input_parameters(context=None):
         "erc20UpdateAssetId": context["erc20_update_asset_id"],
         "erc20UpdateProposalId": context["erc20_update_proposal_id"],
         "tradesfilter": {"partyIds": []},
+        "openVolume": "1000000",
+        "orders": [{"side": "SIDE_BUY", "price": "100100000", "isMarketOrder": False, "remaining": "500000"}],
+        "collateralAvailable": "12340000000000000000",
     }
 
     input_params = get_graphql_input_param_values(param_dict=input_params)
@@ -670,19 +674,13 @@ def check_datanode_data_mismatches(query=None, source_data=None, restored_data=N
                 return data_mismatch
 
     if "query Trades" in query:
-        if restored_data["market"]["tradesConnection"]["edges"]:
-            for order in restored_data["market"]["tradesConnection"]["edges"]:
-                if order in source_data["market"]["tradesConnection"]["edges"]:
+        if restored_data["trades"]["edges"]:
+            for order in restored_data["trades"]["edges"]:
+                if order in source_data["trades"]["edges"]:
                     data_mismatch = False
                 else:
                     data_mismatch = True
                     return data_mismatch
-        else:
-            if restored_data["market"]["id"] == source_data["market"]["id"]:
-                data_mismatch = False
-            else:
-                data_mismatch = True
-                return data_mismatch
 
     if "query AccountHistory" in query:
         if restored_data["balanceChanges"]["edges"] != []:

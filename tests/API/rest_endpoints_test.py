@@ -62,6 +62,25 @@ def rest_tests_setup(context):
     # Wait for market orders by side and price
     ordersMod.wait_for_order_status(order_ref=results[2][0], status="STATUS_FILLED")
 
+    # Add an iceberg order
+    ord_ref, id = ordersMod.iceberg_order_submit(
+        context,
+        market=market_id,
+        price=950,
+        size=5,
+        side="Buy",
+        trader=_tr[1],
+        tforce="GTC",
+        expireInSecs=0,
+        confirm_order=True,
+        confirm_status=True,
+        peak_size=2,
+        minimum_visible_size=1,
+        post_only=False,
+        reduce_only=False,
+        ord_ref="REST_TESTING_ICEBERG_ORDER",
+    )
+
 
 @timefunc
 @pytest.mark.full
@@ -208,7 +227,7 @@ def test_time_endpoint(context):
 
 @pytest.mark.full
 @pytest.mark.rest
-def test_markets_endpoint(context, market):
+def test_markets_endpoint(context):
     markets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListLatestMarketData"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[markets_url])
     markets = response.json().get("markets")
@@ -378,12 +397,15 @@ def test_markets_endpoint(context):
 
 @pytest.mark.full
 @pytest.mark.rest
-def test_market_endpoint(context):
+def test_market_endpoint(context, market_id=None):
     markets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListMarkets"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[markets_url])
     markets = response.json().get("markets")
 
     for market in markets.get("edges"):
+        if market_id is not None:
+            if market.get("node").get("id") != market_id:
+                continue
         assert response.status_code == 200, f"Response is not 200."
         assert type(market.get("node")) == dict, f"{market=} is not a dict"
         assert len(market.get("node")) > 0, f'{market.get("node")=} is an empty dict'
@@ -531,6 +553,7 @@ def test_network_data_endpoint(context):
 
 @pytest.mark.full
 @pytest.mark.rest
+@pytest.mark.iceberg
 def test_orders_endpoint(context):
     orders_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListOrders"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[orders_url])
@@ -556,10 +579,22 @@ def test_orders_endpoint(context):
         assert order.get("node").get("batchId") is not None, f"order batchId is null"
         assert order.get("node").get("liquidityProvisionId") is not None, f"order liquidityProvisionId is null"
         assert order.get("cursor") is not None, f"cursor is null"
+        if order.get("node").get("reference") == "REST_TESTING_ICEBERG_ORDER":
+            logging.info(f"Verifying iceberg order details")
+            assert (
+                order.get("node").get("icebergOrder").get("peakSize") is not None
+            ), f"order icebergOrder.peakSize is null"
+            assert (
+                order.get("node").get("icebergOrder").get("minimumVisibleSize") is not None
+            ), f"order icebergOrder.minimumVisibleSize is null"
+            assert (
+                order.get("node").get("icebergOrder").get("reservedRemaining") is not None
+            ), f"order icebergOrder.reservedRemaining is null"
 
 
 @pytest.mark.full
 @pytest.mark.rest
+@pytest.mark.iceberg
 def test_order_endpoint(context):
     orders_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListOrders"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[orders_url])
@@ -600,6 +635,15 @@ def test_order_endpoint(context):
         assert order.get("batchId") is not None, f"order batchId is null"
         assert "peggedOrder" in order, f"order peggedOrder does not exist"
         assert order.get("liquidityProvisionId") is not None, f"order liquidityProvisionId is null"
+        if order.get("reference") == "REST_TESTING_ICEBERG_ORDER":
+            logging.info(f"Verifying iceberg order details")
+            assert order.get("icebergOrder").get("peakSize") is not None, f"order icebergOrder.peakSize is null"
+            assert (
+                order.get("icebergOrder").get("minimumVisibleSize") is not None
+            ), f"order icebergOrder.minimumVisibleSize is null"
+            assert (
+                order.get("icebergOrder").get("reservedRemaining") is not None
+            ), f"order icebergOrder.reservedRemaining is null"
 
 
 @pytest.mark.full
@@ -687,19 +731,27 @@ def test_party_endpoint(context):
 
 @pytest.mark.full
 @pytest.mark.rest
-def test_governance_endpoint(context):
+def test_governance_endpoint(context, proposal_id=None):
     governance_url = urllib.parse.urljoin(
         api_v2_url, selectors["datanode.api.v2.TradingDataService.ListGovernanceData"]
     )
     response = api.get_rest(rest_base_url=rest_base_url, urls=[governance_url])
     governance = response.json().get("connection")
-
     assert response.status_code == 200, f"Response is not 200."
     assert governance is not None, f"network_data is null"
     assert type(governance) == dict, f"{governance=} is not a dict"
     assert len(governance) > 0, f"{governance=} is an empty dict"
     assert type(governance.get("edges")) == list, f'{governance.get("edges")=} is not a list'
     assert len(governance.get("edges")) > 0, f'{governance.get("edges")=} is an empty list'
+
+    proposals = response.json()["connection"]["edges"]
+
+    for prop in proposals:
+        if proposal_id is not None:
+            if prop.get("node").get("proposal").get("id") != proposal_id:
+                continue
+
+        assert len(prop["node"]["proposal"]["terms"]) == 4
 
 
 @pytest.mark.full
@@ -868,12 +920,15 @@ def test_candle_intervals_endpoint(context):
 
 @pytest.mark.full
 @pytest.mark.rest
-def test_market_depth_endpoint(context):
+def test_market_depth_endpoint(context, market_id=None):
     markets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListMarkets"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[markets_url])
     markets = response.json().get("markets").get("edges")
 
     for market in markets:
+        if market_id is not None:
+            if market.get("node").get("id") != market_id:
+                continue
         selector = get_url_selector(
             selector=selectors["datanode.api.v2.TradingDataService.GetLatestMarketDepth"],
             selector_parameters={"market_id": market.get("node").get("id")},
@@ -908,12 +963,17 @@ def test_info_endpoint(context):
 
 @pytest.mark.full
 @pytest.mark.rest
-def test_market_data_latest_endpoint(context):
+def test_market_data_latest_endpoint(context, market_id=None):
     markets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListMarkets"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[markets_url])
     markets = response.json().get("markets")
 
     for market in markets.get("edges"):
+        if market_id is not None:
+            if market.get("node").get("id") != market_id:
+                continue
+            else:
+                logging.info(f"Filtered market assert {market_id=} {market=}")
         selector = get_url_selector(
             selector=selectors["datanode.api.v2.TradingDataService.GetLatestMarketData"],
             selector_parameters={"market_id": market.get("node").get("id")},
@@ -921,6 +981,7 @@ def test_market_data_latest_endpoint(context):
         latest_market_data_url = urllib.parse.urljoin(api_v2_url, selector)
         response = api.get_rest(rest_base_url=rest_base_url, urls=[latest_market_data_url])
         latest_market_data = response.json().get("marketData")
+        logging.info(f"Response assertion {latest_market_data=}")
 
         assert response.status_code == 200, f"Response is not 200."
         assert type(latest_market_data) == dict, f"{latest_market_data=} is not a dict"
@@ -951,38 +1012,18 @@ def test_market_data_latest_endpoint(context):
         assert latest_market_data.get("suppliedStake") is not None, f"suppliedStake is null"
         assert latest_market_data.get("priceMonitoringBounds") is not None, f"priceMonitoringBounds is null"
         assert latest_market_data.get("marketValueProxy") is not None, f"marketValueProxy is null"
-        assert latest_market_data.get("liquidityProviderFeeShare") is not None, f"liquidityProviderFeeShare is null"
-        assert (
-            latest_market_data.get("liquidityProviderFeeShare")[0].get("party") is not None
-        ), f"liquidityProviderFeeShare party is null"
-        assert (
-            latest_market_data.get("liquidityProviderFeeShare")[0].get("equityLikeShare") is not None
-        ), f"liquidityProviderFeeShare equityLikeShare is null"
-        assert (
-            latest_market_data.get("liquidityProviderFeeShare")[0].get("averageEntryValuation") is not None
-        ), f"liquidityProviderFeeShare averageEntryValuation is null"
 
-
-@pytest.mark.full
-@pytest.mark.rest
-def test_market_data_latest_endpoint(context):
-    markets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListMarkets"])
-    response = api.get_rest(rest_base_url=rest_base_url, urls=[markets_url])
-    markets = response.json().get("markets")
-
-    for market in markets.get("edges"):
-        selector = get_url_selector(
-            selector=selectors["datanode.api.v2.TradingDataService.GetLatestMarketData"],
-            selector_parameters={"market_id": market.get("node").get("id")},
-        )
-        latest_market_data_url = urllib.parse.urljoin(api_v2_url, selector)
-        response = api.get_rest(rest_base_url=rest_base_url, urls=[latest_market_data_url])
-        latest_market_data = response.json().get("marketData")
-
-        assert response.status_code == 200, f"Response is not 200."
-        assert type(latest_market_data) == dict, f"{latest_market_data=} is not a dict"
-        assert len(latest_market_data) > 0, f"{latest_market_data=} is an empty dict"
-        assert latest_market_data.get("markPrice") is not None, f"markPrice is null"
+        if latest_market_data.get("marketTradingMode") != "TRADING_MODE_OPENING_AUCTION":
+            assert latest_market_data.get("liquidityProviderFeeShare") is not None, f"liquidityProviderFeeShare is null"
+            assert (
+                latest_market_data.get("liquidityProviderFeeShare")[0].get("party") is not None
+            ), f"liquidityProviderFeeShare party is null"
+            assert (
+                latest_market_data.get("liquidityProviderFeeShare")[0].get("equityLikeShare") is not None
+            ), f"liquidityProviderFeeShare equityLikeShare is null"
+            assert (
+                latest_market_data.get("liquidityProviderFeeShare")[0].get("averageEntryValuation") is not None
+            ), f"liquidityProviderFeeShare averageEntryValuation is null"
 
 
 @pytest.mark.full

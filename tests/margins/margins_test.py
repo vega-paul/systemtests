@@ -513,11 +513,12 @@ def test_StoppedFOK_NonMatch(context, market):
         0
     ]  # Get a new trader to be sure we have enough funds.
 
+    # need to ensure this markey order is not matching against anything on the book
     logging.info("Step1. Submit Market FOK order")
     ord_ref, ord_id = ordersMod.market_order_submit(
         context,
         market=context["MarketID"],
-        size=50000,
+        size=100,
         side="Buy",
         trader=trader,
         tforce="FOK",
@@ -531,7 +532,7 @@ def test_StoppedFOK_NonMatch(context, market):
         market=context["MarketID"],
         trader=trader,
         ordRef=ord_ref,
-        size=50000,
+        size=100,
         status="Stopped",
         tforce="FOK",
         ordtype="Market",

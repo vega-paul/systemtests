@@ -39,6 +39,41 @@ def list_accounts(asset_id=None, party_id=None, market_id=None, account_type=Non
     return accounts
 
 
+def list_balance_changes(account_type=None, market_id=None, asset_id=None, party_id=None):
+    """
+    Get a list of the changes in account balances over a period of time.
+
+    account_type - Restrict accounts to those connected to the type in this parameter.
+    market_id - Restrict accounts to those connected to the given market.
+    asset_id - Restrict accounts to those holding balances in ghe given asset ID.
+    party_id - Restrict accounts to those owned by the given party.
+    """
+    account_filter = trd_v2.AccountFilter()
+
+    if asset_id != None:
+        account_filter.asset_id = asset_id
+    if party_id != None:
+        account_filter.party_ids.append(party_id)
+    if market_id != None:
+        account_filter.market_ids.append(market_id)
+    if account_type != None:
+        account_filter.account_types.append(accTypeDict.get(account_type)["Val"])
+
+    request = trd_v2.ListBalanceChangesRequest(filter=account_filter)
+    try:
+        response = api.grpc_stub_trd_data_v2.ListBalanceChanges(request)
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            return {}
+    except Exception as e:
+        raise e
+
+    changes = [edge.node for edge in response.balances.edges]
+    return [MessageToDict(change) for change in changes]
+
+
 def accounts_subscribe_req(market, pubKey, asset, type="General"):
     accounts_sub_req = trd_v2.ObserveAccountsRequest(market_id=market, party_id=pubKey, asset=asset)
     accounts_sub_req.type = accTypeDict.get(type)["Val"]
@@ -88,7 +123,6 @@ def get_balances(traders: list, type="General", asset=None, market=None, pubkeys
     asset: asset id, 64 character long alphanumeric string, as returned by the context dictionary,
     """
     balances = []
-    logging.info(f"Filtering account balances - {type=} {traders=} {asset=} {market=}")
     if asset:
         assert len(asset) == 64 and isinstance(asset, str), f"asset value: {asset}"
     for trader in traders:
@@ -98,14 +132,12 @@ def get_balances(traders: list, type="General", asset=None, market=None, pubkeys
         )
         try:
             accounts = trader_accounts["accounts"]
-            logging.info(f"Found trader accounts: {accounts}")
             if len(accounts) == 0:
                 logging.info(f"Found no account of that type for {trader=}")
                 balances.append(0)
                 continue
             assert len(accounts) == 1, f"Found {accounts}"
             balance = int(accounts[0]["balance"])
-            logging.info(f"{trader=} {balance=}")
             balances.append(balance)
         except KeyError:
             logging.info(f"Found no accounts of any type for {trader=}")
@@ -334,22 +366,19 @@ def wait_for_infra_acc_balance(asset: str, operator: str = "==", balance: int = 
     checked = False
     start = time.time()
     while time.time() - start <= max_wait:
-        accounts = list_accounts(asset, None, "Infra")
-        assert len(accounts) <= 1, f"multiple accounts found for {asset}/Infra"
-        if len(accounts) == 1:
-            node_balance = int(accounts[0].balance)
-            if operator == "==":
-                if node_balance == balance:
-                    return node_balance
-            if operator == "<":
-                if node_balance < balance:
-                    return node_balance
-            if operator == ">":
-                if node_balance > balance:
-                    return node_balance
-            if operator == "!=":
-                if node_balance != balance:
-                    return node_balance
+        infra_balance = GetInfraAccountBal(assetId=asset)
+        if operator == "==":
+            if infra_balance == balance:
+                return infra_balance
+        if operator == "<":
+            if infra_balance < balance:
+                return infra_balance
+        if operator == ">":
+            if infra_balance > balance:
+                return infra_balance
+        if operator == "!=":
+            if infra_balance != balance:
+                return infra_balance
         time.sleep(0.2)
 
     assert checked, f"Failed to find Infra {operator=} {balance=}"

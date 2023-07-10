@@ -116,30 +116,29 @@ EOT
 	  },
 	  "network_parameters": {
 		"blockchains.ethereumConfig": "{\"network_id\": \"{{ .NetworkID }}\", \"chain_id\": \"{{ .ChainID }}\", \"collateral_bridge_contract\": { \"address\": \"{{.GetEthContractAddr "erc20_bridge_1"}}\" }, \"confirmations\": 1, \"staking_bridge_contract\": { \"address\": \"{{.GetEthContractAddr "staking_bridge"}}\", \"deployment_block_height\": 0}, \"token_vesting_contract\": { \"address\": \"{{.GetEthContractAddr "erc20_vesting"}}\", \"deployment_block_height\": 0 }, \"multisig_control_contract\": { \"address\": \"{{.GetEthContractAddr "MultisigControl"}}\", \"deployment_block_height\": 0 }}",
-		"governance.proposal.asset.minClose": "5s",
-		"governance.proposal.asset.minEnact": "5s",
+		"governance.proposal.asset.minClose": "1s",
+		"governance.proposal.asset.minEnact": "1s",
 		"governance.proposal.asset.requiredParticipation": "0.00000015",
-		"governance.proposal.market.minClose": "5s",
-		"governance.proposal.market.minEnact": "5s",
+		"governance.proposal.market.minClose": "1s",
+		"governance.proposal.market.minEnact": "1s",
 		"governance.proposal.market.requiredParticipation": "0.00000015",
-		"governance.proposal.updateMarket.minClose": "5s",
-		"governance.proposal.updateMarket.minEnact": "5s",
+		"governance.proposal.updateMarket.minClose": "1s",
+		"governance.proposal.updateMarket.minEnact": "1s",
 		"governance.proposal.updateMarket.requiredParticipation": "0.00000015",
-		"governance.proposal.updateNetParam.minClose": "5s",
-		"governance.proposal.updateNetParam.minEnact": "5s",
+		"governance.proposal.updateNetParam.minClose": "1s",
+		"governance.proposal.updateNetParam.minEnact": "1s",
 		"governance.proposal.updateNetParam.requiredParticipation": "0.00000015",
 		"market.auction.minimumDuration": "1s",
 		"market.fee.factors.infrastructureFee": "0.001",
 		"market.fee.factors.makerFee": "0.004",
 		"market.liquidity.stakeToCcyVolume": "0.2",
+    "market.liquidity.successorLaunchWindowLength": "1s",
 		"market.liquidity.targetstake.triggering.ratio": "0",
 		"network.checkpoint.timeElapsedBetweenCheckpoints": "10s",
 		"reward.staking.delegation.competitionLevel": "1.1",
 		"reward.staking.delegation.delegatorShare": "0.883",
 		"reward.staking.delegation.maxPayoutPerParticipant": "0",
 		"reward.staking.delegation.minimumValidatorStake": "0",
-		"reward.staking.delegation.payoutDelay": "0s",
-		"reward.staking.delegation.payoutFraction": ".1",
       	"spam.pow.numberOfTxPerBlock": "100",
 		"spam.protection.delegation.min.tokens": "1000000000000000000",
 		"spam.protection.max.delegations": "3",
@@ -160,9 +159,9 @@ EOT
 		"governance.proposal.asset.minProposerBalance": "2000000000000000000",
 		"governance.proposal.asset.minVoterBalance": "2000000000000000000",
 		"governance.proposal.asset.requiredMajority": "0.66",
-		"governance.proposal.updateAsset.minClose": "5s",
+		"governance.proposal.updateAsset.minClose": "1s",
 		"governance.proposal.updateAsset.maxClose": "8760h0m0s",
-		"governance.proposal.updateAsset.minEnact": "5s",
+		"governance.proposal.updateAsset.minEnact": "1s",
 		"governance.proposal.updateAsset.maxEnact": "8760h0m0s",
 		"governance.proposal.updateAsset.requiredParticipation": "0.00000015",
 		"governance.proposal.updateAsset.requiredMajority": "0.66",
@@ -183,7 +182,23 @@ EOT
 		"governance.proposal.updateNetParam.minProposerBalance": "2000000000000000000",
 		"governance.proposal.updateNetParam.minVoterBalance": "2000000000000000000",
 		"governance.proposal.updateNetParam.requiredMajority": "0.66",
+		"governance.proposal.transfer.minClose": "1s",
+        "governance.proposal.transfer.minEnact": "1s",
+        "governance.proposal.transfer.requiredParticipation": "0.00000015",
+        "governance.proposal.transfer.maxClose": "8760h0m0s",
+        "governance.proposal.transfer.maxEnact": "8760h0m0s",
+        "governance.proposal.transfer.minProposerBalance": "2000000000000000000",
+        "governance.proposal.transfer.minVoterBalance": "2000000000000000000",
+        "governance.proposal.transfer.requiredMajority": "0.66",
+        "governance.proposal.transfer.maxAmount": "100000000000000000000",
+        "governance.proposal.transfer.maxFraction": "1",
 		"market.auction.maximumDuration": "168h0m0s",
+    "market.liquidityV2.bondPenaltyParameter": "0.1",
+		"market.liquidityV2.maximumLiquidityFeeFactorLevel": "1",
+    "market.liquidityV2.earlyExitPenalty": "0.1",
+    "market.liquidityV2.sla.nonPerformanceBondPenaltySlope": "2",
+    "market.liquidityV2.sla.nonPerformanceBondPenaltyMax": "0.5",
+    "market.liquidityV2.stakeToCcyVolume": "1",
 		"market.liquidity.bondPenaltyParameter": "0.1",
 		"market.liquidity.maximumLiquidityFeeFactorLevel": "0.3",
 		"market.liquidityProvision.shapes.maxSize": "10",
@@ -195,7 +210,7 @@ EOT
 		"network.validators.multisig.numberOfSigners": "5",
 		"network.markPriceUpdateMaximumFrequency": "0s",
 		"snapshot.interval.length": "22",
-		"governance.proposal.freeform.minClose": "5s",
+		"governance.proposal.freeform.minClose": "1s",
 		"governance.proposal.freeform.requiredParticipation": "0.00000015",
         "limits.assets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
         "limits.markets.proposeEnabledFrom": "2021-12-17T14:34:26Z"
@@ -399,7 +414,10 @@ moniker = "{{.TendermintNodePrefix}}-{{.NodeNumber}}"
 
 [consensus]
   skip_timeout_commit = true
+  timeout_prevote = "0s"  # The above setting skips this, but tendermint still uses it when nodes fail to propose.
+  timeout_precommit = "0s"  # We also hit this in that case
   create_empty_blocks_interval = "500ms"
+  timeout_propose = "500ms"
 
 [statesync]
   enable = false
@@ -610,7 +628,10 @@ moniker = "{{.TendermintNodePrefix}}-{{.NodeNumber}}"
 
 [consensus]
   skip_timeout_commit = true
+  timeout_prevote = "0s"  # The above setting skips this, but tendermint still uses it when nodes fail to propose.
+  timeout_precommit = "0s"  # We also hit this in that case
   create_empty_blocks_interval = "500ms"
+  timeout_propose = "500ms"
 
 [statesync]
   enable = false

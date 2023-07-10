@@ -69,14 +69,14 @@ def eth_create_account(token, tokens=0):
         "from": main_eth_acc,
         "nonce": nonce,
         "to": new_eth_acc.address,
-        "value": get_w3().toWei(100, "ether"),
+        "value": get_w3().to_wei(100, "ether"),
         "gas": 6721975,
-        "gasPrice": get_w3().toWei("50", "gwei"),
+        "gasPrice": get_w3().to_wei("50", "gwei"),
     }
-    signed_tx = get_w3().eth.account.signTransaction(
+    signed_tx = get_w3().eth.account.sign_transaction(
         tx, private_key="0xa37f4c2a678aefb5037bf415a826df1540b330b7e471aa54184877ba901b9ef0"
     )
-    eth_txn_hash = get_w3().eth.sendRawTransaction(signed_tx.rawTransaction)
+    eth_txn_hash = get_w3().eth.send_raw_transaction(signed_tx.rawTransaction)
 
     if tokens > 0:
         dps = token.instance.functions.decimals().call()
@@ -252,31 +252,21 @@ def get_withdrawal_vega_approval(withdrawal_id):
     request = api.trd_v2.GetERC20WithdrawalApprovalRequest(withdrawal_id=withdrawal_id)
     logging.info(f"Waiting for core response to withdraw tokens using id {withdrawal_id}")
     c = 0
-    begin_time = time.time()
+
     erc20_signature_length = get_erc20_signature_length()
-    while True:
-        try:
-            response_erc20_vega = api.grpc_stub_trd_data_v2.GetERC20WithdrawalApproval(request)
-            if (
-                2 <= len(response_erc20_vega.signatures) < erc20_signature_length
-            ):  # some nice interval comparison to loop if partial signatures returned
-                continue
-            assert (
-                len(response_erc20_vega.signatures) == erc20_signature_length
-            ), f"Withdrawal Approval core response not reached signature expected length {erc20_signature_length}"
+    timeout = 60
+    begin_time = time.time()
+    while begin_time + timeout > time.time():
+        response_erc20_vega = api.grpc_stub_trd_data_v2.GetERC20WithdrawalApproval(request)
+        if len(response_erc20_vega.signatures) == erc20_signature_length:
             break
-        except grpc.RpcError as rpc_error:
-            logging.info(f"GRPC error ERC20WithdrawalApproval->{rpc_error}")
-            continue
-        except Exception as err:
-            if c % 5 == 0:
-                logging.info(f"Datanode response from grpc ERC20WithdrawalApproval->{err}")
-        finally:
-            c += 1
-            if c > 300:
-                logging.info("Giving up")
-                sys.exit(1)
-            time.sleep(0.2)
+        time.sleep(0.2)
+        c += 1
+        if c % 300 == 0:
+            logging.info(
+                f"Withdrawal Approval core response not reached signature expected length" f" {erc20_signature_length}"
+            )
+
     now = time.time()
     logging.info(f"Core approval check finished, took {now - begin_time}s")
     assert response_erc20_vega is not None, f"ERC20WithdrawalApproval is empty"
@@ -351,7 +341,7 @@ def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_
             "from": get_w3().eth.accounts[0],
         }
     )
-    tx_receipt = get_w3().eth.waitForTransactionReceipt(tx_hash)
+    tx_receipt = get_w3().eth.wait_for_transaction_receipt(tx_hash)
     logging.info(f"Receipt for deploying token contract: {tx_receipt}")
     assert "contractAddress" in tx_receipt
     token = get_w3().eth.contract(address=tx_receipt.contractAddress, abi=abi)
@@ -540,7 +530,7 @@ def get_contract_ABI(contract):
 
 def web3_instance(address, contract_abi):
     _abi = get_contract_ABI(contract=contract_abi)
-    _address_checksum = Web3.toChecksumAddress(address)
+    _address_checksum = Web3.to_checksum_address(address)
     instance = get_w3().eth.contract(_address_checksum, abi=_abi)
     logging.info(f"Setting Up web3 instances for {address} {contract_abi}")
     return instance, _address_checksum
@@ -568,12 +558,33 @@ def get_eth_account_for_node(node_id):
 
 
 def GetNetworkParams():
-    req = api.trd_v2.ListNetworkParametersRequest()
-    resp = api.grpc_stub_trd_data_v2.ListNetworkParameters(req)
-    parameters = [
-        MessageToDict(edge.node, including_default_value_fields=True) for edge in resp.network_parameters.edges
-    ]
-    return {"networkParameters": parameters}
+    has_next_page = False
+    end_cursor = None
+    result = []
+
+    while len(result) == 0 or has_next_page:
+        pagination = None
+        if end_cursor != None:
+            pagination = {
+                "after": end_cursor,
+            }
+        req = api.trd_v2.ListNetworkParametersRequest(pagination=pagination)
+        resp = api.grpc_stub_trd_data_v2.ListNetworkParameters(req)
+
+        parameters = [
+            MessageToDict(edge.node, including_default_value_fields=True) for edge in resp.network_parameters.edges
+        ]
+
+        result.extend(parameters)
+
+        if resp.network_parameters.page_info is not None:
+            has_next_page = resp.network_parameters.page_info.has_next_page
+            end_cursor = resp.network_parameters.page_info.end_cursor
+        else:
+            end_cursor = None
+            has_next_page = False
+
+    return {"networkParameters": result}
 
 
 def get_network_param(key):
@@ -959,7 +970,7 @@ def get_api_key_rotations_for_node(node_id=None):
     raise AssertionError(f"Did not find key rotation transactions for node {node_id}")
 
 
-def get_erc20_multisig_signer_added_bundles(node_id, submitter, epoch_seq):
+def get_erc20_multisig_signer_added_bundles(node_id, submitter, epoch_seq, confirm_sig_length=False):
     logging.info(f"looking for multisig add bundles for nodeid {node_id} submitter {submitter} epoch_seq {epoch_seq}")
     now = time.time()
     while time.time() <= now + 30:
@@ -976,6 +987,13 @@ def get_erc20_multisig_signer_added_bundles(node_id, submitter, epoch_seq):
                 continue
         time.sleep(0.2)
         continue
+
+    if confirm_sig_length:
+        logging.info(f"Retrieved signature bundle {jsons}")
+        assert (
+            len(jsons["bundles"]["edges"][0]["node"]["signatures"]) == get_erc20_signature_length()
+        ), f"Signature length incorrect"
+
     logging.info(f"failed to find add bundles for {node_id} for submitter {submitter}")
     return None
 
@@ -995,7 +1013,7 @@ def wait_for_validator_performance_score_update(node=None, expected_value=None):
     assert False, f"Expected value not found, value found is {n_performance_score}"
 
 
-def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq):
+def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq, confirm_sig_length=False):
     logging.info(
         f"looking for multisig remove bundles for nodeid {node_id} submitter {submitter} epoch_seq {epoch_seq}"
     )
@@ -1014,6 +1032,12 @@ def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq):
                 continue
         time.sleep(0.2)
         continue
+
+    if confirm_sig_length:
+        logging.info(f"Retrieved signature bundle {jsons}")
+        assert (
+            len(jsons["bundles"]["edges"][0]["node"]["signatures"]) == get_erc20_signature_length()
+        ), f"Signature length incorrect"
 
     logging.info(f"failed to find remove bundles for {node_id} for submitter {submitter}")
     return None
@@ -1675,7 +1699,7 @@ def ensure_eth_account_is_imported(eth_priv_key, eth_address):
 
     # find builtin account with the most balance to spare
     builtin_account = max(get_eth_accounts(), key=get_w3().eth.get_balance)
-    value = get_w3().toWei(1, "ether")
+    value = get_w3().to_wei(1, "ether")
     txn = {"from": builtin_account, "to": eth_address, "value": value, "gas": 21000, "gasPrice": 0}
     txn_hash = get_w3().eth.send_transaction(txn)
     receipt = get_w3().eth.wait_for_transaction_receipt(txn_hash)
@@ -2170,7 +2194,10 @@ def pool_delegations(context, profile, proposers, a_sync=False, pool=None):
     return hash
 
 
-def issues_signatures_submission(context, node_id, kind, ethereum_address, node_wallet_pk):
+def issues_signatures_submission(context, node_id, kind, ethereum_address, node_wallet_pk, confirm=True):
+    """
+    Submit transaction to either add or remove a signature from the multisig contract
+    """
     ruser = utils.inverse_trader_lookup(context, pubkey=node_wallet_pk)
     submission = cmd.IssueSignatures(validator_node_id=node_id, submitter=ethereum_address, kind=kind)
     req = {"issueSignatures": MessageToDict(submission, including_default_value_fields=True)}
@@ -2179,13 +2206,11 @@ def issues_signatures_submission(context, node_id, kind, ethereum_address, node_
     try:
         txHash = resp["txHash"]
     except KeyError:
-        pass
-    except TypeError:
-        pass
-    else:
-        txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=3)
-        logging.info(f"Post TX found tx_error---->{txerr_event}")
+        raise AssertionError(f"No txHash in issueSignatures response {resp}")
 
+    if confirm:
+        txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=3)
+        assert len(txerr_event) == 0, f"Post TX found tx_error---->{txerr_event}"
     return resp
 
 
@@ -2280,8 +2305,8 @@ def submit_ethereum_key_rotation(
     context = get_context()
 
     ethereum_key_rotation_req = validator_cmd.EthereumKeyRotateSubmission(
-        new_address=get_w3().toChecksumAddress(ethereum_new_key),
-        current_address=get_w3().toChecksumAddress(ethereum_original_key),
+        new_address=get_w3().to_checksum_address(ethereum_new_key),
+        current_address=get_w3().to_checksum_address(ethereum_original_key),
         target_block=target_block,
         submitter_address=submitter,
         ethereum_signature=signature_proto.Signature(
@@ -2642,10 +2667,13 @@ def compare_history_segments_across_nodes(source_hist_segments=None, target_hist
             assert hist_segment in source_hist_segments
 
 
-def update_datanode_configs(datanode=None, to_segment=None, fetch_timeout=None, wipe_on_startup=True):
+def update_datanode_configs(
+    datanode=None, to_segment=None, fetch_timeout=None, wipe_on_startup=True, enable_network_history=True
+):
     dehistory_datanode_config = datanode.read_datanode_config()
     # Make the config changes to initialise datanode from dehistory
     dehistory_datanode_config["AutoInitialiseFromNetworkHistory"] = True
+    dehistory_datanode_config["NetworkHistory"]["Enabled"] = enable_network_history
     if to_segment is not None:
         dehistory_datanode_config["NetworkHistory"]["Initialise"]["ToSegment"] = to_segment
     if fetch_timeout is not None:
@@ -2882,6 +2910,7 @@ def add_datanode(
     datanode_type=None,
     retention_period="1 day",
     enable_rate_limiting=False,
+    enable_network_history=True,
 ):
     logging.info("Calling create datanode 5 times")
     datanode = add_and_wait_for_datanode(
@@ -2891,6 +2920,7 @@ def add_datanode(
         datanode_type=datanode_type,
         retention_period=retention_period,
         enable_rate_limiting=enable_rate_limiting,
+        enable_network_history=enable_network_history,
     )
     return datanode
 
@@ -2902,6 +2932,7 @@ def add_and_wait_for_datanode(
     datanode_type=None,
     retention_period="1 day",
     enable_rate_limiting=False,
+    enable_network_history=True,
 ):
     for i in range(10):
         logging.info(f"Attempting adding and starting datanode - {i}")
@@ -2918,6 +2949,9 @@ def add_and_wait_for_datanode(
         elif datanode_start_block == "FROM_INVALID_SEGMENT":
             invalid_history_segment = "QmdyEP2Jk5DJRyQDJfsGQ3tLuBiTLnUKToR4UxKwJXg6b7"
             update_datanode_configs(datanode=datanode, to_segment=invalid_history_segment, fetch_timeout="1m0s")
+
+        if not enable_network_history:
+            update_datanode_configs(datanode=datanode, enable_network_history=enable_network_history)
 
         # Start the datanode based on the required core node config
         if core_node_start_block == "FROM_LATEST":

@@ -31,7 +31,7 @@ from modules.vegacapsule.vega_commands import announce_node, list_wallet_keys
 from modules.transferMod.transferMod import Transfers
 from requests.structures import CaseInsensitiveDict
 import zipfile
-import os
+import os, glob
 import git
 import grpc
 from modules.vegacapsule import network
@@ -131,7 +131,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     now = time.time()
     logging.info(f'epoch_expiry: {datetime.datetime.utcfromtimestamp(epoch_expiry).strftime("%Y-%m-%dT%H:%M:%SZ")}')
     wait_time = max(epoch_expiry, now) + max_wait
-    logging.info(f"Waiting up to {wait_time} seconds for new epoch.")
+    logging.info(f"Waiting up to {wait_time - now} seconds for new epoch.")
     while time.time() <= wait_time:
         epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
@@ -494,6 +494,12 @@ def scan_events(
     if tmout is None:
         tmout = time.time() + 10
 
+    # avoid very large timeout loops
+    expected_wait = tmout - time.time()
+    if expected_wait > settings.max_timeout_s:
+        raise AssertionError(
+            f"Timeout supplied {expected_wait=}s above acceptable limit {settings.max_timeout_s}s - failing"
+        )
     # collect events from txt and filter if provided
     if search_list is None:
         search_list = []
@@ -523,7 +529,10 @@ def scan_events(
                 )
                 while not pathlib.Path(logfilepath).exists() and time.time() < tmout:
                     time.sleep(0.2)
-                logfile = open(logfilepath, "r")
+                if pathlib.Path(logfilepath).exists():
+                    logfile = open(logfilepath, "r")
+                else:
+                    return events_selected
             rows_collected = 0
             while time.time() < tmout:
                 logfile.seek(0)
@@ -548,8 +557,8 @@ def scan_events(
                                     continue
 
                         if "EPOCH" in event_type:
-                            block_id_json_row = json.loads(row)["id"].split("-", 1)
-                            if not extra or (block_id_json_row > extra):
+                            block_id_json_row = int(json.loads(row)["id"].split("-", 1)[0])
+                            if not extra or (block_id_json_row > int(extra)):
                                 add_row = True
 
                         # votes - collect single matching proposal vote event
@@ -688,13 +697,8 @@ def scan_events(
                             if len(search_list) > 0 and not all(
                                 [search_string in row for search_string in search_list]
                             ):
-                                # This was not a relevant entry.
                                 continue
                             add_row = True
-                            if len(search_list) > 0:
-                                # TODO: Always provide a search list in this case. Currently these tests effectively
-                                #  sleep a default 10 seconds and then move on...
-                                lets_return = True
 
                         if event_type == "BUS_EVENT_TYPE_ACCOUNT":
                             if row_check(row, marketId) and row_check(row, tx_hash):
@@ -777,6 +781,15 @@ def scan_events(
                                 continue
                             add_row = True
                             lets_return = True
+
+                        if event_type == "BUS_EVENT_TYPE_TIME_UPDATE":
+                            # If we supplied search list and don't match it, skip this row.
+                            if len(search_list) != 0 and not all(
+                                [search_string in row for search_string in search_list]
+                            ):
+                                continue
+                            add_row = True
+
                     if add_row:
                         events_selected.append(row)
                         rows_collected += 1
@@ -804,6 +817,28 @@ def row_check(row, filter):
     if type(filter) == list:
         return any([f for f in filter if f in row])
     return True if filter in row else False
+
+
+def get_epoch_for_event(event):
+    """Returns the epoch that a particular event was in."""
+    json_dict = json.loads(event)
+    event_block_height = int(json_dict["id"].split("-")[0])
+    epoch = networkMod.get_api_epoch_data()
+    epoch_num = int(epoch["seq"])
+    epoch_first_block = int(epoch["timestamps"]["firstBlock"])
+    epoch_last_block = int(epoch["timestamps"]["lastBlock"])
+    if event_block_height > epoch_first_block:
+        if epoch_last_block == 0:
+            return epoch_num
+        else:
+            raise AssertionError("Block height is for an epoch we have not seen yet")
+    while event_block_height > epoch_last_block and epoch_num > 0:
+        epoch_num -= 1
+        epoch = networkMod.get_api_epoch_data(id=epoch_num)
+        epoch_first_block = int(epoch["timestamps"]["firstBlock"])
+        if event_block_height > epoch_first_block:
+            return epoch_num
+    raise AssertionError(f"Could not find epoch for event")
 
 
 def pause_until_scanner_ready(event_type, max_wait=10):
@@ -940,6 +975,7 @@ def reset_epoch(context, epoch_len="5s"):
 
 
 def inverse_trader_lookup(context, pubkey):
+    assert len(pubkey) == 64, "Supplied pubkey is not 64 chars"
     logging.info(f"looking for pubkey: {pubkey}")
     try:
         trader = next(key for key, value in context["pubkeys"].items() if value == pubkey)
@@ -1137,7 +1173,7 @@ def wait_for_signer_event(eth_address, event_type, nonce, max_wait=90):
     """
     Find any validator updates that happen
     """
-    eth_address = get_w3().toChecksumAddress(eth_address)
+    eth_address = get_w3().to_checksum_address(eth_address)
     logging.info(f"looking for event type {event_type} for address {eth_address}")
 
     signer_events = scan_events(
@@ -1713,3 +1749,47 @@ def check_datanode_history_tables_row_count(golden_dn_index=None, restored_dn_in
 def convert_normal_timestamp_to_unix_timestamp(timestamp=None):
     timestamp = dateutil.parser.parse(timestamp)
     return datetime.datetime.timestamp(timestamp)
+
+
+def clean_up_files(file_path=None):
+    for file in glob.glob(f"{file_path}"):
+        os.remove(f"{file}")
+
+
+def latest_block_time():
+    last_block_event = scan_events("BUS_EVENT_TYPE_TIME_UPDATE")[-1]
+    block_ts = json.loads(last_block_event)["timeUpdate"].get("timestamp")
+    ms_removed = int(float(block_ts) / 1000000000)  # billionths of a second
+    return ms_removed
+
+
+def seconds_to_nanoseconds(timestamp):
+    """Returns the timestamp corrected to nanoseconds."""
+    return int(timestamp) * 1_000_000_000
+
+
+def nanoseconds_to_seconds(timestamp):
+    """Returns the timestamp corrected to seconds."""
+    return int(timestamp) / 1_000_000_000
+
+
+def scan_for_next_epoch(current_block=None):
+    if current_block is None:
+        current_block = [
+            str(networkMod.get_api_statistics().statistics.block_height),
+        ]
+
+    epoch_updates = scan_events(busEventTypeDict.get("EpochUpdate")["Name"], extra=current_block)
+
+    current_epoch = json.loads(epoch_updates[-1])["id"].split("-", 1)
+
+    while True:
+        updates = scan_events(
+            busEventTypeDict.get("EpochUpdate")["Name"],
+            extra=current_epoch,
+        )
+
+        for update in updates:
+            block_id = json.loads(update)["id"].split("-", 1)
+            if block_id > current_block:
+                return

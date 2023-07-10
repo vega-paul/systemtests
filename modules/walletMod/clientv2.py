@@ -8,6 +8,8 @@ import logging
 import subprocess
 import json
 from requests.models import Response
+
+from modules.networkMod import networkMod
 from settings import *
 import copy
 
@@ -367,9 +369,6 @@ class WalletClientV2(object):
         cpy.pop("propagate", None)
         cpy.pop("pubKey", None)
 
-        logging.info(
-            f"calling jsonrpc client.send_transaction for wallet: {self.wallet_name}, pubkey: {pubKey}: req: {req}"
-        )
         data = {
             "jsonrpc": "2.0",
             "method": "client.send_transaction",
@@ -380,6 +379,13 @@ class WalletClientV2(object):
             },
             "id": "request",
         }
+
+        stats = networkMod.get_api_statistics()
+        trx_epoch = networkMod.getEpochData().epoch.seq
+
+        logging.info(
+            f"Calling jsonrpc client.send_transaction for wallet: {self.wallet_name}, pubkey: {pubKey}: req: {req}, epoch: {trx_epoch}, block: {stats.statistics.block_height}"
+        )
 
         # there is a limitation on the V2 API where only one send_transaction request can be made at a time
         # if we received this sort of error we try again in a very tight loop, but not for very long

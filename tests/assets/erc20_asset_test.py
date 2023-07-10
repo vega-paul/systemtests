@@ -1,5 +1,6 @@
 import concurrent.futures
 import logging
+import secrets
 import time
 from random import choices
 from string import ascii_uppercase
@@ -17,9 +18,8 @@ from modules.orderMod import ordersMod
 from modules.vegacapsule import network
 from settings import busEventTypeDict
 
-from secrets import token_bytes
-from coincurve import PublicKey
-from sha3 import keccak_256
+import secrets
+from eth_account import Account
 
 
 @pytest.fixture()
@@ -271,7 +271,7 @@ def test_invalid_list_asset_signature_bundle(context, proposer, deployed_unliste
             vega_asset_id=erc20_asset.vega_asset_id,
             lifetime_limit=erc20_asset.lifetime_limit,
             withdraw_threshold=erc20_asset.withdraw_threshold,
-            signature_bundle="",
+            signature_bundle="".encode(),
             nonce=nonce,
         )
     # Then try listing with one character removed from the valid bundle
@@ -376,7 +376,7 @@ def test_invalid_withdraw_signature_bundle(context, proposer, deployed_unlisted_
             amount=response_erc20_vega.amount,
             nonce=response_erc20_vega.nonce,
             creation=response_erc20_vega.creation,
-            signatures="",
+            signatures="".encode(),
         )
 
     # Then try withdrawing with one character removed from the valid bundle
@@ -741,7 +741,10 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
     )
 
     assert "PROPOSAL_ERROR_NODE_VALIDATION_FAILED" in erc20_asset.current_proposal.rejection_reason
-    assert erc20_asset.current_proposal.error_details == "proposal validation timestamp invalid"
+    assert (
+        erc20_asset.current_proposal.error_details
+        == "proposal validation timestamp must be within 1-172800 seconds from submission time"
+    )
 
     # Create a proposal with closeTimeOffSec>validTimeOffSec
     erc20_asset.propose(proposer, closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=11)
@@ -758,20 +761,58 @@ def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestam
     test_asset_code = "".join(choices(ascii_uppercase, k=3))
     test_asset_decimals = 18
 
-    erc20_asset = astsMod.create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    # Sadly, this next bit is unreliable, because it involves getting a proposal to finish validation time before
+    # vega has time to do it, so we'll need to loop to catch one like this.
+    case_achieved = False
+    attempts = 0
+    while not case_achieved and attempts < 10:
+        logging.info(f"Attempt {attempts + 1} getting a proposal to fail validation time.")
+        try:
+            erc20_asset = astsMod.create_unlisted_asset(
+                name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals
+            )
+            # Set validation time too short so that vega has no time to validate.
+            erc20_asset.propose(
+                proposer,
+                closeTimeOffSec=4,
+                enactTimeOffSec=4,
+                validTimeOffSec=1,
+                state="Declined",
+                proposal_exception_expected=True,
+            )
 
-    # Create a proposal with closeTimeOffSec==validTimeOffSec
-    erc20_asset.propose(
-        proposer,
-        closeTimeOffSec=1,
-        enactTimeOffSec=2,
-        validTimeOffSec=0,
-        state="Rejected",
-        proposal_exception_expected=True,
-    )
-
-    assert "PROPOSAL_ERROR_CLOSE_TIME_TOO_SOON" in erc20_asset.current_proposal.rejection_reason
-    assert "proposal closing time too soon" in erc20_asset.current_proposal.error_details
+            assert "PROPOSAL_ERROR_NODE_VALIDATION_FAILED" in erc20_asset.current_proposal.rejection_reason
+            assert (
+                governMod.GetProposalByID(erc20_asset.current_proposal.id)
+                .get("data")
+                .get("proposal")
+                .get("errorDetails")
+                == None
+            )
+            case_achieved = True
+            break
+        except AssertionError as e:
+            if "Proposal end state STATE_OPEN is not the required state" in str(e):
+                # This is fine. It means that vega was fast. Let's try again
+                # But let's check it wasn't a lie first!
+                prop_time = int(erc20_asset.current_proposal.event["proposal"]["timestamp"]) / 10000000000
+                prop_validation_time = erc20_asset.current_proposal.submission.terms.validation_timestamp
+                assert prop_validation_time > prop_time, f"Proposal should have been rejected!"
+                assert erc20_asset.current_proposal.event["proposal"]["state"] == "STATE_ENACTED"
+                continue
+            if "proposal validation timestamp must be within 1-172800 seconds" in str(e):
+                # This is fine, just means we were slow getting the transaction into vega, so validation time was in the
+                # past.
+                # But let's check it wasn't a lie first!
+                prop_time = int(erc20_asset.current_proposal.event["proposal"]["timestamp"]) / 10000000000
+                prop_validation_time = erc20_asset.current_proposal.submission.terms.validation_timestamp
+                assert prop_validation_time < prop_time, f"Proposal incorrectly rejected!"
+                continue
+            # Anything else is bad.
+            raise
+        assert (
+            case_achieved
+        ), f"Unable to test proposal validation time is respected. See logs for details. Last attempt: {erc20_asset.current_proposal.state}, {erc20_asset.current_proposal.rejection_reason}"
 
 
 @pytest.mark.full
@@ -907,11 +948,10 @@ def test_contract_invalid_address_validated(context, proposer):
 
 
 def get_random_eth_address():
-    private_key = keccak_256(token_bytes(32)).digest()
-    public_key = PublicKey.from_valid_secret(private_key).format(compressed=False)[1:]
-    addr = keccak_256(public_key).digest()[-20:]
-
-    return "0x" + addr.hex()
+    priv = secrets.token_hex(32)
+    private_key = "0x" + priv
+    acct = Account.from_key(private_key)
+    return acct.address
 
 
 @pytest.mark.full

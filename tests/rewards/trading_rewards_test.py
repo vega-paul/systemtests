@@ -1,4 +1,5 @@
 import time
+import uuid
 
 import pytest
 
@@ -2410,7 +2411,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid(context, check_epoch
     # The general account balance of the ETHUSDT creator should be 10000
     # The general account balance of the BTCDAI creator should be 0.
     # The reward pool balance should be 0
-    current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     market1_creator_bals_epoch2 = accountsMod.wait_for_balance_not(
         market1_creator_epoch1, market1_creator, asset=vega_asset_id, wait=10
     )
@@ -2463,7 +2464,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid(context, check_epoch
     # The general account balance of the BTCDAI creator should be 5000.
     # The reward pool balance should be 0.
 
-    current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     market1_creator_bals_epoch4 = accountsMod.wait_for_balance_not(
         market1_creator_bals_epoch2, market1_creator, asset=vega_asset_id, wait=10
     )
@@ -2713,7 +2714,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
     # The general account balance of the ETHUSDT creator should be 10000
     # The general account balance of the BTCDAI creator should be 0.
     # The reward pool balance should be 0
-    current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     market1_creator_bals_epoch3 = accountsMod.get_balances([market1_creator], asset=vega_asset_id)[0]
     market2_creator_bals_epoch3 = accountsMod.get_balances([market2_creator], asset=vega_asset_id)[0]
     assert current_balance == 0
@@ -2747,7 +2748,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
     # The general account balance of the BTCDAI creator should be 5000.
     # The reward pool balance should be 0.
 
-    current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     market1_creator_bals = accountsMod.wait_for_balance_not(
         market1_creator_bals_epoch3, market1_creator, asset=vega_asset_id, wait=10
     )
@@ -3022,7 +3023,7 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
     # The general account balance of the ETHUSDT creator should be 10000
     # The general account balance of the BTCDAI creator should be 0.
     # The reward pool balance should be 0
-    current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     market1_creator_bals = accountsMod.wait_for_balance_not(
         market1_creator_bals_epoch2, market1_creator, asset=vega_asset_id, wait=10
     )
@@ -3204,7 +3205,7 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
     # The general account balance of the ETHUSDT creator should be 10000
     # The general account balance of the BTCDAI creator should be 0.
     # The reward pool balance should be 0
-    current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     market1_creator_bals = accountsMod.wait_for_balance_not(
         market1_creator_bals_epoch1, market1_creator, asset=vega_asset_id, wait=10
     )
@@ -3293,3 +3294,39 @@ def test_graphql_queries(context, traders, proposer):
     # To troubleshoot - print history segments of all data nodes available
     logging.info("Printing history segment at end of test.")
     networkMod.get_history_segments_of_all_datanodes()
+
+
+@pytest.mark.full
+@pytest.mark.trading
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8335")
+def test_invalid_transfer_assets(context):
+    """
+    Ensure wallet does not reject transfer with unknown asset_for_metric assetID
+    But does reject for unknown transfer_asset
+    """
+
+    invalid_id = "111111ed8e65be6317dfc5a169b2d929f89c0992cacbbf232d78b0670a470c9c"
+
+    transfer = transferMod.Transfers()
+    transfer.already_scaled = True
+
+    transfer.recurring = True
+
+    transfer.transfer_to_account = context["AssetID"]
+    transfer.transfer_to_account_type = accTypeDict.get("Reward_MakerPaidFees")["Name"]
+    transfer.transfer_amount = 1 * (10**18)
+
+    transfer.transfer_asset = invalid_id
+    resp = transfer.transfer_to_reward_account(failure_expected=True)
+    assert "could not transfer funds, asset does not exist" in resp
+
+    resp = transfer.transfer_to_reward_account(asset_for_metric="bad_format", failure_expected=True)
+    assert "should be a valid vega ID" in resp
+
+    transfer.transfer_asset = "bad_format"
+    resp = transfer.transfer_to_reward_account(failure_expected=True)
+    assert "should be a valid vega ID" in resp
+
+    transfer.transfer_asset = context["AssetID"]
+    resp = transfer.transfer_to_reward_account(asset_for_metric=invalid_id)
+    assert "should be a valid vega ID" in resp

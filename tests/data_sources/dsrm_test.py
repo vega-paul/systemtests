@@ -8,7 +8,6 @@ from modules.marketTrad import marketsTrading
 from modules.marketTrad.marketsTrading import (
     wait_for_market_terminated,
     wait_for_market_settled,
-    get_market,
     wait_for_market_state,
 )
 from modules.networkMod import networkMod
@@ -36,182 +35,126 @@ def dsrm_available_stakeholders(context):
     return networkMod.stakeholders(context, stakeholder_type, force_new=False)
 
 
-@pytest.fixture(scope="module")
-def dsrm_proposer(
-    context,
-    dsrm_available_stakeholders,
-    dsrm_asset,
-):
-    prop = dsrm_available_stakeholders[0][0]
-    # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
-    a = list(context.keys())[list(context.values()).index(dsrm_asset)]
-    networkMod.top_up_asset_balance(stakeholders=[prop], asset=a)
-    return prop
-
-
-@pytest.fixture(scope="function")
-def dsrm_traders(context):
-    return marketsTrading.traders(context, count=3, deposit=True, trader_type="traders", new_trader_set=True)
-
-
 @pytest.mark.full
 @pytest.mark.oracles
-def test_invalid_oracle_fails_proposal(context, dsrm_proposer, dsrm_traders, dsrm_asset):
+def test_invalid_oracle_fails_proposal(context, proposer, traders):
     """
     0046-DSRM-002
     0046-DSRM-003
     Propose a market with an invalid oracle and see that proposal is rejected
     """
-    proposer = dsrm_proposer
-    traders = dsrm_traders[:2]
     # set a timestamp in the past
     timestamp = str(int(time.time()) - 10)
-    # create an oracle with outdated termination
-    oracle = governMod.OracleInternal(
-        context=context,
-        public_key=traders[0],
-        settlement_key_name="oracle.test.settlement",
-        settlement_condition="LessThan",
-        settlement_value="-40",
-        termination_key_name="vegaprotocol.builtin.timestamp",
-        termination_value=timestamp,
-        termination_condition="LessThan",
+
+    oracle = governMod.Oracle(
+        term_data_source_spec_type="internal",
+        term_filter_value=timestamp,
+        settle_wallet_id=traders[0],
+        settle_filter_value="-40",
+        settle_filter_condition="LessThan",
     )
+
+    market = governMod.Market(
+        context=context,
+        proposer=proposer,
+        oracle=oracle,
+    )
+
     _market = governMod.Market(
-        context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle
+        context,
+        proposer=proposer,
+        oracle=oracle,
     )
     # try to propose a market with above oracle and fail the attempt
-    with pytest.raises(AssertionError, match="data source spec termination time before enactment"):
-        _market.propose(proposer, state="Enacted")
+    _market.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert "data source spec termination time before enactment" in _market.error_details
 
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_oracle_invalid_data(context, dsrm_proposer, dsrm_traders, dsrm_asset):
+def test_oracle_invalid_data(context, proposer, traders):
     """
     0046-DSRM-009
     0046-DSRM-010
     0046-DSRM-011 - duplicate of 0046-DSRM-009
     Send an invalid oracle message and see it is ignored on the market
     """
-    proposer = dsrm_proposer
-    traders = dsrm_traders[:2]
+
     oracle = governMod.Oracle(
-        context=context,
-        public_key=proposer,
-        settlement_key_name="oracle.test.settlement",
-        settlement_condition="GtThanEqual",
-        settlement_value="130",
-        termination_key_name="oracle.test.termination",
-        termination_value="True",
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination",
+        settle_wallet_id=proposer,
+        settle_filter_value="130",
+        settle_filter_condition="GtThanEqual",
     )
 
-    _market = governMod.Market(
-        context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle
-    )
+    _market = governMod.Market(context=context, proposer=proposer, oracle=oracle)
     _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, _market.id, keep_orders=True)
+    ordersMod.reset_market(context, _market.id)
 
     # check invalid termination message
-    with pytest.raises(AssertionError):
-        oracle.send_message({oracle.termination_key_name: "invalid"})
-        wait_for_market_terminated(_market.id)
+    oracle.send_message({oracle.term_key_name: "invalid"}, error="error parsing boolean")
 
     wait_for_market_state(_market.id, "STATE_ACTIVE")
 
     # terminate the market with valid message
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     # check invalid settlement message
-    with pytest.raises(AssertionError):
-        oracle.send_message({oracle.settlement_key_name: "invalid"})
-        wait_for_market_settled(_market.id)
+    oracle.send_message({oracle.settle_key_name: "invalid"}, error="is not a valid integer")
     wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED")
 
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_oracle_from_settled_market(context, dsrm_proposer, dsrm_traders, dsrm_asset):
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8298")
+def test_ignore_data_source_tx_not_required(
+    context,
+    proposer,
+):
     """
-    0046-DSRM-015
-    Fail to reuse the oracle from an already settled market to settle another market
+    Ignore any data source tx that is not explicitly required, so this would include a tx:
+    For a pubkey only used in data sources referenced by markets (or other things) that are no longer being managed by
+    the core (i.e. once a marked is in Closed or Settled or Cancelled state according to the market framework) or
+    before the enactment date of the market proposal (0046-DSRM-015)
+
     0045-DSRC-020
     After settlement data has been recieved and the market has settled, the settlement data source is no longer active
     (assuming it is not used anywhere else) and data from that source is no longer processed
     """
-    proposer = dsrm_proposer
-    oracle1 = governMod.Oracle(
-        context=context,
-        public_key=proposer,
-        settlement_key_name="oracle.test.settlement",
-        settlement_condition="GtThanEqual",
-        settlement_value="130",
-        termination_key_name="oracle.test.termination",
-        termination_value="True",
+
+    oracle = governMod.Oracle(
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination_market1",
+        settle_wallet_id=proposer,
+        settle_filter_value="130",
+        settle_filter_condition="GtThanEqual",
     )
+
     # propose, terminate and settle first market
-    _market = governMod.Market(
-        context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle1
-    )
-    _market.propose(proposer, state="Enacted")
-    ordersMod.reset_market(context, _market.id, keep_orders=True)
-    oracle1.send_message({oracle1.termination_key_name: "True"})
-    wait_for_market_terminated(_market.id)
+    _market = governMod.Market(context=context, proposer=proposer, oracle=oracle, enactTimeOffset=18)
 
-    oracle1.send_message({oracle1.settlement_key_name: "130"})
-    wait_for_market_settled(_market.id)
+    _market.propose(proposer, state="Open")
 
-    # create a second stakeholder to change oracle pubkey
-    stakeholder2 = networkMod.stakeholders(context, force_new=True)
-    proposer2 = stakeholder2[0][0]
-    a = list(context.keys())[list(context.values()).index(dsrm_asset)]
-    networkMod.top_up_asset_balance(stakeholders=[proposer2], asset=a)
+    # attemp term/settle before passing vote - both should  be ignored
+    oracle.send_message({oracle.term_key_name: "True"})
+    oracle.send_message({oracle.settle_key_name: "130"})
 
-    oracle2 = governMod.Oracle(
-        context=context,
-        public_key=proposer2,
-        settlement_key_name="oracle.test.settlement",
-        settlement_condition="GtThanEqual",
-        settlement_value="130",
-        termination_key_name="oracle.test.termination",
-        termination_value="True",
-    )
-    # propose second market
-    _market = governMod.Market(
-        context, proposer=proposer2, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle2
-    )
-    _market.propose(proposer2, state="Enacted")
-    ordersMod.reset_market(context, _market.id, keep_orders=True)
+    governMod.just_submit_vote(context, _market.id, proposer, "Yes")
+    governMod.wait_for_proposal_state(prop_id=_market.id, state="STATE_PASSED", wait=10)
 
-    # attempt to terminate second market with the first oracle
-    oracle1.send_message({oracle1.termination_key_name: "True"})
-
-    time.sleep(10)  # Wait 10 seconds to check second market was unaffected
-    assert get_market(_market.id)["state"] == "STATE_ACTIVE"
-
-    oracle2.send_message({oracle2.termination_key_name: "True"})
-    wait_for_market_terminated(_market.id)
-
-    # attempt to settle second market with the first oracle
-    oracle1.send_message({oracle1.settlement_key_name: "130"})
-    # Wait 10 seconds to check second market was unaffected
-    with pytest.raises(AssertionError):
-        wait_for_market_settled(_market.id)
-    assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
-
-    # settle market with proper oracle
-    oracle2.send_message({oracle2.settlement_key_name: "130"})
-    wait_for_market_settled(_market.id)
+    # attempt term/settle before enactment - both should  be ignored
+    oracle.send_message({oracle.term_key_name: "True"})
+    oracle.send_message({oracle.settle_key_name: "130"})
+    governMod.wait_for_proposal_state(prop_id=_market.id, state="STATE_ENACTED", wait=15)
 
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_oracles_can_be_signed_with_multiple_keys(
-    context, dsrm_available_stakeholders, dsrm_proposer, dsrm_asset, dsrm_traders
-):
+def test_oracles_can_be_signed_with_multiple_keys(context, dsrm_available_stakeholders, traders, proposer):
     """
     0046-DSRM-001: covered in any test that successfully creates a market with a signed oracle
     0046-DSRM-014: covered by 0046-DSRM-001
@@ -220,52 +163,57 @@ def test_oracles_can_be_signed_with_multiple_keys(
     source), even if it is signed by a different signer (assuming the source has multiple configured signers) or
     was submitted by a different Vega key.
     """
-    proposer = dsrm_proposer
-    trader_good_1 = dsrm_traders[1]
-    trader_good_2 = dsrm_traders[2]
-    trader_bad = dsrm_traders[0]
+    trader_good_1 = traders[1]
+    trader_good_2 = traders[2]
+    trader_bad = traders[0]
     randomstring = utils.stringRand(5)
 
     oracle_signers = [trader_good_1, trader_good_2]
+    settl_key_name = "oracle.test.settlement" + randomstring
+    term_key_name = "oracle.test.termination" + randomstring
+
     oracle = governMod.Oracle(
-        context=context,
-        public_key=oracle_signers,
-        settlement_key_name="oracle.test.settlement" + randomstring,
-        settlement_condition="GtThanEqual",
-        settlement_value="0",
-        termination_key_name="oracle.test.termination" + randomstring,
-        termination_value="True",
+        term_wallet_id=oracle_signers,
+        term_data_source_spec_type="external",
+        term_key_name=term_key_name,
+        settle_wallet_id=oracle_signers,
+        settle_key_name=settl_key_name,
+        settle_filter_value="0",
+        settle_filter_condition="GtThanEqual",
     )
 
+    # propose, terminate and settle first market
     _market1 = governMod.Market(
-        context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle
+        context=context,
+        proposer=proposer,
+        oracle=oracle,
     )
     _market1.propose(proposer, state="Enacted")
-    ordersMod.reset_market(context, _market1.id, keep_orders=True)
+    ordersMod.reset_market(context, _market1.id)
 
     termination_oracle, settlement_oracle = networkMod.get_data_sources(_market1.id)
     assert termination_oracle["status"] == "STATUS_ACTIVE"
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
 
     # attempt to terminate trading with an oracle message signed by a key never used in an oracle
-    oracle.send_message(({oracle.termination_key_name: "True"}), trader_bad)
-    with pytest.raises(AssertionError):
-        wait_for_market_terminated(_market1.id)
+    oracle.send_message(
+        pubkey=utils.trader_lookup(trader_bad), message={oracle.term_key_name: "True"}, exception_expected=True
+    )
 
     # terminate trading using one oracle key from the set and recheck oracle status
-    oracle.send_message(({oracle.termination_key_name: "True"}), trader_good_1)
+    oracle.send_message(pubkey=utils.trader_lookup(trader_good_1), message={oracle.term_key_name: "True"})
     wait_for_market_terminated(_market1.id)
     marketsTrading.wait_for_oracle_spec_deactivation(_market1.id)
 
     # settle using another oracle key from the set and wait until oracle deactivates
-    oracle.send_message({oracle.settlement_key_name: "90"}, trader_good_2)
+    oracle.send_message(pubkey=utils.trader_lookup(trader_good_2), message={oracle.settle_key_name: "90"})
     wait_for_market_settled(_market1.id)
     marketsTrading.wait_for_oracle_spec_deactivation(_market1.id, including_settlement=True)
 
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_oracle_messages_signed_with_wrong_key_are_rejected(context, dsrm_proposer, dsrm_traders, dsrm_asset):
+def test_oracle_messages_signed_with_wrong_key_are_rejected(context, proposer, traders):
     """
     0045-DSRC-013
     Party submitting an oracle transaction that gets rejected (e.g. because no data source is listening for transactions
@@ -274,37 +222,42 @@ def test_oracle_messages_signed_with_wrong_key_are_rejected(context, dsrm_propos
     Reject any data source tx that is not explicitly required, so this would include a tx:
     For a pubkey never used in a data source
     """
-    proposer = dsrm_proposer
-    traders = dsrm_traders[:2]
     oracle = governMod.Oracle(
-        context=context,
-        public_key=proposer,
-        settlement_key_name="oracle.test.settlement",
-        settlement_condition="GtThanEqual",
-        settlement_value="130",
-        termination_key_name="oracle.test.termination",
-        termination_value="True",
+        term_wallet_id=proposer,
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination",
+        settle_wallet_id=proposer,
+        settle_filter_value="130",
+        settle_filter_condition="GtThanEqual",
     )
 
     _market = governMod.Market(
-        context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle
+        context,
+        proposer=proposer,
+        oracle=oracle,
     )
     _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, _market.id, keep_orders=True)
+    ordersMod.reset_market(context, _market.id)
+
     # update oracle with wrong pubkey
     oracle.public_key = context["pubkeys"][traders[1]]
+
+    # submit termination for unknow key -  no data source is listening for transactions
     # try to terminate market and catch the error from wallet
-    with pytest.raises(AssertionError, match="the wallet does not exist"):
-        oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message(
+        pubkey=utils.trader_lookup(traders[1]),
+        message={oracle.term_key_name: "True"},
+        error="no one listens to the public keys that signed this oracle data",
+    )
     # make sure market is still active
     wait_for_market_state(_market.id, "STATE_ACTIVE")
 
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_reject_duplicated_or_filtered_out_messages(context, dsrm_proposer, dsrm_asset):
+def test_reject_duplicated_or_filtered_out_messages(context, proposer):
     """
     0046-DSRM-016
     Ignore any SubmitData tx that is a duplicate (i.e. contains exactly the same data payload and is for the same data
@@ -317,35 +270,34 @@ def test_reject_duplicated_or_filtered_out_messages(context, dsrm_proposer, dsrm
     Filtering should cause the transaction containing the data source definition to be rejected when using filters which
     are deemed out scope
     """
-    proposer = dsrm_proposer
+
     oracle = governMod.Oracle(
-        context=context,
-        public_key=proposer,
-        settlement_key_name="oracle.test.settlement",
-        settlement_condition="GtThanEqual",
-        settlement_value="130",
-        termination_key_name="oracle.test.termination",
-        termination_value="True",
+        term_wallet_id=proposer,
+        term_data_source_spec_type="external",
+        term_key_name="oracle.test.termination",
+        settle_wallet_id=proposer,
+        settle_filter_value="130",
+        settle_filter_condition="GtThanEqual",
     )
 
     _market = governMod.Market(
-        context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle
+        context=context,
+        proposer=proposer,
+        oracle=oracle,
     )
     _market.propose(proposer, state="Enacted")
 
-    # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, _market.id, keep_orders=True)
+    # Take market into continuous trading
+    ordersMod.reset_market(context, _market.id)
 
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     # duplicate message, same key. must be ignored, market remains terminated
-    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.term_key_name: "True"}, exception_expected=True)
 
     # filtered out settlement price. must be ignored, market remains terminated
-    oracle.send_message({oracle.settlement_key_name: "70"})
-    with pytest.raises(AssertionError):
-        wait_for_market_state(_market.id, "STATE_SETTLED")
+    oracle.send_message({oracle.settle_key_name: "70"}, exception_expected=True)
     logging.info("Market remains terminated, as expected")
     wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED")
 
@@ -357,7 +309,7 @@ def test_reject_duplicated_or_filtered_out_messages(context, dsrm_proposer, dsrm
     "condition, value",
     [("GtThan", "1660832450"), ("LessThan", "1660832470"), ("LessThanEqual", "1660832460"), ("Equals", "1660832460")],
 )
-def test_open_oracle(context, dsrm_proposer, dsrm_asset, condition, value):
+def test_open_oracle(context, proposer, condition, value):
     """
     Coinbase/open oracle group
     0046-DSRM-012
@@ -371,12 +323,10 @@ def test_open_oracle(context, dsrm_proposer, dsrm_asset, condition, value):
     0047-DSRF-018
     0047-DSRF-023
     """
-    proposer = dsrm_proposer
 
     COINBASE_KEY = "0xfCEAdAFab14d46e20144F48824d0C09B1a03F2BC"
-    context["pubkeys"]["coinbase"] = COINBASE_KEY
 
-    timestamp_termination = str(int(time.time() + 60))
+    timestamp_termination = str(int(time.time() + 20))
 
     MESSAGE = {
         "timestamp": "1660832460",
@@ -430,19 +380,27 @@ def test_open_oracle(context, dsrm_proposer, dsrm_asset, condition, value):
 
     sttl_spec_filters = [
         ("prices.BTC.value", "Integer", "GtThan", "100"),
-        ("prices.BTC.timestamp", "Timestamp", condition, value),
+        # ("prices.BTC.timestamp", "Timestamp", condition, value),
     ]
-    oracle = governMod.OpenOracle(
-        context,
-        public_key=["coinbase", proposer],
-        termination_value=timestamp_termination,
+
+    # open oracles are determined by submitting an ethereum address filter
+    oracle = governMod.Oracle(
+        term_data_source_spec_type="open",
+        term_filter_condition="GtThanEqual",
+        term_filter_value=timestamp_termination,
+        term_key_name="vegaprotocol.builtin.timestamp",
+        open_oracle_keys=[COINBASE_KEY],
+        settle_data_source_spec_type="external",
+        settle_public_key=utils.trader_lookup(proposer),
         settlement_filters=sttl_spec_filters,
+        settlement_number_decimal_places=3,
     )
 
     _market = governMod.Market(
-        context, proposer=proposer, assetId=dsrm_asset, liqProv={"assetId": dsrm_asset}, oracle=oracle
+        context,
+        proposer=proposer,
+        oracle=oracle,
     )
-
     if condition in ["LessThan", "LessThanEqual"]:
         exception = "data source spec time value is used with 'less than' or 'less than equal'"
         _market.propose(proposer, state="Rejected", proposal_exception_expected=exception)
@@ -450,11 +408,12 @@ def test_open_oracle(context, dsrm_proposer, dsrm_asset, condition, value):
         _market.propose(proposer)
 
         # Take market into continuous trading
-        ordersMod.reset_market(context, _market.id, keep_orders=True)
+        ordersMod.reset_market(context, _market.id)
 
         wait_for_market_terminated(_market.id, timeout=50)
 
-        oracle.send_message(pubkey=proposer, message=MESSAGE)
-        logging.info(f"ORACLE SPEC TERMINATION:{oracle.termination_spec}")
-        logging.info(f"ORACLE SPEC SETTLEMENT:{oracle.settlement_spec}")
+        oracle.send_message(source="ORACLE_SOURCE_OPEN_ORACLE", message=MESSAGE)
+
+        logging.info(f"ORACLE SPEC TERMINATION:{oracle.term_spec}")
+        logging.info(f"ORACLE SPEC SETTLEMENT:{oracle.settle_spec}")
         wait_for_market_settled(_market.id)

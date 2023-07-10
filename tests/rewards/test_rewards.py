@@ -69,7 +69,7 @@ def test_rewards_from_trading_fees_calculated_and_distributed(context, new_node_
     market = context["MarketID1"]
 
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
-    current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     logging.info(f"Starting reward balance {current_balance=}")
     mvs = int(networkMod.get_network_param("reward.staking.delegation.minimumValidatorStake").network_parameter.value)
     tokens_above_min_validator_stake = 3.45

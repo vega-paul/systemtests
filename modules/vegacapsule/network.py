@@ -5,17 +5,12 @@ from decorators import timefunc
 """
 Utility functions and objects for interacting with particular nodes in a vega networkMod
 """
-import json
-import os
-import pathlib
 import random
-import shutil
-import sys
 import time
 from timeit import default_timer as get_time
 
 import grpc
-import toml
+
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from web3 import exceptions
@@ -694,10 +689,28 @@ class Node:
             response = json.loads(MessageToJson(response))
         return response
 
+    def markets(self, as_json=False):
+        """
+        Return this core node's view of markets. Note that this will not include settled
+        historic markets since they only persist in the data node.
+        """
+        stub = self.core_state_connection()
+        req = api.crs.ListMarketsRequest()
+        response = stub.ListMarkets(req).markets
+        logging.info(f"THING {response}")
+        if as_json:
+            response = json.loads(MessageToJson(response))
+            logging.info(f"POST {response}")
+        return response
+
     def get_most_recent_history_segment(self):
         stub = self.datanode_connection()
-        response = stub.GetMostRecentNetworkHistorySegment(Empty())
-        return json.loads(MessageToJson(response, including_default_value_fields=True))
+        try:
+            response = stub.GetMostRecentNetworkHistorySegment(Empty())
+            return json.loads(MessageToJson(response, including_default_value_fields=True))
+        except grpc.RpcError as e:
+            logging.info(f"get_most_recent_history_segment Exception is {e}")
+            return e
 
     def get_datanode_grpc_response_headers(self):
         stub = self.datanode_connection()
@@ -705,16 +718,41 @@ class Node:
             response, call = stub.GetMostRecentNetworkHistorySegment.with_call(Empty())
             return call.code, call.initial_metadata()
         except grpc.RpcError as e:
-            return e.code, e.initial_metadata()
             if e.code() == grpc.StatusCode.UNAVAILABLE:
                 logging.info(f"Waiting for network ready. Currently: Data node RPC 'UNAVAILABLE' error.")
             else:
                 logging.exception(f"Datanode not yet ready - Data node RPC error.")
+            return e.code, e.initial_metadata()
 
     def get_list_of_all_history_segments(self):
         stub = self.datanode_connection()
         response = stub.ListAllNetworkHistorySegments(Empty())
         return json.loads(MessageToJson(response, including_default_value_fields=True))
+
+    def get_datanode_order_by_ref(self, order_ref=None, time_out=30, assert_response=True):
+        stub = self.datanode_connection()
+        order = {}
+        now = time.time()
+        while time.time() <= now + time_out:
+            try:
+                request = api.trd_v2.ListOrdersRequest(
+                    filter=api.trd_v2.OrderFilter(reference=str(order_ref), live_only=True)
+                )
+                response = stub.ListOrders(request)
+                if len(response.orders.edges) == 0:
+                    continue
+                else:
+                    order = json.loads(
+                        MessageToJson(response.orders.edges[0].node, including_default_value_fields=True)
+                    )
+                    break
+            except IndexError or grpc.RpcError:
+                time.sleep(0.2)
+        if assert_response:
+            if len(order) == 0:
+                logging.info(f"Order not found via {order_ref=}")
+            assert order, f"Unable to retrieve ListOrdersRequest within {time_out=} seconds {order_ref=} {order=}"
+        return order
 
     def wait_until_ready(self):
         """
@@ -787,14 +825,14 @@ class Token:
             "from": from_eth_acc,
             "nonce": nonce,
             "to": to_eth_account,
-            "value": get_w3().toWei(100, "ether"),
+            "value": get_w3().to_wei(100, "ether"),
             "gas": 6721975,
-            "gasPrice": get_w3().toWei("50", "gwei"),
+            "gasPrice": get_w3().to_wei("50", "gwei"),
         }
-        signed_tx = get_w3().eth.account.signTransaction(
+        signed_tx = get_w3().eth.account.sign_transaction(
             tx, private_key="0xa37f4c2a678aefb5037bf415a826df1540b330b7e471aa54184877ba901b9ef0"
         )
-        txn_hash = get_w3().eth.sendRawTransaction(signed_tx.rawTransaction)
+        txn_hash = get_w3().eth.send_raw_transaction(signed_tx.rawTransaction)
         if tokens > 0:
             balance_main_acc = self.instance.functions.balanceOf(networkMod.get_eth_accounts()[0]).call()
             dps = self.instance.functions.decimals().call()
@@ -832,7 +870,7 @@ class Token:
         logging.info("Faucet %s tokens to eth_account %s", tokens, to_eth_account)
         try:
             txn_hash = self.instance.functions.faucet(to_eth_account, tokens).transact({"from": main_eth_account})
-        except exceptions.SolidityError as exc:
+        except exceptions.ContractLogicError as exc:
             raise Exception(
                 f"failed to faucet {tokens} [@{self.address}] from " f"{main_eth_account} to {to_eth_account}"
             ) from exc
@@ -841,7 +879,7 @@ class Token:
     def issue_token(self, tokens, to_eth_account, main_eth_account):
         try:
             txn_hash = self.instance.functions.issue(to_eth_account, tokens).transact({"from": main_eth_account})
-        except exceptions.SolidityError as exc:
+        except exceptions.ContractLogicError as exc:
             raise Exception(
                 f"failed to issue {tokens} [@{self.address}] from " f"{main_eth_account} to {to_eth_account} {exc}"
             ) from exc
@@ -852,7 +890,7 @@ class Token:
             logging.debug("No receipt")
             try:
                 count += 1
-                txn_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                txn_receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                 break
             except:
                 pass
@@ -868,7 +906,7 @@ class Token:
         logs = None
         log_dict = {}
         while c < 25 and logs is None:
-            logs = self.instance.events.Approval().processReceipt(receipt)
+            logs = self.instance.events.Approval().process_receipt(receipt)
             logs_args = logs[0].get("args")
             log_dict = dict(logs_args)
             c += 1
@@ -909,22 +947,22 @@ class Token:
         txn_hash = None
         try:
             if signer_key is not None:  # Ganache, or hosted key case.
-                txn = self.instance.functions.approve(contract_address, tokens_to_approve).buildTransaction(
+                txn = self.instance.functions.approve(contract_address, tokens_to_approve).build_transaction(
                     {
                         "from": ethereum_wallet,
                         "nonce": get_w3().eth.get_transaction_count(ethereum_wallet),
                         "gas": 75000,  # Apparently a reasonable upper limit for this transaction
                     }
                 )
-                signed_txn = get_w3().eth.account.signTransaction(txn, signer_key)
-                txn_hash = get_w3().eth.sendRawTransaction(signed_txn.rawTransaction)
+                signed_txn = get_w3().eth.account.sign_transaction(txn, signer_key)
+                txn_hash = get_w3().eth.send_raw_transaction(signed_txn.rawTransaction)
             else:
                 txn_hash = self.instance.functions.approve(contract_address, tokens_to_approve).transact(
                     {"from": ethereum_wallet}
                 )
-        except exceptions.SolidityError as exc:
+        except exceptions.ContractLogicError as exc:
             raise Exception(
-                f"SolidityError / failed to approve {tokens_to_approve} contract {contract_address} using {ethereum_wallet} {exc}"
+                f"ContractLogicError / failed to approve {tokens_to_approve} contract {contract_address} using {ethereum_wallet} {exc}"
             ) from exc
         except Exception as error:
             raise Exception(
@@ -937,13 +975,15 @@ class Token:
             logging.debug("No receipt")
             try:
                 count += 1
-                approve_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                approve_receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                 break
-            except exceptions.SolidityError as error:
-                logging.info(f"get_w3().eth.getTransactionReceipt {txn_hash.hex()} produces SolidityError {error}")
+            except exceptions.ContractLogicError as error:
+                logging.info(
+                    f"get_w3().eth.get_transaction_receipt {txn_hash.hex()} produces ContractLogicError {error}"
+                )
                 pass
             except Exception as err:
-                logging.info(f"get_w3().eth.getTransactionReceipt wia{txn_hash.hex()} produces error {err}")
+                logging.info(f"get_w3().eth.get_transaction_receipt wia{txn_hash.hex()} produces error {err}")
                 pass
             time.sleep(0.2)
         assert approve_receipt is not None, f"No contract receipt found for txn_hash {txn_hash.hex()}"
@@ -983,9 +1023,9 @@ class StakingBridge:
         """
         balance = 0
         try:
-            balance = self.instance.functions.stake_balance(target_address, vega_pub_key).call()
-        except exceptions.SolidityError as exc:
-            raise Exception(f"SolidityError / revert error on stake_balance {exc}") from exc
+            balance = self.instance.functions.stake_balance(target_address, "0x" + vega_pub_key).call()
+        except ContractLogicError as exc:
+            raise Exception(f"ContractLogicError / revert error on stake_balance {exc}") from exc
         except Exception as error:
             raise Exception(f"revert error on stake_balance {error}") from error
         return balance
@@ -1005,14 +1045,16 @@ class StakingBridge:
         logging.info(
             f"Contract function to remove {staking_amt} staked tokens from staking bridge for vega wallet {wallet_public_key}"
         )
-        txn_hash = self.instance.functions.remove_stake(staking_amt, wallet_public_key).transact({"from": eth_account})
+        txn_hash = self.instance.functions.remove_stake(staking_amt, "0x" + wallet_public_key).transact(
+            {"from": eth_account}
+        )
         stake_receipt_status = 0
         stake_receipt = None
         count = 0
         while stake_receipt_status == 0 and (count < 10):
             logging.debug("No Receipt")
             try:
-                stake_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                stake_receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                 stake_receipt_status = stake_receipt.status
             except:
                 pass
@@ -1043,11 +1085,11 @@ class StakingBridge:
             if c > timeout * 5:
                 break
             try:
-                fnc = self.instance.functions.stake(staking_amt, wallet_public_key)
+                fnc = self.instance.functions.stake(staking_amt, "0x" + wallet_public_key)
                 if signer_key is None:  # Ganache, or hosted key case.
                     txn_hash = fnc.transact({"from": target_account})
                 else:
-                    txn = fnc.buildTransaction(
+                    txn = fnc.build_transaction(
                         {
                             "from": target_account,
                             "nonce": get_w3().eth.get_transaction_count(target_account),
@@ -1055,12 +1097,12 @@ class StakingBridge:
                             # Apparently a reasonable upper limit for this transaction
                         }
                     )
-                    signed_txn = get_w3().eth.account.signTransaction(txn, signer_key)
-                    txn_hash = get_w3().eth.sendRawTransaction(signed_txn.rawTransaction)
+                    signed_txn = get_w3().eth.account.sign_transaction(txn, signer_key)
+                    txn_hash = get_w3().eth.send_raw_transaction(signed_txn.rawTransaction)
                 if isinstance(txn_hash, bytes):
                     # logging.info("bytes txn_hash %s" % txn_hash)
                     break
-            except exceptions.SolidityError as error:
+            except exceptions.ContractLogicError as error:
                 logging.info(error)
                 sys.exit(1)
             time.sleep(0.2)
@@ -1068,7 +1110,7 @@ class StakingBridge:
         while c < timeout * 5:
             c += 1
             try:
-                stake_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                stake_receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                 if stake_receipt.status == 1:
                     break
             except:
@@ -1094,7 +1136,7 @@ class StakingBridge:
           emit Stake_Transferred(msg.sender, amount, new_address, vega_public_key);
           }
         """
-        txn_hash = self.instance.functions.transfer_stake(staking_amt, to_address, wallet_public_key).transact(
+        txn_hash = self.instance.functions.transfer_stake(staking_amt, to_address, "0x" + wallet_public_key).transact(
             {"from": from_address}
         )
         stake_receipt_status = 0
@@ -1102,7 +1144,7 @@ class StakingBridge:
         stake_receipt = None
         while stake_receipt_status == 0 and (count < 30):
             try:
-                stake_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                stake_receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                 stake_receipt_status = stake_receipt.status
                 logging.debug(stake_receipt_status)
             except:
@@ -1145,16 +1187,21 @@ class ERC20Bridge:
 
         try:
             txn_hash = self.instance.functions.list_asset(
-                asset_source, vega_asset_id, int(lifetime_limit), int(withdraw_threshold), int(nonce), signature_bundle
+                asset_source,
+                "0x" + vega_asset_id,
+                int(lifetime_limit),
+                int(withdraw_threshold),
+                int(nonce),
+                signature_bundle,
             ).transact({"from": self.main_eth_address})
-        except exceptions.SolidityError as exc:
+        except exceptions.ContractLogicError as exc:
             raise Exception(f"failed to list asset: {exc}") from exc
         receipt_status = 0
         receipt = None
         count = 0
         while receipt_status == 0 and (count < 15):
             try:
-                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                 receipt_status = receipt.status
             except:
                 pass
@@ -1182,14 +1229,14 @@ class ERC20Bridge:
             txn_hash = self.instance.functions.set_asset_limits(
                 asset_source, int(lifetime_limit), int(withdraw_threshold), int(nonce), signature_bundle
             ).transact({"from": self.main_eth_address})
-        except exceptions.SolidityError as exc:
+        except exceptions.ContractLogicError as exc:
             raise Exception(f"failed to set asset limits asset: {exc}") from exc
         receipt_status = 0
         receipt = None
         count = 0
         while receipt_status == 0 and (count < 15):
             try:
-                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                 receipt_status = receipt.status
             except:
                 pass
@@ -1221,14 +1268,14 @@ class ERC20Bridge:
             txn_hash = self.instance.functions.remove_asset(asset_source, int(nonce), signature_bundle_bytes).transact(
                 {"from": self.main_eth_address}
             )
-        except exceptions.SolidityError as exc:
+        except exceptions.ContractLogicError as exc:
             raise Exception(f"failed to list asset: {exc}") from exc
         receipt_status = 0
         receipt = None
         count = 0
         while receipt_status == 0 and (count < 15):
             try:
-                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                 receipt_status = receipt.status
             except:
                 pass
@@ -1256,7 +1303,7 @@ class ERC20Bridge:
             txn_hash = self.instance.functions.global_resume(int(nonce), signature_bundle_bytes).transact(
                 {"from": self.main_eth_address}
             )
-        except exceptions.SolidityError as exc:
+        except exceptions.ContractLogicError as exc:
             if "bridge not stopped" in str(exc):
                 return str(exc), None
             raise Exception(f"failed to set_global_resume {exc}") from exc
@@ -1265,7 +1312,7 @@ class ERC20Bridge:
         count = 0
         while receipt_status == 0 and (count < 15):
             try:
-                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                 receipt_status = receipt.status
 
             except:
@@ -1344,8 +1391,8 @@ class ERC20Bridge:
         updated_token_balance = token.getTokenWalletBalance(test_eth_account)
         assert (
             updated_token_balance == pre_issue_eth_token_balance + tokens
-        ), f"Ethereum wallet balance mismatch after issue {pre_issue_eth_token_balance=} {tokens=} {updated_token_balance=}"
-        logging.info(f"Token post-issue balance={updated_token_balance}")
+        ), f"Ethereum wallet {test_eth_account} balance mismatch after issue {pre_issue_eth_token_balance=} {tokens=} {updated_token_balance=}"
+        logging.info(f"Eth address {test_eth_account} post-issue balance={updated_token_balance}")
 
         # use token contract to approve the bridge to spend
         approval_receipt = token.approve_transaction(self.address, tokens, test_eth_account)
@@ -1358,7 +1405,7 @@ class ERC20Bridge:
         assert txn_hash, f"Failed to deposit ERC20 token with error: {deposit_receipt}"
         assert deposit_receipt.status == 1, "unable to get receipt for erc20 token deposit"
 
-        event = self.instance.events.Asset_Deposited().processReceipt(deposit_receipt)
+        event = self.instance.events.Asset_Deposited().process_receipt(deposit_receipt)
         eth_token_balance = token.getTokenWalletBalance(test_eth_account)
 
         logs_args = event[0].get("args")
@@ -1516,7 +1563,7 @@ class ERC20Bridge:
         logging.info(f"Contract withdrawal hash {txn_hash} receipt {withdraw_receipt}")
 
         final_token_balance = token.getTokenWalletBalance(test_eth_account)
-        logs = self.instance.events.Asset_Withdrawn().processReceipt(withdraw_receipt)
+        logs = self.instance.events.Asset_Withdrawn().process_receipt(withdraw_receipt)
         logs_args = logs[0].get("args")
         log_dict = dict(logs_args)
         log_dict["txn_hash"] = bytearray(txn_hash).hex()
@@ -1535,10 +1582,10 @@ class ERC20Bridge:
         logging.info(f"Contract function to deposit {amount} tokens to vega wallet {wallet_public_key}")
         deposit_receipt = None
         try:
-            txn_hash = self.instance.functions.deposit_asset(asset_source, amount, wallet_public_key).transact(
+            txn_hash = self.instance.functions.deposit_asset(asset_source, amount, "0x" + wallet_public_key).transact(
                 {"from": eth_account}
             )
-        except exceptions.SolidityError as exc:
+        except exceptions.ContractLogicError as exc:
             logging.info(f"Contract error {exc}")
             return str(exc), None
         else:
@@ -1546,7 +1593,7 @@ class ERC20Bridge:
             count = 0
             while deposit_receipt_status == 0 and (count < 15):
                 try:
-                    deposit_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                    deposit_receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                     deposit_receipt_status = deposit_receipt.status
                 except:
                     pass
@@ -1563,7 +1610,7 @@ class ERC20Bridge:
         logging.info("Withdraw Asset amount %s" % int(amount))
         logging.info("Withdraw Asset creation %s" % int(creation))
         logging.info("Withdraw Asset nonce %s" % int(nonce))
-        eth_target_address = Web3.toChecksumAddress(test_eth_account)
+        eth_target_address = Web3.to_checksum_address(test_eth_account)
         logging.info("Withdraw Asset eth_target_address %s" % eth_target_address)
         bytes_signature = signatures
         txn_hash = self.instance.functions.withdraw_asset(
@@ -1575,7 +1622,7 @@ class ERC20Bridge:
         now = time.time()
         while time.time() < now + 15:
             try:
-                withdrawal_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                withdrawal_receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                 withdrawal_receipt_status = withdrawal_receipt.status
             except:
                 pass
@@ -1586,10 +1633,10 @@ class ERC20Bridge:
         return withdrawal_receipt, txn_hash
 
     def get_contract_deposit_trx_receipt(self, receipt):
-        return self.instance.events.Stake_Deposited().processReceipt(receipt)
+        return self.instance.events.Stake_Deposited().process_receipt(receipt)
 
     def get_contract_withdrawal_trx_receipt(self, receipt):
-        return self.instance.events.Stake_Removed().processReceipt(receipt)
+        return self.instance.events.Stake_Removed().process_receipt(receipt)
 
     def get_default_withdraw_delay(self):
         default_withdraw_delay = self.instance.functions.default_withdraw_delay().call()
@@ -1614,7 +1661,7 @@ class ERC20Bridge:
     def set_exempt_depositor(self, eth_account):
         try:
             txn_hash = self.instance.functions.exempt_depositor().transact({"from": eth_account})
-        except exceptions.SolidityError as exc:
+        except exceptions.ContractLogicError as exc:
             if "sender already exempt" in str(exc):
                 return str(exc)
             raise Exception(f"failed to exempt etheremum address {exc}") from exc
@@ -1623,7 +1670,7 @@ class ERC20Bridge:
         count = 0
         while trx_receipt == 0 and (count < 15):
             try:
-                trx_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                trx_receipt = get_w3().eth.get_transaction_receipt(txn_hash)
             except:
                 pass
             time.sleep(0.2)
@@ -1633,14 +1680,14 @@ class ERC20Bridge:
     def set_revoke_exempt_depositor(self, eth_account):
         try:
             txn_hash = self.instance.functions.revoke_exempt_depositor().transact({"from": eth_account})
-        except exceptions.SolidityError as exc:
+        except exceptions.ContractLogicError as exc:
             raise Exception(f"failed to revoke exemption etheremum address {exc}") from exc
 
         trx_receipt = 0
         count = 0
         while trx_receipt == 0 and (count < 15):
             try:
-                trx_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                trx_receipt = get_w3().eth.get_transaction_receipt(txn_hash)
             except:
                 pass
             time.sleep(0.2)
@@ -1670,7 +1717,7 @@ class ERC20Bridge:
             txn_hash = self.instance.functions.set_withdraw_delay(
                 withdrawal_delay, int(nonce), signature_bundle_bytes
             ).transact({"from": self.main_eth_address})
-        except exceptions.SolidityError as exc:
+        except exceptions.ContractLogicError as exc:
             raise Exception(f"failed to set_withdraw_delay {exc}") from exc
 
         receipt_status = 0
@@ -1678,7 +1725,7 @@ class ERC20Bridge:
         count = 0
         while receipt_status == 0 and (count < 15):
             try:
-                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                 receipt_status = receipt.status
 
             except:
@@ -1706,14 +1753,14 @@ class ERC20Bridge:
             txn_hash = self.instance.functions.global_stop(int(nonce), signature_bundle_bytes).transact(
                 {"from": self.main_eth_address}
             )
-        except exceptions.SolidityError as exc:
+        except exceptions.ContractLogicError as exc:
             raise Exception(f"failed to set_global_stop {exc}") from exc
         receipt_status = 0
         receipt = None
         count = 0
         while receipt_status == 0 and (count < 15):
             try:
-                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                 receipt_status = receipt.status
 
             except:
@@ -1768,8 +1815,8 @@ class MultiSigControlContract:
 
     @staticmethod
     def sanitise_address(address):
-        assert get_w3().isAddress(address), f"is not a valid eth address {address}"
-        return get_w3().toChecksumAddress(address)
+        assert get_w3().is_address(address), f"is not a valid eth address {address}"
+        return get_w3().to_checksum_address(address)
 
     @staticmethod
     def _send_raw_transaction(account, txn):
@@ -1777,15 +1824,15 @@ class MultiSigControlContract:
         Sign and send the given transaction, waiting for it to be minted.
         """
         signed_txn = account.signTransaction(txn)
-        get_w3().eth.sendRawTransaction(signed_txn.rawTransaction)
-        txn_hash = get_w3().toHex(get_w3().keccak(signed_txn.rawTransaction))
+        get_w3().eth.send_raw_transaction(signed_txn.rawTransaction)
+        txn_hash = get_w3().to_hex(get_w3().keccak(signed_txn.rawTransaction))
 
         logging.info("waiting for eth-transaction receipt...")
         receipt = None
         count = 0
         while count < 15:
             try:
-                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                 break
             except:
                 pass
@@ -1810,12 +1857,12 @@ class MultiSigControlContract:
 
         transaction = self._multisig.functions.add_signer(
             new_signer, int(nonce), bytes.fromhex(signatures)
-        ).buildTransaction(
+        ).build_transaction(
             {
                 "gas": 1000000,
                 "gasPrice": 0,
                 "from": account.address,
-                "nonce": get_w3().eth.getTransactionCount(account.address),
+                "nonce": get_w3().eth.get_transaction_count(account.address),
             }
         )
         self._send_raw_transaction(account, transaction)
@@ -1843,12 +1890,12 @@ class MultiSigControlContract:
 
         transaction = self._multisig.functions.remove_signer(
             old_signer, int(nonce), bytes.fromhex(signatures)
-        ).buildTransaction(
+        ).build_transaction(
             {
                 "gas": 1000000,
                 "gasPrice": 0,
                 "from": account.address,
-                "nonce": get_w3().eth.getTransactionCount(account.address),
+                "nonce": get_w3().eth.get_transaction_count(account.address),
             }
         )
         self._send_raw_transaction(account, transaction)
@@ -1876,7 +1923,7 @@ class MultiSigControlContract:
             txn_hash = self._multisig.functions.burn_nonce(int(nonce), signature_bundle_bytes).transact(
                 {"from": submitter}
             )
-        except exceptions.SolidityError as exc:
+        except exceptions.ContractLogicError as exc:
             if "nonce already used" in str(exc):
                 return str(exc)
             raise Exception(f"failed to burn_nonce {exc}") from exc
@@ -1885,14 +1932,14 @@ class MultiSigControlContract:
         count = 0
         while receipt_status == 0 and (count < 15):
             try:
-                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.get_transaction_receipt(txn_hash)
                 receipt_status = receipt.status
             except:
                 pass
             time.sleep(0.2)
             count += 1
 
-        event = self._multisig.events.NonceBurnt().processReceipt(receipt)
+        event = self._multisig.events.NonceBurnt().process_receipt(receipt)
         logs_args = event[0].get("args")
         assert logs_args.nonce == int(nonce)
         logging.info(f"{nonce} burned on multisig contract receipt {receipt}")
@@ -1915,12 +1962,12 @@ class MultiSigControlContract:
         account = networkMod.ensure_eth_account_is_imported(self._priv_key, self._eth_address)
         transaction = self._multisig.functions.set_threshold(
             new_threshold, int(nonce), bytes.fromhex(signatures)
-        ).buildTransaction(
+        ).build_transaction(
             {
                 "gas": 1000000,
                 "gasPrice": 0,
                 "from": account.address,
-                "nonce": get_w3().eth.getTransactionCount(account.address),
+                "nonce": get_w3().eth.get_transaction_count(account.address),
             }
         )
         self._send_raw_transaction(account, transaction)
