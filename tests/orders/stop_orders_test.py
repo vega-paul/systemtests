@@ -18,7 +18,7 @@ import logging
     ],
     indirect=True,
 )
-def test_stop_order_triggered_cancel(context, market, traders, order_param):
+def test_stop_order_once_triggered_can_not_be_cancelled(context, market, traders, order_param):
     """
     STOP Orders submission
     """
