@@ -1660,7 +1660,7 @@ class Market(Proposal):
         triggering_ratio=0.01,
         auction_extension=1,
         lp_price_range=1.0,
-        lp_provider=None,
+        lp_provider=LiquidityProvider(),
         quadratic_slippage_factor=0,
         linear_slippage_factor=0.01,
         submit_lp=True,
