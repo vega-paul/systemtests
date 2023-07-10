@@ -92,7 +92,7 @@ class Stream:
     @staticmethod
     def rewards(asset_id=None, party_id=None, timeout=10):
         request = trd_v2.ObserveRewardsRequest(asset_id=asset_id, party_id=party_id)
-        return api.grpc_stub_trd_data_v2.ObserveRewards(request, timeout=timeout)
+        return api.grpc_stub_trd_data_v2.ObserveRewardsResponse(request, timeout=timeout)
 
     @staticmethod
     def liquidity_provisions(market_id=None, party_id=None, timeout=10):

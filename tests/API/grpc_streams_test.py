@@ -7,10 +7,13 @@ from concurrent.futures import ThreadPoolExecutor
 
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
+from modules.rewardMod import rewardMod
 from modules.streamsMod import streams
 from modules.orderMod import ordersMod
 from modules.streamsMod.streams import Stream, CandleDuration
 from modules.utils import utils
+from modules.vegacapsule import network
 from settings import busEventTypeDict
 
 executor = ThreadPoolExecutor()
@@ -257,4 +260,3 @@ async def test_liquidity_provisions_stream(context, market, stream_traders):
     )
 
     assert len(streams.get_distinct_data(stream)) > 0, "No liquidity provisions on the stream"
-
