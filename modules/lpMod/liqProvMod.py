@@ -44,7 +44,7 @@ class LiquidityProvider:
 
         req = {"liquidityProvisionSubmission": MessageToDict(submission, including_default_value_fields=True)}
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-        logging.info(f"Liquidity submission response was: {wallet_response=} ")
+        logging.info(f"Liquidity provision response was: {wallet_response=} ")
         if "txHash" not in wallet_response:
             return wallet_response
 
@@ -58,7 +58,7 @@ class LiquidityProvider:
         return wallet_response
 
     def CancelCommitment(self, context, trader):
-        logging.info(f"Cancel a liquidity provision request {self.marketId=} {trader=}")
+        logging.info(f"Cancel liquidity provision {self.marketId=} {trader=}")
         submission = cmd.LiquidityProvisionCancellation(market_id=self.marketId)
         req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
@@ -73,7 +73,7 @@ class LiquidityProvider:
         fee=None,
         ref=None,
     ):
-        logging.info(f"Amend a liquidity provision request {self.marketId=} {trader=} {commit_amount=} {fee=} {ref=}")
+        logging.info(f"Amend liquidity provision {self.marketId=} {trader=} {commit_amount=} {fee=} {ref=}")
         submission = cmd.LiquidityProvisionAmendment(market_id=self.marketId)
         submission.fee = str(fee)
         submission.commitment_amount = str(commit_amount)
@@ -92,8 +92,8 @@ class LiquidityProvider:
                 lp_status = lp["liquidityProvisions"]["edges"][0]["node"]["status"]
                 lp_ref = lp["liquidityProvisions"]["edges"][0]["node"]["reference"]
                 logging.info(f"Market LP {lp_status=} {lp_id=} {lp_ref=} {lp_commitment=} {lp_fee=} {lp_party_id=}")
-                assert lp_status in status, "LP is not in a recoverable status!!"
 
+                assert lp_status in status, "LP is not in a recoverable status!!"
             else:
                 logging.info(f"No LP data to log")
         else:
@@ -103,7 +103,7 @@ class LiquidityProvider:
         """
         Cancel all lps except the first one
         """
-        logging.info(f"Searching for addiional market LPs to remove...")
+        logging.info(f"Remove all but first LP on {self.marketId=}")
         all_lp_for_market = self.GetLiqProvOrders(context, marketId=self.marketId)
         lps = all_lp_for_market["liquidityProvisions"]["edges"]
 
