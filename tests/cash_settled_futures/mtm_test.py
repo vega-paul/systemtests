@@ -162,7 +162,7 @@ def test_mtm_behavior(context, proposer):
     mdata0 = marketsTrading.get_market_data(market)
     # make sure there is no info for MTM yet
     assert mdata0["markPrice"] == "0"
-    assert mdata0["lastTradedPrice"] == ""
+    assert mdata0["lastTradedPrice"] == "0"
 
     ordersMod.reset_market(context, market)
 

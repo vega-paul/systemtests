@@ -2155,3 +2155,11 @@ def get_party_els(market_id, pubkey, wait=False, timeout=10):
         else:
             logging.info(f"ELS for {pubkey=} is {pubkey_fee_share['equityLikeShare']}")
             return Decimal(pubkey_fee_share["equityLikeShare"])
+
+
+def get_market_volume_for_price(market_id=None, price=None, side="buy"):
+    market_depth = get_market_depth(marketId=market_id)
+    for i in range(len(market_depth[side])):
+        if market_depth[side][i]["price"] == str(price):
+            return int(market_depth[side][i]["volume"])
+    return 0
