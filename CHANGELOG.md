@@ -107,6 +107,7 @@
 - [1584](https://github.com/vegaprotocol/system-tests/issues/1584) - Add cover for `0057-TRAN-060`, `0057-TRAN-061`, `0057-TRAN-062`
 - [1824](https://github.com/vegaprotocol/system-tests/pull/1824) - Add extended LNL pipeline with protocol upgrade
 - [1868](https://github.com/vegaprotocol/system-tests/pull/1868) - Separate internal and external data sources for termination
+- [2171](https://github.com/vegaprotocol/system-tests/pull/2171) - Added initial happy path tests for successor markets.
 
 ### 🔨 Chores
 - [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo
@@ -275,3 +276,5 @@
 - [2188](https://github.com/vegaprotocol/system-tests/issues/2188) - Test `Callouts` bleeds in retries
 - [2180](https://github.com/vegaprotocol/system-tests/issues/2180) - Fix test `test_insurance_pool_behaviour_on_market_settlement`
 - [2190](https://github.com/vegaprotocol/system-tests/issues/2190) - Fix failing `test_network_parameters_parameter_data_types`  
+- [2232](https://github.com/vegaprotocol/system-tests/pull/2232) - Fix majority, participation and equity like share tests
+- [2259](https://github.com/vegaprotocol/system-tests/issues/2259) - Test coverage `0044-LIME-037` `0044-LIME-038` `0044-LIME-039` `0044-LIME-040` `0044-LIME-041` `0044-LIME-042`

@@ -57,51 +57,6 @@ def CheckSubMarginLevels(
         return False
 
 
-def build_liq_profile(
-    assetId: str = None,
-    commitment: int = None,
-    fee: str = None,
-    already_scaled=False,
-    sell_shape=None,
-    buy_shape=None,
-):
-    # shape=proportion, reference, offset
-    assert assetId is not None
-    commitment = settings.default_lp_commitment if commitment is None else commitment
-    fee = "0.3" if fee is None else fee
-    sell_shape = [{"proportion": 13, "reference": "bestOfferPrice", "offset": 1}] if sell_shape is None else sell_shape
-    buy_shape = [{"proportion": 2, "reference": "bestBidPrice", "offset": 1}] if buy_shape is None else buy_shape
-
-    liqProvDict = dict()
-    if assetId == INVALID_TEST_ASSET_ID:
-        already_scaled = True
-    if already_scaled:
-        liqProvDict["commitment"] = commitment
-    else:
-        liqProvDict["commitment"] = astsMod.scale_to_asset_decimal_places(assetId, commitment)
-    liqProvDict["fee"] = fee
-
-    sell_shapes = []
-    buy_shapes = []
-
-    for ss_dict in sell_shape:
-        if type(ss_dict) == dict:
-            sell_shapes.append(list(ss_dict.values()))
-        if type(ss_dict) == list:
-            assert len(ss_dict) == 3
-            sell_shapes.append(ss_dict)
-    for bs_dict in buy_shape:
-        if type(bs_dict) == dict:
-            buy_shapes.append(list(bs_dict.values()))
-        if type(bs_dict) == list:
-            assert len(bs_dict) == 3
-            buy_shapes.append(bs_dict)
-
-    liqProvDict["buy_shape"] = buy_shapes
-    liqProvDict["sell_shape"] = sell_shapes
-    return liqProvDict
-
-
 def get_margin_levels(market, pubkey):
     margin_lev_req = trd_v2.ListMarginLevelsRequest(market_id=market, party_id=pubkey)
     resp = api.grpc_stub_trd_data_v2.ListMarginLevels(margin_lev_req)
@@ -662,6 +617,22 @@ def list_markets():
     return jsons
 
 
+def list_successor_markets(marketId=None, full_history=False, wait=10):
+    request = trd_v2.ListSuccessorMarketsRequest(market_id=marketId, include_full_history=full_history)
+    try:
+        response = api.grpc_stub_trd_data_v2.ListSuccessorMarkets(request)
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+
+    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+    return jsons
+
+
 def get_market_data(marketId=None, marketData=None):
     request = trd_v2.GetLatestMarketDataRequest(market_id=marketId)
     response = None
@@ -980,43 +951,6 @@ def market_depth_stream_check_matches(
         if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
             logging.info(f"Failed finding a match. Here' s the market depth stream data:\n{stream_data}")
             return False
-
-
-def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, reference=None, expected_count=0, max_wait=5):
-    if partyId is None and reference is None:
-        request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, live=live)
-    elif partyId in context["pubkeys"]:
-        request = trd_v2.ListLiquidityProvisionsRequest(
-            market_id=marketId, party_id=context["pubkeys"][partyId], live=live
-        )
-    elif reference is not None:
-        request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, reference=reference, live=live)
-
-    start = time.time()
-    jsons = {}
-    while time.time() - start <= max_wait:
-        response = api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        if expected_count > 0:
-            total_lps = len(jsons["liquidityProvisions"]["edges"])
-            if total_lps == expected_count:
-                logging.info(f"Found expected number of LPs")
-                return jsons
-            elif total_lps < expected_count:
-                logging.info(f"Not yet found expected number of LPs")
-                continue
-            else:
-                logging.info(f"Found more {total_lps} lp orders than expected {expected_count}!")
-                return jsons
-        else:
-            if len(jsons["liquidityProvisions"]["edges"]) == 0:
-                time.sleep(0.2)
-            else:
-                return jsons
-    if expected_count > 0:
-        raise AssertionError(f"Did not find expected LPs for market {marketId=} {partyId=} {expected_count=}")
-    else:
-        return jsons
 
 
 def GetFeeFactorForMarket(marketId=None):
@@ -2203,3 +2137,29 @@ def wait_for_mtm_timestamp_to_be(market, value, timeout=5):
             return
         time.sleep(0.2)  # standard sleep time for system-tests
     assert mtm_timestamp >= value, "Expect MTM timestamp not found"
+
+
+def get_party_els(market_id, pubkey, wait=False, timeout=10):
+    assert len(pubkey) == 64
+    now = time.time()
+    while now + timeout > time.time():
+        market_data = get_market_data(marketId=market_id)
+        lpfs = market_data["liquidityProviderFeeShare"]
+        try:
+            pubkey_fee_share = [fee_share for fee_share in lpfs if fee_share["party"] == pubkey][0]
+        except IndexError:
+            if wait:
+                continue
+            logging.info(f"No ELS for {pubkey=} - defaulting 0")
+            return 0
+        else:
+            logging.info(f"ELS for {pubkey=} is {pubkey_fee_share['equityLikeShare']}")
+            return Decimal(pubkey_fee_share["equityLikeShare"])
+
+
+def get_market_volume_for_price(market_id=None, price=None, side="buy"):
+    market_depth = get_market_depth(marketId=market_id)
+    for i in range(len(market_depth[side])):
+        if market_depth[side][i]["price"] == str(price):
+            return int(market_depth[side][i]["volume"])
+    return 0

@@ -17,8 +17,9 @@ It is important to refresh these repos often to ensure you are running with the 
 
 Following environment variables are used by system tests:
 
-Must be set:
+Must be set (Probably set them in the same place you set your GOBIN and GOPATH for vega):
 - `PYTHONPATH = system-tests/vegaapiclient/generated/`
+- `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python`
 Optional (or if needed):
 - `VEGATOOLS = {repos}/vegatools/vegatools` - system tests creates subprocesses to capture vegatools streamed events
 - `NETWORK_HOME_PATH ?= system-tests/../networkdata/testnet`
@@ -157,7 +158,7 @@ Typically, the system test repository which contains two poetry files, `poetry.l
 First, set the python version that poetry should use:
 
 ```sh
-poetry env use 3.8.15
+poetry env use 3.11.4
 ```
 
 To install all the dependencies in a 'virtual' python environment:

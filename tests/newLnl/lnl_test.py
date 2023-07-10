@@ -10,6 +10,7 @@ from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.lnlMod import lnlMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
@@ -150,7 +151,8 @@ def test_accepted_non_enacted_market_restored(
     assert len(orders_after_checkpoint) == 0
     # Submit the orders again, check the market is still in pending.
     # Also submit liquidity, so that the enactment date is the only thing preventing continuous trading.
-    ordersMod.top_up_default_lp_provider(context, market.id)
+    liq_prov = LiquidityProvider()
+    liq_prov.top_up_default_lp_provider(context, market.id)
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     assert market_after["state"] == "STATE_PENDING"
 
@@ -174,7 +176,8 @@ def test_restored_pending_market_can_leave_pending(
     # Now restart
     network.Network.restart_network_from_checkpoint()
     # submit default liqudity and pricing orders to move market to continuous
-    ordersMod.top_up_default_lp_provider(context, market.id)
+    liq_prov = LiquidityProvider()
+    liq_prov.top_up_default_lp_provider(context, market.id)
     # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
     order_profile_dict = [
         {
@@ -385,7 +388,8 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
 
     # submit default liquidity and pricing orders to move market to continuous
-    ordersMod.top_up_default_lp_provider(context, market)
+    liq_prov = LiquidityProvider()
+    liq_prov.top_up_default_lp_provider(context, market)
     marketsTrading.wait_for_market_details_update(market, ["fees", "factors", "liquidityFee"], exp_value=0.3)
     # Now we can check that all the market state has been preserved correctly.
     market_after = marketsTrading.get_market(marketId=market)
@@ -1272,7 +1276,8 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     marketsTrading.wait_for_market_state(market.id, expected_state="STATE_CANCELLED")
 
     # Prove we can't submit liquidity
-    wallet_response = ordersMod.top_up_default_lp_provider(context, market.id, exception=True)
+    liq_prov = LiquidityProvider()
+    wallet_response = liq_prov.top_up_default_lp_provider(context, market.id, exception=True)
     assert "Invalid Market ID" in utils.find_failed_transaction_by_hash(wallet_response["txHash"])
 
     # Prove we cannot trade on the market.

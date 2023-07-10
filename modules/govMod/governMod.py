@@ -38,6 +38,7 @@ from modules.apiMod.apiMod import get_api
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.vegacapsule.network import Token, ERC20Bridge, StakingBridge
@@ -279,6 +280,8 @@ class Proposal:
             time_to_arrive_on_data_node = 5
             if state == "Enacted":
                 self.event_wait_time = utils.nanoseconds_to_seconds(self.enactment_time) + time_to_arrive_on_data_node
+                # https://github.com/vegaprotocol/vega/issues/8479 can lead to multiple additional block delays.
+                self.event_wait_time = self.event_wait_time + 4
             else:
                 self.event_wait_time = utils.nanoseconds_to_seconds(self.closing_time) + time_to_arrive_on_data_node
 
@@ -1664,6 +1667,8 @@ class Market(Proposal):
         oracle=None,
         rationale_title="Market Proposal",
         rationale_description=f"Proposal submitted to enact a new Market",
+        parent_market_id=None,
+        insurance_pool_fraction=None,
     ):
         super().__init__()
         self.submit_lp = submit_lp
@@ -1689,6 +1694,7 @@ class Market(Proposal):
         self.liq_monitoring_triggers = liq_mon_triggers
         self.maturity = maturity
         self.oracle = oracle
+        self.liq_prov = LiquidityProvider()
 
         # setup default oracle specs
         if self.oracle is None:
@@ -1716,7 +1722,7 @@ class Market(Proposal):
 
         if self.liqProv is None:
             logging.info(f"Will build and supply default liqProv")
-            self.liqProv = marketsTrading.build_liq_profile(self.assetId)
+            self.liqProv = LiquidityProvider().build_liq_profile(self.assetId)
         else:
             # use custom liq profile whatever provided
             if self.liqProv != {}:
@@ -1730,7 +1736,7 @@ class Market(Proposal):
                 # pass supplied liq_prov therough liqprov formatter to format shapes
                 # takes dict and list ->list[list]
 
-                self.liqProv = marketsTrading.build_liq_profile(
+                self.liqProv = self.liq_prov.build_liq_profile(
                     self.liqProv.get("assetId", self.assetId),
                     commitment=self.liqProv.get("commitment", None),
                     fee=self.liqProv.get("fee", None),
@@ -1786,6 +1792,16 @@ class Market(Proposal):
         self.rationale_title = rationale_title
         self.rationale_description = rationale_description
 
+        if parent_market_id is not None:
+            self.parent_market_id = parent_market_id
+            if insurance_pool_fraction is None:
+                self.insurance_pool_fraction = 0.0
+            else:
+                self.insurance_pool_fraction = insurance_pool_fraction
+        else:
+            self.parent_market_id = None
+            self.insurance_pool_fraction = None
+
     def propose(
         self,
         proposer,
@@ -1826,6 +1842,18 @@ class Market(Proposal):
                     return
 
     def generate_submission(self):
+        successor = None
+
+        if self.parent_market_id is not None:
+            insurance_pool_fraction = ""
+            if self.insurance_pool_fraction is not None:
+                insurance_pool_fraction = str(self.insurance_pool_fraction)
+
+            successor = gov.SuccessorConfiguration(
+                parent_market_id=self.parent_market_id,
+                insurance_pool_fraction=insurance_pool_fraction,
+            )
+
         return cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 new_market=gov.NewMarket(
@@ -1843,6 +1871,7 @@ class Market(Proposal):
                         lp_price_range=str(self.lp_price_range),
                         linear_slippage_factor=str(self.linear_slippage_factor),
                         quadratic_slippage_factor=str(self.quadratic_slippage_factor),
+                        successor=successor,
                     ),
                 ),
             ),
@@ -1866,7 +1895,7 @@ class Market(Proposal):
 
         networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
 
-        liq_prov = ordersMod.ProvideLiquidity(
+        liq_prov = self.liq_prov.ProvideLiquidity(
             context=self.context,
             marketId=self.id,
             trader=lp_provider,
