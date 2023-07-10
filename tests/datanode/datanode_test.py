@@ -1284,6 +1284,7 @@ def test_datanode_with_network_history_disabled(context):
 @pytest.mark.full
 @pytest.mark.network_history
 @pytest.mark.iceberg
+@pytest.mark.stop_orders
 def test_datanode_iceberg_and_stop_orders(context, market, traders):
     """
     All data pertaining to iceberg orders is saved and can be restored using the snapshot (0014-ORDT-035)

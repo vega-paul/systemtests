@@ -5,8 +5,98 @@ from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.apiMod import apiMod
 from modules.utils import utils
+from tests.API.graphql_test import *
 import settings
 import logging
+
+
+@pytest.mark.order_types
+@pytest.mark.stop_orders
+def test_stop_order_submit(context, market, traders, order_param):
+    """
+    STOP Orders submission
+    API end points should be available to query stop orders with all relevant fields. (0014-ORDT-080)
+    """
+    # First place a stop order for a trader with no open orders or position
+    # The stop order will be Rejected
+    stop_ord_ref, stop_ord_id = ordersMod.stop_order_submit(
+        context,
+        market_id=market,
+        price=1300,
+        size=10,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="FOK",
+        expireInSecs=300,
+        rises_above_price=None,
+        falls_below_price=None,
+        confirm_datanode=True,
+        confirm_status="Rejected",
+        post_only=False,
+        reduce_only=True,
+    )
+
+    stop_order = ordersMod.get_stop_order_by_id(stop_order_id=stop_ord_id[0], status="Rejected")
+
+    # Place an order for a trader , for the stop order to be successful
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=10,
+        price=960,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+
+    stop_ord_ref, stop_ord_id = ordersMod.stop_order_submit(
+        context,
+        market_id=market,
+        price=1300,
+        size=10,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="FOK",
+        expireInSecs=300,
+        rises_above_price=None,
+        falls_below_price=None,
+        confirm_datanode=True,
+        confirm_status="Pending",
+        post_only=False,
+        reduce_only=True,
+    )
+
+    stop_order = ordersMod.get_stop_order_by_id(stop_order_id=stop_ord_id[0], status="Pending")
+
+    # Retrieve the stop orders using graphQl and assert the data
+    stop_orders = apiMod.API.execute_graphql_query(stop_orders_query)
+    ordersMod.assert_graphql_stop_order_fields(
+        stop_orders=stop_orders,
+        stop_order_id=stop_ord_id[0],
+        expiry_strategy="Cancel",
+        trigger_direction="TRIGGER_DIRECTION_RISES_ABOVE",
+        trailing_percent=str(0.5),
+        trigger_price=None,
+        status="Pending",
+        market_id=market,
+        size=marketsTrading.apply_market_precision(market, 10),
+        price=marketsTrading.apply_market_precision(market, 1300),
+        side="Sell",
+        party_id=settings.context["pubkeys"][context["traders"][0]],
+        tforce="FOK",
+        ord_ref=stop_ord_ref[0],
+        ord_type="Limit",
+    )
+
+    ordersMod.stop_order_cancel(
+        trader=context["traders"][0],
+        stop_ord_id=stop_ord_id[0],
+        market_id=market,
+        confirm_datanode=True,
+        confirm_status="Cancelled",
+    )
+    # Check and assert that the stop order is Cancelled
+    stop_order = ordersMod.get_stop_order_by_id(stop_order_id=stop_ord_id[0], status="Cancelled")
 
 
 @pytest.mark.order_types
@@ -89,294 +179,6 @@ def test_stop_order_once_triggered_can_not_be_cancelled(context, market, traders
 
     # Now once again check the status of the stop order - it should be Triggered
     stop_order = ordersMod.get_stop_order_by_id(stop_order_id=ord_id[0], status="Triggered")
-
-
-def test_get_stop_order(context):
-    all_stop_orders = ordersMod.get_all_stop_orders(status="Cancelled", assert_response=False)
-    stop_order = ordersMod.get_stop_order_by_id(assert_response=False)
-
-
-@pytest.mark.order_types
-@pytest.mark.stop_orders
-@pytest.mark.parametrize(
-    "order_param",
-    [
-        ("FOK", 300, True),
-    ],
-    indirect=True,
-)
-def test_stop_order_submit(context, market, traders, order_param):
-    """
-    STOP Orders submission
-    """
-    # Place an order for a trader , for the stop order to be successful
-    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=10,
-        price=960,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GTC",
-    )
-
-    md = marketsTrading.get_market_data(marketId=market)
-    logging.info(f"Market data before placing stop order is {md}")
-
-    ord_ref, id = ordersMod.stop_order_submit(
-        context,
-        market_id=market,
-        price=1300,
-        size=10,
-        side="Sell",
-        trader=context["traders"][0],
-        tforce=order_param[0],
-        expireInSecs=order_param[1],
-        rises_above_price=None,
-        falls_below_price=None,
-        confirm_order=False,
-        confirm_status=order_param[2],
-        post_only=False,
-        reduce_only=True,
-    )
-
-    time.sleep(3)
-    ordersMod.stop_order_cancel(trader=context["traders"][0], market_id=market)
-    logging.info("Finished ")
-    time.sleep(5)
-
-
-@pytest.mark.order_types
-@pytest.mark.stop_orders
-@pytest.mark.parametrize(
-    "order_param",
-    [
-        ("FOK", 3000, True),
-    ],
-    indirect=True,
-)
-def test_stop_order_submit_api_bugs(context, market, traders, order_param):
-    """
-    STOP Orders submission
-    """
-    # Place an order for a trader , for the stop order to be successful
-    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=10,
-        price=960,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GTC",
-    )
-
-    md = marketsTrading.get_market_data(marketId=market)
-    logging.info(f"Market data before placing stop order is {md}")
-
-    ord_ref, id = ordersMod.stop_order_submit(
-        context,
-        market_id=market,
-        price=1300,
-        size=10,
-        side="Sell",
-        trader=context["traders"][0],
-        tforce=order_param[0],
-        expireInSecs=order_param[1],
-        rises_above_price=None,
-        falls_below_price=None,
-        confirm_order=False,
-        confirm_status=order_param[2],
-        post_only=False,
-        reduce_only=True,
-    )
-
-    ord_ref, id = ordersMod.stop_order_submit(
-        context,
-        market_id=market,
-        price=1400,
-        size=10,
-        side="Sell",
-        trader=context["traders"][0],
-        tforce=order_param[0],
-        expireInSecs=order_param[1],
-        rises_above_price=None,
-        falls_below_price=None,
-        confirm_order=False,
-        confirm_status=order_param[2],
-        post_only=False,
-        reduce_only=True,
-    )
-
-    ord_ref, id = ordersMod.stop_order_submit(
-        context,
-        market_id=market,
-        price=1500,
-        size=10,
-        side="Sell",
-        trader=context["traders"][0],
-        tforce=order_param[0],
-        expireInSecs=order_param[1],
-        rises_above_price=None,
-        falls_below_price=None,
-        confirm_order=False,
-        confirm_status=order_param[2],
-        post_only=False,
-        reduce_only=True,
-    )
-
-    # Retrieve the stop orders
-    stop_orders_grpc = ordersMod.get_all_stop_orders(assert_response=False)
-    logging.info(f"Stop orders retrieved via gRPC is {stop_orders_grpc}")
-
-    # Try graphql
-    stop_orders_graphql_query = "query AllStopOrders {stopOrders  {edges {node {id status }}}}"
-    stop_orders_graphql = apiMod.API.execute_graphql_query(stop_orders_graphql_query)
-    logging.info(f"Stop orders retrieved via graphql is {stop_orders_graphql}")
-
-    # Try REST
-    stop_orders_rest = apiMod.api.get_rest(
-        rest_base_url=settings.get_base_url()["data_rest_url"], urls=["/api/v2/stoporders"]
-    )
-    logging.info(f"Stop orders retrieved via REST is {stop_orders_rest.text}")
-
-    # Now try and fetch the individual stop order by ID
-    stop_order_id = stop_orders_graphql["stopOrders"]["edges"][0]["node"]["id"]
-    stop_order = ordersMod.get_stop_order_by_id(stop_order_id=stop_order_id, assert_response=False)
-    ordersMod.assert_stop_order_fields(stop_order, root_element="order")
-    logging.info(f"GetStopOrder Stop orders retrieved via gRPC is {stop_order}")
-
-
-@pytest.mark.consensus_failure
-@pytest.mark.parametrize(
-    "order_param",
-    [
-        ("FOK", 30, True),
-    ],
-    indirect=True,
-)
-def test_stop_order_submit_triggering_bug_1(context, market, traders, order_param):
-    """
-    STOP Orders submission
-    """
-    # Place an order for a trader , for the stop order to be successful
-    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=10,
-        price=960,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GTC",
-    )
-
-    md = marketsTrading.get_market_data(marketId=market)
-    logging.info(f"Market data before placing stop order is {md}")
-
-    ord_ref, id = ordersMod.stop_order_submit(
-        context,
-        market_id=market,
-        price=1300,
-        size=10,
-        side="Sell",
-        trader=context["traders"][0],
-        tforce=order_param[0],
-        expireInSecs=order_param[1],
-        rises_above_price=150000000,
-        falls_below_price=600,
-        confirm_order=False,
-        confirm_status=order_param[2],
-        post_only=False,
-        reduce_only=True,
-    )
-
-    stop_order_events = utils.scan_events(settings.busEventTypeDict.get("StopOrder")["Name"], OnlyFirstOrder=False)
-    logging.info(f" Stop Order events - {stop_order_events}")
-
-    # Retrieve the stop orders
-    stop_orders_grpc = ordersMod.get_all_stop_orders(status="Pending", assert_response=False)
-    logging.info(f"Stop orders retrieved via gRPC is {stop_orders_grpc}")
-
-    # Try graphql
-    stop_orders_graphql_query = "query AllStopOrders {stopOrders  {edges {node {id}}}}"
-    stop_orders_graphql = apiMod.API.execute_graphql_query(stop_orders_graphql_query)
-    logging.info(f"Stop orders retrieved via graphql is {stop_orders_graphql}")
-
-    # Try REST
-    stop_orders_rest = apiMod.api.get_rest(
-        rest_base_url=settings.get_base_url()["data_rest_url"], urls=["/api/v2/stoporders"]
-    )
-    logging.info(f"Stop orders retrieved via REST is {stop_orders_rest.text}")
-
-    time.sleep(45)
-
-    # Retrieve the stop orders
-    stop_orders_grpc = ordersMod.get_all_stop_orders(status="Expired", assert_response=False)
-    logging.info(f"Stop orders retrieved via gRPC is {stop_orders_grpc}")
-
-    # Try graphql
-    stop_orders_graphql_query = "query AllStopOrders {stopOrders  {edges {node {id status }}}}"
-    stop_orders_graphql = apiMod.API.execute_graphql_query(stop_orders_graphql_query)
-    logging.info(f"Stop orders retrieved via graphql is {stop_orders_graphql}")
-
-    # Try REST
-    stop_orders_rest = apiMod.api.get_rest(
-        rest_base_url=settings.get_base_url()["data_rest_url"], urls=["/api/v2/stoporders"]
-    )
-    logging.info(f"Stop orders retrieved via REST is {stop_orders_rest.text}")
-
-
-@pytest.mark.parametrize(
-    "order_param",
-    [
-        ("FOK", 300, True),
-    ],
-    indirect=True,
-)
-def test_stop_order_submit_cancellation_bug(context, market, traders, order_param):
-    """
-    STOP Orders submission
-    """
-    # Place an order for a trader , for the stop order to be successful
-    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=10,
-        price=960,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GTC",
-    )
-
-    md = marketsTrading.get_market_data(marketId=market)
-    logging.info(f"Market data before placing stop order is {md}")
-
-    ord_ref, id = ordersMod.stop_order_submit(
-        context,
-        market_id=market,
-        price=1300,
-        size=10,
-        side="Sell",
-        trader=context["traders"][0],
-        tforce=order_param[0],
-        expireInSecs=order_param[1],
-        rises_above_price=None,
-        falls_below_price=None,
-        confirm_order=False,
-        confirm_status=order_param[2],
-        post_only=False,
-        reduce_only=True,
-    )
-
-    stop_order_events = utils.scan_events(settings.busEventTypeDict.get("StopOrder")["Name"], OnlyFirstOrder=False)
-    logging.info(f" Stop Order events before cancellation - {stop_order_events}")
-
-    time.sleep(3)
-    ordersMod.stop_order_cancel(trader=context["traders"][0], market_id=market)
-    logging.info("Finished ")
-    time.sleep(5)
-
-    stop_order_events = utils.scan_events(settings.busEventTypeDict.get("StopOrder")["Name"], OnlyFirstOrder=False)
-    logging.info(f" Stop Order events after cancellation - {stop_order_events}")
 
 
 @pytest.mark.full

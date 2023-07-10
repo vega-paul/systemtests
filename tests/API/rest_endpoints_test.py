@@ -13,7 +13,7 @@ from modules.vegacapsule import network, vega_commands
 import urllib.parse
 from modules.apiMod import apiMod
 from modules.assetsMod import astsMod
-from settings import api_v2_url, get_base_url, ROOT_DIR
+from settings import api_v2_url, get_base_url, ROOT_DIR, context
 from modules.acctsMod import accountsMod
 from modules.transferMod import transferMod
 from modules.govMod import governMod
@@ -1379,3 +1379,92 @@ def test_key_rotation_endpoint(context):
     networkMod.check_key_rotation_from_datanode(
         node_id=node_master_key, old_pubkey=wallet_current_key, new_pubkey=wallet_new_key, block_height=target_block
     )
+
+
+@pytest.mark.full
+@pytest.mark.rest
+@pytest.mark.stop_orders
+def test_stop_order_endpoint(context, market, traders):
+    """
+    STOP Orders submission
+    API end points should be available to query stop orders with all relevant fields. (0014-ORDT-080)
+    """
+    # Place an order for a trader , for the stop order to be successful
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=10,
+        price=960,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+
+    ord_ref, ord_id = ordersMod.stop_order_submit(
+        falls_below=False,
+        rises_above=True,
+        market_id=market,
+        price=1200,
+        size=10,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="FOK",
+        expireInSecs=300,
+        rises_above_price=980,
+        falls_below_price=None,
+        falls_below_expiry_strategy="Submit",
+        confirm_order=False,
+        confirm_datanode=True,
+        confirm_status="Pending",
+        post_only=False,
+        reduce_only=True,
+    )
+
+    stop_orders_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListStopOrders"])
+    response = api.get_rest(rest_base_url=rest_base_url, urls=[stop_orders_url])
+    stop_orders = response.json().get("orders")
+
+    for stop_order in stop_orders.get("edges"):
+        if stop_order["node"]["submission"]["reference"] == ord_ref[0]:
+            # Check and assert the data
+            ordersMod.assert_stop_order_fields(
+                stop_order=stop_order,
+                expiry_strategy="Cancel",
+                trigger_direction="TRIGGER_DIRECTION_RISES_ABOVE",
+                trigger_price=marketsTrading.apply_market_precision(market, 980),
+                status="Pending",
+                market_id=market_id,
+                size=marketsTrading.apply_market_precision(market, 10),
+                price=marketsTrading.apply_market_precision(market, 1200),
+                side="Sell",
+                party_id=context["pubkeys"][context["traders"][0]],
+                tforce="FOK",
+                ord_ref=ord_ref[0],
+                ordtype="Limit",
+            )
+            selector = selectors["datanode.api.v2.TradingDataService.GetStopOrder"]
+            selector_parameters = {"order_id": stop_order.get("node").get("stopOrder").get("id")}
+            final_selector = selector.format(**selector_parameters)
+
+            stop_order_url = urllib.parse.urljoin(api_v2_url, final_selector)
+
+            response = api.get_rest(rest_base_url=rest_base_url, urls=[stop_order_url])
+            stop_order = response.json()
+            # Check and assert the data
+            ordersMod.assert_stop_order_fields(
+                stop_order=stop_order,
+                expiry_strategy="Cancel",
+                trigger_direction="TRIGGER_DIRECTION_RISES_ABOVE",
+                trigger_price=marketsTrading.apply_market_precision(market, 980),
+                status="Pending",
+                market_id=market_id,
+                size=marketsTrading.apply_market_precision(market, 10),
+                price=marketsTrading.apply_market_precision(market, 1200),
+                side="Sell",
+                party_id=context["pubkeys"][context["traders"][0]],
+                tforce="FOK",
+                ord_ref=ord_ref[0],
+                ordtype="Limit",
+                root_element="order",
+            )
+            break

@@ -16,6 +16,45 @@ parties_accounts_query = (
 assets_query = "query Assets {assetsConnection {edges {node {id}}}}"
 markets_query = "query Markets {marketsConnection {edges {node {id}}}}"
 transfer_query = "query Transfers {transfersConnection {edges {node {id}}}}"
+stop_orders_query = """query AllStopOrders{
+  stopOrders  {
+    edges {
+      node {
+        id
+        ocoLinkId
+        expiryStrategy
+        triggerDirection
+        status
+        partyId
+        marketId
+        trigger {
+          ...on StopOrderPrice {
+            price
+          }
+          ...on StopOrderTrailingPercentOffset {
+            trailingPercentOffset
+          }
+        }
+        submission {
+          marketId
+          price
+          size
+          side
+          timeInForce
+          type
+          reference
+          postOnly
+          reduceOnly
+          icebergOrder {
+            peakSize
+            minimumVisibleSize
+            reservedRemaining
+          }
+        }
+      }
+    }
+  }
+}"""
 
 
 def test_Assets():

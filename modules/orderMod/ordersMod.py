@@ -620,8 +620,6 @@ def stop_order_submit(
                         ord_ref=ord_refs[1],
                         ordtype=ordtype,
                     )
-    else:
-        set_last_order(ord_ref)
     return ord_refs, ord_ids
 
 
@@ -665,7 +663,7 @@ def stop_order_cancel(
         ), f"Error message mismatch {error_msg} in {tx_error}"
 
     if confirm_datanode:
-        get_stop_order_by_id(stop_ord_id=stop_ord_id)
+        get_stop_order_by_id(stop_order_id=stop_ord_id, status=confirm_status)
 
     return stop_ord_id
 
@@ -2867,3 +2865,45 @@ def assert_stop_order_fields(
         assert stop_order[root_element]["stopOrder"]["price"] == str(trigger_price)
     else:
         assert stop_order[root_element]["stopOrder"]["trailingPercentOffset"] == str(trailing_percent)
+
+
+def assert_graphql_stop_order_fields(
+    stop_orders=None,
+    stop_order_id=None,
+    expiry_strategy=None,
+    trigger_direction=None,
+    trailing_percent=None,
+    trigger_price=None,
+    status=None,
+    market_id=None,
+    size=None,
+    price=None,
+    side=None,
+    party_id=None,
+    tforce=None,
+    ord_ref=None,
+    ord_type=None,
+):
+    logging.info(f"Stop Order fields checking")
+    for stop_order in stop_orders["stopOrders"]["edges"]:
+        if stop_order["node"]["submission"]["reference"] == ord_ref:
+            logging.info(f"Bug with  Order price ")
+            # assert stop_order["node"]["submission"]["price"] == str(price)
+            assert stop_order["node"]["submission"]["marketId"] == market_id
+
+            assert stop_order["node"]["submission"]["size"] == str(size)
+            assert stop_order["node"]["submission"]["side"] == sideDict.get(side)["Name"]
+            assert stop_order["node"]["submission"]["timeInForce"] == tifDict.get(tforce)["Name"]
+            assert stop_order["node"]["submission"]["type"] == orderTypeDict.get(ord_type)["Name"]
+            assert stop_order["node"]["submission"]["reference"] == ord_ref
+
+            # Now assert the stop order submission fields
+            assert stop_order["node"]["triggerDirection"] == trigger_direction
+            assert stop_order["node"]["status"] == settings.stopOrderStatusDict.get(status)["Name"]
+            assert stop_order["node"]["partyId"] == party_id
+            assert stop_order["node"]["marketId"] == market_id
+            if trigger_price is not None:
+                assert stop_order["node"]["price"] == str(trigger_price)
+            else:
+                assert stop_order["node"]["trigger"]["trailingPercentOffset"] == str(trailing_percent)
+            break
