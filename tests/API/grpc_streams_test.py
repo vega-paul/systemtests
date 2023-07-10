@@ -19,11 +19,9 @@ from settings import busEventTypeDict
 executor = ThreadPoolExecutor()
 
 
-
 @pytest.fixture()
 def stream_traders(context):
     return marketsTrading.traders(context, count=2, trader_type="stream_traders")
-
 
 
 @pytest.mark.full
@@ -40,7 +38,6 @@ async def test_orders_stream(context, auction_market, stream_traders):
     ]
     utils.submit_to_pool(context, ordersMod.limit_order_submit, first_trade)
     assert len(streams.get_distinct_data(stream)) > 0
-
 
 
 @pytest.mark.full
@@ -64,7 +61,7 @@ async def test_market_data_stream(context, market, stream_traders):
 @pytest.mark.asyncio
 @pytest.mark.grpc_streams
 async def test_positions_stream(context, market):
-    party_id = None # all positions returned
+    party_id = None  # all positions returned
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.positions, party_id, market)
     assert len(streams.get_distinct_data(stream)) > 0
 
@@ -75,9 +72,7 @@ async def test_positions_stream(context, market):
 async def test_market_depth_updates_streams(context, market, stream_traders):
     # perform depth update
     tr1, tr2 = stream_traders
-    stream = await asyncio.get_event_loop().run_in_executor(
-        executor, Stream.market_depth_updates, market
-    )
+    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.market_depth_updates, market)
     # create new price/volume depth
     first_trade = [
         {"market": market, "size": 1, "price": 950, "side": "Buy", "trader": tr1, "tforce": "GTC"},
@@ -85,8 +80,6 @@ async def test_market_depth_updates_streams(context, market, stream_traders):
     ]
     utils.submit_to_pool(context, ordersMod.limit_order_submit, first_trade)
     assert len(streams.get_distinct_data(stream)) > 0
-
-
 
 
 @pytest.mark.full
@@ -94,9 +87,7 @@ async def test_market_depth_updates_streams(context, market, stream_traders):
 @pytest.mark.grpc_streams
 async def test_market_depth_stream(context, market, stream_traders):
     tr1, tr2 = stream_traders
-    stream = await asyncio.get_event_loop().run_in_executor(
-        executor, Stream.market_depth, market
-    )
+    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.market_depth, market)
     # create new price/volume depth
     first_trade = [
         {"market": market, "size": 1, "price": 950, "side": "Buy", "trader": tr1, "tforce": "GTC"},
@@ -104,7 +95,6 @@ async def test_market_depth_stream(context, market, stream_traders):
     ]
     utils.submit_to_pool(context, ordersMod.limit_order_submit, first_trade)
     assert len(streams.get_distinct_data(stream)) > 0
-
 
 
 @pytest.mark.full
@@ -121,8 +111,6 @@ async def test_trades_stream(context, market, stream_traders):
     ]
     utils.submit_to_pool(context, ordersMod.limit_order_submit, first_trade)
 
-
-    
     assert len(streams.get_distinct_data(stream)) > 0
 
 
@@ -132,9 +120,7 @@ async def test_trades_stream(context, market, stream_traders):
 async def test_margin_levels_stream(context, market, stream_traders):
     tr1, tr2 = stream_traders
     party_id = utils.trader_lookup(tr1)
-    stream = await asyncio.get_event_loop().run_in_executor(
-        executor, Stream.margin_levels, party_id, market
-    )
+    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.margin_levels, party_id, market)
     first_trade = [
         {"market": market, "size": 1, "price": 998, "side": "Buy", "trader": tr1, "tforce": "GTC"},
         {"market": market, "size": 1, "price": 998, "side": "Sell", "trader": tr2, "tforce": "GTC"},
@@ -150,9 +136,7 @@ async def test_accounts_stream(context, market):
     party_id = None
     asset = None
     type = None
-    stream = await asyncio.get_event_loop().run_in_executor(
-        executor, Stream.accounts, market, party_id, asset, type
-    )
+    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.accounts, market, party_id, asset, type)
     assert len(streams.get_distinct_data(stream)) > 0
 
 
@@ -170,7 +154,6 @@ async def test_ledger_movements_stream(context, market, stream_traders):
     assert len(streams.get_distinct_data(stream)) > 0
 
 
-
 @pytest.mark.full
 @pytest.mark.asyncio
 @pytest.mark.grpc_streams
@@ -181,7 +164,6 @@ async def test_votes_stream(context, proposer, market):
     upd = governMod.UpdateMarket(context, market, proposer, ds_settlement_value=800)
     upd.propose(proposer)
     assert len(streams.get_distinct_data(stream)) > 0
-
 
 
 @pytest.mark.asyncio
@@ -244,9 +226,7 @@ async def test_event_bus_stream(context, market):
 async def test_liquidity_provisions_stream(context, market, stream_traders):
     party_id = None
     _, tr2 = stream_traders
-    stream = await asyncio.get_event_loop().run_in_executor(
-        executor, Stream.liquidity_provisions, market, party_id
-    )
+    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.liquidity_provisions, market, party_id)
     pub_key = context["pubkeys"][tr2]
     ordersMod.ProvideLiquidity(
         context,

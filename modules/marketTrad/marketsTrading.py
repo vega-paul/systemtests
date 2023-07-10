@@ -1,4 +1,3 @@
-
 import math
 import time
 from decimal import Decimal
@@ -2170,11 +2169,11 @@ def wait_for_mtm_timestamp_to_be(market, value, timeout=5):
     assert mtm_timestamp >= value, "Expect MTM timestamp not found"
 
 
-
 def list_candle_intervals(market_id):
     request = trd_v2.ListCandleIntervalsRequest(market_id=market_id)
     response = api.grpc_stub_trd_data_v2.ListCandleIntervals(request)
     return json.loads(MessageToJson(response, including_default_value_fields=True))
+
 
 def get_party_els(market_id, pubkey, wait=False, timeout=10):
     assert len(pubkey) == 64
@@ -2200,4 +2199,3 @@ def get_market_volume_for_price(market_id=None, price=None, side="buy"):
         if market_depth[side][i]["price"] == str(price):
             return int(market_depth[side][i]["volume"])
     return 0
-

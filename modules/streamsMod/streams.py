@@ -124,19 +124,13 @@ class Stream:
 
     @staticmethod
     def export_ledger_entries(party_id=None, asset_id=None, date_range=None, timeout=10):
-        request = trd_v2.ExportLedgerEntriesRequest(
-            party_id=party_id, asset_id=asset_id, date_range=date_range
-        )
+        request = trd_v2.ExportLedgerEntriesRequest(party_id=party_id, asset_id=asset_id, date_range=date_range)
         return api.grpc_stub_trd_data_v2.ExportLedgerEntries(request, timeout=timeout)
-
 
     @staticmethod
     def export_network_history(from_block=None, to_block=None, table=None, timeout=10):
-        request = trd_v2.ExportNetworkHistoryRequest(
-            from_block=from_block, to_block=to_block, table=table)
+        request = trd_v2.ExportNetworkHistoryRequest(from_block=from_block, to_block=to_block, table=table)
         return api.grpc_stub_trd_data_v2.ExportNetworkHistory(request, timeout=timeout)
-
-
 
 
 def get_distinct_data(stream_run, wait_for=10) -> List[dict]:
@@ -150,8 +144,7 @@ def get_distinct_data(stream_run, wait_for=10) -> List[dict]:
     """
     stream_data = []
     now = time.time()
-    while now+wait_for>time.time():
-
+    while now + wait_for > time.time():
         try:
             for i in stream_run:
                 data = json.loads(MessageToJson(i))
