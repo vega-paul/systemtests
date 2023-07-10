@@ -1289,6 +1289,7 @@ def test_datanode_iceberg_and_stop_orders(context, market, traders):
     All data pertaining to iceberg orders is saved and can be restored using the snapshot (0014-ORDT-035)
     API end points should be available to query initial peak size, minimum peak size, quantity,
     displayed quantity and remaining (0014-ORDT-036)
+    Stop orders are saved and can be restored using the snapshot and will be triggered once the trigger conditions are met. (0014-ORDT-079)
     """
     # First create the iceberg order
     total_size = 100
