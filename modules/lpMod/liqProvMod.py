@@ -155,7 +155,7 @@ class LiquidityProvider:
                     return jsons
         if expected_count > 0:
             raise AssertionError(
-                f"Did not find expected LPs for market {marketId=} {partyId=} {reference=} {expected_count=}"
+                f"Did not find expected LPs for market {self.marketId=} {partyId=} {reference=} {expected_count=}"
             )
         else:
             return jsons
