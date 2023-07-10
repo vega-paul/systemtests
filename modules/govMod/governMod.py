@@ -1722,7 +1722,7 @@ class Market(Proposal):
 
         if self.liqProv is None:
             logging.info(f"Will build and supply default liqProv")
-            self.liqProv = self.liq_prov.build_liq_profile(self.assetId)
+            self.liqProv = LiquidityProvider().build_liq_profile(self.assetId)
         else:
             # use custom liq profile whatever provided
             if self.liqProv != {}:
