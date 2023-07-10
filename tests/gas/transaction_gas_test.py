@@ -6,6 +6,7 @@ from modules.govMod import governMod
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.assetsMod import astsMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.walletMod import walletsMod as Wallet
 from modules.marketTrad import marketsTrading
 from modules.utils import utils, tendermint
@@ -431,8 +432,9 @@ def calculate_expected_order_gas():
 
     n_lp_shapes = 0
     markets = marketsTrading.list_markets()["markets"]["edges"]
+    liq_prov = LiquidityProvider()
     for m in [e["node"] for e in markets]:
-        lps = marketsTrading.GetLiqProvOrders(settings.get_context(), marketId=m["id"])
+        lps = liq_prov.GetLiqProvOrders(settings.get_context(), marketId=m["id"])
         for n in lps["liquidityProvisions"]["edges"]:
             lp = n["node"]
             n_lp_shapes += len(lp["sells"])

@@ -5,6 +5,7 @@ import pytest
 
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
@@ -83,7 +84,8 @@ def test_upd_mkt_majority_vote_for_majority_not_reached(context):
     ordersMod.reset_market(context, market.id)
 
     # provide liquidity from the other two stakeholders
-    ordersMod.ProvideLiquidity(
+    liq_prov = LiquidityProvider()
+    liq_prov.ProvideLiquidity(
         context=context,
         marketId=market.id,
         trader=voter1,
@@ -95,7 +97,7 @@ def test_upd_mkt_majority_vote_for_majority_not_reached(context):
         already_scaled=False,
     )
 
-    ordersMod.ProvideLiquidity(
+    liq_prov.ProvideLiquidity(
         context=context,
         marketId=market.id,
         trader=voter2,
@@ -562,7 +564,8 @@ def test_party_requirements_for_update_market_trx(context):
     astsMod.deposit_asset(context, trader_id=update_proposer, asset_id=context["AssetID"], amount=500000)
 
     lp_ref = utils.stringRand(10)
-    ordersMod.ProvideLiquidity(
+    liq_prov = LiquidityProvider()
+    liq_prov.ProvideLiquidity(
         context,
         marketId=market.id,
         trader=update_proposer,
@@ -572,7 +575,7 @@ def test_party_requirements_for_update_market_trx(context):
         sellshape=[[1, "bestOfferPrice", 0]],
         ref=lp_ref,
     )
-    lp = marketsTrading.GetLiqProvOrders(context, marketId=market.id, reference=lp_ref, expected_count=1)
+    lp = liq_prov.GetLiqProvOrders(context, marketId=market.id, reference=lp_ref, expected_count=1)
     assert lp["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_ACTIVE"
 
     els = marketsTrading.get_party_els(market.id, update_proposer_pk, wait=True)
@@ -615,7 +618,7 @@ def test_party_requirements_for_update_market_trx(context):
     astsMod.deposit_asset(context, trader_id=below_update_proposer, asset_id=context["AssetID"], amount=500000)
 
     lp_ref = utils.stringRand(10)
-    ordersMod.ProvideLiquidity(
+    liq_prov.ProvideLiquidity(
         context,
         marketId=market.id,
         trader=below_update_proposer,
@@ -625,7 +628,7 @@ def test_party_requirements_for_update_market_trx(context):
         sellshape=[[1, "bestOfferPrice", 0]],
         ref=lp_ref,
     )
-    lp = marketsTrading.GetLiqProvOrders(context, marketId=market.id, reference=lp_ref, expected_count=1)
+    lp = liq_prov.GetLiqProvOrders(context, marketId=market.id, reference=lp_ref, expected_count=1)
     assert lp["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_ACTIVE"
     els = marketsTrading.get_party_els(market.id, below_update_proposer_pk, wait=True)
     assert els > 0 and els > min_proposer_els
@@ -653,8 +656,9 @@ def test_network_proposals_requiredParticipationLP_param_change_impact(context):
     market.propose(sh1)
     ordersMod.reset_market(context, market.id)
 
+    liq_prov = LiquidityProvider()
     # provide liquidity from the other two stakeholders
-    ordersMod.ProvideLiquidity(
+    liq_prov.ProvideLiquidity(
         context=context,
         marketId=market.id,
         trader=sh2,
@@ -666,7 +670,7 @@ def test_network_proposals_requiredParticipationLP_param_change_impact(context):
         already_scaled=False,
     )
 
-    ordersMod.ProvideLiquidity(
+    liq_prov.ProvideLiquidity(
         context=context,
         marketId=market.id,
         trader=sh3,
@@ -717,7 +721,8 @@ def test_network_proposals_requiredMajorityLP_param_change_impact(context):
     ordersMod.reset_market(context, market.id)
 
     # provide liquidity from the other two stakeholders
-    ordersMod.ProvideLiquidity(
+    liq_prov = LiquidityProvider()
+    liq_prov.ProvideLiquidity(
         context=context,
         marketId=market.id,
         trader=sh2,
@@ -729,7 +734,7 @@ def test_network_proposals_requiredMajorityLP_param_change_impact(context):
         already_scaled=False,
     )
 
-    ordersMod.ProvideLiquidity(
+    liq_prov.ProvideLiquidity(
         context=context,
         marketId=market.id,
         trader=sh3,
