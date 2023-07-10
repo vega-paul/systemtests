@@ -16,7 +16,6 @@ import multiprocessing.pool
 import time
 import uuid
 from logging.handlers import QueueHandler, QueueListener
-from modules import exceptionHandler
 import threading
 from google.protobuf.empty_pb2 import Empty
 import threading
@@ -1794,13 +1793,3 @@ def scan_for_next_epoch(current_block=None):
             block_id = json.loads(update)["id"].split("-", 1)
             if block_id > current_block:
                 return
-
-
-def catch_rpc_error(func):
-    try:
-        return func()
-    except grpc.RpcError as e:
-        if e.code() == grpc.StatusCode.INTERNAL or e.code() == grpc.StatusCode.INVALID_ARGUMENT:
-            exceptionHandler.get_status_metadata(e)
-        else:
-            raise e
