@@ -34,8 +34,8 @@ data_selectors = api.get_yaml(f"{ROOT_DIR}/tests/API/", "grpc-rest-bindings.yml"
 def dehistory_test_setup(context):
     context["restored_datanodes"] = []
     # Add 2 nodes as at the start so that there are adequate ipfs peers and the datanode ipfs network is robust
-    dn_from_block_zero_1 = networkMod.add_datanode(context=context)
-    dn_from_block_zero_2 = networkMod.add_datanode(context=context)
+    # dn_from_block_zero_1 = networkMod.add_datanode(context=context)
+    # dn_from_block_zero_2 = networkMod.add_datanode(context=context)
 
     # Retrieve the current block height to calculate expected number of history segments
     stats = networkMod.get_api_statistics()
@@ -1301,7 +1301,7 @@ def test_datanode_iceberg_and_stop_orders(context, market, traders):
         price=950,
         size=total_size,
         side="Buy",
-        trader=context["traders"][0],
+        trader=context["traders"][4],
         tforce="GTC",
         expireInSecs=0,
         confirm_order=True,
@@ -1312,48 +1312,31 @@ def test_datanode_iceberg_and_stop_orders(context, market, traders):
         reduce_only=False,
     )
 
+    mark_price = int(marketsTrading.get_market_data(marketId=market, marketData="markPrice"))
+
     # Now submit a stop order
-    ord_ref, id = ordersMod.stop_order_submit(
+    stop_ord_ref, stop_ord_id = ordersMod.stop_order_submit(
         falls_below=False,
         rises_above=True,
         market_id=market,
-        price=970,
+        price=980,
         size=10,
         side="Sell",
-        trader=context["traders"][0],
+        trader=context["traders"][4],
         tforce="FOK",
         expireInSecs=0,
-        rises_above_price=970,
+        rises_above_price=980,
         falls_below_price=None,
         falls_below_expiry_strategy="Submit",
-        confirm_order=False,
-        confirm_status=True,
+        confirm_datanode=True,
+        confirm_status="Pending",
         post_only=False,
         reduce_only=True,
     )
 
-    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=10,
-        price=971,
-        side="Buy",
-        trader=context["traders"][2],
-        tforce="GTC",
-    )
+    # Check that the status of the above stop order is PENDING
+    stop_order = ordersMod.get_stop_order_by_id(stop_order_id=stop_ord_id[0], status="Pending")
 
-    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=10,
-        price=971,
-        side="Sell",
-        trader=context["traders"][3],
-        tforce="GTC",
-    )
-
-    # Now check and make sure the stop order is triggered
-    stop_order = ordersMod.get_stop_order_by_id()
     # Then wait for a new snapshot to be created
     utils.wait_for_new_snapshot()
 
@@ -1369,6 +1352,34 @@ def test_datanode_iceberg_and_stop_orders(context, market, traders):
     iceberg_order = datanode.get_datanode_order_by_ref(order_ref=ord_ref)
     logging.info(f"Retrieved iceberg order is {iceberg_order}")
     ordersMod.assert_iceberg_order_fields(iceberg_order=iceberg_order)
+
+    # Check that the status of the stop order is still PENDING
+    stop_order = ordersMod.get_stop_order_by_id(stop_order_id=stop_ord_id[0], status="Pending")
+
+    # Submit 2 orders to create a trade and move the price which will trigger the stop order
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=10,
+        price=990,
+        side="Buy",
+        trader=context["traders"][2],
+        tforce="GTC",
+    )
+
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=10,
+        price=990,
+        side="Sell",
+        trader=context["traders"][3],
+        tforce="GTC",
+    )
+
+    # Now that the above orders produce a trade, the stop order will now be triggered
+    # Check that the status of the stop order is TRIGGERED
+    stop_order = ordersMod.get_stop_order_by_id(stop_order_id=stop_ord_id[0], status="Triggered")
 
 
 @pytest.mark.full
