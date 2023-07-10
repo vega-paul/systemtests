@@ -16,6 +16,7 @@ def spot_setup():
     settings.context["base_asset"] = asset_workers[0]
     settings.context["quote_asset"] = asset_workers[1]
 
+
 @pytest.fixture(scope="function")
 def setup_spot_market(proposer):
     spot_proposal = spotMod.SpotMarketProposal()
@@ -28,7 +29,9 @@ def setup_spot_market(proposer):
 
 @pytest.mark.spot
 @pytest.mark.full
-@pytest.mark.parametrize("spot_order_vol_price", [(1, 100, 1, 100), (50000, 200, 50000, 200), (2, 1000000, 2, 1000000), (1, 1, 1, 1)])
+@pytest.mark.parametrize(
+    "spot_order_vol_price", [(1, 100, 1, 100), (50000, 200, 50000, 200), (2, 1000000, 2, 1000000), (1, 1, 1, 1)]
+)
 def test_spot_market(context, setup_spot_market, spot_order_vol_price):
     """
     create a spot market for base asset and quoted asset and submit a trade
@@ -67,7 +70,6 @@ def test_spot_market(context, setup_spot_market, spot_order_vol_price):
     # submitted buy and sell orders are matched and filled against each other
     ordersMod.wait_for_order_status(order_ref=ord_ref_buy, status="STATUS_FILLED")
     ordersMod.wait_for_order_status(order_ref=ord_ref_sell, status="STATUS_FILLED")
-
 
 
 @pytest.mark.spot
@@ -164,7 +166,7 @@ def test_amend_spot_order(context, setup_spot_market):
 
     trader_sell, trader_buy = spot_market.auction_traders[1], spot_market.auction_traders[0]
 
-    #trader_sell @ sell @ size 10 @ price 200
+    # trader_sell @ sell @ size 10 @ price 200
     ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(
         context,
         market=spot_market.id,
@@ -175,7 +177,7 @@ def test_amend_spot_order(context, setup_spot_market):
         tforce="GTC",
     )
 
-    #trader_buy @ buy   @ size 10 @ price 100
+    # trader_buy @ buy   @ size 10 @ price 100
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
         context,
         market=spot_market.id,
@@ -186,7 +188,7 @@ def test_amend_spot_order(context, setup_spot_market):
         tforce="GTC",
     )
 
-    #amend buy order by increasing the price and decreasing the size
+    # amend buy order by increasing the price and decreasing the size
     # trader_buy amends order @ buy @ size 8 @ price 200
     ordersMod.amend_order(
         context, market=spot_market.id, trader=trader_buy, orderId=ord_id_buy, price=200, sizeDelta=-2, status="Filled"
@@ -195,7 +197,7 @@ def test_amend_spot_order(context, setup_spot_market):
     ordersMod.wait_for_order_status(order_ref=ord_ref_buy, status="STATUS_FILLED")
     ordersMod.wait_for_order_status(order_ref=ord_ref_sell, status="STATUS_ACTIVE")
 
-    #trader_buy @ buy @ size 2 @ price 200
+    # trader_buy @ buy @ size 2 @ price 200
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
         context,
         market=spot_market.id,
@@ -220,7 +222,7 @@ def test_spot_order_cancel(context, setup_spot_market):
 
     trader_sell, trader_buy = spot_market.auction_traders[1], spot_market.auction_traders[0]
 
-    #trader_sell @ sell @ size 10 @ price 200
+    # trader_sell @ sell @ size 10 @ price 200
     ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(
         context,
         market=spot_market.id,
@@ -231,7 +233,7 @@ def test_spot_order_cancel(context, setup_spot_market):
         tforce="GTC",
     )
 
-    #trader_buy @ buy   @ size 10 @ price 100
+    # trader_buy @ buy   @ size 10 @ price 100
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
         context,
         market=spot_market.id,
