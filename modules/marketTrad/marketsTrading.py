@@ -55,51 +55,6 @@ def CheckSubMarginLevels(
         return False
 
 
-def build_liq_profile(
-    assetId: str = None,
-    commitment: int = None,
-    fee: str = None,
-    already_scaled=False,
-    sell_shape=None,
-    buy_shape=None,
-):
-    # shape=proportion, reference, offset
-    assert assetId is not None
-    commitment = settings.default_lp_commitment if commitment is None else commitment
-    fee = "0.3" if fee is None else fee
-    sell_shape = [{"proportion": 13, "reference": "bestOfferPrice", "offset": 1}] if sell_shape is None else sell_shape
-    buy_shape = [{"proportion": 2, "reference": "bestBidPrice", "offset": 1}] if buy_shape is None else buy_shape
-
-    liqProvDict = dict()
-    if assetId == INVALID_TEST_ASSET_ID:
-        already_scaled = True
-    if already_scaled:
-        liqProvDict["commitment"] = commitment
-    else:
-        liqProvDict["commitment"] = astsMod.scale_to_asset_decimal_places(assetId, commitment)
-    liqProvDict["fee"] = fee
-
-    sell_shapes = []
-    buy_shapes = []
-
-    for ss_dict in sell_shape:
-        if type(ss_dict) == dict:
-            sell_shapes.append(list(ss_dict.values()))
-        if type(ss_dict) == list:
-            assert len(ss_dict) == 3
-            sell_shapes.append(ss_dict)
-    for bs_dict in buy_shape:
-        if type(bs_dict) == dict:
-            buy_shapes.append(list(bs_dict.values()))
-        if type(bs_dict) == list:
-            assert len(bs_dict) == 3
-            buy_shapes.append(bs_dict)
-
-    liqProvDict["buy_shape"] = buy_shapes
-    liqProvDict["sell_shape"] = sell_shapes
-    return liqProvDict
-
-
 def get_margin_levels(market, pubkey):
     margin_lev_req = trd_v2.ListMarginLevelsRequest(market_id=market, party_id=pubkey)
     resp = api.grpc_stub_trd_data_v2.ListMarginLevels(margin_lev_req)
@@ -994,47 +949,6 @@ def market_depth_stream_check_matches(
         if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
             logging.info(f"Failed finding a match. Here' s the market depth stream data:\n{stream_data}")
             return False
-
-
-def GetLiqProvOrders(context, partyId=None, marketId=None, live=True, reference=None, expected_count=0, max_wait=5):
-    if partyId is None and reference is None:
-        request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, live=live)
-    elif partyId in context["pubkeys"]:
-        request = trd_v2.ListLiquidityProvisionsRequest(
-            market_id=marketId, party_id=context["pubkeys"][partyId], live=live
-        )
-    elif reference is not None:
-        request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId, reference=reference, live=live)
-    jsons = {}
-    logged_found_less_expected = False
-    start = time.time()
-    while time.time() - start <= max_wait:
-        response = api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        if expected_count > 0:
-            total_lps = len(jsons["liquidityProvisions"]["edges"])
-            if total_lps == expected_count:
-                logging.info(f"Found expected number of LPs")
-                return jsons
-            elif total_lps < expected_count:
-                if not logged_found_less_expected:
-                    logging.info(f"Not yet found expected number of LPs")
-                    logged_found_less_expected = True
-                continue
-            else:
-                logging.info(f"Found more {total_lps} lp orders than expected {expected_count}!")
-                return jsons
-        else:
-            if len(jsons["liquidityProvisions"]["edges"]) == 0:
-                time.sleep(0.2)
-            else:
-                return jsons
-    if expected_count > 0:
-        raise AssertionError(
-            f"Did not find expected LPs for market {marketId=} {partyId=} {reference=} {expected_count=}"
-        )
-    else:
-        return jsons
 
 
 def GetFeeFactorForMarket(marketId=None):

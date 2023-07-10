@@ -14,6 +14,7 @@ import pytest
 import settings
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.transferMod import transferMod
 from modules.govMod import governMod
 from modules.lnlMod import lnlMod
@@ -1924,7 +1925,7 @@ def test_oracle_terminate_during_protocol_upgrade(context):
     marketsTrading.wait_for_market_state(market.id, expected_state="STATE_TRADING_TERMINATED")
 
     # Prove we can't submit liquidity
-    wallet_response = ordersMod.ProvideLiquidity(
+    wallet_response = LiquidityProvider().ProvideLiquidity(
         context, marketId=market.id, trader=proposer, commitment=1, error_msg="commitment submission not allowed"
     )
 

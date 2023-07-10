@@ -9,6 +9,7 @@ import requests
 import yaml
 
 from vega.api.v1 import corestate_pb2 as crs
+from modules import exceptionHandler
 from settings import get_base_url, ROOT_DIR
 from data_node.api.v2 import trading_data_pb2 as trd, trading_data_pb2_grpc as trading_data_grpc
 from data_node.api.v2 import trading_data_pb2 as trd_v2, trading_data_pb2_grpc as trading_data_grpc_v2
@@ -736,3 +737,13 @@ def check_user_banned_response_headers(response_headers=None, ban_duration=None,
         assert int([x[1] for x in response_headers if x[0] == "ratelimit-retry-after"][0]) == ban_duration
     else:
         assert int(response_headers["Ratelimit-Retry-After"]) == ban_duration
+
+
+def catch_rpc_error(func):
+    try:
+        return func()
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL or e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
