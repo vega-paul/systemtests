@@ -32,30 +32,30 @@ class Stream:
     """
 
     @staticmethod
-    def market_depth(market_id, timeout=30):
+    def market_depth(market_id, timeout=10):
         market_ids = [market_id] if not isinstance(market_id, list) else market_id
         request = trd_v2.ObserveMarketsDepthRequest(market_ids=market_ids)
         return api.grpc_stub_trd_data_v2.ObserveMarketsDepth(request, timeout=timeout)
 
     @staticmethod
-    def market_depth_updates(market_id, timeout=30):
+    def market_depth_updates(market_id, timeout=10):
         market_ids = [market_id] if not isinstance(market_id, list) else market_id
         request = trd_v2.ObserveMarketsDepthUpdatesRequest(market_ids=market_ids)
         return api.grpc_stub_trd_data_v2.ObserveMarketsDepthUpdates(request, timeout=timeout)
 
     @staticmethod
-    def market_data(market_id, timeout=60):
+    def market_data(market_id, timeout=10):
         market_ids = [market_id] if not isinstance(market_id, list) else market_id
-        request = trd_v2.ObserveMarketsDataRequest(market_ids=market_id)
+        request = trd_v2.ObserveMarketsDataRequest(market_ids=market_ids)
         return api.grpc_stub_trd_data_v2.ObserveMarketsData(request, timeout=timeout)
 
     @staticmethod
-    def accounts(market_id=None, party_id=None, asset=None, type=None, timeout=30):
+    def accounts(market_id=None, party_id=None, asset=None, type=None, timeout=10):
         request = trd_v2.ObserveAccountsRequest(market_id=market_id, party_id=party_id, asset=asset, type=type)
         return api.grpc_stub_trd_data_v2.ObserveAccounts(request, timeout=timeout)
 
     @staticmethod
-    def orders(market_ids=None, party_ids=None, exclude_liquidity=False, timeout=60):
+    def orders(market_ids=None, party_ids=None, exclude_liquidity=False, timeout=10):
         # todo: exclude_liquidity switch doesn't seem to work
         market_ids = [market_ids] if not isinstance(market_ids, list) else market_ids
         party_ids = [party_ids] if not isinstance(party_ids, list) else party_ids
@@ -65,52 +65,52 @@ class Stream:
         return api.grpc_stub_trd_data_v2.ObserveOrders(request, timeout=timeout)
 
     @staticmethod
-    def positions(party_id=None, market_id=None, timeout=30):
+    def positions(party_id=None, market_id=None, timeout=10):
         request = trd_v2.ObservePositionsRequest(party_id=party_id, market_id=market_id)
         return api.grpc_stub_trd_data_v2.ObservePositions(request, timeout=timeout)
 
     @staticmethod
-    def candle_data(candle_id, timeout=30):
+    def candle_data(candle_id, timeout=10):
         request = trd_v2.ObserveCandleDataRequest(candle_id=candle_id)
-        return api.grpc_stub_trd_data_v2.ObserveMarketsData(request, timeout=timeout)
+        return api.grpc_stub_trd_data_v2.ObserveCandleData(request, timeout=timeout)
 
     @staticmethod
-    def votes(party_id=None, proposal_id=None, timeout=30):
+    def votes(party_id=None, proposal_id=None, timeout=10):
         request = trd_v2.ObserveVotesRequest(party_id=party_id, proposal_id=proposal_id)
         return api.grpc_stub_trd_data_v2.ObserveVotes(request, timeout=timeout)
 
     @staticmethod
-    def trades(market_ids=None, party_ids=None, timeout=30):
+    def trades(market_ids=None, party_ids=None, timeout=10):
         request = trd_v2.ObserveTradesRequest(market_ids=[market_ids], party_ids=[party_ids])
         return api.grpc_stub_trd_data_v2.ObserveTrades(request, timeout=timeout)
 
     @staticmethod
-    def margin_levels(party_id=None, market_id=None, timeout=30):
+    def margin_levels(party_id=None, market_id=None, timeout=10):
         request = trd_v2.ObserveMarginLevelsRequest(party_id=party_id, market_id=market_id)
         return api.grpc_stub_trd_data_v2.ObserveMarginLevels(request, timeout=timeout)
 
     @staticmethod
-    def rewards(asset_id=None, party_id=None, timeout=30):
+    def rewards(asset_id=None, party_id=None, timeout=10):
         request = trd_v2.ObserveRewardsRequest(asset_id=asset_id, party_id=party_id)
         return api.grpc_stub_trd_data_v2.ObserveRewards(request, timeout=timeout)
 
     @staticmethod
-    def liquidity_provisions(market_id=None, party_id=None, timeout=30):
+    def liquidity_provisions(market_id=None, party_id=None, timeout=10):
         request = trd_v2.ObserveLiquidityProvisionsRequest(market_id=market_id, party_id=party_id)
         return api.grpc_stub_trd_data_v2.ObserveLiquidityProvisions(request, timeout=timeout)
 
     @staticmethod
-    def governance(party_id=None, timeout=30):
+    def governance(party_id=None, timeout=10):
         request = trd_v2.ObserveGovernanceRequest(party_id=party_id)
         return api.grpc_stub_trd_data_v2.ObserveGovernance(request, timeout=timeout)
 
     @staticmethod
-    def delegations(party_id=None, node_id=None, timeout=30):
+    def delegations(party_id=None, node_id=None, timeout=10):
         request = trd_v2.ObserveDelegationsRequest(party_id=party_id, node_id=node_id)
         return api.grpc_stub_trd_data_v2.ObserveDelegations(request, timeout=timeout)
 
     @staticmethod
-    def event_bus(type, market_id=None, party_id=None, batch_size=None, timeout=30):
+    def event_bus(type, market_id=None, party_id=None, batch_size=None, timeout=10):
         # todo market id returns nothing
         request = trd_v2.ObserveEventBusRequest(
             type=type, market_id=market_id, party_id=party_id, batch_size=batch_size
@@ -118,12 +118,12 @@ class Stream:
         return api.grpc_stub_trd_data_v2.ObserveEventBus(request, timeout=timeout)
 
     @staticmethod
-    def ledger_movements(timeout=30):
+    def ledger_movements(timeout=10):
         request = trd_v2.ObserveLedgerMovementsRequest()
         return api.grpc_stub_trd_data_v2.ObserveLedgerMovements(request, timeout=timeout)
 
     @staticmethod
-    def export_ledger_entries(party_id=None, asset_id=None, date_range=None, timeout=30):
+    def export_ledger_entries(party_id=None, asset_id=None, date_range=None, timeout=10):
         request = trd_v2.ExportLedgerEntriesRequest(
             party_id=party_id, asset_id=asset_id, date_range=date_range
         )
@@ -131,7 +131,7 @@ class Stream:
 
 
     @staticmethod
-    def export_network_history(from_block=None, to_block=None, table=None, timeout=30):
+    def export_network_history(from_block=None, to_block=None, table=None, timeout=10):
         request = trd_v2.ExportNetworkHistoryRequest(
             from_block=from_block, to_block=to_block, table=table)
         return api.grpc_stub_trd_data_v2.ExportNetworkHistory(request, timeout=timeout)
@@ -139,7 +139,7 @@ class Stream:
 
 
 
-def get_distinct_data(stream_run, wait_for=5) -> List[dict]:
+def get_distinct_data(stream_run, wait_for=10) -> List[dict]:
     """
     Convert stream data object to json and return all unique messages after the deadline is hit.
 

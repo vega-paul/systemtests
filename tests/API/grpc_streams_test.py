@@ -29,7 +29,6 @@ def stream_traders(context):
 async def test_orders_stream(context, auction_market, stream_traders):
     tr1, tr2 = stream_traders
     party_id = utils.trader_lookup(tr1)
-    exclude_liquidity = False
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.orders, auction_market, party_id)
 
     first_trade = [
@@ -37,8 +36,6 @@ async def test_orders_stream(context, auction_market, stream_traders):
         {"market": auction_market, "size": 1, "price": 850, "side": "Sell", "trader": tr2, "tforce": "GTC"},
     ]
     utils.submit_to_pool(context, ordersMod.limit_order_submit, first_trade)
-
-    ordersMod.submit_price_orders_volume(context, auction_market)
     assert len(streams.get_distinct_data(stream)) > 0
 
 
@@ -159,8 +156,14 @@ async def test_accounts_stream(context, market):
 @pytest.mark.full
 @pytest.mark.asyncio
 @pytest.mark.grpc_streams
-async def test_ledger_movements_stream(context, market):
+async def test_ledger_movements_stream(context, market, stream_traders):
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.ledger_movements)
+    tr1, tr2 = stream_traders
+    first_trade = [
+        {"market": market, "size": 1, "price": 998, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": market, "size": 1, "price": 998, "side": "Sell", "trader": tr2, "tforce": "GTC"},
+    ]
+    utils.submit_to_pool(context, ordersMod.limit_order_submit, first_trade)
     assert len(streams.get_distinct_data(stream)) > 0
 
 
@@ -172,7 +175,7 @@ async def test_votes_stream(context, proposer, market):
     party_id = context["pubkeys"][proposer]
     proposal_id = None
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.votes, party_id, proposal_id)
-    upd = governMod.UpdateMarket(context, market, proposer, oracle_settlement_value="800")
+    upd = governMod.UpdateMarket(context, market, proposer, ds_settlement_value=800)
     upd.propose(proposer)
     assert len(streams.get_distinct_data(stream)) > 0
 
@@ -207,7 +210,6 @@ async def test_candle_data_stream(context, market, stream_traders):
         {"market": market, "size": 1, "price": 998, "side": "Sell", "trader": tr2, "tforce": "GTC"},
     ]
     utils.submit_to_pool(context, ordersMod.limit_order_submit, first_trade)
-    time.sleep(30)
     # create a second trade and wait half a candle
     second_trade = [
         {"market": market, "size": 1, "price": 1080, "side": "Buy", "trader": tr1, "tforce": "GTC"},
@@ -247,9 +249,9 @@ async def test_liquidity_provisions_stream(context, market, stream_traders):
         context,
         market,
         tr2,
-        commitment=1_000_000,
+        commitment=30000,
         fee=0.005,
-        already_scaled=True,
+        already_scaled=False,
         buyshape=[[1, "bestBidPrice", 0]],
         sellshape=[[1, "bestOfferPrice", 0]],
     )

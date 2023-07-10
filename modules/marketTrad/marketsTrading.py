@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-=======
-import json
-import logging
->>>>>>> develop
+
 import math
 import time
 from decimal import Decimal
