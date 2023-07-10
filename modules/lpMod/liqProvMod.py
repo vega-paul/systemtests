@@ -29,7 +29,8 @@ from settings import (
 
 
 class LiquidityProvider:
-    _api = apiMod.get_api()
+    def __init__(self):
+        self._api = apiMod.get_api()
 
     def LiqProvisionSubmission(
         self,
