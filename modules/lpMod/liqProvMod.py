@@ -100,9 +100,15 @@ class LiquidityProvider:
             self.ref = ref
 
         request.market_id = self.marketId
-        request.commitment_amount = self.commit_amount
-        request.fee = self.fee
-        request.reference = self.ref
+
+        if self.commit_amount is not None:
+            request.commitment_amount = self.commit_amount
+
+        if self.fee is not None:
+            request.fee = self.fee
+
+        if self.ref is not None:
+            request.reference = self.ref
 
         return request
 
