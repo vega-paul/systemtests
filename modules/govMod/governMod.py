@@ -1694,6 +1694,7 @@ class Market(Proposal):
         self.liq_monitoring_triggers = liq_mon_triggers
         self.maturity = maturity
         self.oracle = oracle
+        self.liq_prov = LiquidityProvider()
 
         # setup default oracle specs
         if self.oracle is None:
