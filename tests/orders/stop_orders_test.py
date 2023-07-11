@@ -10,6 +10,7 @@ import settings
 import logging
 
 
+@pytest.mark.full
 @pytest.mark.order_types
 @pytest.mark.stop_orders
 def test_stop_order_submit(context, market, traders):
@@ -99,6 +100,7 @@ def test_stop_order_submit(context, market, traders):
     stop_order = ordersMod.get_stop_order_by_id(stop_order_id=stop_ord_id[0], status="Cancelled")
 
 
+@pytest.mark.full
 @pytest.mark.order_types
 @pytest.mark.stop_orders
 @pytest.mark.parametrize(
