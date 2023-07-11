@@ -29,76 +29,113 @@ from settings import (
 
 
 class LiquidityProvider:
-    def __init__(self, marketId=None):
+    def __init__(self, marketId=None, trader=None, commit_amount=None, fee=None, ref=None):
         self._api = apiMod.get_api()
         self.marketId = marketId
-        assert self.marketId is not None
+        self.trader = trader
+        self.commit_amount = str(commit_amount)
+        self.fee = str(fee)
+        self.ref = ref
 
-    def NewCommitment(self, context, trader=None, commit_amount=None, fee=None, ref=None, error_msg=None):
-        submission = cmd.LiquidityProvisionSubmission()
-        submission.market_id = self.marketId
-        submission.fee = str(fee)
-        submission.commitment_amount = str(commit_amount)
-        submission.reference = ref
-        logging.info(f"New liquidity provision request {self.marketId=} {trader=} {commit_amount=} {fee=} {ref=}")
+        self._new_prov_wallet_response = None
+        self._amend_prov_wallet_response = None
+        self._cancel_prov_wallet_response = None
 
-        req = {"liquidityProvisionSubmission": MessageToDict(submission, including_default_value_fields=True)}
-        wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-        logging.info(f"Liquidity provision response was: {wallet_response=} ")
-        if "txHash" not in wallet_response:
-            return wallet_response
+        # Keep assert commented until we migrate existing tests to use new SLA
+        # assert self.marketId is not None
 
-        if error_msg:
-            txHash = wallet_response["txHash"]
-            tx_error = utils.find_failed_transaction_by_hash(txHash)
-            assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
-            assert (
-                error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
-            ), f"Error message mismatch {error_msg} in {tx_error}"
-        return wallet_response
+    @property
+    def new_prov_wallet_response(self):
+        return self.new_prov_wallet_response
 
-    def CancelCommitment(self, context, trader):
-        logging.info(f"Cancel liquidity provision {self.marketId=} {trader=}")
-        submission = cmd.LiquidityProvisionCancellation(market_id=self.marketId)
-        req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
-        wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-        assert "txHash" in wallet_response
-        return wallet_response
+    @property
+    def amend_prov_wallet_response(self):
+        return self._amend_prov_wallet_response
 
-    def AmendCommitment(
-        self,
-        context,
-        trader=None,
-        commit_amount=None,
-        fee=None,
-        ref=None,
-    ):
-        logging.info(f"Amend liquidity provision {self.marketId=} {trader=} {commit_amount=} {fee=} {ref=}")
-        submission = cmd.LiquidityProvisionAmendment(market_id=self.marketId)
-        submission.fee = str(fee)
-        submission.commitment_amount = str(commit_amount)
-        submission.reference = ref
-        req = {"liquidityProvisionAmendment": MessageToDict(submission, including_default_value_fields=True)}
-        wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-        return wallet_response
+    @property
+    def cancel_prov_wallet_response(self):
+        return self._cancel_prov_wallet_response
 
-    def log_and_check_lp_status(self, lp, status=["STATUS_PENDING", "STATUS_ACTIVE", "STATUS_UNDEPLOYED"]):
+    @classmethod
+    def log_and_check_lp_status(cls, lp, valid_status=["STATUS_PENDING", "STATUS_ACTIVE", "STATUS_UNDEPLOYED"]):
         if "edges" in lp["liquidityProvisions"]:
             if len(lp["liquidityProvisions"]["edges"]) > 0:
                 lp_commitment = lp["liquidityProvisions"]["edges"][0]["node"]["commitmentAmount"]
+                marketId = lp["liquidityProvisions"]["edges"][0]["node"]["marketId"]
                 lp_fee = lp["liquidityProvisions"]["edges"][0]["node"]["fee"]
                 lp_id = lp["liquidityProvisions"]["edges"][0]["node"]["id"]
                 lp_party_id = lp["liquidityProvisions"]["edges"][0]["node"]["partyId"]
                 lp_status = lp["liquidityProvisions"]["edges"][0]["node"]["status"]
                 lp_ref = lp["liquidityProvisions"]["edges"][0]["node"]["reference"]
-                logging.info(f"Market LP {lp_status=} {lp_id=} {lp_ref=} {lp_commitment=} {lp_fee=} {lp_party_id=}")
+                logging.info(f"LP {marketId=} {lp_status=} {lp_id=} {lp_ref=} {lp_commitment=} {lp_fee=} {lp_party_id=}")
 
-                assert lp_status in status, "LP is not in a recoverable status!!"
+                assert lp_status in valid_status, "LP is not in a recoverable status!!"
             else:
                 logging.info(f"No LP data to log")
         else:
             logging.info(f"LP API returns empty response - no data to log")
 
+
+    def _build_request(self, request, commit_amount=None, fee=None, ref=None):
+        if commit_amount is not None:
+            self.commit_amount = commit_amount
+
+        if fee is not None:
+            self.fee = fee
+
+        if ref is not None:
+            self.ref = ref
+        
+        request.market_id = self.marketId
+        request.commitment_amount = self.commit_amount
+        request.fee = self.fee
+        request.reference = self.ref
+        
+        return request
+
+
+    def NewProvision(self, context, ref=None, error_msg=None):
+        request_template = cmd.LiquidityProvisionSubmission()
+        request = self._build_request(request_template)
+        logging.info(f"New liquidity provision request {self.marketId=} {self.trader=} {self.commit_amount=} {self.fee=} {ref=}")
+
+        req = {"liquidityProvisionSubmission": MessageToDict(request, including_default_value_fields=True)}
+        self.new_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, self.trader, req)
+        logging.info(f"Liquidity provision response was: {self.new_prov_wallet_response=} ")
+
+        assert "txHash" in self.new_prov_wallet_response, "txHash missing from wallet response"
+        walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
+
+
+    def CancelProvision(self, context, trader):
+        logging.info(f"Cancel liquidity provision {self.marketId=} {trader=}")
+
+        submission = cmd.LiquidityProvisionCancellation(market_id=self.marketId)
+        req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
+        self._cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+
+        assert "txHash" in self._cancel_prov_wallet_response, "txHash missing from wallet response"
+        walletsMod.verify_wallet_response(self.cancel_prov_wallet_response)
+
+
+    def AmendProvision(
+        self,
+        context,
+        commit_amount=None,
+        fee=None,
+        ref=None,
+    ):
+        request_template = cmd.LiquidityProvisionAmendment()
+        request = self._build_request(request_template, commit_amount, fee, ref)
+        logging.info(f"Amend liquidity provision {self.marketId=} {self.trader=} {self.commit_amount=} {self.fee=} {self.ref=}")
+
+        req = {"liquidityProvisionAmendment": MessageToDict(request, including_default_value_fields=True)}
+        self._amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, self.trader, req)
+
+        assert "txHash" in self._amend_prov_wallet_response, "txHash missing from wallet response"
+        walletsMod.verify_wallet_response(self._amend_prov_wallet_response)
+
+    
     def cancel_additional_lps(self, context):
         """
         Cancel all lps except the first one
@@ -118,7 +155,7 @@ class LiquidityProvider:
                 continue
             assert lp["id"] != first_id
             lp_trader = utils.inverse_trader_lookup(context, lp["partyId"])
-            self.CancelCommitment(context, lp_trader, marketId=self.marketId)
+            self.CancelProvision(context, lp_trader, marketId=self.marketId)
         return default_lp
 
     def GetLiqProviders(self, context, partyId=None, live=True, reference=None, expected_count=0, max_wait=5):
@@ -163,11 +200,12 @@ class LiquidityProvider:
 
     #  -------------------------- OLD LP ------------------------------
     #  This can all be removed and replaced with the above methods
-    #  LiqProvisionSubmission > NewCommitment
-    #  LiqProvisionCancellation > CancelCommitment
-    #  LiqProvisionAmendment > AmendCommitment
+    #  LiqProvisionSubmission > NewProvision
+    #  LiqProvisionCancellation > CancelProvision
+    #  LiqProvisionAmendment > AmendProvision
     #  GetLiqProvOrders > GetLiqProviders
-    
+    #  cancel_additional_lps > cancel_additional_lps (single input param) 
+    # 
     #  The methods below will be removed. LP orders are treated as regular orders and OrdersMod
     #  should be used to handle lp orders
     #  Methods to be removed:
@@ -484,3 +522,25 @@ class LiquidityProvider:
             buys=bshp,
             ref=ref,
         )
+
+    def cancel_additional_lps(self, context, marketId):
+        """
+        Cancel all lps except the first one
+        """
+        logging.info(f"Remove all but first LP on {self.marketId=}")
+        all_lp_for_market = self.GetLiqProvOrders(context, marketId=marketId)
+        lps = all_lp_for_market["liquidityProvisions"]["edges"]
+
+        # consider first LP found to be the market default
+        first_id = None
+        default_lp = None
+        for lp_nodes in lps:
+            lp = lp_nodes["node"]
+            if first_id is None:
+                first_id = lp["id"]
+                default_lp = lp
+                continue
+            assert lp["id"] != first_id
+            lp_trader = utils.inverse_trader_lookup(context, lp["partyId"])
+            self.CancelProvision(context, lp_trader, marketId=marketId)
+        return default_lp
