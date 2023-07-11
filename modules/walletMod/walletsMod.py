@@ -632,17 +632,17 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
 
 
 def verify_wallet_response(wallet_response, error_msg=None):
-        txHash = wallet_response["txHash"]
-        tx_error = utils.find_failed_transaction_by_hash(txHash)
+    txHash = wallet_response["txHash"]
+    tx_error = utils.find_failed_transaction_by_hash(txHash)
 
-        #  Are we looking for an error message
-        if error_msg:
-            assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
-            assert (
-                    error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
-                ), f"Error message mismatch {error_msg} in {tx_error}"
-        else:
-            assert len(tx_error) == 0, f"Found event failed transaction result for {txHash}"
+    #  Are we looking for an error message
+    if error_msg:
+        assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
+        assert (
+            error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+        ), f"Error message mismatch {error_msg} in {tx_error}"
+    else:
+        assert len(tx_error) == 0, f"Found event failed transaction result for {txHash}"
 
 
 def GenNewWalletKey(context, trader):

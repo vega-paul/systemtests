@@ -67,14 +67,15 @@ class LiquidityProvider:
                 lp_party_id = lp["liquidityProvisions"]["edges"][0]["node"]["partyId"]
                 lp_status = lp["liquidityProvisions"]["edges"][0]["node"]["status"]
                 lp_ref = lp["liquidityProvisions"]["edges"][0]["node"]["reference"]
-                logging.info(f"LP {marketId=} {lp_status=} {lp_id=} {lp_ref=} {lp_commitment=} {lp_fee=} {lp_party_id=}")
+                logging.info(
+                    f"LP {marketId=} {lp_status=} {lp_id=} {lp_ref=} {lp_commitment=} {lp_fee=} {lp_party_id=}"
+                )
 
                 assert lp_status in valid_status, "LP is not in a recoverable status!!"
             else:
                 logging.info(f"No LP data to log")
         else:
             logging.info(f"LP API returns empty response - no data to log")
-
 
     def _build_request(self, request, commit_amount=None, fee=None, ref=None):
         if commit_amount is not None:
@@ -85,19 +86,20 @@ class LiquidityProvider:
 
         if ref is not None:
             self.ref = ref
-        
+
         request.market_id = self.marketId
         request.commitment_amount = self.commit_amount
         request.fee = self.fee
         request.reference = self.ref
-        
-        return request
 
+        return request
 
     def NewProvision(self, context, ref=None, error_msg=None):
         request_template = cmd.LiquidityProvisionSubmission()
         request = self._build_request(request_template)
-        logging.info(f"New liquidity provision request {self.marketId=} {self.trader=} {self.commit_amount=} {self.fee=} {ref=}")
+        logging.info(
+            f"New liquidity provision request {self.marketId=} {self.trader=} {self.commit_amount=} {self.fee=} {ref=}"
+        )
 
         req = {"liquidityProvisionSubmission": MessageToDict(request, including_default_value_fields=True)}
         self.new_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, self.trader, req)
@@ -105,7 +107,6 @@ class LiquidityProvider:
 
         assert "txHash" in self.new_prov_wallet_response, "txHash missing from wallet response"
         walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
-
 
     def CancelProvision(self, context, trader):
         logging.info(f"Cancel liquidity provision {self.marketId=} {trader=}")
@@ -117,7 +118,6 @@ class LiquidityProvider:
         assert "txHash" in self._cancel_prov_wallet_response, "txHash missing from wallet response"
         walletsMod.verify_wallet_response(self.cancel_prov_wallet_response)
 
-
     def AmendProvision(
         self,
         context,
@@ -127,7 +127,9 @@ class LiquidityProvider:
     ):
         request_template = cmd.LiquidityProvisionAmendment()
         request = self._build_request(request_template, commit_amount, fee, ref)
-        logging.info(f"Amend liquidity provision {self.marketId=} {self.trader=} {self.commit_amount=} {self.fee=} {self.ref=}")
+        logging.info(
+            f"Amend liquidity provision {self.marketId=} {self.trader=} {self.commit_amount=} {self.fee=} {self.ref=}"
+        )
 
         req = {"liquidityProvisionAmendment": MessageToDict(request, including_default_value_fields=True)}
         self._amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, self.trader, req)
@@ -135,7 +137,6 @@ class LiquidityProvider:
         assert "txHash" in self._amend_prov_wallet_response, "txHash missing from wallet response"
         walletsMod.verify_wallet_response(self._amend_prov_wallet_response)
 
-    
     def cancel_additional_lps(self, context):
         """
         Cancel all lps except the first one
@@ -204,8 +205,8 @@ class LiquidityProvider:
     #  LiqProvisionCancellation > CancelProvision
     #  LiqProvisionAmendment > AmendProvision
     #  GetLiqProvOrders > GetLiqProviders
-    #  cancel_additional_lps > cancel_additional_lps (single input param) 
-    # 
+    #  cancel_additional_lps > cancel_additional_lps (single input param)
+    #
     #  The methods below will be removed. LP orders are treated as regular orders and OrdersMod
     #  should be used to handle lp orders
     #  Methods to be removed:
