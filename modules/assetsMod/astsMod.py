@@ -69,13 +69,6 @@ def GetWithdrawalsForParty(context, partyId=None):
         assert False, "Unable to submit Deposits request for the party"
 
 
-def deposit_matrix(matrix: list):
-    """
-    Parallel deposits using party, asset, amount tuple
-    """
-    workers  = utils.submit_to_pool(get_context(), deposit_asset, matrix, send_context=True)
-
-
 
 
 def deposit_asset(
