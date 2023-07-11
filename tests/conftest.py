@@ -163,6 +163,12 @@ def traders(
 ):
     return marketsTrading.traders(context, count=5)
 
+@pytest.fixture(scope="function")
+def lp_trader(
+    context,
+):
+    return marketsTrading.traders(context, count=1, trader_type="lp_trader")
+
 
 @pytest.fixture(scope="function")
 def new_traders(
