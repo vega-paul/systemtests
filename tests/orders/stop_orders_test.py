@@ -12,7 +12,7 @@ import logging
 
 @pytest.mark.order_types
 @pytest.mark.stop_orders
-def test_stop_order_submit(context, market, traders, order_param):
+def test_stop_order_submit(context, market, traders):
     """
     STOP Orders submission
     API end points should be available to query stop orders with all relevant fields. (0014-ORDT-080)
@@ -139,7 +139,6 @@ def test_stop_order_once_triggered_can_not_be_cancelled(context, market, traders
         rises_above_price=980,
         falls_below_price=None,
         falls_below_expiry_strategy="Submit",
-        confirm_order=False,
         confirm_datanode=True,
         confirm_status=order_param[2],
         post_only=False,

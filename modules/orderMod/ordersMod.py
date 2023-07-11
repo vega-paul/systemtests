@@ -499,7 +499,7 @@ def stop_order_submit(
     if ord_ref is None:
         ord_ref = f"{settings.context['current_test_name']}-{str(uuid.uuid4())[:8]}"
 
-    if expireInSecs > 0:
+    if expireInSecs is not None:
         if isinstance(expireInSecs, int):
             expires_at = int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) + int(expireInSecs) * 1000000000
         else:
