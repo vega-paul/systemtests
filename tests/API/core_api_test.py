@@ -1,10 +1,6 @@
-import logging
 import time
-from concurrent.futures import thread
 import pytest
-import json
 import requests
-import yaml
 import urllib.parse
 import string
 import random
@@ -19,7 +15,7 @@ from modules.utils import tendermint
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson, MessageToDict
 from settings import *
-from modules.govMod.governMod import NetworkParam, Market, wait_for_proposal_votes, wait_for_proposal_state
+from modules.govMod.governMod import NetworkParam, Market, wait_for_proposal_votes
 from modules.marketTrad import marketsTrading
 import vega.api.v1.core_pb2 as core_proto
 import vega.commands.v1.commands_pb2 as commands_protos
@@ -33,16 +29,20 @@ api = apiMod.get_api()
 
 rest_base_url = None
 core_rest_base_url = None
+selectors = None
 
 
 @pytest.fixture(scope="session", autouse=True)
-def core_api_test_session_setup():
+def core_api_test_session_setup(pull_selectors):
     # This fixture can only run after the URLs are available. Many tests use the module-level-defined param.
     # TODO: Rework so that they grab it a more sensible way.
+
     global rest_base_url
     global core_rest_base_url
+    global selectors
     rest_base_url = get_base_url()["data_rest_url"]
     core_rest_base_url = get_base_url()["core_rest_url"]
+    selectors = pull_selectors
 
 
 def get_new_test_asset_symbol():
@@ -52,16 +52,6 @@ def get_new_test_asset_symbol():
 def append_line_to_file(line):
     with open("grpc_test_logs.txt", "a") as f:
         f.write("{}".format(line) + "\n")
-
-
-def get_yaml(yaml_file):
-    with open(yaml_file) as file:
-        rest_bindings = yaml.load(file, Loader=yaml.FullLoader)
-    selectors = {}
-    for item in rest_bindings.get("http").get("rules"):
-        selectors[item.get("selector")] = item.get("get")
-
-    return selectors
 
 
 def get_random_asset_name():
@@ -94,8 +84,6 @@ def get_key_node_details():
     chain_id = node_statistics.statistics.chain_id
     return block_height, block_hash, chain_id
 
-
-selectors = api.get_yaml(f"{ROOT_DIR}/tests/API/", "grpc-rest-bindings.yml")
 
 # TODO: change grpc to grpc
 

@@ -1208,3 +1208,8 @@ ORACLE_SOURCE_UNSPECIFIED = "ORACLE_SOURCE_UNSPECIFIED"
 ORACLE_SOURCE_OPEN_ORACLE = "ORACLE_SOURCE_OPEN_ORACLE"
 
 max_timeout_s = 60 * 3
+
+
+yaml_loc = f"{ROOT_DIR}/tests/API/"
+rest_bindings_file = "grpc-rest-bindings.yml"
+bindings_url = f"https://raw.github.com/vegaprotocol/vega/develop/protos/sources/data-node/{rest_bindings_file}"

@@ -1,37 +1,33 @@
 import asyncio
-import logging
 import time
 import uuid
 import zipfile
 import glob
 
 import pytest
-import math
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
-from modules.utils import utils
 from modules.govMod import governMod
 from modules.vegacapsule import network
 from modules.vegacapsule.network import Network
-from settings import *
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
-from modules.apiMod import apiMod
 from tests.API.graphql_test import *
 import settings
 from concurrent.futures import ThreadPoolExecutor
 from toxiproxy import Toxiproxy
 from modules.orderMod import ordersMod
 import urllib.parse
-import requests
 
 
 api = apiMod.get_api()
-data_selectors = api.get_yaml(f"{ROOT_DIR}/tests/API/", "grpc-rest-bindings.yml")
+selectors = None
+rest_base_url = None
+core_rest_base_url = None
 
 
 @pytest.fixture(scope="module", autouse=True)
-def dehistory_test_setup(context):
+def dehistory_test_setup(context, pull_selectors):
     context["restored_datanodes"] = []
     # Add 2 nodes as at the start so that there are adequate ipfs peers and the datanode ipfs network is robust
     dn_from_block_zero_1 = networkMod.add_datanode(context=context)
@@ -51,6 +47,12 @@ def dehistory_test_setup(context):
     # Set the epoch length to be slightly longer so that all graphql tests finish within an epoch
     # Else if the tests overlap across different epochs, then the data retrieved from the datanodes will not match
     governMod.param_change(context, keyChange="validators.epoch.length", valChange="30s")
+    global selectors
+    global rest_base_url
+    global core_rest_base_url
+    selectors = pull_selectors
+    rest_base_url = get_base_url()["data_rest_url"]
+    core_rest_base_url = get_base_url()["core_rest_url"]
 
 
 @pytest.fixture(scope="function", autouse=True)
@@ -490,22 +492,19 @@ def test_core_nodes_can_only_subscribe_for_event_bus():
 
     event_bus_url = "/stream/event/bus"
 
-    data_base_url = get_base_url()["data_rest_url"]
-    core_base_url = get_base_url()["core_rest_url"]
-
     data_observe_url = api_v2_url + event_bus_url
     core_observe_url = event_bus_url
 
     # The event bus URL should work with both the data-node and core
-    resp = api.get_rest(data_base_url, [data_observe_url], stream=True)
+    resp = api.get_rest(rest_base_url, [data_observe_url], stream=True)
     assert resp.status_code == 200
 
-    resp = api.get_rest(core_base_url, [core_observe_url], stream=True)
+    resp = api.get_rest(core_rest_base_url, [core_observe_url], stream=True)
     assert resp.status_code == 200
 
     # But for the rest of them, we should get a not found on core
     for url in observe_urls:
-        resp = api.get_rest(core_base_url, [url], stream=True)
+        resp = api.get_rest(core_rest_base_url, [url], stream=True)
         assert resp.status_code == 404, f"{url} found on core"
 
 
@@ -1138,8 +1137,6 @@ def test_datanode_network_history_export_as_csv(context):
     """
     All network history retained by a node for a given block span and type must be downloadable in CSV format.(0076-DANO-040)
     """
-    selectors = api.get_yaml(f"{ROOT_DIR}/tests/API/", "grpc-rest-bindings.yml")
-    rest_base_url = get_base_url()["data_rest_url"]
 
     # First get the list of network history segment
     target_url = urllib.parse.urljoin(
@@ -1239,7 +1236,7 @@ def test_datanode_with_network_history_disabled(context):
 
     # Retrieve and store the block height to compare later in the test
     datanode_block_height = int(datanode.statistics().block_height)
-    assets_target_url = data_selectors["datanode.api.v2.TradingDataService.ListAssets"]
+    assets_target_url = selectors["datanode.api.v2.TradingDataService.ListAssets"]
 
     # Issue a rest call and ensure the call is successful
     rest_result = api.get_rest(rest_base_url=datanode_rest_url, urls=[assets_target_url])
@@ -1247,7 +1244,7 @@ def test_datanode_with_network_history_disabled(context):
 
     # Issue a resp call to network history related endpoint
     # Should return 500 as network history is disabled for this datanode
-    network_history_target_url = data_selectors["datanode.api.v2.TradingDataService.GetNetworkHistoryStatus"]
+    network_history_target_url = selectors["datanode.api.v2.TradingDataService.GetNetworkHistoryStatus"]
     rest_result = api.get_rest(rest_base_url=datanode_rest_url, urls=[network_history_target_url])
     assert int(rest_result.status_code) == 500
 
