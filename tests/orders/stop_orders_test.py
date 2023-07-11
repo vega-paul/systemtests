@@ -26,7 +26,7 @@ def test_stop_order_submit(context, market, traders):
         price=1300,
         size=10,
         side="Sell",
-        trader=context["traders"][0],
+        trader=context["traders"][1],
         tforce="FOK",
         expireInSecs=300,
         rises_above_price=None,
@@ -46,7 +46,7 @@ def test_stop_order_submit(context, market, traders):
         size=10,
         price=960,
         side="Buy",
-        trader=context["traders"][0],
+        trader=context["traders"][1],
         tforce="GTC",
     )
 
@@ -56,7 +56,7 @@ def test_stop_order_submit(context, market, traders):
         price=1300,
         size=10,
         side="Sell",
-        trader=context["traders"][0],
+        trader=context["traders"][1],
         tforce="FOK",
         expireInSecs=300,
         rises_above_price=None,
@@ -83,14 +83,14 @@ def test_stop_order_submit(context, market, traders):
         size=marketsTrading.apply_market_precision(market, 10),
         price=marketsTrading.apply_market_precision(market, 1300),
         side="Sell",
-        party_id=settings.context["pubkeys"][context["traders"][0]],
+        party_id=settings.context["pubkeys"][context["traders"][1]],
         tforce="FOK",
         ord_ref=stop_ord_ref[0],
         ord_type="Limit",
     )
 
     ordersMod.stop_order_cancel(
-        trader=context["traders"][0],
+        trader=context["traders"][1],
         stop_ord_id=stop_ord_id[0],
         market_id=market,
         confirm_datanode=True,
