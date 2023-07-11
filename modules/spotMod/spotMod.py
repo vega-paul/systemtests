@@ -52,6 +52,11 @@ class SpotMarketProposal(Proposal):
         base_asset=None,
         quote_asset=None,
         auction_price=950,
+        sla_price_range="0.1",
+        sla_commitment_min_time_fraction="1",
+        sla_providers_fee_calculation_time_step=1,
+        sla_performance_hysteresis_epochs=1,
+        sla_competition_factor="1",
     ):
         super().__init__()
         self.cmt_amnt = 0
@@ -75,6 +80,11 @@ class SpotMarketProposal(Proposal):
         self.time_window = time_window
         self.scaling_factor = scaling_factor
         self.auction_price = auction_price
+        self.sla_price_range = sla_price_range
+        self.sla_commitment_min_time_fraction = sla_commitment_min_time_fraction
+        self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
+        self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
+        self.sla_competition_factor = sla_competition_factor
         if base_asset is None:
             self.base_asset_id = self.context["base_asset"]
             self.base_asset = "base_asset"
@@ -117,6 +127,13 @@ class SpotMarketProposal(Proposal):
                         target_stake_parameters=mrkt.TargetStakeParameters(
                             time_window=self.time_window,
                             scaling_factor=self.scaling_factor,
+                        ),
+                        sla_params=mrkt.LiquiditySLAParameters(
+                            price_range=self.sla_price_range,
+                            commitment_min_time_fraction=self.sla_commitment_min_time_fraction,
+                            providers_fee_calculation_time_step=self.sla_providers_fee_calculation_time_step,
+                            performance_hysteresis_epochs=self.sla_performance_hysteresis_epochs,
+                            sla_competition_factor=self.sla_competition_factor,
                         ),
                     ),
                 ),
