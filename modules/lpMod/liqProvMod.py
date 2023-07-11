@@ -46,11 +46,11 @@ class LiquidityProvider:
 
     @property
     def new_prov_wallet_response(self):
-        return self.new_prov_wallet_response
+        return self._new_prov_wallet_response
     
     @new_prov_wallet_response.setter
     def new_prov_wallet_response(self, response):
-        self.new_prov_wallet_response = response 
+        self._new_prov_wallet_response = response 
 
     @property
     def amend_prov_wallet_response(self):
