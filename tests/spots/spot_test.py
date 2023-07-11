@@ -25,36 +25,6 @@ def spot_market(proposer):
     return spot_market.id  # returns market id
 
 
-def get_spot_trader_set(context, buy_trd_deposit=100000, sell_trd_deposit=100000):
-    """
-    generate spot buy and sell traders
-    """
-    trader_buy = marketsTrading.traders(
-        context,
-        count=1,
-        new_trader_set=True,
-        deposit=True,
-        trader_type="spot_traders",
-        asset_to_deposit="quote_asset",
-        deposit_amount=buy_trd_deposit,
-    )[0]
-
-    trader_sell = marketsTrading.traders(
-        context,
-        count=1,
-        new_trader_set=True,
-        deposit=True,
-        trader_type="spot_traders",
-        asset_to_deposit="base_asset",
-        deposit_amount=sell_trd_deposit,
-    )[0]
-    return trader_sell, trader_buy
-
-
-def deposit_trader(context, deposit_amount=None, trader=None, asset_name=None):
-    # deposit to trader's account
-    astsMod.deposit_asset(context, trader_id=trader, asset_id=context[asset_name], amount=deposit_amount)
-
 
 @pytest.mark.spot
 @pytest.mark.full
@@ -67,7 +37,8 @@ def test_spot_market(context, spot_market, spot_order_vol_price):
     Create a Spot for any quote_asset / base_asset pair that are configured in Vega (0080-SPOT-001)
     """
 
-    trader_sell, trader_buy = get_spot_trader_set(context, buy_trd_deposit=100000000, sell_trd_deposit=100000000)
+    traders = marketsTrading.trader_deposits(count=2, asset_to_deposit=["base_asset", "quote_asset"],
+                                   deposit_amount=[1000, 2000])
 
     # sell trader places sell order
     ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(
@@ -76,7 +47,7 @@ def test_spot_market(context, spot_market, spot_order_vol_price):
         size=spot_order_vol_price[2],
         price=spot_order_vol_price[3],
         side="Sell",
-        trader=trader_sell,
+        trader=traders[0],
         tforce="GTC",
     )
 
@@ -87,7 +58,7 @@ def test_spot_market(context, spot_market, spot_order_vol_price):
         size=spot_order_vol_price[0],
         price=spot_order_vol_price[1],
         side="Buy",
-        trader=trader_buy,
+        trader=traders[1],
         tforce="GTC",
     )
 
@@ -108,31 +79,35 @@ def test_submit_multiple_spot_orders(context, spot_market):
     multiple traders placing orders to spot market
     """
 
-    trader_sell, trader_buy = get_spot_trader_set(context, buy_trd_deposit=200, sell_trd_deposit=200)
-    auxiliary_seller1, auxiliary_buyer1 = get_spot_trader_set(context, buy_trd_deposit=300, sell_trd_deposit=300)
-    auxiliary_seller2, auxiliary_buyer2 = get_spot_trader_set(context, buy_trd_deposit=400, sell_trd_deposit=400)
+    traders = marketsTrading.trader_deposits(count=2, asset_to_deposit=["base_asset", "quote_asset"],
+                                   deposit_amount=[200, 200], new_trader_set=True)
+    auxiliary_set1 = marketsTrading.trader_deposits(count=2, asset_to_deposit=["base_asset", "quote_asset"],
+                                   deposit_amount=[300, 300], new_trader_set=True)
+    auxiliary_set2 = marketsTrading.trader_deposits(count=2, asset_to_deposit=["base_asset", "quote_asset"],
+                                   deposit_amount=[400, 400], new_trader_set=True)
+
 
     order_profile_dict = [
-        {"market": spot_market, "size": 1, "price": 100, "side": "Sell", "trader": trader_sell, "tforce": "GTC"},
-        {"market": spot_market, "size": 1, "price": 100, "side": "Buy", "trader": trader_buy, "tforce": "GTC"},
+        {"market": spot_market, "size": 1, "price": 100, "side": "Sell", "trader": traders[1], "tforce": "GTC"},
+        {"market": spot_market, "size": 1, "price": 100, "side": "Buy", "trader": traders[0], "tforce": "GTC"},
         {
             "market": spot_market,
             "size": 2,
             "price": 100,
             "side": "Sell",
-            "trader": auxiliary_seller1,
+            "trader": auxiliary_set1[1],
             "tforce": "GTC",
         },
-        {"market": spot_market, "size": 2, "price": 100, "side": "Buy", "trader": auxiliary_buyer1, "tforce": "GTC"},
+        {"market": spot_market, "size": 2, "price": 100, "side": "Buy", "trader": auxiliary_set1[0], "tforce": "GTC"},
         {
             "market": spot_market,
             "size": 3,
             "price": 100,
             "side": "Sell",
-            "trader": auxiliary_seller2,
+            "trader": auxiliary_set2[1],
             "tforce": "GTC",
         },
-        {"market": spot_market, "size": 3, "price": 100, "side": "Buy", "trader": auxiliary_buyer2, "tforce": "GTC"},
+        {"market": spot_market, "size": 3, "price": 100, "side": "Buy", "trader": auxiliary_set2[0], "tforce": "GTC"},
     ]
 
     submit_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
@@ -147,9 +122,9 @@ def test_amend_spot_order(context, spot_market):
     """
     order amend
     """
-    spot_market = spot_market
 
-    trader_sell, trader_buy = get_spot_trader_set(context, buy_trd_deposit=3000, sell_trd_deposit=3000)
+    traders = marketsTrading.trader_deposits(count=2, asset_to_deposit=["base_asset", "quote_asset"],
+                                   deposit_amount=[3000, 3000], new_trader_set=True)
 
     # trader_sell @ sell @ size 10 @ price 200
     ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(
@@ -158,7 +133,7 @@ def test_amend_spot_order(context, spot_market):
         size=10,
         price=200,
         side="Sell",
-        trader=trader_sell,
+        trader=traders[1],
         tforce="GTC",
     )
 
@@ -169,14 +144,14 @@ def test_amend_spot_order(context, spot_market):
         size=10,
         price=100,
         side="Buy",
-        trader=trader_buy,
+        trader=traders[0],
         tforce="GTC",
     )
 
     # amend buy order by increasing the price and decreasing the size
     # trader_buy amends order @ buy @ size 8 @ price 200
     ordersMod.amend_order(
-        context, market=spot_market, trader=trader_buy, orderId=ord_id_buy, price=200, sizeDelta=-2, status="Filled"
+        context, market=spot_market, trader=traders[0], orderId=ord_id_buy, price=200, sizeDelta=-2, status="Filled"
     )
 
     ordersMod.wait_for_order_status(order_ref=ord_ref_buy, status="STATUS_FILLED")
@@ -189,7 +164,7 @@ def test_amend_spot_order(context, spot_market):
         size=2,
         price=200,
         side="Buy",
-        trader=trader_buy,
+        trader=traders[0],
         tforce="GTC",
     )
 
@@ -199,12 +174,11 @@ def test_amend_spot_order(context, spot_market):
 
 @pytest.mark.spot
 @pytest.mark.full
-def test_spot_order_cancel(context, spot_market):
+def test_spot_order_cancel(context, spot_market, spot_traders):
     """
     order cancel
     """
 
-    trader_sell, trader_buy = get_spot_trader_set(context)
 
     # trader_sell @ sell @ size 10 @ price 200
     ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(
@@ -213,7 +187,7 @@ def test_spot_order_cancel(context, spot_market):
         size=10,
         price=200,
         side="Sell",
-        trader=trader_sell,
+        trader=spot_traders[1],
         tforce="GTC",
     )
 
@@ -224,17 +198,17 @@ def test_spot_order_cancel(context, spot_market):
         size=10,
         price=100,
         side="Buy",
-        trader=trader_buy,
+        trader=spot_traders[0],
         tforce="GTC",
     )
 
     # trader_buy cancels the order
-    ordersMod.cancel_order(context, orderId=ord_id_buy, trader=trader_buy, market=spot_market)
+    ordersMod.cancel_order(context, orderId=ord_id_buy, trader=spot_traders[0], market=spot_market)
     ordersMod.wait_for_order_status(order_ref=ord_ref_buy, status="STATUS_CANCELLED")
     ordersMod.wait_for_order_status(order_ref=ord_ref_sell, status="STATUS_ACTIVE")
 
     # trader_sell cancels the order
-    ordersMod.cancel_order(context, orderId=ord_id_sell, trader=trader_sell, market=spot_market)
+    ordersMod.cancel_order(context, orderId=ord_id_sell, trader=spot_traders[1], market=spot_market)
     ordersMod.wait_for_order_status(order_ref=ord_ref_buy, status="STATUS_CANCELLED")
     ordersMod.wait_for_order_status(order_ref=ord_ref_sell, status="STATUS_CANCELLED")
 
@@ -245,7 +219,8 @@ def test_insufficient_funds(context, spot_market):
     """
     Parties are unable to place orders they do not have the necessary funds for (0080-SPOT-005)
     """
-    trader_sell, trader_buy = get_spot_trader_set(context, buy_trd_deposit=0, sell_trd_deposit=0)
+    traders = marketsTrading.trader_deposits(count=2, asset_to_deposit=["base_asset", "quote_asset"],
+                                   deposit_amount=[0, 0], new_trader_set=True)
 
     # sell trader places sell order
     ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(
@@ -254,8 +229,9 @@ def test_insufficient_funds(context, spot_market):
         size=10,
         price=100,
         side="Sell",
-        trader=trader_sell,
+        trader=traders[1],
         tforce="GTC",
+        confirm_order=False
     )
 
     # buy trader places buy order
@@ -265,8 +241,9 @@ def test_insufficient_funds(context, spot_market):
         size=10,
         price=100,
         side="Buy",
-        trader=trader_buy,
+        trader=traders[0],
         tforce="GTC",
+        confirm_order=False
     )
 
     logging.info(
@@ -280,3 +257,7 @@ def test_insufficient_funds(context, spot_market):
     buy_ord_details = ordersMod.get_order_by_id(orderId=ord_id_buy)
     assert "insufficient_funds" in str(sell_ord_details)
     assert "insufficient_funds" in str(buy_ord_details)
+
+    assert "party does not have sufficient balance to cover the trade and fees" in utils.find_tx_errors(ord_ref_buy)[0]
+    assert "party does not have sufficient balance to cover the trade and fees" in utils.find_tx_errors(ord_ref_buy)[1]
+

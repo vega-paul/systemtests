@@ -2108,6 +2108,65 @@ def spot_traders(
     return trader_list
 
 
+def trader_deposits(
+    count:int=1,
+    deposit:bool=None,
+    update_balance: bool = False,
+    asset_to_deposit="AssetID",
+    deposit_amount=100_000_000,
+    trader_type:str="traders",
+    new_trader_set:bool=False,
+):
+    context = get_context()
+
+    if type(asset_to_deposit) == list and type(deposit_amount) == int:
+        deposit_amount = [deposit_amount] * len(asset_to_deposit)
+    if type(asset_to_deposit) == list and type(deposit_amount) == list:
+        assert len(asset_to_deposit) == len(deposit_amount), f"Unequal deposits and assets supplied"
+
+    if USE_CACHE:
+        logging.warning(
+            "-----------------CACHE IS ENABLED--------------- This is faster, but may break your tests. Turn off if you don't know what you're doing."
+        )
+    # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
+
+    deposit = deposit and not USE_CACHE
+
+    # Deposit = None is default, which means deposit if new, don't if old. In that case, leave the default
+    # deposit amount.
+    deposit_amount = 0 if deposit is False else deposit_amount
+    if new_trader_set or trader_type not in context:
+        logging.info(f"Trader processing - {count} new {trader_type} entities required")
+        context[trader_type] = []
+
+    existing_trader_set = context[trader_type]
+
+    if count <= len(existing_trader_set):
+        if not update_balance:
+            logging.info(f"Trader processing - returning {count} found {trader_type} list")
+            return context[trader_type][:count]
+        else:
+            logging.info(
+                f"Trader processing - will update balance of existing set"
+            )
+            deposit = True
+    else:
+        create_count = count - len(existing_trader_set)
+
+        logging.info(f"Trader processing - didn't find enough traders. Adding {create_count} and topping up all traders.")
+        deposit = True if deposit is None else deposit
+        [context[trader_type].append(utils.setup_quick_user(context)[0]) for _ in range(count)]
+
+    traders_to_top_up = context[trader_type][:count]
+    if deposit:
+        deposit_matrix = [{"trader_id":t, "amount":d, "asset_id":context[a]} for a, d in zip(asset_to_deposit, deposit_amount) for t in traders_to_top_up]
+        utils.submit_to_pool(context, astsMod.deposit_asset, deposit_matrix)
+    else:
+        logging.info(f"No deposit {deposit=}")
+        return
+    logging.info(f"Trader processing - complete")
+    return traders_to_top_up
+
 @timefunc
 def traders(
     context,

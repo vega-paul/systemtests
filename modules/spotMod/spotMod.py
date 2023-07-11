@@ -175,18 +175,9 @@ class SpotMarket(BaseMarket):
             self.submit_price_orders_volume()
 
     def submit_price_orders_volume(self):
-        self.top_up_spot_traders()
+        self.auction_traders = marketsTrading.trader_deposits(count=2, asset_to_deposit=[self.base_asset, self.quote_asset])
         self.submit_spot_crossing_orders()
 
-    def top_up_spot_traders(self):
-        logging.info("Provide market liquidity - create/update auction trader sets")
-        self.auction_traders = marketsTrading.spot_traders(
-            trader_type="reset_spot_traders",
-            count=2,
-            deposit=True,
-            update_balance=True,
-            assets_to_deposit=[self.base_asset, self.quote_asset],
-        )
 
     def submit_spot_crossing_orders(
         self,

@@ -69,6 +69,15 @@ def GetWithdrawalsForParty(context, partyId=None):
         assert False, "Unable to submit Deposits request for the party"
 
 
+def deposit_matrix(matrix: list):
+    """
+    Parallel deposits using party, asset, amount tuple
+    """
+    workers  = utils.submit_to_pool(get_context(), deposit_asset, matrix, send_context=True)
+
+
+
+
 def deposit_asset(
     context=None, t_dict=None, trader_id=None, pubKey=None, asset_id=None, amount=None, add_precision=True, eth_index=0
 ):
@@ -331,6 +340,9 @@ def create_asset(context, state="Enacted", asset_name="AssetID", stakeholder_typ
     return assetId
 
 
+
+
+
 def deposit_assets(context, partys, asset="AssetID"):
     if not asset in context:
         logging.info(f"Deposit [Asset] - not found in context so creating {asset} asset")
@@ -365,7 +377,8 @@ def deposit_assets(context, partys, asset="AssetID"):
 
 def deposit_assets_by_profile(deposit_profile_dict):
     """
-    Deposits assets to each account in parallel. Takes a dict with params for deposit_asset function.
+    Deposits assets to each trader general account.
+    Takes a dict with params for deposit_asset function.
     """
     for args in deposit_profile_dict:
         deposit_asset(**args)
