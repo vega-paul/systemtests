@@ -47,14 +47,26 @@ class LiquidityProvider:
     @property
     def new_prov_wallet_response(self):
         return self.new_prov_wallet_response
+    
+    @new_prov_wallet_response.setter
+    def new_prov_wallet_response(self, response):
+        self.new_prov_wallet_response = response 
 
     @property
     def amend_prov_wallet_response(self):
         return self._amend_prov_wallet_response
 
+    @amend_prov_wallet_response.setter
+    def amend_prov_wallet_response(self, response):
+        self._amend_prov_wallet_response = response 
+
     @property
     def cancel_prov_wallet_response(self):
         return self._cancel_prov_wallet_response
+
+    @cancel_prov_wallet_response.setter
+    def cancel_prov_wallet_response(self, response):
+        self._cancel_prov_wallet_response = response 
 
     @classmethod
     def log_and_check_lp_status(cls, lp, valid_status=["STATUS_PENDING", "STATUS_ACTIVE", "STATUS_UNDEPLOYED"]):
