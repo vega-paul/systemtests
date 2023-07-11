@@ -510,7 +510,7 @@ def stop_order_submit(
     submission = cmd.StopOrdersSubmission()
 
     if rises_above:
-        if expires_at != 0:
+        if expireInSecs != 0:
             submission.rises_above.expires_at = expires_at
             submission.rises_above.expiry_strategy = stopOrderExpiryStrategyDict.get(rises_above_expiry_strategy)["Val"]
         if rises_above_price is not None:
@@ -529,7 +529,7 @@ def stop_order_submit(
         submission.rises_above.order_submission.reduce_only = reduce_only
 
     if falls_below:
-        if expires_at != 0:
+        if expireInSecs != 0:
             submission.falls_below.expires_at = expires_at
             submission.falls_below.expiry_strategy = stopOrderExpiryStrategyDict.get(falls_below_expiry_strategy)["Val"]
         if falls_below_price is not None:
