@@ -125,7 +125,7 @@ class LiquidityProvider:
 
         submission = cmd.LiquidityProvisionCancellation(market_id=self.marketId)
         req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
-        self._cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+        self.cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
 
         assert "txHash" in self._cancel_prov_wallet_response, "txHash missing from wallet response"
         walletsMod.verify_wallet_response(self.cancel_prov_wallet_response)
@@ -144,7 +144,7 @@ class LiquidityProvider:
         )
 
         req = {"liquidityProvisionAmendment": MessageToDict(request, including_default_value_fields=True)}
-        self._amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, self.trader, req)
+        self.amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, self.trader, req)
 
         assert "txHash" in self._amend_prov_wallet_response, "txHash missing from wallet response"
         walletsMod.verify_wallet_response(self._amend_prov_wallet_response)
