@@ -1981,7 +1981,7 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
         amount=0.5,
         source_type="Reward",
         destination_type="General",
-        destination=destination_accounts[0],
+        destination=destination_accounts[0][0],
         asset_id=settings.context["gov_transfer_asset_0"],
     )
     _transfer_one_off_delivered.propose(proposer)
@@ -1991,7 +1991,7 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
         amount=0.5,
         source_type="Reward",
         destination_type="General",
-        destination=destination_accounts[1],
+        destination=destination_accounts[0][1],
         asset_id=settings.context["gov_transfer_asset_1"],
         transfer_deliver_on=time.time() + 40,  # expected to complete sometime after full restart
     )
@@ -2002,7 +2002,7 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
         amount=0.5,
         source_type="Reward",
         destination_type="General",
-        destination=destination_accounts[2],
+        destination=destination_accounts[0][2],
         asset_id=settings.context["gov_transfer_asset_2"],
         start_offset=8,
         end_offset=8,  # expected to complete immediately on full restart
@@ -2014,7 +2014,7 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
         amount=0.5,
         source_type="Reward",
         destination_type="General",
-        destination=destination_accounts[3],
+        destination=destination_accounts[0][3],
         asset_id=settings.context["gov_transfer_asset_3"],
         start_offset=2,
         end_offset=12,  # expected to resume after full restart and complete
