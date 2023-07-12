@@ -94,7 +94,7 @@ class LiquidityProvider:
             self.commit_amount = commit_amount
 
         if fee is not None:
-            self.fee = fee
+            self.fee = str(fee)
 
         if ref is not None:
             self.ref = ref
