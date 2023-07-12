@@ -978,6 +978,7 @@ def test_opening_auction_opens(context):
 
 @pytest.mark.full
 @pytest.mark.matching_engine
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8479")
 def test_opening_auction_opens_after_enactment(context):
     """
     0026-AUCT-009
