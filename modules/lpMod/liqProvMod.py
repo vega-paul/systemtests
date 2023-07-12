@@ -1,31 +1,23 @@
 import json
 import logging
 import time
-from typing import List, Optional
 import uuid
-import grpc
-from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToDict
 from google.protobuf.json_format import MessageToJson
 
 from modules.apiMod import apiMod
-from modules import exceptionHandler
 from decorators import timefunc
-from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from data_node.api.v2 import trading_data_pb2 as trd_v2
-from modules.utils import utils, tendermint
+from modules.utils import utils
+from modules.utils.enums import LPOrdersFilter
 from modules.walletMod import walletsMod
 from vega import vega_pb2 as vega
 from vega.commands.v1 import commands_pb2 as cmd
-from settings import (
-    peggOrdRef,
-    INVALID_TEST_ASSET_ID,
-    default_lp_commitment,
-)
+from settings import peggOrdRef, INVALID_TEST_ASSET_ID, default_lp_commitment, context
 
 
 class LiquidityProvider:
@@ -39,10 +31,14 @@ class LiquidityProvider:
 
         self._new_prov_wallet_response = None
         self._amend_prov_wallet_response = None
+        self.context = context
         self._cancel_prov_wallet_response = None
 
         # Keep assert commented until we migrate existing tests to use new SLA
         # assert self.marketId is not None
+        # assert self.trader is not None
+        # assert self.commit_amount is not None
+        # assert self.fee is not None
 
     @property
     def new_prov_wallet_response(self):
@@ -112,7 +108,7 @@ class LiquidityProvider:
 
         return request
 
-    def NewProvision(self, context, ref=None, error_msg=None):
+    def new_provision(self, ref=None, error_msg=None):
         request_template = cmd.LiquidityProvisionSubmission()
         request = self._build_request(request_template)
         logging.info(
@@ -120,25 +116,24 @@ class LiquidityProvider:
         )
 
         req = {"liquidityProvisionSubmission": MessageToDict(request, including_default_value_fields=True)}
-        self.new_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, self.trader, req)
+        self.new_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.trader, req)
         logging.info(f"Liquidity provision response was: {self.new_prov_wallet_response=} ")
 
         assert "txHash" in self.new_prov_wallet_response, "txHash missing from wallet response"
         walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
 
-    def CancelProvision(self, context, trader):
-        logging.info(f"Cancel liquidity provision {self.marketId=} {trader=}")
+    def cancel_provision(self):
+        logging.info(f"Cancel liquidity provision {self.marketId=} {self.trader=}")
 
         submission = cmd.LiquidityProvisionCancellation(market_id=self.marketId)
         req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
-        self.cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+        self.cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.trader, req)
 
         assert "txHash" in self._cancel_prov_wallet_response, "txHash missing from wallet response"
         walletsMod.verify_wallet_response(self.cancel_prov_wallet_response)
 
-    def AmendProvision(
+    def amend_provision(
         self,
-        context,
         commit_amount=None,
         fee=None,
         ref=None,
@@ -150,18 +145,17 @@ class LiquidityProvider:
         )
 
         req = {"liquidityProvisionAmendment": MessageToDict(request, including_default_value_fields=True)}
-        self.amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, self.trader, req)
+        self.amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.trader, req)
 
         assert "txHash" in self._amend_prov_wallet_response, "txHash missing from wallet response"
         walletsMod.verify_wallet_response(self._amend_prov_wallet_response)
 
-    def cancel_additional_lps(self, context):
+    def cancel_additional_lps(self):
         """
         Cancel all lps except the first one
         """
         logging.info(f"Remove all but first LP on {self.marketId=}")
-        all_lp_for_market = self.GetLiqProvOrders(context, marketId=self.marketId)
-        lps = all_lp_for_market["liquidityProvisions"]["edges"]
+        lps = self.get_lp_orders()
 
         # consider first LP found to be the market default
         first_id = None
@@ -173,30 +167,33 @@ class LiquidityProvider:
                 default_lp = lp
                 continue
             assert lp["id"] != first_id
-            lp_trader = utils.inverse_trader_lookup(context, lp["partyId"])
-            self.CancelProvision(context, lp_trader, marketId=self.marketId)
+            lp_trader = utils.inverse_trader_lookup(self.context, lp["partyId"])
+            self.CancelProvision(self.context, lp_trader, marketId=self.marketId)
         return default_lp
 
-    def GetLiqProviders(self, context, partyId=None, live=True, reference=None, expected_count=0, max_wait=5):
-        if partyId is None and reference is None:
-            request = trd_v2.ListLiquidityProvisionsRequest(market_id=self.marketId, live=live)
-        elif partyId in context["pubkeys"]:
-            request = trd_v2.ListLiquidityProvisionsRequest(
-                market_id=self.marketId, party_id=context["pubkeys"][partyId], live=live
-            )
-        elif reference is not None:
-            request = trd_v2.ListLiquidityProvisionsRequest(market_id=self.marketId, reference=reference, live=live)
+    def get_lp_orders(self, filter: LPOrdersFilter = LPOrdersFilter.NONE, live=True, expected_count=0, max_wait=5):
+        match filter:
+            case LPOrdersFilter.TRADER:
+                request = trd_v2.ListLiquidityProvisionsRequest(
+                    market_id=self.marketId, party_id=self.trader, live=live
+                )
+            case LPOrdersFilter.REFERENCE:
+                request = trd_v2.ListLiquidityProvisionsRequest(market_id=self.marketId, reference=self.ref, live=live)
+            case _:
+                request = trd_v2.ListLiquidityProvisionsRequest(market_id=self.marketId, live=live)
+
         jsons = {}
         logged_found_less_expected = False
         start = time.time()
         while time.time() - start <= max_wait:
             response = self._api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+            lp_orders = jsons["liquidityProvisions"]["edges"]
             if expected_count > 0:
-                total_lps = len(jsons["liquidityProvisions"]["edges"])
+                total_lps = len(lp_orders)
                 if total_lps == expected_count:
                     logging.info(f"Found expected number of LPs")
-                    return jsons
+                    return lp_orders
                 elif total_lps < expected_count:
                     if not logged_found_less_expected:
                         logging.info(f"Not yet found expected number of LPs")
@@ -204,25 +201,26 @@ class LiquidityProvider:
                     continue
                 else:
                     logging.info(f"Found more {total_lps} lp orders than expected {expected_count}!")
-                    return jsons
+                    return lp_orders
             else:
-                if len(jsons["liquidityProvisions"]["edges"]) == 0:
+                if len(lp_orders) == 0:
                     time.sleep(0.2)
                 else:
-                    return jsons
+                    return lp_orders
+
         if expected_count > 0:
             raise AssertionError(
-                f"Did not find expected LPs for market {self.marketId=} {partyId=} {reference=} {expected_count=}"
+                f"Did not find expected LPs for market {self.marketId=} {self.trader=} {self.ref=} {expected_count=}"
             )
         else:
-            return jsons
+            return lp_orders
 
     #  -------------------------- OLD LP ------------------------------
     #  This can all be removed and replaced with the above methods
-    #  LiqProvisionSubmission > NewProvision
-    #  LiqProvisionCancellation > CancelProvision
-    #  LiqProvisionAmendment > AmendProvision
-    #  GetLiqProvOrders > GetLiqProviders
+    #  LiqProvisionSubmission > new_provision
+    #  LiqProvisionCancellation > cancel_provision
+    #  LiqProvisionAmendment > amend_provision
+    #  GetLiqProvOrders > get_lp_orders
     #  cancel_additional_lps > cancel_additional_lps (single input param)
     #
     #  The methods below will be removed. LP orders are treated as regular orders and OrdersMod
