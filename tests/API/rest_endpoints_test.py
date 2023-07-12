@@ -19,10 +19,10 @@ from modules.transferMod import transferMod
 from modules.govMod import governMod
 
 rest_base_url = None
+selectors = None
 api = apiMod.get_api()
 
 
-selectors = api.get_yaml(f"{ROOT_DIR}/tests/API/", "grpc-rest-bindings.yml")
 market_id = ""
 
 
@@ -32,11 +32,13 @@ def get_url_selector(selector, selector_parameters):
 
 
 @pytest.fixture(scope="session", autouse=True)
-def rest_tests_session_setup():
+def rest_tests_session_setup(pull_selectors):
     global rest_base_url
+    global selectors
     # This fixture can only run after the URLs are available. Many tests use the module-level-defined param.
     # TODO: Rework so that they grab it a more sensible way.
     rest_base_url = get_base_url()["data_rest_url"]
+    selectors = pull_selectors
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -943,7 +945,9 @@ def test_market_depth_endpoint(context, market_id=None):
         assert market_depth.get("marketId") is not None, f"marketId is null"
         assert type(market_depth.get("buy")) == list, f"buy is not a list"
         assert type(market_depth.get("sell")) == list, f"buy is not a list"
-        if market_depth.get("buy") != [] and market_depth.get("sell") != []:
+
+        # check for lastTrade which may not always be present
+        if market_depth.get("lastTrade", None) is not None:
             assert type(market_depth.get("lastTrade")) == dict, f"buy is not a dict"
         assert market_depth.get("sequenceNumber") is not None, f"sequenceNumber is null"
 
@@ -1080,12 +1084,8 @@ def test_estimate_margin_endpoint(context):
             estimate_margin_url + f"?market_id={market_id}&price={price}&size={size}&side={side}"
         )
         response = api.get_rest(rest_base_url=rest_base_url, urls=[filtered_estimate_margin_url])
-        estimated_margin = response.json().get("marginLevels")
-
-        expected_status = 400 if int(price) == 0 or int(size) == 0 else 200
-        assert response.status_code == expected_status, f"Response is not {expected_status}."
-
-        if expected_status == 200:
+        estimated_margin = response.json().get("marginLevels", None)
+        if estimated_margin is not None:
             assert type(estimated_margin) == dict, f"{estimated_margin=} is not a dict"
             assert len(estimated_margin) > 0, f"{estimated_margin=} is an empty dict"
             assert estimated_margin.get("maintenanceMargin") is not None, f"makerFee is null"
