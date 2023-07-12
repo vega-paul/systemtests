@@ -830,6 +830,7 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
 @pytest.mark.markets
 @pytest.mark.full
 @pytest.mark.network_infra
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/8772")
 def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, traders):
     """
     0081-SUCM-016 - After a LNL checkpoint restart the successor (child) / parent market state is preserved where applicable inc. the LPs ELS
