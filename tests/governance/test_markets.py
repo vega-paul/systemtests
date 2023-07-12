@@ -490,6 +490,13 @@ def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
         {"market": child.id, "size": 1.1239, "price": 1.1239, "side": "Sell", "trader": tr2, "tforce": "GTC"},
     ]
     orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+
+    api_parent = marketsTrading.get_market(parent.id)
+    api_successor = marketsTrading.get_market(child.id)
+
+    assert api_parent["successorMarketId"] == child.id
+    assert api_successor["parentMarketId"] == parent.id
+
     # Terminate parent
     parent.oracle.send_termination_value("True")
     marketsTrading.wait_for_market_terminated(parent.id)
@@ -498,12 +505,6 @@ def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
     # Terminate child
     child.oracle.send_termination_value("True")
     marketsTrading.wait_for_market_terminated(child.id)
-
-    api_parent = marketsTrading.get_market(parent.id)
-    api_successor = marketsTrading.get_market(child.id)
-
-    assert api_parent["successorMarketId"] == child.id
-    assert api_successor["parentMarketId"] == parent.id
 
 
 @pytest.mark.successor_markets
@@ -659,36 +660,6 @@ def test_list_successor_markets_bad_market_id(context, proposer):
         return
     else:
         assert False, "Expected RpcError"
-
-
-def wait_for_equity_like_share(market_id, value, timeout=5):
-    now = time.time()
-    while time.time() < now + timeout:
-        found_value = int(marketsTrading.get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
-        if found_value == int(value):
-            logging.info(f"Hooray")
-            return found_value
-        time.sleep(0.2)
-
-    raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} : {value}. Found: {found_value}")
-
-
-def wait_for_equity_like_share_greater(market_id, value, timeout=5):
-    now = time.time()
-    while time.time() < now + timeout:
-        try:
-            found_value = int(
-                marketsTrading.get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"]
-            )
-            if found_value > int(value):
-                logging.info(f"Hooray")
-                return found_value
-            logging.info(f"Did not find expected liquidityProviderFeeShare value. Found: {found_value}")
-        except IndexError as e:
-            logging.info(f"No liquidityProviderFeeShare found for market. Waiting...")
-        time.sleep(0.2)
-
-    raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} > {value}. Found: {found_value}")
 
 
 @pytest.mark.successor_markets
