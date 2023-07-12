@@ -32,7 +32,7 @@ class Stream:
     """
 
     @staticmethod
-    def market_depth(market_id, timeout=30):
+    def market_depth(market_id, timeout=40):
         market_ids = [market_id] if not isinstance(market_id, list) else market_id
         request = trd_v2.ObserveMarketsDepthRequest(market_ids=market_ids)
         return api.grpc_stub_trd_data_v2.ObserveMarketsDepth(request, timeout=timeout)
