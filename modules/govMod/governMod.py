@@ -266,13 +266,8 @@ class Proposal:
             # move reqd_event_state to end state
             self.reqd_event_state = utils.proposalStateDict[reqd_state].get("Name")
 
-            # we only need to vote is state and reqd state is Passed or Enacted
-            if (
-                self.reqd_event_state == "STATE_ENACTED"
-                and state == "Enacted"
-                or self.reqd_event_state == "STATE_PASSED"
-                and state == "Passed"
-            ):
+            # we only need to vote if no exception found
+            if not self.exception:
                 logging.info(f"Proposal process will continue until required state {self.reqd_event_state} is found")
                 self.vote(
                     voter_profile,
