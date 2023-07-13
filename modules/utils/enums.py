@@ -7,6 +7,6 @@ class OrderSide(Enum):
 
 
 class LPOrdersFilter(Enum):
-    NONE = 0
-    TRADER = 1
-    REFERENCE = 2
+    MARKET = 0
+    TRADER_AND_MARKET = 1
+    REFERENCE_AND_MARKET = 2

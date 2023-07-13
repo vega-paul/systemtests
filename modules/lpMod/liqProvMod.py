@@ -108,70 +108,7 @@ class LiquidityProvider:
 
         return request
 
-    def new_provision(self, ref=None, error_msg=None):
-        request_template = cmd.LiquidityProvisionSubmission()
-        request = self._build_request(request_template)
-        logging.info(
-            f"New liquidity provision request {self.marketId=} {self.trader=} {self.commit_amount=} {self.fee=} {ref=}"
-        )
-
-        req = {"liquidityProvisionSubmission": MessageToDict(request, including_default_value_fields=True)}
-        self.new_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.trader, req)
-        logging.info(f"Liquidity provision response was: {self.new_prov_wallet_response=} ")
-
-        assert "txHash" in self.new_prov_wallet_response, "txHash missing from wallet response"
-        walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
-
-    def cancel_provision(self):
-        logging.info(f"Cancel liquidity provision {self.marketId=} {self.trader=}")
-
-        submission = cmd.LiquidityProvisionCancellation(market_id=self.marketId)
-        req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
-        self.cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.trader, req)
-
-        assert "txHash" in self._cancel_prov_wallet_response, "txHash missing from wallet response"
-        walletsMod.verify_wallet_response(self.cancel_prov_wallet_response)
-
-    def amend_provision(
-        self,
-        commit_amount=None,
-        fee=None,
-        ref=None,
-    ):
-        request_template = cmd.LiquidityProvisionAmendment()
-        request = self._build_request(request_template, commit_amount, fee, ref)
-        logging.info(
-            f"Amend liquidity provision {self.marketId=} {self.trader=} {self.commit_amount=} {self.fee=} {self.ref=}"
-        )
-
-        req = {"liquidityProvisionAmendment": MessageToDict(request, including_default_value_fields=True)}
-        self.amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.trader, req)
-
-        assert "txHash" in self._amend_prov_wallet_response, "txHash missing from wallet response"
-        walletsMod.verify_wallet_response(self._amend_prov_wallet_response)
-
-    def cancel_additional_lps(self):
-        """
-        Cancel all lps except the first one
-        """
-        logging.info(f"Remove all but first LP on {self.marketId=}")
-        lps = self.get_lp_orders()
-
-        # consider first LP found to be the market default
-        first_id = None
-        default_lp = None
-        for lp_nodes in lps:
-            lp = lp_nodes["node"]
-            if first_id is None:
-                first_id = lp["id"]
-                default_lp = lp
-                continue
-            assert lp["id"] != first_id
-            lp_trader = utils.inverse_trader_lookup(self.context, lp["partyId"])
-            self.CancelProvision(self.context, lp_trader, marketId=self.marketId)
-        return default_lp
-
-    def get_lp_orders(self, filter: LPOrdersFilter = LPOrdersFilter.NONE, live=True, expected_count=0, max_wait=5):
+    def _get_lp_orders(self, filter: LPOrdersFilter = LPOrdersFilter.MARKET, live=True, expected_count=0, max_wait=5):
         match filter:
             case LPOrdersFilter.TRADER:
                 request = trd_v2.ListLiquidityProvisionsRequest(
@@ -214,6 +151,78 @@ class LiquidityProvider:
             )
         else:
             return lp_orders
+
+    def new_provision(self, ref=None, error_msg=None):
+        request_template = cmd.LiquidityProvisionSubmission()
+        request = self._build_request(request_template)
+        logging.info(
+            f"New liquidity provision request {self.marketId=} {self.trader=} {self.commit_amount=} {self.fee=} {ref=}"
+        )
+
+        req = {"liquidityProvisionSubmission": MessageToDict(request, including_default_value_fields=True)}
+        self.new_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.trader, req)
+        logging.info(f"Liquidity provision response was: {self.new_prov_wallet_response=} ")
+
+        assert "txHash" in self.new_prov_wallet_response, "txHash missing from wallet response"
+        walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
+
+    def cancel_provision(self):
+        logging.info(f"Cancel liquidity provision {self.marketId=} {self.trader=}")
+
+        submission = cmd.LiquidityProvisionCancellation(market_id=self.marketId)
+        req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
+        self.cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.trader, req)
+
+        assert "txHash" in self._cancel_prov_wallet_response, "txHash missing from wallet response"
+        walletsMod.verify_wallet_response(self.cancel_prov_wallet_response)
+
+    def amend_provision(
+        self,
+        commit_amount=None,
+        fee=None,
+        ref=None,
+    ):
+        request_template = cmd.LiquidityProvisionAmendment()
+        request = self._build_request(request_template, commit_amount, fee, ref)
+        logging.info(
+            f"Amend liquidity provision {self.marketId=} {self.trader=} {self.commit_amount=} {self.fee=} {self.ref=}"
+        )
+
+        req = {"liquidityProvisionAmendment": MessageToDict(request, including_default_value_fields=True)}
+        self.amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.trader, req)
+
+        assert "txHash" in self._amend_prov_wallet_response, "txHash missing from wallet response"
+        walletsMod.verify_wallet_response(self._amend_prov_wallet_response)
+
+    def cancel_additional_lps_on_market(self):
+        """
+        Cancel all lps except the first one
+        """
+        logging.info(f"Remove all but first LP on {self.marketId=}")
+        lps = self.get_lp_orders_by_market()
+
+        # consider first LP found to be the market default
+        first_id = None
+        default_lp = None
+        for lp_nodes in lps:
+            lp = lp_nodes["node"]
+            if first_id is None:
+                first_id = lp["id"]
+                default_lp = lp
+                continue
+            assert lp["id"] != first_id
+            lp_trader = utils.inverse_trader_lookup(self.context, lp["partyId"])
+            self.CancelProvision(self.context, lp_trader, marketId=self.marketId)
+        return default_lp
+
+    def get_lp_orders_by_market_trader(self, live=True, expected_count=0, max_wait=5):
+        return self._get_lp_orders(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
+
+    def get_lp_orders_by_market_reference(self, live=True, expected_count=0, max_wait=5):
+        return self._get_lp_orders(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait)
+    
+    def get_lp_orders_by_market(self, live=True, expected_count=0, max_wait=5):
+        return self._get_lp_orders(LPOrdersFilter.MARKET, live, expected_count, max_wait)
 
     #  -------------------------- OLD LP ------------------------------
     #  This can all be removed and replaced with the above methods
