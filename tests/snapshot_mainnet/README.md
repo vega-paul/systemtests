@@ -9,4 +9,32 @@ Description WIP
 5. Force network to move forward and produce new snapshot `devopstools snapshot-compatibility produce-new-snapshot`
 6. Collect the produced in JSON format `devopstools snapshot-compatibility collect-snapshot --snapshot-json-output snapshot-after.json`
 
-7. Run tests tbd.
+7. Run tests 
+
+```shell
+
+export MY_WORKSPACE_DIR=~/www/vega/
+export VEGACAPSULE_CONFIG_FILENAME=$MY_WORKSPACE_DIR/system-tests/vegacapsule/capsule_config_mainnet_snapshot.hcl
+
+cd $MY_WORKSPACE_DIR/system-tests/scripts
+make cleanup
+make rebuild
+make generate-network
+
+devopstools snapshot-compatibility load-snapshot --snapshot-server api0.vega.community --vegacapsule-home $MY_WORKSPACE_DIR/networkdata/testnet
+devopstools snapshot-compatibility collect-snapshot \
+    --snapshot-json-output $MY_WORKSPACE_DIR/system-tests/tests/snapshot_mainnet/snapshot-before.json \
+    --vegacapsule-home $MY_WORKSPACE_DIR/networkdata/testnet
+make start-network-only
+devopstools snapshot-compatibility produce-new-snapshot --vegacapsule-home $MY_WORKSPACE_DIR/networkdata/testnet
+devopstools snapshot-compatibility collect-snapshot \
+    --snapshot-json-output $MY_WORKSPACE_DIR/system-tests/tests/snapshot_mainnet/snapshot-after.json \
+    --vegacapsule-home $MY_WORKSPACE_DIR/networkdata/testnet
+```
+
+```shell
+export TEST_DIRECTORY=tests/snapshot_mainnet
+export TEST_FUNCTION=test_snapshot_loaded
+export SCENARIO_NO_DATA_NODE=true
+make test
+```
