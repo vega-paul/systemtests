@@ -805,9 +805,9 @@ def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestam
             else:
                 raise
 
-        assert (
-            case_achieved
-        ), f"Unable to test proposal validation time is respected. See logs for details. Last attempt: {erc20_asset.current_proposal.state}, {erc20_asset.current_proposal.rejection_reason}"
+    assert (
+        case_achieved
+    ), f"Unable to test proposal validation time is respected. See logs for details. Last attempt: {erc20_asset.current_proposal.state}, {erc20_asset.current_proposal.rejection_reason}"
 
 
 @pytest.mark.full
