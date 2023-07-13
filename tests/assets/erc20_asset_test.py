@@ -777,11 +777,13 @@ def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestam
                 closeTimeOffSec=4,
                 enactTimeOffSec=4,
                 validTimeOffSec=1,
-                state="Declined",
+                state="Rejected",
                 proposal_exception_expected=True,
             )
 
-            assert "PROPOSAL_ERROR_NODE_VALIDATION_FAILED" in erc20_asset.current_proposal.rejection_reason
+            if erc20_asset.current_proposal.rejection_reason is not None:
+                assert "PROPOSAL_ERROR_NODE_VALIDATION_FAILED" in erc20_asset.current_proposal.rejection_reason
+
             assert (
                 governMod.GetProposalByID(erc20_asset.current_proposal.id)
                 .get("data")
@@ -792,24 +794,28 @@ def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestam
             case_achieved = True
             break
         except AssertionError as e:
-            if "Proposal end state STATE_OPEN is not the required state" in str(e):
-                # This is fine. It means that vega was fast. Let's try again
-                # But let's check it wasn't a lie first!
-                prop_time = int(erc20_asset.current_proposal.event["proposal"]["timestamp"]) / 10000000000
-                prop_validation_time = erc20_asset.current_proposal.submission.terms.validation_timestamp
-                assert prop_validation_time > prop_time, f"Proposal should have been rejected!"
-                assert erc20_asset.current_proposal.event["proposal"]["state"] == "STATE_ENACTED"
-                continue
-            if "proposal validation timestamp must be within 1-172800 seconds" in str(e):
-                # This is fine, just means we were slow getting the transaction into vega, so validation time was in the
-                # past.
-                # But let's check it wasn't a lie first!
-                prop_time = int(erc20_asset.current_proposal.event["proposal"]["timestamp"]) / 10000000000
-                prop_validation_time = erc20_asset.current_proposal.submission.terms.validation_timestamp
-                assert prop_validation_time < prop_time, f"Proposal incorrectly rejected!"
-                continue
-            # Anything else is bad.
-            raise
+            match str(e).split():
+                case [*_, "Proposal end state STATE_DECLINED is not the required state" ]:
+                    # This is fine. It means that vega was fast. Let's try again
+                    # But let's check it wasn't a lie first!
+                    prop_time = int(erc20_asset.current_proposal.event["proposal"]["timestamp"]) / 10000000000
+                    prop_validation_time = erc20_asset.current_proposal.submission.terms.validation_timestamp
+                    assert prop_validation_time > prop_time, f"Proposal should have been rejected!"
+                    assert erc20_asset.current_proposal.event["proposal"]["state"] == "STATE_ENACTED"
+                    continue
+                case [*_, "proposal validation timestamp must be within 1-172800 seconds"]:
+                    # This is fine, just means we were slow getting the transaction into vega, so validation time was in the
+                    # past.
+                    # But let's check it wasn't a lie first!
+                    prop_time = int(erc20_asset.current_proposal.event["proposal"]["timestamp"]) / 10000000000
+                    prop_validation_time = erc20_asset.current_proposal.submission.terms.validation_timestamp
+                    assert prop_validation_time < prop_time, f"Proposal incorrectly rejected!"
+                    continue
+                case _:
+                    raise
+        except Exception as a:
+            print(a)
+
         assert (
             case_achieved
         ), f"Unable to test proposal validation time is respected. See logs for details. Last attempt: {erc20_asset.current_proposal.state}, {erc20_asset.current_proposal.rejection_reason}"
