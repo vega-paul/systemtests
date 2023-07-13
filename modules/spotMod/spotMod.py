@@ -85,18 +85,19 @@ class SpotMarketProposal(Proposal):
         self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
         self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
         self.sla_competition_factor = sla_competition_factor
+
         if base_asset is None:
             self.base_asset_id = self.context["base_asset"]
             self.base_asset = "base_asset"
         else:
             self.base_asset_id = base_asset
-            self.base_asset = next((key for key, value in settings.context.items() if value == self.base_asset_id))
+            # self.base_asset = next((key for key, value in settings.context.items() if value == self.base_asset_id))
         if quote_asset is None:
             self.quote_asset_id = self.context["quote_asset"]
             self.quote_asset = "quote_asset"
         else:
             self.quote_asset_id = quote_asset
-            self.quote_asset = next((key for key, value in settings.context.items() if value == self.quote_asset_id))
+            # self.quote_asset = next((key for key, value in settings.context.items() if value == self.quote_asset_id))
 
         self.spot_product = gov.SpotProduct(
             base_asset=self.base_asset_id, quote_asset=self.quote_asset_id, name=self.ins_name
@@ -175,9 +176,10 @@ class SpotMarket(BaseMarket):
             self.submit_price_orders_volume()
 
     def submit_price_orders_volume(self):
-        self.auction_traders = marketsTrading.trader_deposits(count=2, asset_to_deposit=[self.base_asset, self.quote_asset])
+        self.auction_traders = marketsTrading.trader_deposits(
+            count=2, trader_type="AUCTION_TRADERS", asset_to_deposit=[self.base_asset, self.quote_asset]
+        )
         self.submit_spot_crossing_orders()
-
 
     def submit_spot_crossing_orders(
         self,
