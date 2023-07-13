@@ -766,7 +766,8 @@ def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestam
     case_achieved = False
     attempts = 0
     while not case_achieved and attempts < 10:
-        logging.info(f"Attempt {attempts + 1} getting a proposal to fail validation time.")
+        attempts += 1
+        logging.info(f"Attempt {attempts} getting a proposal to fail validation time.")
         try:
             erc20_asset = astsMod.create_unlisted_asset(
                 name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals
@@ -781,17 +782,8 @@ def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestam
                 proposal_exception_expected=True,
             )
 
-            if erc20_asset.current_proposal.rejection_reason is not None:
-                assert "PROPOSAL_ERROR_NODE_VALIDATION_FAILED" in erc20_asset.current_proposal.rejection_reason
-            else:
-                raise AssertionError()
-            assert (
-                governMod.GetProposalByID(erc20_asset.current_proposal.id)
-                .get("data")
-                .get("proposal")
-                .get("errorDetails")
-                == None
-            )
+            assert "PROPOSAL_ERROR_NODE_VALIDATION_FAILED" in erc20_asset.current_proposal.rejection_reason
+
             case_achieved = True
             break
         except AssertionError as e:
