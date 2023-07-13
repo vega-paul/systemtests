@@ -767,6 +767,8 @@ def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestam
     attempts = 0
     while not case_achieved and attempts < 10:
         attempts += 1
+        if attempts > 1:
+            utils.pause_until_new_epoch()  # avoid spam check
         logging.info(f"Attempt {attempts} getting a proposal to fail validation time.")
         try:
             erc20_asset = astsMod.create_unlisted_asset(

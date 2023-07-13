@@ -267,7 +267,12 @@ class Proposal:
             self.reqd_event_state = utils.proposalStateDict[reqd_state].get("Name")
 
             # we only need to vote is state and reqd state is Passed or Enacted
-            if self.reqd_event_state == "STATE_ENACTED" and state == "Enacted" or self.reqd_event_state == "STATE_PASSED" and state == "Passed":
+            if (
+                self.reqd_event_state == "STATE_ENACTED"
+                and state == "Enacted"
+                or self.reqd_event_state == "STATE_PASSED"
+                and state == "Passed"
+            ):
                 logging.info(f"Proposal process will continue until required state {self.reqd_event_state} is found")
                 self.vote(
                     voter_profile,
@@ -282,7 +287,9 @@ class Proposal:
 
                 time_to_arrive_on_data_node = 5
                 if state == "Enacted":
-                    self.event_wait_time = utils.nanoseconds_to_seconds(self.enactment_time) + time_to_arrive_on_data_node
+                    self.event_wait_time = (
+                        utils.nanoseconds_to_seconds(self.enactment_time) + time_to_arrive_on_data_node
+                    )
                     # https://github.com/vegaprotocol/vega/issues/8479 can lead to multiple additional block delays.
                     self.event_wait_time = self.event_wait_time + 4
                 else:
