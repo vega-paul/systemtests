@@ -33,9 +33,21 @@ def normalize_snapshot_from_file(file_path: str):
         "bankingDeposits",
         "bankingRecurringTransfers",
         "bankingScheduledTransfers",
+        "bankingSeen",
+        "bankingWithdrawals",
+        "collateralAccounts",
+        "collateralAssets",
+        "delegationActive",
+        "delegationAuto",
+        "delegationLastReconciliationTime",
+        "delegationPending",
+        "epoch",
+        "erc20MultisigTopologyPending",
     ]
     for k in required_keys:
-        assert k in snapshot_dict, f"Missing '{k}' in the loaded snapshot from the {file_path}"
+        assert (
+            k in snapshot_dict
+        ), f"Not complete snapshot found. Missing '{k}' in the loaded snapshot from the {file_path}"
 
     return snapshot_dict
 
@@ -68,6 +80,194 @@ def test_snapshot_loaded():
     check_banking_scheduled_transfers(
         original_mainnet_snapshot["bankingScheduledTransfers"], new_produced_snapshot["bankingScheduledTransfers"]
     )
+    check_banking_seen(original_mainnet_snapshot["bankingSeen"], new_produced_snapshot["bankingSeen"])
+    check_banking_withdrawals(
+        original_mainnet_snapshot["bankingWithdrawals"], new_produced_snapshot["bankingWithdrawals"]
+    )
+    check_collateral_accounts(
+        original_mainnet_snapshot["collateralAccounts"], new_produced_snapshot["collateralAccounts"]
+    )
+    check_assets("collateral", original_mainnet_snapshot["collateralAssets"], new_produced_snapshot["collateralAssets"])
+    check_delegations(
+        "active", original_mainnet_snapshot["delegationActive"], new_produced_snapshot["delegationActive"]
+    )
+    check_delegations_auto(original_mainnet_snapshot["delegationAuto"], new_produced_snapshot["delegationAuto"])
+    check_delegations_last_reconcilation_time(
+        original_mainnet_snapshot["delegationLastReconciliationTime"],
+        new_produced_snapshot["delegationLastReconciliationTime"],
+    )
+    check_delegations(
+        "pending", original_mainnet_snapshot["delegationPending"], new_produced_snapshot["delegationPending"]
+    )
+    check_epoch(original_mainnet_snapshot["epoch"], new_produced_snapshot["epoch"])
+    check_multisig_topology_pending(
+        original_mainnet_snapshot["erc20MultisigTopologyPending"], new_produced_snapshot["erc20MultisigTopologyPending"]
+    )
+
+
+# Todos:
+# - move network until new epoch is produced
+# - move network until new checkpoint is produced
+
+
+def check_multisig_topology_pending(original: dict, new: dict):
+    logging.info("Comparing multisig pending topology")
+    # no pending changes
+    if not original:
+        assert not new
+        return
+
+    assert (
+        "pending_signers" in original
+        or "pending_threshold_set" in original
+        or "witnessed_signers" in original
+        or "witnessed_threshold_sets" in original
+    )
+
+    if "pending_signers" in original:
+        logging.info("Comparing pending signers for multisig")
+        assert "pending_signers" in new
+        assert len(original["pending_signers"]) == len(new["pending_signers"])
+
+        original_pending_signers = sorted(original["pending_signers"], key=lambda set: set["id"])
+        new_pending_signers = sorted(new["pending_signers"], key=lambda set: set["id"])
+
+        assert not json_compare(original_pending_signers, new_pending_signers)
+
+    if "pending_threshold_set" in original:
+        logging.info("Comparing pending threshold set for multisig")
+        assert "pending_threshold_set" in new
+        assert len(original["pending_threshold_set"]) == len(new["pending_threshold_set"])
+
+        original_pending_threshold_set = sorted(original["pending_threshold_set"], key=lambda set: set["id"])
+        new_pending_threshold_set = sorted(new["pending_threshold_set"], key=lambda set: set["id"])
+
+        assert not json_compare(original_pending_threshold_set, new_pending_threshold_set)
+
+    if "witnessed_signers" in original:
+        logging.info("Comparing pending witnessed signers for multisig")
+        assert "witnessed_signers" in new
+        assert len(original["witnessed_signers"]) == len(new["witnessed_signers"])
+
+        original_witnessed_signers = sorted(original["witnessed_signers"], key=lambda val: val)
+        new_witnessed_signers = sorted(new["witnessed_signers"], key=lambda val: val)
+
+        assert original_witnessed_signers == new_witnessed_signers
+
+    if "witnessed_threshold_sets" in original:
+        logging.info("Comparing pending witnessed threshold set for multisig")
+        assert "witnessed_threshold_sets" in new
+        assert len(original["witnessed_threshold_sets"]) == len(new["witnessed_threshold_sets"])
+
+        original_witnessed_threshold_set = sorted(original["witnessed_threshold_sets"], key=lambda val: val)
+        new_witnessed_threshold_set = sorted(new["witnessed_threshold_sets"], key=lambda val: val)
+
+        assert original_witnessed_threshold_set == new_witnessed_threshold_set
+
+
+def check_epoch(original: dict, new: dict):
+    logging.info("Comparing epoch")
+
+    assert "seq" in original
+    assert "startTime" in original
+    assert "expireTime" in original
+    assert "seq" in new
+    assert "startTime" in new
+    assert "expireTime" in new
+
+    assert int(original["seq"]) <= int(new["seq"]), "New epoch seq is lower than the prevoius one"
+    assert int(original["startTime"]) <= int(new["startTime"]), "New start time is lower than the prevoius one"
+    assert int(original["expireTime"]) <= int(new["expireTime"]), "New start time is lower than the prevoius one"
+
+
+def check_delegations_last_reconcilation_time(original: dict, new: dict):
+    logging.info("Comparing last reconcilation time for delegations")
+
+    assert "lastReconciliationTime" in original
+    assert "lastReconciliationTime" in new
+
+    assert int(original["lastReconciliationTime"]) < int(
+        new["lastReconciliationTime"]
+    ), "Last reconcilation time must be higher for a new snapshot"
+
+
+def check_delegations_auto(original: dict, new: dict):
+    logging.info("Comparing auto delegations")
+
+    assert "parties" in original
+    assert "parties" in new
+    assert len(original["parties"]) > 0, "No one auto delegation?"
+    assert len(original["parties"]) == len(new["parties"])
+
+    original_delegations = sorted(original["parties"], key=lambda val: val)
+    new_delegations = sorted(new["parties"], key=lambda val: val)
+
+    assert original_delegations == new_delegations
+
+
+def check_delegations(testType: str, original: dict, new: dict):
+    logging.info(f"Comparing {testType} delegations")
+
+    assert "delegations" in original
+    assert "delegations" in new
+    assert len(original["delegations"]) > 0, "No one delegation?"
+    assert len(original["delegations"]) == len(new["delegations"])
+
+    original_delegations = sorted(
+        original["delegations"], key=lambda set: set["party"] + set["nodeId"] + set["amount"] + set["epochSeq"]
+    )
+    new_delegations = sorted(
+        new["delegations"], key=lambda set: set["party"] + set["nodeId"] + set["amount"] + set["epochSeq"]
+    )
+
+    assert not json_compare(original_delegations, new_delegations)
+
+
+def check_collateral_accounts(original: dict, new: dict):
+    logging.info("Comparing collateral accounts")
+
+    assert "accounts" in original
+    assert "accounts" in new
+    assert len(original["accounts"]) > 0, "No one account?"
+    assert len(original["accounts"]) == len(new["accounts"])
+
+    original_accounts = sorted(
+        original["accounts"],
+        key=lambda set: set["owner"] + set["marketId"] + set["asset"] + set["type"] + set["balance"],
+    )
+    new_accounts = sorted(
+        new["accounts"], key=lambda set: set["owner"] + set["marketId"] + set["asset"] + set["type"] + set["balance"]
+    )
+
+    assert not json_compare(original_accounts, new_accounts)
+
+
+def check_banking_withdrawals(original: dict, new: dict):
+    logging.info("Comparing banking withdrawals")
+
+    assert "withdrawals" in original
+    assert "withdrawals" in new
+    assert len(original["withdrawals"]) > 0, "No one withdrawal?"
+    assert len(original["withdrawals"]) == len(new["withdrawals"])
+
+    original_withdrawals = sorted(original["withdrawals"], key=lambda set: set["ref"])
+    new_withdrawals = sorted(new["withdrawals"], key=lambda set: set["ref"])
+
+    assert not json_compare(original_withdrawals, new_withdrawals)
+
+
+def check_banking_seen(original: dict, new: dict):
+    logging.info("Comparing banking seen")
+
+    assert "refs" in original
+    assert "refs" in new
+    assert len(original["refs"]) > 0, "No one banking seen?"
+    assert len(original["refs"]) == len(new["refs"])
+
+    original_refs = sorted(original["refs"], key=lambda val: val)
+    new_refs = sorted(new["refs"], key=lambda val: val)
+
+    assert original_refs == new_refs
 
 
 def check_banking_scheduled_transfers(original: dict, new: dict):
