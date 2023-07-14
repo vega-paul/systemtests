@@ -3,6 +3,7 @@ import pytest
 import pathlib
 import json
 
+import os
 from modules.lnlMod.lnlMod import json_compare
 
 
@@ -21,6 +22,15 @@ def normalize_snapshot_from_file(file_path: str):
     # convert snapshot from list of dicts to the single dictionary
     snapshot_dict = {}
     for snapshot_part in snapshot_json["data"]:
+        # there may be more than one node for liquidityScores - one per market
+        if "liquidityScores" in snapshot_part:
+            if not "liquidityScores" in snapshot_dict:
+                snapshot_dict["liquidityScores"] = dict()
+            market_id = snapshot_part["liquidityScores"]["marketId"]
+
+            snapshot_dict["liquidityScores"][market_id] = snapshot_part["liquidityScores"]
+            continue
+
         snapshot_dict.update(snapshot_part)
 
     required_keys = [
@@ -43,6 +53,15 @@ def normalize_snapshot_from_file(file_path: str):
         "delegationPending",
         "epoch",
         "erc20MultisigTopologyPending",
+        "erc20MultisigTopologyVerified",
+        "eventForwarder",
+        "executionMarkets",
+        "floatingPointConsensus",
+        "governanceActive",
+        "governanceEnacted",
+        "governanceNode",
+        "limitState",
+        "liquidityScores",
     ]
     for k in required_keys:
         assert (
@@ -103,11 +122,233 @@ def test_snapshot_loaded():
     check_multisig_topology_pending(
         original_mainnet_snapshot["erc20MultisigTopologyPending"], new_produced_snapshot["erc20MultisigTopologyPending"]
     )
+    check_multisig_topology_verified(
+        original_mainnet_snapshot["erc20MultisigTopologyVerified"],
+        new_produced_snapshot["erc20MultisigTopologyVerified"],
+    )
+    check_event_forwarder(original_mainnet_snapshot["eventForwarder"], new_produced_snapshot["eventForwarder"])
+    check_execution_markets(original_mainnet_snapshot["executionMarkets"], new_produced_snapshot["executionMarkets"])
+    check_floating_point_consensus(
+        original_mainnet_snapshot["floatingPointConsensus"], new_produced_snapshot["floatingPointConsensus"]
+    )
+    check_proposal_data(
+        "active governance", original_mainnet_snapshot["governanceActive"], new_produced_snapshot["governanceActive"]
+    )
+    check_proposal_data(
+        "enacted governance", original_mainnet_snapshot["governanceEnacted"], new_produced_snapshot["governanceEnacted"]
+    )
+    check_governance_node(original_mainnet_snapshot["governanceNode"], new_produced_snapshot["governanceNode"])
+    check_limit_state(original_mainnet_snapshot["limitState"], new_produced_snapshot["limitState"])
+    check_liquidity_score(original_mainnet_snapshot["liquidityScores"], new_produced_snapshot["liquidityScores"])
 
 
 # Todos:
 # - move network until new epoch is produced
 # - move network until new checkpoint is produced
+
+
+def check_liquidity_score(original: dict, new: dict):
+    logging.info("Comparing liquidity score")
+    # Liquidity score is in the following format:
+    # {
+    #     marketId1: {...},
+    #     marketId2: {...},
+    # }
+
+    for market_id in original:
+        logging.info(f"Comparing liquidity score: {market_id}")
+        assert market_id in new
+
+        assert "runningAverageCounter" in original[market_id]
+        assert "scores" in original[market_id]
+
+        # TODO: Check how to test this value
+        # assert original[market_id]["runningAverageCounter"] == new[market_id]["runningAverageCounter"]
+
+        original_scores = sorted(original[market_id]["scores"], key=lambda set: set["partyId"])
+        new_scores = sorted(new[market_id]["scores"], key=lambda set: set["partyId"])
+        assert len(original_scores) == len(new_scores)
+        for i, v in enumerate(original_scores):
+            assert v["partyId"] == new_scores[i]["partyId"]
+            # TODO: Check how to test it
+            # assert v["score"] == new_scores[i]["score"]
+
+
+def check_limit_state(original: dict, new: dict):
+    logging.info("Comparing governance nodes")
+
+    assert not json_compare(original, new)
+
+
+def check_governance_node(original: dict, new: dict):
+    logging.info("Comparing govenrance nodes")
+
+    # no pending changes
+    if not original:
+        assert not new
+        return
+
+    assert "proposals" in original
+    assert "proposals" in new
+
+    original_proposals = sorted(original["proposals"], key=lambda set: set["id"])
+    new_proposals = sorted(new["proposals"], key=lambda set: set["id"])
+
+    assert not json_compare(original_proposals, new_proposals)
+
+
+def check_proposal_data(testType: str, original: dict, new: dict):
+    logging.info(f"Comparing proposal data for {testType}")
+
+    # no pending changes
+    if not original:
+        assert not new
+        return
+
+    assert "proposals" in original
+    assert "proposals" in new
+
+    original_proposal_data_by_proposal_id = {v["proposal"]["id"]: v for v in original["proposals"]}
+    new_proposal_data_by_proposal_id = {v["proposal"]["id"]: v for v in new["proposals"]}
+
+    for proposal_id in original_proposal_data_by_proposal_id:
+        assert proposal_id in new_proposal_data_by_proposal_id
+
+        logging.info(f"Comparing proposal data for {testType}: checking proposal {proposal_id}")
+        assert not json_compare(
+            original_proposal_data_by_proposal_id[proposal_id]["proposal"],
+            new_proposal_data_by_proposal_id[proposal_id]["proposal"],
+        )
+
+        if "yes" in original_proposal_data_by_proposal_id[proposal_id]:
+            logging.info(f"Comparing proposal data for {testType}: checking proposal {proposal_id}: checking votes for")
+            logging.info(original_proposal_data_by_proposal_id[proposal_id])
+            original_votes_yes = sorted(
+                original_proposal_data_by_proposal_id[proposal_id]["yes"],
+                key=lambda set: set["proposalId"] + set["partyId"],
+            )
+            new_votes_yes = sorted(
+                new_proposal_data_by_proposal_id[proposal_id]["yes"], key=lambda set: set["proposalId"] + set["partyId"]
+            )
+            assert not json_compare(original_votes_yes, new_votes_yes)
+
+        if "no" in original_proposal_data_by_proposal_id[proposal_id]:
+            logging.info(
+                f"Comparing proposal data for {testType}: checking proposal {proposal_id}: checking votes against"
+            )
+            original_votes_no = sorted(
+                original_proposal_data_by_proposal_id[proposal_id]["no"],
+                key=lambda set: set["proposalId"] + set["partyId"],
+            )
+            new_votes_no = sorted(
+                new_proposal_data_by_proposal_id[proposal_id]["no"], key=lambda set: set["proposalId"] + set["partyId"]
+            )
+            assert not json_compare(original_votes_no, new_votes_no)
+
+        if "invalid" in original_proposal_data_by_proposal_id[proposal_id]:
+            logging.info(
+                f"Comparing proposal data for {testType}: checking proposal {proposal_id}: checking invalid votes"
+            )
+            original_votes_invalid = sorted(
+                original_proposal_data_by_proposal_id[proposal_id]["invalid"],
+                key=lambda set: set["proposalId"] + set["partyId"],
+            )
+            new_votes_invalid = sorted(
+                new_proposal_data_by_proposal_id[proposal_id]["invalid"],
+                key=lambda set: set["proposalId"] + set["partyId"],
+            )
+            assert not json_compare(original_votes_invalid, new_votes_invalid)
+
+
+def check_floating_point_consensus(original: dict, new: dict):
+    logging.info("Comparing floating point consensus")
+
+    assert "nextTimeTrigger" in original
+    assert "nextTimeTrigger" in new
+
+    logging.info("Comparing floating point consensus: checking next time trigger")
+    assert len(original["nextTimeTrigger"]) == len(new["nextTimeTrigger"])
+
+    original_next_time_trigger = {v["id"]: v for v in original["nextTimeTrigger"]}
+    new_next_time_trigger = {v["id"]: v for v in new["nextTimeTrigger"]}
+
+    for ntt_id in original_next_time_trigger:
+        assert ntt_id in new_next_time_trigger
+
+        assert original_next_time_trigger[ntt_id]["asset"] == new_next_time_trigger[ntt_id]["asset"]
+        assert original_next_time_trigger[ntt_id]["market"] == new_next_time_trigger[ntt_id]["market"]
+        assert int(original_next_time_trigger[ntt_id]["nextTrigger"]) < int(
+            new_next_time_trigger[ntt_id]["nextTrigger"]
+        ), f"Next time trigger for {ntt_id} should be higher for the new snapshot"
+
+    # TODO: test stateVariables
+
+
+def check_execution_markets(original: dict, new: dict):
+    logging.info("Comparing execution markets")
+
+    assert "markets" in original
+    assert "markets" in new
+    assert len(original["markets"]) == len(new["markets"])
+
+    original_markets_by_id = {v["market"]["id"]: v["market"] for v in original["markets"]}
+    new_markets_by_id = {v["market"]["id"]: v["market"] for v in new["markets"]}
+
+    for market_id in original_markets_by_id:
+        assert market_id in new_markets_by_id
+
+        assert not json_compare(original_markets_by_id[market_id], new_markets_by_id[market_id])
+
+
+def check_event_forwarder(original: dict, new: dict):
+    logging.info("Comparing event forwarder")
+
+    assert "ackedEvents" in original
+    assert "ackedEvents" in new
+
+    original_ack_events = sorted(original["ackedEvents"], key=lambda val: val)
+    new_ack_events = sorted(new["ackedEvents"], key=lambda val: val)
+
+    assert original_ack_events == new_ack_events
+
+
+def check_multisig_topology_verified(original: dict, new: dict):
+    logging.info("Comparing multisig verified topology")
+
+    assert "signers" in original
+    assert "threshold" in original
+    assert "eventsPerAddress" in original
+    assert "seenEvents" in original
+    assert "signers" in new
+    assert "threshold" in new
+    assert "eventsPerAddress" in new
+    assert "seenEvents" in new
+
+    logging.info("Comparing multisig verified topology: checking signers")
+    original_signers = sorted(original["signers"], key=lambda val: val)
+    new_signers = sorted(new["signers"], key=lambda val: val)
+    assert original_signers == new_signers
+
+    logging.info("Comparing multisig verified topology: checking events per address")
+    original_events_per_address = {v["address"]: v["events"] for v in original["eventsPerAddress"]}
+    new_events_per_address = {v["address"]: v["events"] for v in new["eventsPerAddress"]}
+
+    for address in original_events_per_address:
+        logging.info(f"Checking events for address: {address}")
+        assert address in new_events_per_address
+
+        original_events_sorted = sorted(original_events_per_address[address], key=lambda set: set["id"])
+        new_events_sorted = sorted(new_events_per_address[address], key=lambda set: set["id"])
+        assert not json_compare(original_events_sorted, new_events_sorted)
+
+    logging.info("Comparing multisig verified topology: checking threshold")
+    assert not json_compare(original["threshold"], new["threshold"])
+
+    logging.info("Comparing multisig verified topology: checking seen events")
+    original_seen_events = sorted(original["seenEvents"], key=lambda val: val)
+    new_seen_events = sorted(new["seenEvents"], key=lambda val: val)
+
+    assert original_seen_events == new_seen_events
 
 
 def check_multisig_topology_pending(original: dict, new: dict):
