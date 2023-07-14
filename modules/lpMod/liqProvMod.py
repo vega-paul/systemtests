@@ -198,11 +198,11 @@ class LiquidityProvider:
     def cancel_additional_lps_on_market(self):
         """
         Cancel all lps except the first one
-        
+
         BEWARE: SHOULD ONLY USE IN TEST FIXTURES
         LPs in a natural scenario are not able to cancel their provisions using liquidityProvisionCancellation.
         LP cancellation is affectively LiquidityProvisionAmendment with commit_amount=0
-        
+
         """
         logging.info(f"Remove all but first LP on {self.marketId=}")
         lps = self.get_lp_orders_by_market()
