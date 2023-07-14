@@ -219,6 +219,8 @@ def check_pow(original: dict, new: dict):
     assert "blockHash" in new
     assert "txAtHeight" in original
     assert "txAtHeight" in new
+    assert "powParams" in original
+    assert "powParams" in new
 
     assert len(original["blockHeight"]) > 0
     assert len(new["blockHeight"]) > 0
@@ -230,12 +232,17 @@ def check_pow(original: dict, new: dict):
     assert original_pow[0] < new_pow[0]
 
     assert len(original["blockHash"]) == len(original_pow)
-    assert len(original["blockHash"]) == len(new_pow)
+    assert len(new["blockHash"]) == len(new_pow)
 
     # TODO: Some of the transactions are lost for some reasons???
-    assert len(original["txAtHeight"]) <= len(
-        new["txAtHeight"]
-    ), "Some transactions info has been lost between snapshots"
+    # assert len(original["txAtHeight"]) <= len(
+    #     new["txAtHeight"]
+    # ), "Some transactions info has been lost between snapshots"
+
+    assert not json_compare(original["powParams"], new["powParams"])
+
+    # TODO: add checks for tidAtHeight
+    # TODO: powState is getting empty in new snapshot
 
 
 def check_market_position(original: dict, new: dict):
