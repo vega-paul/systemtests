@@ -149,7 +149,7 @@ class LiquidityProvider:
         )
 
         req = {"liquidityProvisionSubmission": MessageToDict(request, including_default_value_fields=True)}
-        self.new_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.trader, self.req)
+        self.new_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.trader, req)
         logging.info(f"New liquidity provision response is: {self.new_prov_wallet_response=} ")
         walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
 
