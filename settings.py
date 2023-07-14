@@ -34,6 +34,7 @@ SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES = json.loads(os.getenv("SYSTEM_TESTS_NETWOR
 SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{NETWORK_HOME_PATH}/smartcontracts/addresses.json")
 API_TOKEN_PASSPHRASE_FILE = pathlib.Path(f"{ROOT_DIR}/vegacapsule/api-token-passphrase-file")
 MAINNET_TEST_CASE = os.getenv("MAINNET_TEST_CASE", "").lower() == "true"
+NO_DATA_NODE_TEST_CASE = os.getenv("NO_DATA_NODE_TEST_CASE", "").lower() == "true"
 VEGA_CORE_IMAGE_TAG = os.getenv("VEGA_CORE_IMAGE_TAG", "local")
 VEGA_WALLET_IMAGE_TAG = os.getenv("VEGA_WALLET_IMAGE_TAG", "local")
 DATA_NODE_IMAGE_TAG = os.getenv("DATA_NODE_IMAGE_TAG", "local")
@@ -155,6 +156,17 @@ def get_base_urls():
             "core_grpc_node": 3000,
             "core_rest_url": 3300,
             "tendermint_node": 26000,
+            "walletserver": 1789,
+            "faucetserver": 1790,
+        }
+    elif NO_DATA_NODE_TEST_CASE:
+        ports_definition = {
+            "data_grpc_node": -1,
+            "data_gql_node": -1,
+            "data_rest_url": -1,
+            "core_grpc_node": 3002,
+            "core_rest_url": 3003,
+            "tendermint_node": 26657,
             "walletserver": 1789,
             "faucetserver": 1790,
         }
