@@ -12,6 +12,21 @@ original_mainnet_snapshot_path = pathlib.Path(f"{current_dir}/snapshot-before.js
 new_produced_snapshot_path = pathlib.Path(f"{current_dir}/snapshot-after.json")
 
 
+def normalize_for_market_id(snapshot_result: dict, snapshot_part: dict, field_name: str):
+    assert (
+        field_name in snapshot_part
+    ), f"Failed to normalize by market id for {field_name}, snapshot part of a different type"
+    assert (
+        "marketId" in snapshot_part[field_name]
+    ), f"Failed to normalize by market id for {field_name}, missing market id field"
+
+    if not field_name in snapshot_result:
+        snapshot_result[field_name] = dict()
+    market_id = snapshot_part[field_name]["marketId"]
+
+    snapshot_result[field_name][market_id] = snapshot_part[field_name]
+
+
 def normalize_snapshot_from_file(file_path: str):
     snapshot_json = {}
     with open(file_path, "r") as checkpoint_file:
@@ -24,11 +39,22 @@ def normalize_snapshot_from_file(file_path: str):
     for snapshot_part in snapshot_json["data"]:
         # there may be more than one node for liquidityScores - one per market
         if "liquidityScores" in snapshot_part:
-            if not "liquidityScores" in snapshot_dict:
-                snapshot_dict["liquidityScores"] = dict()
-            market_id = snapshot_part["liquidityScores"]["marketId"]
-
-            snapshot_dict["liquidityScores"][market_id] = snapshot_part["liquidityScores"]
+            normalize_for_market_id(snapshot_dict, snapshot_part, "liquidityScores")
+            continue
+        if "liquiditySupplied" in snapshot_part:
+            normalize_for_market_id(snapshot_dict, snapshot_part, "liquiditySupplied")
+            continue
+        if "liquidityParameters" in snapshot_part:
+            normalize_for_market_id(snapshot_dict, snapshot_part, "liquidityParameters")
+            continue
+        if "liquidityPendingProvisions" in snapshot_part:
+            normalize_for_market_id(snapshot_dict, snapshot_part, "liquidityPendingProvisions")
+            continue
+        if "liquidityProvisions" in snapshot_part:
+            normalize_for_market_id(snapshot_dict, snapshot_part, "liquidityProvisions")
+            continue
+        if "liquidityTarget" in snapshot_part:
+            normalize_for_market_id(snapshot_dict, snapshot_part, "liquidityTarget")
             continue
 
         snapshot_dict.update(snapshot_part)
@@ -62,6 +88,11 @@ def normalize_snapshot_from_file(file_path: str):
         "governanceNode",
         "limitState",
         "liquidityScores",
+        "liquiditySupplied",
+        "liquidityParameters",
+        "liquidityPendingProvisions",
+        "liquidityProvisions",
+        "liquidityTarget",
     ]
     for k in required_keys:
         assert (
@@ -139,12 +170,112 @@ def test_snapshot_loaded():
     )
     check_governance_node(original_mainnet_snapshot["governanceNode"], new_produced_snapshot["governanceNode"])
     check_limit_state(original_mainnet_snapshot["limitState"], new_produced_snapshot["limitState"])
+
+    # TODO All liquidity tests are strictly related to markets, and when there is no market, no data for liquidity is in the
+    # snapshot, so test may fail, but we assume there is at least one market on Vega network all the time.
     check_liquidity_score(original_mainnet_snapshot["liquidityScores"], new_produced_snapshot["liquidityScores"])
+    check_liquidity_supplied(original_mainnet_snapshot["liquiditySupplied"], new_produced_snapshot["liquiditySupplied"])
+    check_liquidity_parameters(
+        original_mainnet_snapshot["liquidityParameters"], new_produced_snapshot["liquidityParameters"]
+    )
+    check_liquidity_pending_provisions(
+        original_mainnet_snapshot["liquidityPendingProvisions"], new_produced_snapshot["liquidityPendingProvisions"]
+    )
+    check_liquidity_provisions(
+        original_mainnet_snapshot["liquidityProvisions"], new_produced_snapshot["liquidityProvisions"]
+    )
+    check_liquidity_target(original_mainnet_snapshot["liquidityTarget"], new_produced_snapshot["liquidityTarget"])
 
 
 # Todos:
 # - move network until new epoch is produced
 # - move network until new checkpoint is produced
+
+
+def check_liquidity_target(original: dict, new: dict):
+    logging.info("Comparing liquidity targets")
+
+    for market_id in original:
+        logging.info(f"Comparing liquidity targets: {market_id}")
+        assert market_id in new
+
+        original_target = original[market_id]
+        new_target = original[market_id]
+
+        if not "previousOpenInterests" in original_target:
+            original_target["previousOpenInterests"] = []
+            new_target["previousOpenInterests"] = []
+
+        original_target["previousOpenInterests"] = sorted(
+            original[market_id]["previousOpenInterests"], key=lambda set: set["time"] + set["openInterest"]
+        )
+        new_target["previousOpenInterests"] = sorted(
+            new[market_id]["previousOpenInterests"], key=lambda set: set["time"] + set["openInterest"]
+        )
+        assert not json_compare(new_target, new_target)
+
+
+def check_liquidity_provisions(original: dict, new: dict):
+    logging.info("Comparing liquidity provisions")
+
+    for market_id in original:
+        logging.info(f"Comparing liquidity provisions: {market_id}")
+        assert market_id in new
+        assert "liquidityProvisions" in original[market_id]
+
+        original_provisions_for_market = sorted(original[market_id]["liquidityProvisions"], key=lambda set: set["id"])
+        new_provisions_for_market = sorted(new[market_id]["liquidityProvisions"], key=lambda set: set["id"])
+
+        assert not json_compare(original_provisions_for_market, new_provisions_for_market)
+
+
+def check_liquidity_pending_provisions(original: dict, new: dict):
+    logging.info("Comparing liquidity pending provisions")
+
+    for market_id in original:
+        logging.info(f"Comparing liquidity pending provisions: {market_id}")
+        assert market_id in new
+
+        # no pending provisions at the mmoemnt
+        if not "pendingProvisions" in original[market_id]:
+            continue
+
+        original_pending_provisions = sorted(original[market_id]["pendingProvisions"], key=lambda val: val)
+        new_bid_pending_provisions = sorted(new[market_id]["pendingProvisions"], key=lambda set: val)
+
+        assert original_pending_provisions == new_bid_pending_provisions
+
+
+def check_liquidity_parameters(original: dict, new: dict):
+    logging.info("Comparing liquidity parameters")
+
+    for market_id in original:
+        logging.info(f"Comparing liquidity parameters: {market_id}")
+        assert market_id in new
+        assert not json_compare(original[market_id], new[market_id])
+
+
+def check_liquidity_supplied(original: dict, new: dict):
+    logging.info("Comparing liquidity suplied")
+
+    for market_id in original:
+        logging.info(f"Comparing liquidity suplied: {market_id}")
+        assert market_id in new
+
+        logging.info(f"Comparing liquidity suplied: {market_id}: consensus reached")
+        assert original[market_id]["consensusReached"] == new[market_id]["consensusReached"]
+
+        logging.info(f"Comparing liquidity suplied: {market_id}: bid cache")
+        original_bid_cache = sorted(original[market_id]["bidCache"], key=lambda set: set["probability"])
+        new_bid_cache = sorted(new[market_id]["bidCache"], key=lambda set: set["probability"])
+
+        assert not json_compare(original_bid_cache, new_bid_cache)
+
+        logging.info(f"Comparing liquidity suplied: {market_id}: ask cache")
+        original_ask_cache = sorted(original[market_id]["askCache"], key=lambda set: set["probability"])
+        new_ask_cache = sorted(new[market_id]["askCache"], key=lambda set: set["probability"])
+
+        assert not json_compare(original_ask_cache, new_ask_cache)
 
 
 def check_liquidity_score(original: dict, new: dict):
