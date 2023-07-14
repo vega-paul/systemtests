@@ -35,6 +35,6 @@ devopstools snapshot-compatibility collect-snapshot \
 ```shell
 export TEST_DIRECTORY=tests/snapshot_mainnet
 export TEST_FUNCTION=test_snapshot_loaded
-export SCENARIO_NO_DATA_NODE=true
+export NO_DATA_NODE_TEST_CASE=true
 make test
 ```

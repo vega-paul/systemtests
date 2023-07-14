@@ -9,7 +9,7 @@ import requests
 
 from vega.api.v1 import corestate_pb2 as crs
 from modules import exceptionHandler
-from settings import get_base_url, ROOT_DIR
+from settings import get_base_url, ROOT_DIR, NO_DATA_NODE_TEST_CASE
 from data_node.api.v2 import trading_data_pb2 as trd, trading_data_pb2_grpc as trading_data_grpc
 from data_node.api.v2 import trading_data_pb2 as trd_v2, trading_data_pb2_grpc as trading_data_grpc_v2
 from vega.api.v1 import core_pb2_grpc as trading_grpc, corestate_pb2_grpc as crs_grpc
@@ -117,8 +117,10 @@ class API:
             self.data_channel_v2.close()
         if self.core_channel:
             self.core_channel.close()
-        self.open_data_channel()
-        self.open_v2_data_channel()
+
+        if not NO_DATA_NODE_TEST_CASE:
+            self.open_data_channel()
+            self.open_v2_data_channel()
         self.open_core_channel()
 
     def geturl(self, url):
