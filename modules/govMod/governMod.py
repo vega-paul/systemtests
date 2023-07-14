@@ -265,33 +265,27 @@ class Proposal:
         if state in ["Enacted", "Passed", "Declined", "Rejected"]:
             # move reqd_event_state to end state
             self.reqd_event_state = utils.proposalStateDict[reqd_state].get("Name")
+            logging.info(f"Proposal process will continue until required state {self.reqd_event_state} is found")
+            self.vote(
+                voter_profile,
+                vote_profile,
+                self.vote_closure_time,
+                confirm_vote,
+                vote_exception_expected,
+                vote_wallet_exception,
+            )
 
-            # we only need to vote if no exception found
-            if not self.exception:
-                logging.info(f"Proposal process will continue until required state {self.reqd_event_state} is found")
-                self.vote(
-                    voter_profile,
-                    vote_profile,
-                    self.vote_closure_time,
-                    confirm_vote,
-                    vote_exception_expected,
-                    vote_wallet_exception,
-                )
+            # even if vote tx failed at wallet then we need to get the final proposal event for required state
 
-                # even if vote tx failed at wallet then we need to get the final proposal event for required state
+            time_to_arrive_on_data_node = 5
+            if state == "Enacted":
+                self.event_wait_time = utils.nanoseconds_to_seconds(self.enactment_time) + time_to_arrive_on_data_node
+                # https://github.com/vegaprotocol/vega/issues/8479 can lead to multiple additional block delays.
+                self.event_wait_time = self.event_wait_time + 4
+            else:
+                self.event_wait_time = utils.nanoseconds_to_seconds(self.closing_time) + time_to_arrive_on_data_node
 
-                time_to_arrive_on_data_node = 5
-                if state == "Enacted":
-                    self.event_wait_time = (
-                        utils.nanoseconds_to_seconds(self.enactment_time) + time_to_arrive_on_data_node
-                    )
-                    # https://github.com/vegaprotocol/vega/issues/8479 can lead to multiple additional block delays.
-                    self.event_wait_time = self.event_wait_time + 4
-                else:
-                    self.event_wait_time = utils.nanoseconds_to_seconds(self.closing_time) + time_to_arrive_on_data_node
-
-                self.check_event_exception(proposal_exception_expected, event_type="Proposal")
-
+            self.check_event_exception(proposal_exception_expected, event_type="Proposal")
             if self.state == self.reqd_event_state:
                 self.success = True
                 self.enacted = True if self.state == "STATE_ENACTED" else False

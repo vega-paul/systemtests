@@ -1140,6 +1140,7 @@ def test_governance_transfer_cancel_wrong_transfers(proposer, general_funding, t
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8801")
 def test_governance_transfer_cancel_not_started(proposer, general_funding, treasury_funding):
     """
     Using a governance proposal to cancel, attempts to cancel a recurring transfer which has yet to start or has
@@ -1152,8 +1153,8 @@ def test_governance_transfer_cancel_not_started(proposer, general_funding, treas
         destination_type="General",
         destination=general_funding,
         asset_id=settings.context["gov_transfer_asset"],
-        start_offset=3,
-        end_offset=3,
+        start_offset=10,
+        end_offset=12,
     )
 
     _transfer.propose(proposer)
