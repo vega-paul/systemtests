@@ -38,6 +38,7 @@ from modules.apiMod.apiMod import get_api
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.vegacapsule.network import Token, ERC20Bridge, StakingBridge
@@ -1693,6 +1694,7 @@ class Market(Proposal):
         self.liq_monitoring_triggers = liq_mon_triggers
         self.maturity = maturity
         self.oracle = oracle
+        self.liq_prov = LiquidityProvider()
 
         # setup default oracle specs
         if self.oracle is None:
@@ -1720,7 +1722,7 @@ class Market(Proposal):
 
         if self.liqProv is None:
             logging.info(f"Will build and supply default liqProv")
-            self.liqProv = marketsTrading.build_liq_profile(self.assetId)
+            self.liqProv = LiquidityProvider().build_liq_profile(self.assetId)
         else:
             # use custom liq profile whatever provided
             if self.liqProv != {}:
@@ -1734,7 +1736,7 @@ class Market(Proposal):
                 # pass supplied liq_prov therough liqprov formatter to format shapes
                 # takes dict and list ->list[list]
 
-                self.liqProv = marketsTrading.build_liq_profile(
+                self.liqProv = self.liq_prov.build_liq_profile(
                     self.liqProv.get("assetId", self.assetId),
                     commitment=self.liqProv.get("commitment", None),
                     fee=self.liqProv.get("fee", None),
@@ -1893,7 +1895,7 @@ class Market(Proposal):
 
         networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
 
-        liq_prov = ordersMod.ProvideLiquidity(
+        liq_prov = self.liq_prov.ProvideLiquidity(
             context=self.context,
             marketId=self.id,
             trader=lp_provider,

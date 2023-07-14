@@ -4,6 +4,7 @@ import logging
 import pytest
 import dateutil.parser
 
+from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
@@ -977,6 +978,7 @@ def test_opening_auction_opens(context):
 
 @pytest.mark.full
 @pytest.mark.matching_engine
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8479")
 def test_opening_auction_opens_after_enactment(context):
     """
     0026-AUCT-009
@@ -1075,6 +1077,7 @@ def test_opening_auction_no_lp_doesnt_open(context):
 
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
     _market.propose(context["valid_proposer"][0][0], state="Passed")
+    liq_prov = LiquidityProvider()
 
     expected_auction_start = _market.closing_time
     market_id = _market.id
@@ -1095,7 +1098,7 @@ def test_opening_auction_no_lp_doesnt_open(context):
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
-    ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
+    liq_prov.LiqProvisionCancellation(context, context["valid_proposer"][0][0], market_id)
 
     # submit buys, market should stay in opening auction
     order_profile_dict = [
@@ -1119,7 +1122,7 @@ def test_opening_auction_no_lp_doesnt_open(context):
         [13, "midPrice", 7],
     ]
 
-    ordersMod.ProvideLiquidity(
+    liq_prov.ProvideLiquidity(
         context,
         marketId=market_id,
         trader=trader3,
@@ -1140,6 +1143,7 @@ def test_opening_auction_too_much_opening_volume_increase_lp(context):
     A market where there is not enough liquidity to meet the opening interest will not open.
     The market will open if sufficient liquidity is staked.
     """
+    liq_prov = LiquidityProvider()
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
     _market.propose(context["valid_proposer"][0][0], state="Passed")
 
@@ -1162,7 +1166,7 @@ def test_opening_auction_too_much_opening_volume_increase_lp(context):
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
-    ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
+    liq_prov.LiqProvisionCancellation(context, context["valid_proposer"][0][0], market_id)
 
     buy_shape = [
         [7, "bestBidPrice", 5],
@@ -1173,7 +1177,7 @@ def test_opening_auction_too_much_opening_volume_increase_lp(context):
         [13, "midPrice", 7],
     ]
 
-    result = ordersMod.ProvideLiquidity(
+    result = liq_prov.ProvideLiquidity(
         context,
         marketId=market_id,
         trader=context["valid_proposer"][0][0],
@@ -1198,7 +1202,7 @@ def test_opening_auction_too_much_opening_volume_increase_lp(context):
     state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
     assert state == "TRADING_MODE_OPENING_AUCTION"
 
-    result = ordersMod.ProvideLiquidity(
+    result = liq_prov.ProvideLiquidity(
         context,
         marketId=market_id,
         trader=context["valid_proposer"][0][0],
@@ -1219,6 +1223,7 @@ def test_opening_auction_too_much_opening_volume_decrease_match(context):
     A market where there is not enough liquidity to meet the opening interest will not open.
     The market will open if sufficient orders are placed such that there will be a best bid after auction
     """
+    liq_prov = LiquidityProvider()
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
     _market.propose(context["valid_proposer"][0][0], state="Passed")
 
@@ -1241,7 +1246,7 @@ def test_opening_auction_too_much_opening_volume_decrease_match(context):
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
-    ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
+    liq_prov.LiqProvisionCancellation(context, context["valid_proposer"][0][0], market_id)
 
     buy_shape = [
         [7, "bestBidPrice", 5],
@@ -1252,7 +1257,7 @@ def test_opening_auction_too_much_opening_volume_decrease_match(context):
         [13, "midPrice", 7],
     ]
 
-    ordersMod.ProvideLiquidity(
+    liq_prov.ProvideLiquidity(
         context,
         marketId=market_id,
         trader=context["valid_proposer"][0][0],
@@ -1323,6 +1328,7 @@ def test_opening_auction_no_best_bid(context):
     A market where there is no best bid after an opening auction will not open
     The market will open if sufficient orders are cancelled such that open interest can now be covered.
     """
+    liq_prov = LiquidityProvider()
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
     _market.propose(context["valid_proposer"][0][0], state="Passed")
 
@@ -1345,7 +1351,7 @@ def test_opening_auction_no_best_bid(context):
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
-    ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
+    liq_prov.LiqProvisionCancellation(context, context["valid_proposer"][0][0], market_id)
 
     buy_shape = [
         [7, "bestBidPrice", 5],
@@ -1356,7 +1362,7 @@ def test_opening_auction_no_best_bid(context):
         [13, "midPrice", 7],
     ]
 
-    ordersMod.ProvideLiquidity(
+    liq_prov.ProvideLiquidity(
         context,
         marketId=market_id,
         trader=context["valid_proposer"][0][0],
@@ -1394,6 +1400,7 @@ def test_opening_auction_no_best_ask(context):
     A market where there is no best ask after an opening auction will not open
     The market will open if sufficient orders are placed such that there will be a best ask after auction
     """
+    liq_prov = LiquidityProvider()
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
     _market.propose(context["valid_proposer"][0][0], state="Passed")
 
@@ -1416,7 +1423,7 @@ def test_opening_auction_no_best_ask(context):
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
-    ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
+    liq_prov.LiqProvisionCancellation(context, context["valid_proposer"][0][0], market_id)
 
     buy_shape = [
         [7, "bestBidPrice", 5],
@@ -1427,7 +1434,7 @@ def test_opening_auction_no_best_ask(context):
         [13, "midPrice", 7],
     ]
 
-    ordersMod.ProvideLiquidity(
+    liq_prov.ProvideLiquidity(
         context,
         marketId=market_id,
         trader=context["valid_proposer"][0][0],

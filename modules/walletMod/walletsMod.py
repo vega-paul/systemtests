@@ -620,18 +620,11 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
         logging.info(f"Failed to login to wallet {trader=} {r.status_code} {r.text}")
         return r.text
     else:
-        stats = networkMod.get_api_statistics()
-        trx_epoch = networkMod.getEpochData().epoch.seq
-
         if check_only:
             r = wallet.checktx(req)
         else:
             r = wallet.signtx_v2(req, context["pubkeys"][trader])
-        logging.info(f"TRX request {r.request.body}")
-        logging.info(
-            f"TRX submitted in epoch {trx_epoch} block {stats.statistics.block_height} status {r.status_code} {r.reason} signed by trader/pubkey {trader}/{req['pubKey']}"
-        )
-        logging.info(f"TRX response {r.text}")
+
         if r.status_code != 200:
             logging.info(f"<{r.status_code}> {r.reason} - failed to sign tx {r.text} request {req}")
             return str(r.json())  # typically the test will assert response

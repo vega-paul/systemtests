@@ -6,9 +6,9 @@ import grpc
 import logging
 import sys
 import requests
-import yaml
 
 from vega.api.v1 import corestate_pb2 as crs
+from modules import exceptionHandler
 from settings import get_base_url, ROOT_DIR
 from data_node.api.v2 import trading_data_pb2 as trd, trading_data_pb2_grpc as trading_data_grpc
 from data_node.api.v2 import trading_data_pb2 as trd_v2, trading_data_pb2_grpc as trading_data_grpc_v2
@@ -237,29 +237,6 @@ class API:
                 i += 1
                 if i > 10:
                     break
-
-    @staticmethod
-    def fetch_latest_rest_bindings_file(yaml_loc, yaml_file):
-        """Fetches the latest REST bindings file."""
-        bindings_url = f"https://raw.github.com/vegaprotocol/vega/develop/protos/sources/data-node/{yaml_file}"
-        req = requests.get(bindings_url)
-        if req.status_code == 200:
-            with open(f"{yaml_loc}{yaml_file}", "w") as bindings_to_write:
-                bindings_to_write.write(req.text)
-            logging.info(f"Written new {bindings_url} locally for tests")
-        else:
-            raise AssertionError(f"Failed to pull github file {bindings_url}")
-
-    def get_yaml(self, yaml_loc, yaml_file):
-        self.fetch_latest_rest_bindings_file(yaml_loc, yaml_file)
-        with open(yaml_loc + yaml_file) as file:
-            rest_bindings = yaml.load(file, Loader=yaml.FullLoader)
-            logging.info(f"{rest_bindings=}")
-        selectors = {}
-        for item in rest_bindings.get("http").get("rules"):
-            selectors[item.get("selector")] = item.get("get")
-
-        return selectors
 
 
 def get_api():
@@ -736,3 +713,13 @@ def check_user_banned_response_headers(response_headers=None, ban_duration=None,
         assert int([x[1] for x in response_headers if x[0] == "ratelimit-retry-after"][0]) == ban_duration
     else:
         assert int(response_headers["Ratelimit-Retry-After"]) == ban_duration
+
+
+def catch_rpc_error(func):
+    try:
+        return func()
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL or e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e

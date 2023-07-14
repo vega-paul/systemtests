@@ -16,4 +16,4 @@ jobs:
       - uses: actions/checkout@v2
       - uses: psf/black@stable
         with:
-          options: "--line-length 120 --target-version py38 --check"
+          options: "--line-length 120 --target-version py311 --check"

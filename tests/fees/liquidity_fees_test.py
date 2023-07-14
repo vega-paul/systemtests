@@ -7,6 +7,7 @@ import pytest
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.networkMod import networkMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
@@ -22,10 +23,11 @@ def lp_order_is_active(liq_provider_order=dict) -> bool:
 
 
 def wait_for_lpo_status_active(context, party_id, market_id, timeout=10):
+    liq_prov = LiquidityProvider()
     now = time.time()
     while time.time() < now + timeout:
         try:
-            order = marketsTrading.GetLiqProvOrders(context, partyId=party_id, marketId=market_id)
+            order = liq_prov.GetLiqProvOrders(context, partyId=party_id, marketId=market_id)
             assert order["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_ACTIVE"
             return
         except:
@@ -81,8 +83,9 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
 
     # assign and provide liquidity commitments for each: insufficient, bare minimum
     commitments = [min_lp_stake - 1, min_lp_stake]
+    liq_prov = LiquidityProvider()
     # provide_liquidity and check the error message on insufficient funds
-    ordersMod.ProvideLiquidity(
+    liq_prov.ProvideLiquidity(
         context,
         market.id,
         lps[0],
@@ -93,7 +96,7 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
         sellshape=[[1, "bestOfferPrice", 0]],
         error_msg="commitment amount is too low",
     )
-    ordersMod.ProvideLiquidity(
+    liq_prov.ProvideLiquidity(
         context,
         market.id,
         lps[1],
@@ -107,8 +110,8 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     # move the market into continuous mode and check matching liquidity provision is applied
     ordersMod.reset_market(context, market.id, state_reqd="TRADING_MODE_CONTINUOUS", cancel_lps=False)
 
-    lp_orders_0 = marketsTrading.GetLiqProvOrders(context, partyId=lps[0], marketId=market.id)
-    lp_orders_1 = marketsTrading.GetLiqProvOrders(context, partyId=lps[1], marketId=market.id)
+    lp_orders_0 = liq_prov.GetLiqProvOrders(context, partyId=lps[0], marketId=market.id)
+    lp_orders_1 = liq_prov.GetLiqProvOrders(context, partyId=lps[1], marketId=market.id)
     assert not lp_order_is_active(lp_orders_0)
     assert lp_order_is_active(lp_orders_1)
 
@@ -137,7 +140,7 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     # assign and provide liquidity commitments for each: insufficient(old acceptable value) and bare minimum
     new_commitments = [min_lp_stake, new_min_lp_stake]
 
-    ordersMod.ProvideLiquidity(
+    liq_prov.ProvideLiquidity(
         context,
         market.id,
         new_lps[0],
@@ -148,7 +151,7 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
         sellshape=[[1, "bestOfferPrice", 0]],
         error_msg="commitment amount is too low",
     )
-    ordersMod.ProvideLiquidity(
+    liq_prov.ProvideLiquidity(
         context,
         market.id,
         new_lps[1],
@@ -161,14 +164,14 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     wait_for_lpo_status_active(context, new_lps[1], market.id)
 
     # check that previous LPs remain unchanged
-    lp_orders_0 = marketsTrading.GetLiqProvOrders(context, partyId=lps[0], marketId=market.id)
-    lp_orders_1 = marketsTrading.GetLiqProvOrders(context, partyId=lps[1], marketId=market.id)
+    lp_orders_0 = liq_prov.GetLiqProvOrders(context, partyId=lps[0], marketId=market.id)
+    lp_orders_1 = liq_prov.GetLiqProvOrders(context, partyId=lps[1], marketId=market.id)
     assert not lp_order_is_active(lp_orders_0)
     assert lp_order_is_active(lp_orders_1)
 
     # check that new LPs adhere to the raised minimum
-    lp_orders_new_0 = marketsTrading.GetLiqProvOrders(context, partyId=new_lps[0], marketId=market.id)
-    lp_orders_new_1 = marketsTrading.GetLiqProvOrders(context, partyId=new_lps[1], marketId=market.id)
+    lp_orders_new_0 = liq_prov.GetLiqProvOrders(context, partyId=new_lps[0], marketId=market.id)
+    lp_orders_new_1 = liq_prov.GetLiqProvOrders(context, partyId=new_lps[1], marketId=market.id)
     assert not lp_order_is_active(lp_orders_new_0)
     assert lp_order_is_active(lp_orders_new_1)
 
@@ -219,7 +222,8 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     # wait about half the step time and add some liquidity
     wait_from_timestep(timestep_start, timestep_len / 2 - 1)
     # provide the same amount of liquidity at half the distribution timestep with the second new LP to compare
-    ordersMod.ProvideLiquidity(
+    liq_prov = LiquidityProvider()
+    liq_prov.ProvideLiquidity(
         context,
         market.id,
         lp1,
@@ -307,7 +311,8 @@ def test_LP_fee(context, proposer):
         valChange="0s",
     )
 
-    ordersMod.ProvideLiquidity(
+    liq_prov = LiquidityProvider()
+    liq_prov.ProvideLiquidity(
         context,
         market.id,
         lp1,
@@ -318,7 +323,7 @@ def test_LP_fee(context, proposer):
         sellshape=[[5, "bestOfferPrice", 50]],
     )
 
-    ordersMod.ProvideLiquidity(
+    liq_prov.ProvideLiquidity(
         context,
         market.id,
         lp2,
