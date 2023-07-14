@@ -1153,8 +1153,8 @@ def test_governance_transfer_cancel_not_started(proposer, general_funding, treas
         destination_type="General",
         destination=general_funding,
         asset_id=settings.context["gov_transfer_asset"],
-        start_offset=10,
-        end_offset=12,
+        start_offset=3,
+        end_offset=3,
     )
 
     _transfer.propose(proposer)
