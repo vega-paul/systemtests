@@ -491,7 +491,7 @@ def test_rewards_after_rotation(context):
     rewardMod.setup_rewards_trader()
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
     # we want rewards to exist in the original keys account so that we can check we can transfer them after the rotation
-    rewardMod.fund_global_reward_account(context=context, token_amount=3)
+    rewardMod.fund_global_reward_account(context=context, token_amount=1)
     epoch_seq = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
     for n in networkMod.get_node_details():
@@ -504,7 +504,7 @@ def test_rewards_after_rotation(context):
         )
     # if theres something left ensure crumbs from reward pool are paid out
     # roll epoch once can still leave crumbs
-    utils.pause_until_new_epoch(no_epochs=2)  
+    utils.pause_until_new_epoch(no_epochs=2)
     assert (
         rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id) == 0
     ), f"cannot complete test reward pool is not empty, need static account balances over rotation"
