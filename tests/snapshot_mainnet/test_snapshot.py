@@ -56,6 +56,12 @@ def normalize_snapshot_from_file(file_path: str):
         if "liquidityTarget" in snapshot_part:
             normalize_for_market_id(snapshot_dict, snapshot_part, "liquidityTarget")
             continue
+        if "matchingBook" in snapshot_part:
+            normalize_for_market_id(snapshot_dict, snapshot_part, "matchingBook")
+            continue
+        if "marketPositions" in snapshot_part:
+            normalize_for_market_id(snapshot_dict, snapshot_part, "marketPositions")
+            continue
 
         snapshot_dict.update(snapshot_part)
 
@@ -93,6 +99,12 @@ def normalize_snapshot_from_file(file_path: str):
         "liquidityPendingProvisions",
         "liquidityProvisions",
         "liquidityTarget",
+        "marketTracker",
+        "matchingBook",
+        "networkParameters",
+        "notary",
+        "marketPositions",
+        "proofOfWork",
     ]
     for k in required_keys:
         assert (
@@ -185,11 +197,150 @@ def test_snapshot_loaded():
         original_mainnet_snapshot["liquidityProvisions"], new_produced_snapshot["liquidityProvisions"]
     )
     check_liquidity_target(original_mainnet_snapshot["liquidityTarget"], new_produced_snapshot["liquidityTarget"])
+    check_market_activity(original_mainnet_snapshot["marketTracker"], new_produced_snapshot["marketTracker"])
+    check_matching_book(original_mainnet_snapshot["matchingBook"], new_produced_snapshot["matchingBook"])
+    check_network_parameters(original_mainnet_snapshot["networkParameters"], new_produced_snapshot["networkParameters"])
+    check_notary(original_mainnet_snapshot["notary"], new_produced_snapshot["notary"])
+    check_market_position(original_mainnet_snapshot["marketPositions"], new_produced_snapshot["marketPositions"])
+    check_pow(original_mainnet_snapshot["proofOfWork"], new_produced_snapshot["proofOfWork"])
 
 
 # Todos:
 # - move network until new epoch is produced
 # - move network until new checkpoint is produced
+
+
+def check_pow(original: dict, new: dict):
+    logging.info("Comparing pow")
+
+    assert "blockHeight" in original
+    assert "blockHeight" in new
+    assert "blockHash" in original
+    assert "blockHash" in new
+    assert "txAtHeight" in original
+    assert "txAtHeight" in new
+
+    assert len(original["blockHeight"]) > 0
+    assert len(new["blockHeight"]) > 0
+
+    original_pow = sorted(original["blockHeight"])
+    new_pow = sorted(new["blockHeight"])
+
+    # Because we produced new blocks should be inserted to the pow
+    assert original_pow[0] < new_pow[0]
+
+    assert len(original["blockHash"]) == len(original_pow)
+    assert len(original["blockHash"]) == len(new_pow)
+
+    # TODO: Some of the transactions are lost for some reasons???
+    assert len(original["txAtHeight"]) <= len(
+        new["txAtHeight"]
+    ), "Some transactions info has been lost between snapshots"
+
+
+def check_market_position(original: dict, new: dict):
+    logging.info("Comparing market positions")
+
+    for market_id in original:
+        logging.info(f"Comparing market positions: {market_id}")
+
+        assert market_id in new
+
+        # no positions on the market
+        if "positions" not in original[market_id]:
+            assert not "positions" in new[market_id]
+            continue
+
+        original_positions = sorted(
+            original[market_id]["positions"],
+            key=lambda set: set["partyId"] + set["buySumProduct"] + set["sellSumProduct"],
+        )
+        new_positions = sorted(
+            new[market_id]["positions"], key=lambda set: set["partyId"] + set["buySumProduct"] + set["sellSumProduct"]
+        )
+
+        # TODO: positions differs
+        assert not json(original_positions, new_positions)
+
+
+def check_notary(original: dict, new: dict):
+    logging.info("Comparing notary")
+
+    assert "notarySigs" in original
+    assert "notarySigs" in new
+
+    original_notary = sorted(original["notarySigs"], key=lambda set: set["sig"])
+    new_notary = sorted(new["notarySigs"], key=lambda set: set["sig"])
+
+    assert not json_compare(original_notary, new_notary)
+
+
+def check_network_parameters(original: dict, new: dict):
+    logging.info("Comparing network parameters")
+    assert "params" in original
+    assert "params" in new
+    assert len(original["params"]) <= len(
+        new["params"]
+    ), "Original snapshot reports more network parameters than the new one"
+
+    original_network_parameters = {param["key"]: param["value"] for param in original["params"]}
+    new_network_parameters = {param["key"]: param["value"] for param in new["params"]}
+
+    lost_params = [param for param in original_network_parameters if param not in new_network_parameters]
+    unknown_params = [param for param in new_network_parameters if param not in original_network_parameters]
+    unmatched_params = [
+        {
+            "key": param,
+            "original_value": original_network_parameters[param],
+            "new_value": new_network_parameters[param],
+        }
+        for param in original_network_parameters
+        if original_network_parameters[param] != new_network_parameters[param]
+    ]
+
+    assert not lost_params, "Some of the network parameters has been lost between snapshots"
+    assert not unmatched_params, "Some of the network parameters does not match between snapshots"
+    # TODO: Should we report unknown params? Probably not because we add new parameters all the time
+
+
+def check_matching_book(original: dict, new: dict):
+    logging.info("Comparing matching book")
+
+    for market_id in original:
+        logging.info(f"Comparing matching book: {market_id}")
+        assert market_id in new
+
+        original_matching_book = original[market_id]
+        new_matching_book = new[market_id]
+
+        if not "sell" in original_matching_book:
+            assert not "sell" in new_matching_book
+            original_matching_book["sell"] = []
+            new_matching_book["sell"] = []
+        if not "buy" in original_matching_book:
+            assert not "buy" in new_matching_book
+            original_matching_book["buy"] = []
+            new_matching_book["buy"] = []
+
+        original_matching_book["sell"] = sorted(original_matching_book["sell"], key=lambda set: set["id"])
+        new_matching_book["sell"] = sorted(new_matching_book["sell"], key=lambda set: set["id"])
+        original_matching_book["buy"] = sorted(original_matching_book["buy"], key=lambda set: set["id"])
+        new_matching_book["buy"] = sorted(new_matching_book["buy"], key=lambda set: set["id"])
+
+        # TODO: price, size, remaining, updatedAt differs
+        assert not json_compare(original_matching_book, new_matching_book)
+
+
+def check_market_activity(original: dict, new: dict):
+    logging.info("Comparing market activity")
+    assert "marketActivity" in original
+    assert "marketActivity" in new
+    assert len(original["marketActivity"]) > 0, "No one market?"
+
+    original_markets = sorted(original["marketActivity"], key=lambda set: set["market"])
+    new_markets = sorted(new["marketActivity"], key=lambda set: set["market"])
+
+    assert not json_compare(original_markets, new_markets)
 
 
 def check_liquidity_target(original: dict, new: dict):
