@@ -348,12 +348,15 @@ def set_up(request, channel_setup, context):
     logging.info(st)
     logging.info("*" * len(st))
     session_start_time = time.time()
-
     logging.info(f"Scanner cleanup")
     # assert os.path.exists(VEGATOOLS), "Please ensure vegatools is available on the path."
     # logging.info(f"Using vegatools found at: {VEGATOOLS}")
     kill_vegatools()
     clean_eventscanner_dir()  # Can only do this once existing processes have been killed
+
+    if NO_DATA_NODE_TEST_CASE:
+        yield
+        return
 
     start_scanners()
 
