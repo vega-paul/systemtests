@@ -12,15 +12,15 @@ default:
 
 .PHONY: black
 black:
-	@black --line-length 120 --target-version py38 .
+	@black --line-length 120 --target-version py311 .
 
 .PHONY: blackcheck
 blackcheck:
-	@black --line-length 120 --target-version py38 --check .
+	@black --line-length 120 --target-version py311 --check .
 
 .PHONY: isort
 isort:
-	@isort --multi-line 3 --profile black --python-version 38 tests stagnet_test modules scripts
+	@isort --multi-line 3 --profile black --python-version 311 tests stagnet_test modules scripts
 
 .PHONY: buf-build
 buf-build:
