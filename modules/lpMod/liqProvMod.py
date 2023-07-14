@@ -215,7 +215,7 @@ class LiquidityProvider:
 
     def get_lp_orders_by_market_reference(self, live=True, expected_count=0, max_wait=5):
         return self._get_lp_orders(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait)
-    
+
     def get_lp_orders_by_market(self, live=True, expected_count=0, max_wait=5):
         return self._get_lp_orders(LPOrdersFilter.MARKET, live, expected_count, max_wait)
 
