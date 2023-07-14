@@ -17,7 +17,7 @@ from modules.utils.enums import LPOrdersFilter
 from modules.walletMod import walletsMod
 from vega import vega_pb2 as vega
 from vega.commands.v1 import commands_pb2 as cmd
-from settings import peggOrdRef, INVALID_TEST_ASSET_ID, default_lp_commitment, context
+from settings import peggOrdRef, INVALID_TEST_ASSET_ID, default_lp_commitment, get_context, liqProvisionDict
 
 
 class LiquidityProvider:
@@ -31,7 +31,7 @@ class LiquidityProvider:
 
         self._new_prov_wallet_response = None
         self._amend_prov_wallet_response = None
-        self.context = context
+        self._context = get_context()
         self._cancel_prov_wallet_response = None
 
         # Keep assert commented until we migrate existing tests to use new SLA
@@ -65,7 +65,9 @@ class LiquidityProvider:
         self._cancel_prov_wallet_response = response
 
     @classmethod
-    def log_and_check_lp_status(cls, lp, valid_status=["STATUS_PENDING", "STATUS_ACTIVE", "STATUS_UNDEPLOYED"]):
+    def log_and_check_lp_status(cls, lp, valid_status=["Pending", "Active", "Undeployed"]):
+        valid_status = [liqProvisionDict[status]["Name"] for status in valid_status]
+
         if "edges" in lp["liquidityProvisions"]:
             if len(lp["liquidityProvisions"]["edges"]) > 0:
                 lp_commitment = lp["liquidityProvisions"]["edges"][0]["node"]["commitmentAmount"]
@@ -85,28 +87,15 @@ class LiquidityProvider:
         else:
             logging.info(f"LP API returns empty response - no data to log")
 
-    def _build_request(self, request, commit_amount=None, fee=None, ref=None):
-        if commit_amount is not None:
-            self.commit_amount = commit_amount
-
-        if fee is not None:
-            self.fee = str(fee)
-
-        if ref is not None:
-            self.ref = ref
-
-        request.market_id = self.marketId
-
-        if self.commit_amount is not None:
-            request.commitment_amount = self.commit_amount
-
-        if self.fee is not None:
-            request.fee = self.fee
+    def _build_request(self, request_template):
+        request_template.market_id = self.marketId
+        request_template.commitment_amount = self.commit_amount
+        request_template.fee = self.fee
 
         if self.ref is not None:
-            request.reference = self.ref
+            request_template.reference = self.ref
 
-        return request
+        return request_template
 
     def _get_lp_orders(self, filter: LPOrdersFilter = LPOrdersFilter.MARKET, live=True, expected_count=0, max_wait=5):
         match filter:
@@ -160,28 +149,35 @@ class LiquidityProvider:
         )
 
         req = {"liquidityProvisionSubmission": MessageToDict(request, including_default_value_fields=True)}
-        self.new_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.trader, req)
-        logging.info(f"Liquidity provision response was: {self.new_prov_wallet_response=} ")
-
-        assert "txHash" in self.new_prov_wallet_response, "txHash missing from wallet response"
+        self.new_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.trader, self.req)
+        logging.info(f"New liquidity provision response is: {self.new_prov_wallet_response=} ")
         walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
 
-    def cancel_provision(self):
+    def cancel_provision(self, error_msg=None):
         logging.info(f"Cancel liquidity provision {self.marketId=} {self.trader=}")
 
         submission = cmd.LiquidityProvisionCancellation(market_id=self.marketId)
         req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
-        self.cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.trader, req)
-
-        assert "txHash" in self._cancel_prov_wallet_response, "txHash missing from wallet response"
-        walletsMod.verify_wallet_response(self.cancel_prov_wallet_response)
+        self.cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.trader, req)
+        logging.info(f"Cancel liquidity provision response is: {self.cancel_prov_wallet_response=} ")
+        walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
 
     def amend_provision(
         self,
         commit_amount=None,
         fee=None,
         ref=None,
+        error_msg=None,
     ):
+        if commit_amount is not None:
+            self.commit_amount = commit_amount
+
+        if fee is not None:
+            self.fee = str(fee)
+
+        if ref is not None:
+            self.ref = ref
+
         request_template = cmd.LiquidityProvisionAmendment()
         request = self._build_request(request_template, commit_amount, fee, ref)
         logging.info(
@@ -189,10 +185,9 @@ class LiquidityProvider:
         )
 
         req = {"liquidityProvisionAmendment": MessageToDict(request, including_default_value_fields=True)}
-        self.amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.trader, req)
-
-        assert "txHash" in self._amend_prov_wallet_response, "txHash missing from wallet response"
-        walletsMod.verify_wallet_response(self._amend_prov_wallet_response)
+        self.amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.trader, req)
+        logging.info(f"Amend liquidity provision response is: {self.cancel_prov_wallet_response=} ")
+        walletsMod.verify_wallet_response(self._amend_prov_wallet_response, error_msg)
 
     def cancel_additional_lps_on_market(self):
         """
@@ -211,8 +206,8 @@ class LiquidityProvider:
                 default_lp = lp
                 continue
             assert lp["id"] != first_id
-            lp_trader = utils.inverse_trader_lookup(self.context, lp["partyId"])
-            self.CancelProvision(self.context, lp_trader, marketId=self.marketId)
+            lp_trader = utils.inverse_trader_lookup(self._context, lp["partyId"])
+            self.CancelProvision(self._context, lp_trader, marketId=self.marketId)
         return default_lp
 
     def get_lp_orders_by_market_trader(self, live=True, expected_count=0, max_wait=5):
