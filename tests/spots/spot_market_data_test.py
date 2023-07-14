@@ -40,7 +40,7 @@ def test_spot_market_data(context, proposer, spot_order_vol_price):
     sell_size, sell_price = spot_order_vol_price[2], spot_order_vol_price[3]
 
     # set buy and sel traders
-    traders = marketsTrading.trader_deposits(
+    traders = marketsTrading.traders(
         count=2,
         asset_to_deposit=["base_asset", "quote_asset"],
         deposit_amount=[buy_price * buy_size * 5, sell_price * sell_size * 5],

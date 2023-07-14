@@ -33,7 +33,8 @@ def test_spot_market(context, spot_market, spot_order_vol_price):
     Create a Spot for any quote_asset / base_asset pair that are configured in Vega (0080-SPOT-001)
     """
 
-    traders = marketsTrading.trader_deposits(
+    traders = marketsTrading.traders(
+        context,
         count=2,
         asset_to_deposit=["base_asset", "quote_asset"],
         trader_type="SPOT_TRADERS",
@@ -81,7 +82,8 @@ def test_submit_multiple_spot_orders(context, spot_market):
     multiple traders placing orders to spot market
     """
 
-    traders = marketsTrading.trader_deposits(
+    traders = marketsTrading.traders(
+        context,
         count=6,
         trader_type="SPOT_TRADERS",
         asset_to_deposit=["base_asset", "quote_asset"],
@@ -257,7 +259,8 @@ def test_spot_no_funds_general_account(context, spot_market):
     astsMod.create_asset(context, asset_name="no_value_asset1")
     astsMod.create_asset(context, asset_name="no_value_asset2")
 
-    traders = marketsTrading.trader_deposits(
+    traders = marketsTrading.traders(
+        context,
         count=2,
         trader_type="SPOT_TRADERS_NO_FUNDS",
         asset_to_deposit=["no_value_asset1", "no_value_asset2"],

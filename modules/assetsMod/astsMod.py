@@ -69,8 +69,6 @@ def GetWithdrawalsForParty(context, partyId=None):
         assert False, "Unable to submit Deposits request for the party"
 
 
-
-
 def deposit_asset(
     context=None, t_dict=None, trader_id=None, pubKey=None, asset_id=None, amount=None, add_precision=True, eth_index=0
 ):
@@ -331,9 +329,6 @@ def create_asset(context, state="Enacted", asset_name="AssetID", stakeholder_typ
     context[asset_name] = assetId
     logging.info(f"Create Asset [{asset_name}]  - complete")
     return assetId
-
-
-
 
 
 def deposit_assets(context, partys, asset="AssetID"):

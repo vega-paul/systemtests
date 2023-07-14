@@ -176,8 +176,8 @@ class SpotMarket(BaseMarket):
             self.submit_price_orders_volume()
 
     def submit_price_orders_volume(self):
-        self.auction_traders = marketsTrading.trader_deposits(
-            count=2, trader_type="AUCTION_TRADERS", asset_to_deposit=[self.base_asset, self.quote_asset]
+        self.auction_traders = marketsTrading.traders(
+            self.context, count=2, trader_type="AUCTION_TRADERS", asset_to_deposit=[self.base_asset, self.quote_asset]
         )
         self.submit_spot_crossing_orders()
 
