@@ -165,8 +165,14 @@ def traders(
 
 
 @pytest.fixture(scope="function")
-def spot_traders():
-    return marketsTrading.trader_deposits(count=2, asset_to_deposit=["base_asset", "quote_asset"])
+def spot_traders(context):
+    return marketsTrading.traders(
+        context,
+        count=2,
+        asset_to_deposit=["base_asset", "quote_asset"],
+        new_trader_set=True,
+        trader_type="spot_traders",
+    )
 
 
 @pytest.fixture(scope="function")

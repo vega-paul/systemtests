@@ -16,7 +16,6 @@ from vega import (
 from vega.commands.v1 import commands_pb2 as cmd
 
 from modules.marketTrad import marketsTrading
-from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from settings import get_context, PROPOSAL_BASE_TIME
@@ -28,6 +27,7 @@ class SpotMarketProposal(Proposal):
     """
 
     _needs_validation_timestamp = False
+    TAGS = ["asset_class:n/a", "product:spot"]
 
     def __init__(
         self,
@@ -79,7 +79,7 @@ class SpotMarketProposal(Proposal):
         self.pos_dec = pos_dec
         self.time_window = time_window
         self.scaling_factor = scaling_factor
-        self.auction_price = auction_price
+        # self.auction_price = auction_price
         self.sla_price_range = sla_price_range
         self.sla_commitment_min_time_fraction = sla_commitment_min_time_fraction
         self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
@@ -91,18 +91,14 @@ class SpotMarketProposal(Proposal):
             self.base_asset = "base_asset"
         else:
             self.base_asset_id = base_asset
-            # self.base_asset = next((key for key, value in settings.context.items() if value == self.base_asset_id))
         if quote_asset is None:
             self.quote_asset_id = self.context["quote_asset"]
             self.quote_asset = "quote_asset"
         else:
             self.quote_asset_id = quote_asset
-            # self.quote_asset = next((key for key, value in settings.context.items() if value == self.quote_asset_id))
-
         self.spot_product = gov.SpotProduct(
             base_asset=self.base_asset_id, quote_asset=self.quote_asset_id, name=self.ins_name
         )
-        self.tags = ["asset_class:n/a", "product:spot"]
 
     def generate_submission(self):
         logging.info("Generate submission called for submitting new spot market")
@@ -124,7 +120,7 @@ class SpotMarketProposal(Proposal):
                         ),
                         decimal_places=self.dec,
                         position_decimal_places=self.pos_dec,
-                        metadata=self.tags,
+                        metadata=SpotMarketProposal.TAGS,
                         target_stake_parameters=mrkt.TargetStakeParameters(
                             time_window=self.time_window,
                             scaling_factor=self.scaling_factor,
@@ -189,7 +185,7 @@ class SpotMarket(BaseMarket):
             {
                 "market": self.id,
                 "size": 1,
-                "price": self.proposal.auction_price,
+                "price": auction_price,
                 "side": "Buy",
                 "trader": self.auction_traders[0],
                 "tforce": "GTC",
@@ -197,7 +193,7 @@ class SpotMarket(BaseMarket):
             {
                 "market": self.id,
                 "size": 1,
-                "price": self.proposal.auction_price,
+                "price": auction_price,
                 "side": "Sell",
                 "trader": self.auction_traders[1],
                 "tforce": "GTC",

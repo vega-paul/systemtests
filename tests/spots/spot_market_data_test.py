@@ -1,28 +1,22 @@
 import logging
 import pytest
-import settings
 from modules.assetsMod import astsMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.spotMod import spotMod
-from modules.utils import utils
 
 
-@pytest.fixture(autouse=True)
-def spot_setup():
-    asset_dict = [{"asset_name": "base_asset"}, {"asset_name": "quote_asset"}]
-    asset_workers = utils.submit_to_pool(settings.get_context(), astsMod.create_asset, asset_dict, send_context=True)
-    settings.context["base_asset"] = asset_workers[0]
-    settings.context["quote_asset"] = asset_workers[1]
-    astsMod.create_asset(
-        context,
-    )
+@pytest.fixture(scope="module")
+def spot_assets(context):
+    base_asset = (astsMod.create_asset(context=context, asset_name="base_asset"),)
+    quote_asset = (astsMod.create_asset(context=context, asset_name="quote_asset"),)
+    return [base_asset, quote_asset]
 
 
 @pytest.mark.spot
 @pytest.mark.full
 @pytest.mark.parametrize("spot_order_vol_price", [(1, 100, 2, 200), (100, 150, 200, 250), (10, 1000, 20, 2000)])
-def test_spot_market_data(context, proposer, spot_order_vol_price):
+def test_spot_market_data(context, spot_assets, proposer, spot_order_vol_price, spot_traders):
     """
     best bid price, best volume, best offer price, best offer volume, mid-price changes
     when orders are submitted with difference prices and at different intervals
@@ -39,15 +33,7 @@ def test_spot_market_data(context, proposer, spot_order_vol_price):
     buy_size, buy_price = spot_order_vol_price[0], spot_order_vol_price[1]
     sell_size, sell_price = spot_order_vol_price[2], spot_order_vol_price[3]
 
-    # set buy and sel traders
-    traders = marketsTrading.traders(
-        count=2,
-        asset_to_deposit=["base_asset", "quote_asset"],
-        deposit_amount=[buy_price * buy_size * 5, sell_price * sell_size * 5],
-        new_trader_set=True,
-    )
-
-    trader_sell, trader_buy = traders[0], traders[1]
+    trader_sell, trader_buy = spot_traders[0], spot_traders[1]
 
     spot_order_profile = [
         {
@@ -122,5 +108,5 @@ def submit_orders(order_profile, market_id):
     """
     submit orders to pool
     """
-    submit_orders = ordersMod.submit_limit_orders_to_pool(order_profile)
+    ordersMod.submit_limit_orders_to_pool(order_profile)
     return marketsTrading.get_market_data(marketId=market_id)
