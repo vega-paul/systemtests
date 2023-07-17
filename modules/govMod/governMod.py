@@ -235,7 +235,7 @@ class Proposal:
         if self.tx_error:
             return  # if tx_error occurs then we must return here
         if self.exception:
-            return  # proposal events not found
+            return  # unexpected exception - just return
 
         # we found event for required ref and state
         # no exception/spam or tx_error
@@ -262,7 +262,7 @@ class Proposal:
 
         if no_vote:
             return
-        if state in ["Enacted", "Passed", "Declined"]:
+        if state in ["Enacted", "Passed", "Declined", "Rejected"]:
             # move reqd_event_state to end state
             self.reqd_event_state = utils.proposalStateDict[reqd_state].get("Name")
             logging.info(f"Proposal process will continue until required state {self.reqd_event_state} is found")
@@ -577,8 +577,8 @@ class Proposal:
 
         # if exception did occur and not expected then fail else just return updated object
         if self.tx_error is not None or len(event_thread.result) == 0:
-            self.exception = True
             if exception_expected is False:
+                self.exception = True
                 raise AssertionError(
                     f"Exception is not expected but occurred anyway...\n\n"
                     f"state={self.state} "
@@ -590,7 +590,7 @@ class Proposal:
                 )
             else:
                 logging.info(
-                    f"Exception is possibly expected and we found \n\n"
+                    f"Exception is expected and we found \n\n"
                     f"rejection_reason={self.rejection_reason} "
                     f"error_details={self.error_details} "
                     f"declined_reason={self.declined_reason}"

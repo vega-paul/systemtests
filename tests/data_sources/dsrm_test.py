@@ -306,10 +306,10 @@ def test_reject_duplicated_or_filtered_out_messages(context, proposer):
 @pytest.mark.full
 @pytest.mark.oracles
 @pytest.mark.parametrize(
-    "condition, value",
-    [("GtThan", "1660832450"), ("LessThan", "1660832470"), ("LessThanEqual", "1660832460"), ("Equals", "1660832460")],
+    "condition",
+    ["GtThan", "LessThan", "LessThanEqual", "Equals"],
 )
-def test_open_oracle(context, proposer, condition, value):
+def test_open_oracle(context, proposer, condition):
     """
     Coinbase/open oracle group
     0046-DSRM-012
@@ -386,7 +386,7 @@ def test_open_oracle(context, proposer, condition, value):
     # open oracles are determined by submitting an ethereum address filter
     oracle = governMod.Oracle(
         term_data_source_spec_type="open",
-        term_filter_condition="GtThanEqual",
+        term_filter_condition=condition,
         term_filter_value=timestamp_termination,
         term_key_name="vegaprotocol.builtin.timestamp",
         open_oracle_keys=[COINBASE_KEY],
@@ -402,8 +402,11 @@ def test_open_oracle(context, proposer, condition, value):
         oracle=oracle,
     )
     if condition in ["LessThan", "LessThanEqual"]:
-        exception = "data source spec time value is used with 'less than' or 'less than equal'"
-        _market.propose(proposer, state="Rejected", proposal_exception_expected=exception)
+        _market.propose(proposer, state="Rejected", proposal_exception_expected=True)
+        assert (
+            _market.error_details
+            == "data source spec time value is used with 'less than' or 'less than equal' condition"
+        )
     else:
         _market.propose(proposer)
 
