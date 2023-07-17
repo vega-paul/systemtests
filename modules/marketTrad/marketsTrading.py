@@ -2021,11 +2021,17 @@ def traders(
     new_trader_set = new_trader_set
     deposit = deposit and not USE_CACHE
 
-    if type(asset_to_deposit) == list and type(deposit_amount) == int:
+    if type(asset_to_deposit) == list and (type(deposit_amount) == int or type(deposit_amount) == float):
         deposit_amount = [deposit_amount] * len(asset_to_deposit)
     if type(asset_to_deposit) == list and type(deposit_amount) == list:
         assert len(asset_to_deposit) == len(deposit_amount), f"Unequal deposits and assets supplied"
-    if type(deposit_amount) == int and type(asset_to_deposit) == str:  # convert to list
+    # if not list and None, convert to list
+    if (
+        type(deposit_amount) != list
+        and type(asset_to_deposit) != list
+        and deposit_amount is not None
+        and asset_to_deposit is not None
+    ):
         deposit_amount = [deposit_amount]
         asset_to_deposit = [asset_to_deposit]
 
@@ -2057,8 +2063,7 @@ def traders(
         [context[trader_type].append(utils.setup_quick_user(context)[0]) for _ in range(count)]
 
     traders_to_top_up = context[trader_type][:count]
-    build_list = [(u, deposit_amount) for u in traders_to_top_up]
-    if deposit:
+    if deposit and asset_to_deposit:
         deposit_matrix = [
             {"trader_id": t, "amount": d, "asset_id": context[a]}
             for a, d in zip(asset_to_deposit, deposit_amount)
@@ -2067,7 +2072,7 @@ def traders(
         utils.submit_to_pool(context, astsMod.deposit_asset, deposit_matrix)
         logging.info(f"Trader processing - {deposit_matrix=}")
     else:
-        logging.info(f"No deposit {deposit=}")
+        logging.info(f"No deposit {deposit=} and asset {asset_to_deposit=}")
     logging.info(f"Trader processing - complete")
     return traders_to_top_up
 
