@@ -71,7 +71,7 @@ def test_spot_market(
 
 @pytest.mark.spot
 @pytest.mark.full
-def test_amend_spot_order(context, spot_market, spot_traders):
+def test_amend_spot_order(context, spot_assets, spot_market, spot_traders):
     """
     order amend
     """
@@ -128,7 +128,7 @@ def test_amend_spot_order(context, spot_market, spot_traders):
 
 @pytest.mark.spot
 @pytest.mark.full
-def test_spot_order_cancel(context, spot_market, spot_traders):
+def test_spot_order_cancel(context, spot_assets, spot_market, spot_traders):
     """
     An order cancelled by orderID+marketID+partyID will be removed from the order book
     and an order update message will be emitted (0033-OCAN-001)
