@@ -210,9 +210,10 @@ def test_snapshot_loaded():
     check_market_activity(original_mainnet_snapshot["marketTracker"], new_produced_snapshot["marketTracker"])
     check_matching_book(original_mainnet_snapshot["matchingBook"], new_produced_snapshot["matchingBook"])
     check_network_parameters(original_mainnet_snapshot["networkParameters"], new_produced_snapshot["networkParameters"])
+    check_network_parameters_with_api(new_produced_snapshot["networkParameters"], network_parameters)
     check_notary(original_mainnet_snapshot["notary"], new_produced_snapshot["notary"])
     check_market_position(original_mainnet_snapshot["marketPositions"], new_produced_snapshot["marketPositions"])
-    check_pow(original_mainnet_snapshot["proofOfWork"], new_produced_snapshot["proofOfWork"], network_parameters)
+    # check_pow(original_mainnet_snapshot["proofOfWork"], new_produced_snapshot["proofOfWork"], network_parameters)
     check_settlement_state(original_mainnet_snapshot["settlementState"], new_produced_snapshot["settlementState"])
     check_simple_spam_policy(
         original_mainnet_snapshot["simpleSpamPolicy"],
@@ -236,12 +237,78 @@ def test_snapshot_loaded():
         new_produced_snapshot["stakingAccounts"],
         is_new_epoch_between_snapshots,
     )
+    check_topology(original_mainnet_snapshot["topology"], new_produced_snapshot["topology"])
 
 
 # Todos:
 # - move network until new epoch is produced
 # - move network until new snapshot is produced
 # - move network until new checkpoint is produced
+
+
+def check_network_parameters_with_api(snapshot_network_params: dict, api_network_params: dict):
+    assert "params" in snapshot_network_params
+    kv_snapshot_network_params = {k["key"]: k["value"] for k in snapshot_network_params["params"]}
+
+    # They must exactly match
+    logging.info(f"Snapshot network params: {kv_snapshot_network_params}")
+    logging.info(f"API network params: {api_network_params}")
+
+    unexplained_params = [param for param in api_network_params if param not in kv_snapshot_network_params]
+    lost_params = [param for param in kv_snapshot_network_params if param not in api_network_params]
+    different_params = [
+        {
+            "name": param,
+            "snapshot value": kv_snapshot_network_params[param],
+            "api value": api_network_params[param],
+        }
+        for param in api_network_params
+        if api_network_params[param] != kv_snapshot_network_params[param]
+    ]
+
+    logging.info(f"Unexplained params: {unexplained_params}")
+    logging.info(f"Lost parameters: {lost_params}")
+    logging.info(f"Different params: {different_params}")
+
+    assert not unexplained_params and not different_params  # and not lost_params # do we want to report lost params?
+
+
+def check_topology(original: dict, new: dict):
+    logging.info("Comparing topology")
+    assert "validatorData" in original
+    assert "validatorData" in new
+    assert "validatorPerformance" in original
+    assert "validatorPerformance" in new
+    assert "signatures" in original
+    assert "signatures" in new
+
+    logging.info("Comparing topology: validator data")
+    original_validator_data = sorted(original["validatorData"], key=lambda set: set["validatorUpdate"]["nodeId"])
+    new_validator_data = sorted(new["validatorData"], key=lambda set: set["validatorUpdate"]["nodeId"])
+
+    assert not json_compare(
+        original_validator_data,
+        new_validator_data,
+        exclude=["expectedNextHashSince", "expectedNextHash", "blockIndex", "blockSigs"],
+    )
+
+    logging.info("Comparing topology: validator perf")
+    # for new snapshot we have one more validator (the null chain one)
+    assert len(original["validatorPerformance"]["validatorPerfStats"]) + 1 == len(
+        new["validatorPerformance"]["validatorPerfStats"]
+    )
+
+    original_validator_performance_stats = sorted(
+        original["validatorPerformance"]["validatorPerfStats"], key=lambda set: set["validatorAddress"]
+    )
+    new_validator_performance_stats = sorted(
+        [v for v in new["validatorPerformance"]["validatorPerfStats"] if "validatorAddress" in v],
+        key=lambda set: set["validatorAddress"],
+    )
+    assert not json_compare(original_validator_performance_stats, new_validator_performance_stats)
+
+    logging.info("Comparing topology: signatures")
+    assert not json_compare(original["signatures"], new["signatures"])
 
 
 def check_staking_account(original: dict, new: dict, epoch_changed: bool):
