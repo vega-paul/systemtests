@@ -1605,22 +1605,23 @@ def wait_for_orders_count(market_id, exp_count, order_side=None, order_price=Non
     ), f"Unable to match orders by side={order_side} and price={order_price} count of '{len(market_orders_by_side_and_price)}' with expected value {exp_count}"
 
 
-def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=False):
+def get_market_state(market_id):
+    """Returns the state of the specified market"""
     market = get_market(market_id)
-    state = None
-    if "state" in market:
-        state = market["state"]
+    return market["state"]
+
+
+def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=False):
+    state = get_market_state(market_id)
     logging.info(f"State is currently: {state} {market_id}")
     c = 0
     start = time.time()
     while time.time() <= start + timeout:
-        market = get_market(market_id)
-        if "state" in market:
-            state = market["state"]
-            if state == expected_state:
-                logging.info(f"Reached expected state: {state} {market_id}")
-                if not wait_timeout:
-                    break
+        state = get_market_state(market_id)
+        if state == expected_state:
+            logging.info(f"Reached expected state: {state} {market_id}")
+            if not wait_timeout:
+                break
         time.sleep(0.2)
         c += 1
         if c % 5 == 0:
@@ -1634,6 +1635,25 @@ def wait_for_market_terminated(market_id, timeout=10):
 
 def wait_for_market_settled(market_id, timeout=30):
     wait_for_market_state(market_id, "STATE_SETTLED", timeout=timeout)
+
+
+def find_market_state_event(market_id, state):
+    evts = utils.scan_events(
+        busEventTypeDict.get("MarketUpdated")["Name"],
+        marketId=market_id,
+        search_list=f'"state":"{state}"',
+        rows_reqd=1,
+    )
+    assert len(evts) == 1, f"Did not find expected settled events for market: {evts}"
+    return evts[0]
+
+
+def find_market_settled_event(market_id):
+    return find_market_state_event(market_id, state="STATE_SETTLED")
+
+
+def find_market_cancelled_event(market_id):
+    return find_market_state_event(market_id, state="STATE_CANCELLED")
 
 
 def wait_for_party_position(context, trader, expected_val, posFld, timeout=10):  # used in obsolete test
@@ -2163,3 +2183,26 @@ def get_market_volume_for_price(market_id=None, price=None, side="buy"):
         if market_depth[side][i]["price"] == str(price):
             return int(market_depth[side][i]["volume"])
     return 0
+
+
+def wait_til_successor_window_passed(market_id):
+    val = networkMod.get_network_param("market.liquidity.successorLaunchWindowLength").network_parameter.value
+    assert val[-1] == "s", f"Function only equipped to deal with seconds. Fix if you need others!"
+    window_length = int(val[:-1])
+    state = get_market_state(market_id)
+    if state == "STATE_SETTLED":
+        event = find_market_settled_event(market_id)
+    elif state == "STATE_CANCELLED":
+        event = find_market_cancelled_event(market_id)
+    else:
+        raise AssertionError(f"Function doesn't know how to measure in current state: {state}")
+    close_time_string = utils.get_vegatime_for_block_event(event)
+    close_time = utils.vega_time_to_timetstamp(close_time_string)
+    window_expire_time = close_time + window_length
+    logging.info(f"Successor window expires in {int(time.time()-window_expire_time)}. Waiting...")
+    assert (
+        window_expire_time - utils.nanoseconds_to_seconds(networkMod.get_vega_time()) < 60
+    ), f"Is this a mistake? Seems like a long time to wait."
+    while utils.nanoseconds_to_seconds(networkMod.get_vega_time()) <= window_expire_time:
+        time.sleep(0.2)
+    logging.info(f"Window should be expired.")
