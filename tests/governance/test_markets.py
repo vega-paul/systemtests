@@ -455,6 +455,7 @@ def test_successor_market_with_invalid_parent_fails(context, proposer):
 
 @pytest.mark.successor_markets
 @pytest.mark.markets
+@pytest.mark.smoke
 @pytest.mark.full
 def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
     """
