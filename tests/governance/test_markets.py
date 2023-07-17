@@ -129,7 +129,7 @@ def test_mkt_asset_diff_precision(context, roll_epoch):
 
     proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer, dec=19, assetId=context["asset_precision_12"])
-    market.propose(proposer, proposal_exception_expected=True)
+    market.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert "market cannot have more decimal places than assets" in market.tx_error
     assert market.rejection_reason == "PROPOSAL_ERROR_TOO_MANY_MARKET_DECIMAL_PLACES"
 
