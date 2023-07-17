@@ -104,14 +104,10 @@ def check_for_network_errors():
         nodes = [n for n in nodes if int(n.statistics(as_json=True)["blockHeight"]) <= current_block]
 
         try:
-            desired_date_precision = 26  # Vega sometimes strips/adds precision
             node_block_times = [
                 (
                     n,
-                    datetime.strptime(
-                        n.statistics(as_json=True)["vegaTime"][:desired_date_precision].strip("Z"),
-                        "%Y-%m-%dT%H:%M:%S.%f",
-                    ).timestamp(),
+                    utils.vega_time_to_timetstamp(n.statistics(as_json=True)["vegaTime"]),
                 )
                 for n in nodes
             ]
