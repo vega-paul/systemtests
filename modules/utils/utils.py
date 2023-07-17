@@ -840,9 +840,22 @@ def get_epoch_for_event(event):
     raise AssertionError(f"Could not find epoch for event")
 
 
+def get_vegatime_for_block_height(height):
+    """Returns the vegatime time of the block at the given height."""
+    block_event = scan_events(
+        busEventTypeDict.get("BeginBlock")["Name"],
+        search_list=f'"id":"{height}-1',
+        rows_reqd=1,
+    )
+    return get_vegatime_for_block_event(block_event)
+
+
 def get_vegatime_for_block_event(event):
-    """Returns the vegatime of the block."""
-    json_dict = json.loads(event)
+    """Returns the vegatime of the block. Provided event must either be the event string or json dict."""
+    if isinstance(event, str):
+        json_dict = json.loads(event)
+    else:
+        json_dict = event
     event_block_height = int(json_dict["id"].split("-")[0])
     from modules.utils.tendermint import block_details
 

@@ -946,19 +946,26 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
     """
     0081-SUCM-018 - Propose a successor market which specifies a parent which is settled, and for which the successor time window has expired. The proposal is declined.
     """
+    if terminate_in == "continuous":
+        continuous_case = True
+    else:
+        assert terminate_in == "auction"
+        continuous_case = False
+
     # Ensure param set low so that we can't do it.
-    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="5s")
+    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="7s")
     parent = Market(context, proposer=proposer)
     parent.propose(proposer)
 
-    if terminate_in == "continuous":
+    if continuous_case:
         ordersMod.reset_market(context, parent.id)
-    else:
-        assert terminate_in == "auction"
 
     # Terminate and settle market
     parent.oracle.send_termination_value("True")
     parent.oracle.send_settlement_data(500)
+
+    if not continuous_case:
+        marketsTrading.wait_for_market_state(parent.id, expected_state="STATE_CANCELLED")
 
     # Propose one market and see what happens once the expiry window has passed.
     child1 = Market(
@@ -969,9 +976,13 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
         closeTimeOffset=5,
         enactTimeOffset=6,
     )
-    child1.propose(proposer, state="Open")
+    child1.propose(
+        proposer, state="Open" if continuous_case else "Rejected", proposal_exception_expected=not continuous_case
+    )
+
     # Manually vote so that the proposal will pass once the window expires. We can check it succeeds without the parent
-    child1.vote()
+    if continuous_case:
+        child1.vote()
 
     marketsTrading.wait_til_successor_window_passed(parent.id)
     # Propose another
@@ -980,12 +991,13 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
     assert child2.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
     assert f"market to succeed does not exist" in child2.error_details
 
-    # Check child 1 is valid, can leave opening auction, and does not list "parent" as parent.
-    ordersMod.reset_market(context, child1.id)
-    successor_markets = marketsTrading.list_successor_markets(child1.id)["successorMarkets"]["edges"]
-    assert len(successor_markets) == 1
-    assert successor_markets[0]["node"]["market"]["id"] == child1.id
-    assert "parentMarketId" not in successor_markets[0]["node"]["market"]
+    if continuous_case:
+        # Check child 1 is valid, can leave opening auction, and does not list "parent" as parent.
+        ordersMod.reset_market(context, child1.id)
+        successor_markets = marketsTrading.list_successor_markets(child1.id)["successorMarkets"]["edges"]
+        assert len(successor_markets) == 1
+        assert successor_markets[0]["node"]["market"]["id"] == child1.id
+        assert "parentMarketId" not in successor_markets[0]["node"]["market"]
 
 
 @pytest.mark.successor_markets

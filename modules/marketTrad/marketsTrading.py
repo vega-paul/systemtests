@@ -1608,8 +1608,7 @@ def wait_for_orders_count(market_id, exp_count, order_side=None, order_price=Non
 def get_market_state(market_id):
     """Returns the state of the specified market"""
     market = get_market(market_id)
-    if "state" in market:
-        return market["state"]
+    return market["state"]
 
 
 def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=False):
@@ -2197,13 +2196,13 @@ def wait_til_successor_window_passed(market_id):
         event = find_market_cancelled_event(market_id)
     else:
         raise AssertionError(f"Function doesn't know how to measure in current state: {state}")
-    close_time = utils.get_vegatime_for_block_event(event)
-    close_time = utils.vega_time_to_timetstamp(close_time)
+    close_time_string = utils.get_vegatime_for_block_event(event)
+    close_time = utils.vega_time_to_timetstamp(close_time_string)
     window_expire_time = close_time + window_length
     logging.info(f"Successor window expires in {int(time.time()-window_expire_time)}. Waiting...")
     assert (
         window_expire_time - utils.nanoseconds_to_seconds(networkMod.get_vega_time()) < 60
     ), f"Is this a mistake? Seems like a long time to wait."
-    while utils.nanoseconds_to_seconds(networkMod.get_vega_time()) < window_expire_time:
+    while utils.nanoseconds_to_seconds(networkMod.get_vega_time()) <= window_expire_time:
         time.sleep(0.2)
     logging.info(f"Window should be expired.")
