@@ -1286,7 +1286,7 @@ def GetTradesForMarket(marketId, wait=5, expected_count=None):
             if expected_count is not None:
                 if len(found_trades) == expected_count:
                     end = time.time()
-                    logging.info(f"Reached {expected_count=} trades in {end-now}s")
+                    logging.info(f"Reached {expected_count=} trades in {end - now}s")
                     return found_trades
                 else:
                     if c % 5 == 0:
@@ -1465,7 +1465,7 @@ def market_check(marketId, reqd_state="TRADING_MODE_CONTINUOUS"):
         c += 1
         if c % 5 == 0:
             logging.info(
-                f"[Market state mismatch] Still waiting for market to reach state {reqd_state} {time.time()-now}s......."
+                f"[Market state mismatch] Still waiting for market to reach state {reqd_state} {time.time() - now}s......."
             )
         time.sleep(0.2)
 
@@ -2025,6 +2025,9 @@ def traders(
         deposit_amount = [deposit_amount] * len(asset_to_deposit)
     if type(asset_to_deposit) == list and type(deposit_amount) == list:
         assert len(asset_to_deposit) == len(deposit_amount), f"Unequal deposits and assets supplied"
+    if type(deposit_amount) == int and type(asset_to_deposit) == str:  # convert to list
+        deposit_amount = [deposit_amount]
+        asset_to_deposit = [asset_to_deposit]
 
     # Deposit = None is default, which means deposit if new, don't if old. In that case, leave the default
     # deposit amount.
