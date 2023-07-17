@@ -1157,10 +1157,10 @@ def test_governance_transfer_cancel_not_started(proposer, general_funding, treas
         start_offset=6,
         end_offset=6,
         closeTimeOffset=5,
-        enactTimeOffset=15
+        enactTimeOffset=15,
     )
 
-    _transfer.propose(proposer, state="Passed") # enactment is 20s
+    _transfer.propose(proposer, state="Passed")  # enactment is 20s
     _cancel_transfer = GovernanceTransfer(transfer_id=_transfer.id)
 
     # cancel before proposal enacted - rejected
