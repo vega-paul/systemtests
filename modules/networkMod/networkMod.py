@@ -50,10 +50,24 @@ from vega.commands.v1 import validator_commands_pb2 as validator_cmd
 import vega.commands.v1.signature_pb2 as signature_proto
 import vega.api.v1.core_pb2 as core_proto
 
+import vega.api.v1.corestate_pb2 as corestate_proto
+
 api = get_api()
 
 CURR_DIR = pathlib.Path(__file__).parent
 BASE_TOKEN_SOL_SOURCE = pathlib.Path(CURR_DIR, "Base_Faucet_Token.sol")
+
+def core_network_parameters():
+    """
+    Return the network-parameters dictionary from the corestate GRPC endpoint.
+    This API call does not require data-node and may be usefull for null-chain
+    use-cases
+    """
+    client = api.grpc_stub_trd_corestate
+    req = corestate_proto.ListNetworkParametersRequest()
+    parameters = client.ListNetworkParameters(req)
+
+    return {v.key: v.value for v in parameters.network_parameters}
 
 
 def eth_create_account(token, tokens=0):
@@ -330,13 +344,7 @@ def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_
     abi = contract_interface["abi"]
     TokenContract = get_w3().eth.contract(abi=abi, bytecode=bytecode)
     logging.info("Deploying token contract")
-    tx_hash = TokenContract.constructor(
-        name,
-        symbol,
-        decimals,
-        total_supply,
-        faucet_amount,
-    ).transact(
+    tx_hash = TokenContract.constructor(name, symbol, decimals, total_supply, faucet_amount,).transact(
         {
             "from": get_w3().eth.accounts[0],
         }
