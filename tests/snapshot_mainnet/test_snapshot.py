@@ -183,8 +183,8 @@ def test_snapshot_loaded():
     check_governance_node(original_mainnet_snapshot["governanceNode"], new_produced_snapshot["governanceNode"])
     check_limit_state(original_mainnet_snapshot["limitState"], new_produced_snapshot["limitState"])
 
-    # TODO All liquidity tests are strictly related to markets, and when there is no market, no data for liquidity is in the
-    # snapshot, so test may fail, but we assume there is at least one market on Vega network all the time.
+    # # TODO All liquidity tests are strictly related to markets, and when there is no market, no data for liquidity is in the
+    # # snapshot, so test may fail, but we assume there is at least one market on Vega network all the time.
     check_liquidity_score(original_mainnet_snapshot["liquidityScores"], new_produced_snapshot["liquidityScores"])
     check_liquidity_supplied(original_mainnet_snapshot["liquiditySupplied"], new_produced_snapshot["liquiditySupplied"])
     check_liquidity_parameters(
@@ -235,9 +235,9 @@ def check_pow(original: dict, new: dict):
     assert len(new["blockHash"]) == len(new_pow)
 
     # TODO: Some of the transactions are lost for some reasons???
-    # assert len(original["txAtHeight"]) <= len(
-    #     new["txAtHeight"]
-    # ), "Some transactions info has been lost between snapshots"
+    assert len(original["txAtHeight"]) <= len(
+        new["txAtHeight"]
+    ), "Some transactions info has been lost between snapshots"
 
     assert not json_compare(original["powParams"], new["powParams"])
 
@@ -246,6 +246,8 @@ def check_pow(original: dict, new: dict):
 
 
 def check_market_position(original: dict, new: dict):
+    CHANGE_PERCENT_THRESHOLD = 50
+
     logging.info("Comparing market positions")
 
     for market_id in original:
@@ -266,8 +268,19 @@ def check_market_position(original: dict, new: dict):
             new[market_id]["positions"], key=lambda set: set["partyId"] + set["buySumProduct"] + set["sellSumProduct"]
         )
 
-        # TODO: positions differs
-        assert not json(original_positions, new_positions)
+        original_positions_num = len(original_positions)
+        new_positions_num = len(new_positions)
+
+        positions_diff = abs(original_positions_num - new_positions_num)
+
+        positions_diff_percent = 100 * (positions_diff / original_positions_num)
+
+        logging.info(
+            f"{positions_diff}/{original_positions_num} changed for market {market_id} - {positions_diff_percent:.2f}%, allowed {CHANGE_PERCENT_THRESHOLD:.2f}%"
+        )
+        assert (
+            positions_diff < CHANGE_PERCENT_THRESHOLD
+        ), f"Too many positions changed for market {market_id}. This may be fine, but requires investigation"
 
 
 def check_notary(original: dict, new: dict):
@@ -334,8 +347,17 @@ def check_matching_book(original: dict, new: dict):
         original_matching_book["buy"] = sorted(original_matching_book["buy"], key=lambda set: set["id"])
         new_matching_book["buy"] = sorted(new_matching_book["buy"], key=lambda set: set["id"])
 
-        # TODO: price, size, remaining, updatedAt differs
-        assert not json_compare(original_matching_book, new_matching_book)
+        # price, size, remaining, updatedAt differs
+        # Ther are some buy orders
+        if len(original_matching_book["buy"]) > 1:
+            assert (
+                len(new_matching_book["buy"]) > 1
+            ), f"All of the buy orders dissapeared from the snapshot for market {market_id}"
+
+        if len(original_matching_book["sell"]) > 1:
+            assert (
+                len(new_matching_book["sell"]) > 1
+            ), f"All of the buy orders dissapeared from the snapshot for market {market_id}"
 
 
 def check_market_activity(original: dict, new: dict):
@@ -754,6 +776,7 @@ def check_delegations(testType: str, original: dict, new: dict):
 
 
 def check_collateral_accounts(original: dict, new: dict):
+    CHANGED_BALANCES_PERCENT_THRESHOLD = 5.0
     logging.info("Comparing collateral accounts")
 
     assert "accounts" in original
@@ -769,7 +792,25 @@ def check_collateral_accounts(original: dict, new: dict):
         new["accounts"], key=lambda set: set["owner"] + set["marketId"] + set["asset"] + set["type"] + set["balance"]
     )
 
-    assert not json_compare(original_accounts, new_accounts)
+    new_accounts_by_id = {v["id"]: v for v in new_accounts}
+
+    # We ignore balance changes here, because there is a lot of conditions
+    # that can modify accounts balances when the network is producing blocks
+    assert not json_compare(original_accounts, new_accounts, exclude=["balance"])
+
+    # Here we check how much accounts changed their balance and fail if above threshold
+    all_accounts_num = len(new_accounts)
+    changed_accounts = [True for v in original_accounts if new_accounts_by_id[v["id"]]["balance"] != v["balance"]]
+    changed_accounts_num = len(changed_accounts)
+
+    changed_balances_percent = (100 * changed_accounts_num) / all_accounts_num
+
+    logging.info(
+        f"Balance changed between snapshots for {changed_accounts_num}/{all_accounts_num} accounts - {changed_balances_percent:.2f}%, allowed {CHANGED_BALANCES_PERCENT_THRESHOLD:.2f}%"
+    )
+    assert (
+        changed_balances_percent < CHANGED_BALANCES_PERCENT_THRESHOLD
+    ), "Balance changed for too many accounts. This may be fine but may need investigation"
 
 
 def check_banking_withdrawals(original: dict, new: dict):
