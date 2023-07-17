@@ -14,6 +14,7 @@ from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.govMod import governMod
 from modules.govMod.governMod import Market, Asset
 from modules.orderMod import ordersMod
+from modules.vegacapsule.network import Network
 from settings import busEventTypeDict, INVALID_TEST_ASSET_ID
 from modules.apiMod import apiMod
 from google.protobuf.json_format import MessageToDict
@@ -454,6 +455,7 @@ def test_successor_market_with_invalid_parent_fails(context, proposer):
 
 @pytest.mark.successor_markets
 @pytest.mark.markets
+@pytest.mark.smoke
 @pytest.mark.full
 def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
     """
@@ -489,13 +491,21 @@ def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
         {"market": child.id, "size": 1.1239, "price": 1.1239, "side": "Sell", "trader": tr2, "tforce": "GTC"},
     ]
     orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    # TODO: Check market states!
 
     api_parent = marketsTrading.get_market(parent.id)
     api_successor = marketsTrading.get_market(child.id)
 
     assert api_parent["successorMarketId"] == child.id
     assert api_successor["parentMarketId"] == parent.id
+
+    # Terminate parent
+    parent.oracle.send_termination_value("True")
+    marketsTrading.wait_for_market_terminated(parent.id)
+    # Check child is still active.
+    marketsTrading.wait_for_market_state(market_id=child.id, expected_state="STATE_ACTIVE")
+    # Terminate child
+    child.oracle.send_termination_value("True")
+    marketsTrading.wait_for_market_terminated(child.id)
 
 
 @pytest.mark.successor_markets
@@ -517,25 +527,8 @@ def test_successor_market_with_invalid_insurance_pool_fraction(context, insuranc
     child.propose(proposer, state="Rejected", wallet_exception_expected=True)
 
 
-@pytest.mark.successor_markets
-@pytest.mark.markets
-@pytest.mark.full
-def test_successor_market_with_incompatible_settlement_asset(context, proposer):
-    """
-    If the successor market specifies a different settlement asset in the product, the proposal is rejected
-    """
-    # First we need to create a valid parent market
-    parent = Market(context, proposer)
-    parent.propose(proposer)
-
-    asset = Asset(decimals=12)
-    asset.propose(proposer)
-    # Now we create the child and use the parent we created
-    child = Market(context, proposer, assetId=asset.id, parent_market_id=parent.id, insurance_pool_fraction="0.5")
-    child.propose(proposer, state="Rejected", proposal_exception_expected=True)
-    assert child.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
-
-
+# This case should still have the single market report itself, even when it has not left opening auction.
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/8748")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
@@ -573,6 +566,10 @@ def test_list_successor_markets_parent_and_children(context, proposer):
     child3 = Market(context, proposer, parent_market_id=child2.id, insurance_pool_fraction=0.5)
     child3.propose(proposer)
 
+    # All markets must leave opening auction to be listed in the chain
+    for market in [parent, child1, child2, child3]:
+        ordersMod.reset_market(context, market.id)
+
     markets = marketsTrading.list_successor_markets(child1.id, False)["successorMarkets"]["edges"]
     assert len(markets) == 3
     # by default, if no pagination is provided, the default pagination lists items newest to oldest
@@ -596,8 +593,10 @@ def test_list_successor_markets_parent_and_children(context, proposer):
 @pytest.mark.full
 def test_list_successor_markets_full_history(context, proposer):
     """
-    0081-SUCM-012: It is possible to fetch a market "parent / successor chain" containing the initial market
-    and the full successor line
+    It is possible to fetch a market "parent / successor chain" containing the initial market and the full successor line via:
+    0081-SUCM-012 - GRPC
+    0081-SUCM-023 - GraphQL
+    0081-SUCM-024 - REST
     """
     parent = Market(context, proposer)
     parent.propose(proposer)
@@ -611,6 +610,11 @@ def test_list_successor_markets_full_history(context, proposer):
     child3 = Market(context, proposer, parent_market_id=child2.id, insurance_pool_fraction=0.5)
     child3.propose(proposer)
 
+    # All markets must leave opening auction to be listed in the chain
+    for market in [parent, child1, child2, child3]:
+        ordersMod.reset_market(context, market.id)
+
+    # GRPC
     markets = marketsTrading.list_successor_markets(child1.id, True)["successorMarkets"]["edges"]
     assert len(markets) == 4
     # by default, if no pagination is provided, the default pagination lists items newest to oldest
@@ -618,6 +622,29 @@ def test_list_successor_markets_full_history(context, proposer):
     assert markets[1]["node"]["market"]["id"] == child2.id
     assert markets[2]["node"]["market"]["id"] == child1.id
     assert markets[3]["node"]["market"]["id"] == parent.id
+
+    # GraphQL
+    successor_markets_graphql_query = (
+        'query {successorMarkets (marketId:"%s" fullHistory:true) {edges {node {market {id}}}}}' % child1.id
+    )
+    successor_markets_graphql = apiMod.API.execute_graphql_query(successor_markets_graphql_query)
+    graphql_markets = successor_markets_graphql["successorMarkets"]["edges"]
+    assert len(graphql_markets) == 4
+    assert graphql_markets[0]["node"]["market"]["id"] == child3.id
+    assert graphql_markets[1]["node"]["market"]["id"] == child2.id
+    assert graphql_markets[2]["node"]["market"]["id"] == child1.id
+    assert graphql_markets[3]["node"]["market"]["id"] == parent.id
+
+    # REST
+    successor_endpoint = f"/api/v2/successor_markets/{child1.id}"
+    data_node_url = settings.get_base_url()["data_rest_url"]
+    response = api.get_rest(rest_base_url=data_node_url, urls=[successor_endpoint], params={"includeFullHistory": True})
+    rest_markets = response.json()["successorMarkets"]["edges"]
+    assert len(rest_markets) == 4
+    assert rest_markets[0]["node"]["market"]["id"] == child3.id
+    assert rest_markets[1]["node"]["market"]["id"] == child2.id
+    assert rest_markets[2]["node"]["market"]["id"] == child1.id
+    assert rest_markets[3]["node"]["market"]["id"] == parent.id
 
 
 @pytest.mark.successor_markets
@@ -634,6 +661,61 @@ def test_list_successor_markets_bad_market_id(context, proposer):
         return
     else:
         assert False, "Expected RpcError"
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_parent_and_successor_market_have_same_product_and_assets(context, asset, proposer):
+    """
+    - A parent and successor markets must have the same:
+        TBD: - product
+        0001-MKTF-009 - settlement asset(s)
+        0001-MKTF-010 - margin asset(s).
+    """
+    # First we need to create a valid parent market
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+
+    new_asset = Asset()
+    new_asset.propose(proposer)
+    # Now we create the child and use the parent we created
+    child = Market(context, proposer, assetId=new_asset.id, parent_market_id=parent.id, insurance_pool_fraction="0.5")
+    child.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert child.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
+    assert f"must use asset {asset}" in child.error_details
+
+    child = Market(
+        context, proposer, assetId=asset, ins_quote="WRONG", parent_market_id=parent.id, insurance_pool_fraction="0.5"
+    )
+    child.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert child.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
+    assert f"must use quote name {parent.ins_quote}" in child.error_details
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/8707")
+def test_modify_the_parent_of_a_pending_market(context, proposer):
+    """
+    0028-GOVE-071 - In particular a market change proposal that's to modify the parent market on a market in pending state (i.e. voting has successfully completed and the market is in the opening auction) will be accepted and if it's the enactment time happens to be before the opening auction ends then the parent is used (assuming the proposed parent doesn't already have a successor). ()
+    """
+
+    # First we need to create valid parent markets
+    parent1 = Market(context, proposer)
+    parent1.propose(proposer)
+    parent2 = Market(context, proposer)
+    parent2.propose(proposer)
+
+    # Propose a child with an enactment long enough to allow time to change things.
+    child = Market(context, proposer, enactTimeOffset=60, parent_market_id=parent1.id)
+    child.propose(proposer, state="Passed")
+
+    updated_market = governMod.UpdateMarket(context, child.id, proposer, parent_market_id=parent2.id)
+    updated_market.propose(proposer)
+
+    assert marketsTrading.get_market(child.id)["parentId"] == parent2.id
 
 
 def wait_for_equity_like_share(market_id, value, timeout=5):
@@ -743,3 +825,207 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     # Now that child2 has been enacted, the ELS of child2 and child3 should be the same as that of child1
     assert md_child2_els == md_child1_equity_like_share
     assert md_child3_els == md_child1_equity_like_share
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+@pytest.mark.network_infra
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/8772")
+def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, traders):
+    """
+    0081-SUCM-016 - After a LNL checkpoint restart the successor (child) / parent market state is preserved where applicable inc. the LPs ELS
+    """
+    # Ensure the time window allows time to do checkpoint restart.
+    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="60s")
+
+    parent = Market(context, proposer=proposer)
+    parent.propose(proposer)
+
+    # Do some trading
+    ordersMod.reset_market(context, parent.id)
+
+    # Now terminate/settle
+    parent.oracle.send_termination_value("True")
+    parent.oracle.send_settlement_data(price=500)
+    marketsTrading.wait_for_market_settled(parent.id)
+
+    Network.restart_network_from_checkpoint()
+
+    child = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child.propose(proposer)
+
+    # Do some trading on child to prove it enacted.
+    ordersMod.reset_market(context, child.id)
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_first_child_is_only_successor(context, proposer, traders):
+    """
+    0081-SUCM-014 - With two successor markets in opening auction, that have the same parent market, and one additional market in the state "Proposed". Get one of the two markets to leave the opening auction (passage of time, LP commitment, crossing trade). The other market in auction and the proposed market should both be "Rejected" and all LP funds will be released
+    """
+    parent = Market(context, proposer=proposer)
+    parent.propose(proposer)
+
+    # Propose two children which will go straight into opening auction, and a third which will be "Proposed
+    child1 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child1.propose(proposer)
+    child2 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child2.propose(proposer)
+    child3 = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+        closeTimeOffset=60,
+        enactTimeOffset=61,
+    )
+    child3.propose(proposer, state="Open")
+
+    ordersMod.reset_market(context, market=child1.id)
+    # Check child 2 and 3 are now rejected
+    marketsTrading.wait_for_market_state(child2.id, expected_state="STATE_REJECTED")
+    marketsTrading.wait_for_market_state(child3.id, expected_state="STATE_REJECTED")
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_parent_of_successor_in_proposed_state(context, proposer):
+    """
+    0081-SUCM-008 - Successor markets cannot be enacted if the parent market is still in the "proposed" state. There is no virtual stake to copy over and no insurance pool balance to transfer
+    """
+    # Make a parent which will still be "proposed" when the new market leaves opening auction
+    parent = Market(context, proposer=proposer, closeTimeOffset=15, enactTimeOffset=16)
+    parent.propose(proposer, state="Open")
+
+    # Propose a child and attempt to enact it
+    child1 = Market(
+        context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5, submit_lp=False
+    )
+    child1.propose(proposer, state="Passed")
+
+    # Check child is rejected when it attempts to enact.
+    marketsTrading.wait_for_market_state(child1.id, expected_state="STATE_REJECTED")
+    assert marketsTrading.get_market_data(child1.id, "marketTradingMode") == "TRADING_MODE_NO_TRADING"
+
+    # Propose another child which enacts later and check this can work.
+    child_enactment_offset = utils.nanoseconds_to_seconds(parent.enactment_time + 1) - time.time()
+    child2 = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+        submit_lp=False,
+        enactTimeOffset=child_enactment_offset,
+    )
+    child2.propose(proposer, state="Passed")
+
+    # Now finish enacting parent:
+    parent.vote()
+    utils.scan_events(
+        evts=busEventTypeDict.get("Proposal")["Name"],
+        ref=parent.ref,
+        state="Enacted",
+        prop=parent.id,
+        tmout=time.time() + 15,
+        rows_reqd=1,
+    )
+    marketsTrading.wait_for_market_state(market_id=parent.id, expected_state="STATE_PENDING")
+    marketsTrading.wait_for_market_state(market_id=child2.id, expected_state="STATE_PENDING")
+    ordersMod.reset_market(context, market=parent.id)
+    ordersMod.reset_market(context, market=child2.id)
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+@pytest.mark.parametrize("terminate_in", ["auction", "continuous"])
+def test_propose_successor_on_expired_terminated_market(context, proposer, traders, terminate_in):
+    """
+    0081-SUCM-018 - Propose a successor market which specifies a parent which is settled, and for which the successor time window has expired. The proposal is declined.
+    """
+    if terminate_in == "continuous":
+        continuous_case = True
+    else:
+        assert terminate_in == "auction"
+        continuous_case = False
+
+    # Ensure param set low so that we can't do it.
+    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="7s")
+    parent = Market(context, proposer=proposer)
+    parent.propose(proposer)
+
+    if continuous_case:
+        ordersMod.reset_market(context, parent.id)
+
+    # Terminate and settle market
+    parent.oracle.send_termination_value("True")
+    parent.oracle.send_settlement_data(500)
+
+    if not continuous_case:
+        marketsTrading.wait_for_market_state(parent.id, expected_state="STATE_CANCELLED")
+
+    # Propose one market and see what happens once the expiry window has passed.
+    child1 = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+        closeTimeOffset=5,
+        enactTimeOffset=6,
+    )
+    child1.propose(
+        proposer, state="Open" if continuous_case else "Rejected", proposal_exception_expected=not continuous_case
+    )
+
+    # Manually vote so that the proposal will pass once the window expires. We can check it succeeds without the parent
+    if continuous_case:
+        child1.vote()
+
+    marketsTrading.wait_til_successor_window_passed(parent.id)
+    # Propose another
+    child2 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child2.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert child2.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
+    assert f"market to succeed does not exist" in child2.error_details
+
+    if continuous_case:
+        # Check child 1 is valid, can leave opening auction, and does not list "parent" as parent.
+        ordersMod.reset_market(context, child1.id)
+        successor_markets = marketsTrading.list_successor_markets(child1.id)["successorMarkets"]["edges"]
+        assert len(successor_markets) == 1
+        assert successor_markets[0]["node"]["market"]["id"] == child1.id
+        assert "parentMarketId" not in successor_markets[0]["node"]["market"]
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_parent_rejected_before_child_closes(context, proposer):
+    """
+    0081-SUCM-027 - Parent market is rejected and proposal closed down before a successor market reaches vote closing/enacted
+    """
+    # Make a parent which will be declined before the child leaves opening auction
+    parent = Market(context, proposer=proposer, closeTimeOffset=9, enactTimeOffset=10)
+    parent.propose(proposer, state="Open")
+
+    # Propose a child and take it straight out of opening auction
+    child = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+        submit_lp=False,
+        closeTimeOffset=11,
+        enactTimeOffset=12,
+    )
+    child.propose(proposer, state="Open")
+
+    marketsTrading.wait_for_market_state(parent.id, expected_state="STATE_REJECTED", timeout=15)
+    marketsTrading.wait_for_market_state(child.id, expected_state="STATE_REJECTED", timeout=15)
+
+    governMod.wait_for_proposal_state(parent.id, "STATE_DECLINED", wait=15)
+    governMod.wait_for_proposal_state(child.id, "STATE_FAILED", wait=15)

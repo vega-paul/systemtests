@@ -1000,6 +1000,10 @@ busEventTypeDict = {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED),
     },
+    "BeginBlock": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_BEGIN_BLOCK,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_BEGIN_BLOCK),
+    },
 }
 
 liqProvisionDict = {
