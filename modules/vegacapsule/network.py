@@ -642,11 +642,11 @@ class Node:
             tm_config["statesync"]["enable"] = "true"
             tm_config["statesync"]["trust_height"] = trust_height
             tm_config["statesync"]["trust_hash"] = trust_hash
-            vega_config["Snapshot"]["StartHeight"] = -1 if height is None else height
+            vega_config["Snapshot"]["StartHeight"] = 0 if height is None else height
 
         if snapshot == "local":
             tm_config["statesync"]["enable"] = "false"
-            vega_config["Snapshot"]["StartHeight"] = -1 if height is None else height
+            vega_config["Snapshot"]["StartHeight"] = 0 if height is None else height
 
         if snapshot == "manual":
             logging.info("caller has set custom snapshot options")
