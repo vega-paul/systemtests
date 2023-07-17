@@ -57,6 +57,7 @@ api = get_api()
 CURR_DIR = pathlib.Path(__file__).parent
 BASE_TOKEN_SOL_SOURCE = pathlib.Path(CURR_DIR, "Base_Faucet_Token.sol")
 
+
 def core_network_parameters():
     """
     Return the network-parameters dictionary from the corestate GRPC endpoint.

@@ -1,9 +1,8 @@
 import logging
-import pytest
 import pathlib
 import json
 
-import os
+from modules.networkMod import networkMod
 from modules.lnlMod.lnlMod import json_compare
 
 
@@ -12,19 +11,19 @@ original_mainnet_snapshot_path = pathlib.Path(f"{current_dir}/snapshot-before.js
 new_produced_snapshot_path = pathlib.Path(f"{current_dir}/snapshot-after.json")
 
 
-def normalize_for_market_id(snapshot_result: dict, snapshot_part: dict, field_name: str):
+def normalize_by_key(snapshot_result: dict, snapshot_part: dict, leaf_name: str, identifier_field: str):
     assert (
-        field_name in snapshot_part
-    ), f"Failed to normalize by market id for {field_name}, snapshot part of a different type"
+        leaf_name in snapshot_part
+    ), f"Failed to normalize by market id for {leaf_name}, snapshot part of a different type"
     assert (
-        "marketId" in snapshot_part[field_name]
-    ), f"Failed to normalize by market id for {field_name}, missing market id field"
+        identifier_field in snapshot_part[leaf_name]
+    ), f"Failed to normalize by market id for {leaf_name}, missing market id field"
 
-    if not field_name in snapshot_result:
-        snapshot_result[field_name] = dict()
-    market_id = snapshot_part[field_name]["marketId"]
+    if not leaf_name in snapshot_result:
+        snapshot_result[leaf_name] = dict()
+    identifier = snapshot_part[leaf_name][identifier_field]
 
-    snapshot_result[field_name][market_id] = snapshot_part[field_name]
+    snapshot_result[leaf_name][identifier] = snapshot_part[leaf_name]
 
 
 def normalize_snapshot_from_file(file_path: str):
@@ -39,28 +38,34 @@ def normalize_snapshot_from_file(file_path: str):
     for snapshot_part in snapshot_json["data"]:
         # there may be more than one node for liquidityScores - one per market
         if "liquidityScores" in snapshot_part:
-            normalize_for_market_id(snapshot_dict, snapshot_part, "liquidityScores")
+            normalize_by_key(snapshot_dict, snapshot_part, "liquidityScores", "marketId")
             continue
         if "liquiditySupplied" in snapshot_part:
-            normalize_for_market_id(snapshot_dict, snapshot_part, "liquiditySupplied")
+            normalize_by_key(snapshot_dict, snapshot_part, "liquiditySupplied", "marketId")
             continue
         if "liquidityParameters" in snapshot_part:
-            normalize_for_market_id(snapshot_dict, snapshot_part, "liquidityParameters")
+            normalize_by_key(snapshot_dict, snapshot_part, "liquidityParameters", "marketId")
             continue
         if "liquidityPendingProvisions" in snapshot_part:
-            normalize_for_market_id(snapshot_dict, snapshot_part, "liquidityPendingProvisions")
+            normalize_by_key(snapshot_dict, snapshot_part, "liquidityPendingProvisions", "marketId")
             continue
         if "liquidityProvisions" in snapshot_part:
-            normalize_for_market_id(snapshot_dict, snapshot_part, "liquidityProvisions")
+            normalize_by_key(snapshot_dict, snapshot_part, "liquidityProvisions", "marketId")
             continue
         if "liquidityTarget" in snapshot_part:
-            normalize_for_market_id(snapshot_dict, snapshot_part, "liquidityTarget")
+            normalize_by_key(snapshot_dict, snapshot_part, "liquidityTarget", "marketId")
             continue
         if "matchingBook" in snapshot_part:
-            normalize_for_market_id(snapshot_dict, snapshot_part, "matchingBook")
+            normalize_by_key(snapshot_dict, snapshot_part, "matchingBook", "marketId")
             continue
         if "marketPositions" in snapshot_part:
-            normalize_for_market_id(snapshot_dict, snapshot_part, "marketPositions")
+            normalize_by_key(snapshot_dict, snapshot_part, "marketPositions", "marketId")
+            continue
+        if "settlementState" in snapshot_part:
+            normalize_by_key(snapshot_dict, snapshot_part, "settlementState", "marketId")
+            continue
+        if "simpleSpamPolicy" in snapshot_part:
+            normalize_by_key(snapshot_dict, snapshot_part, "simpleSpamPolicy", "policyName")
             continue
 
         snapshot_dict.update(snapshot_part)
@@ -105,6 +110,8 @@ def normalize_snapshot_from_file(file_path: str):
         "notary",
         "marketPositions",
         "proofOfWork",
+        "settlementState",
+        "simpleSpamPolicy",
     ]
     for k in required_keys:
         assert (
@@ -120,6 +127,9 @@ def test_snapshot_loaded():
 
     # The definition of the types for the belowing tests can be found:
     # on the GitHub: https://github.com/vegaprotocol/vega/blob/develop/core/types/snapshot_nodes.go
+
+    network_parameters = networkMod.core_network_parameters()
+    is_new_epoch_between_snapshots = is_new_epoch(original_mainnet_snapshot["epoch"], new_produced_snapshot["epoch"])
 
     check_app_state(original_mainnet_snapshot["appState"], new_produced_snapshot["appState"])
     check_assets("active", original_mainnet_snapshot["activeAssets"], new_produced_snapshot["activeAssets"])
@@ -183,8 +193,8 @@ def test_snapshot_loaded():
     check_governance_node(original_mainnet_snapshot["governanceNode"], new_produced_snapshot["governanceNode"])
     check_limit_state(original_mainnet_snapshot["limitState"], new_produced_snapshot["limitState"])
 
-    # # TODO All liquidity tests are strictly related to markets, and when there is no market, no data for liquidity is in the
-    # # snapshot, so test may fail, but we assume there is at least one market on Vega network all the time.
+    # TODO All liquidity tests are strictly related to markets, and when there is no market, no data for liquidity is in the
+    # snapshot, so test may fail, but we assume there is at least one market on Vega network all the time.
     check_liquidity_score(original_mainnet_snapshot["liquidityScores"], new_produced_snapshot["liquidityScores"])
     check_liquidity_supplied(original_mainnet_snapshot["liquiditySupplied"], new_produced_snapshot["liquiditySupplied"])
     check_liquidity_parameters(
@@ -202,16 +212,155 @@ def test_snapshot_loaded():
     check_network_parameters(original_mainnet_snapshot["networkParameters"], new_produced_snapshot["networkParameters"])
     check_notary(original_mainnet_snapshot["notary"], new_produced_snapshot["notary"])
     check_market_position(original_mainnet_snapshot["marketPositions"], new_produced_snapshot["marketPositions"])
-    check_pow(original_mainnet_snapshot["proofOfWork"], new_produced_snapshot["proofOfWork"])
+    check_pow(original_mainnet_snapshot["proofOfWork"], new_produced_snapshot["proofOfWork"], network_parameters)
+    check_settlement_state(original_mainnet_snapshot["settlementState"], new_produced_snapshot["settlementState"])
+    check_simple_spam_policy(
+        original_mainnet_snapshot["simpleSpamPolicy"],
+        new_produced_snapshot["simpleSpamPolicy"],
+        is_new_epoch_between_snapshots,
+    )
+    check_stake_verifier_pending(
+        original_mainnet_snapshot["stakeVerifierDeposited"],
+        new_produced_snapshot["stakeVerifierDeposited"],
+        "stakeVerifierDeposited",
+        is_new_epoch_between_snapshots,
+    )
+    check_stake_verifier_pending(
+        original_mainnet_snapshot["stakeVerifierRemoved"],
+        new_produced_snapshot["stakeVerifierRemoved"],
+        "stakeVerifierRemoved",
+        is_new_epoch_between_snapshots,
+    )
+    check_staking_account(
+        original_mainnet_snapshot["stakingAccounts"],
+        new_produced_snapshot["stakingAccounts"],
+        is_new_epoch_between_snapshots,
+    )
 
 
 # Todos:
 # - move network until new epoch is produced
+# - move network until new snapshot is produced
 # - move network until new checkpoint is produced
 
 
-def check_pow(original: dict, new: dict):
-    logging.info("Comparing pow")
+def check_staking_account(original: dict, new: dict, epoch_changed: bool):
+    logging.info("Comparing staking accounts")
+    assert "accounts" in original
+    assert "accounts" in new
+    assert "stakingAssetTotalSupply" in original
+    assert "stakingAssetTotalSupply" in new
+
+    assert original["stakingAssetTotalSupply"] == new["stakingAssetTotalSupply"]
+
+    # TODO: add support for new epoch in that test
+    new_staking_by_party = {v["party"]: v for v in new["accounts"]}
+
+    for original_account in original["accounts"]:
+        party_id = original_account["party"]
+        logging.info(f"Comparing staking accounts: {party_id}")
+
+        assert party_id in new_staking_by_party
+
+        # do not check the linkings here
+        assert not json_compare(original_account, new_staking_by_party[party_id], exclude=["events"])
+
+        original_linkings = sorted(original_account["events"], key=lambda set: set["id"])
+        new_linkings = sorted(new_staking_by_party[party_id]["events"], key=lambda set: set["id"])
+
+        logging.info(f"Comparing staking linkings: {party_id}")
+        assert not json_compare(original_linkings, new_linkings)
+
+
+def check_stake_verifier_pending(original: dict, new: dict, leaf_type: str, epoch_changed: bool):
+    logging.info(f"Comparing stake verifier pending for {leaf_type}")
+
+    # no pending stake
+    if not original:
+        assert not new
+        return
+
+    assert leaf_type in original
+    assert leaf_type in new
+
+    # epoch changed when producing snapshot
+    if epoch_changed:
+        assert not new[leaf_type], "Epoch changed between checkpoints but stake pending not cleared"
+        return
+
+    original_stake_pending = sorted(original[leaf_type], key=lambda set: set["id"])
+    new_stake_pending = sorted(new[leaf_type], key=lambda set: set["id"])
+
+    assert not json_compare(original_stake_pending, new_stake_pending)
+
+
+def is_new_epoch(original: dict, new: dict) -> bool:
+    return int(original["seq"]) < int(new["seq"])
+
+
+def check_simple_spam_policy(original: dict, new: dict, epoch_changed: bool):
+    logging.info("Comparing simple spam policy")
+    # TODO: When there is a new epoch some values may be reset. Add check for a new epoch
+
+    for policy_name in original:
+        logging.info(f"Comparing simple spam policy: {policy_name}")
+
+        assert policy_name in new, f"Simple spam policy lost: {policy_name}"
+
+        original_policy = original[policy_name]
+        new_policy = new[policy_name]
+        if not "partyToCount" in original_policy:
+            assert not "partyToCount" in new_policy
+            original_policy["partyToCount"] = []
+            new_policy["partyToCount"] = []
+
+        if not "bannedParty" in original_policy:
+            assert not "bannedParty" in new_policy
+            original_policy["bannedParty"] = []
+            new_policy["bannedParty"] = []
+
+        if not "tokenBalance" in original_policy:
+            assert not "tokenBalance" in new_policy
+            original_policy["tokenBalance"] = []
+            new_policy["tokenBalance"] = []
+
+        original_policy["partyToCount"] = sorted(original_policy["partyToCount"], key=lambda set: set["party"])
+        new_policy["partyToCount"] = sorted(original_policy["partyToCount"], key=lambda set: set["party"])
+        original_policy["bannedParty"] = sorted(original_policy["bannedParty"], key=lambda set: set["party"])
+        new_policy["bannedParty"] = sorted(original_policy["bannedParty"], key=lambda set: set["party"])
+        original_policy["tokenBalance"] = sorted(original_policy["tokenBalance"], key=lambda set: set["party"])
+        new_policy["tokenBalance"] = sorted(original_policy["tokenBalance"], key=lambda set: set["party"])
+
+        # No epoch changed, policies should match
+        if not epoch_changed:
+            assert not json_compare(
+                original_policy, new_policy
+            ), f"Simple spam policy changed between checkpoints for rule {policy_name}"
+        else:
+            # TODO: Check if they should be cleaned up
+            assert len(new_policy["partyToCount"]) == 0
+            assert len(new_policy["bannedParty"]) == 0
+            assert len(new_policy["tokenBalance"]) == 0
+
+    unknown_policies = [policy_name for policy_name in new if policy_name not in original]
+
+    assert not unknown_policies, f"Unknown simple spam policies: {unknown_policies}"
+
+
+def check_settlement_state(original: dict, new: dict):
+    logging.info("Comparing settlement state")
+
+    for market_id in original:
+        logging.info(f"Comparing settlement state: {market_id}")
+        assert market_id in new
+        original_settlement_state = sorted(original[market_id]["lastSettledPositions"], key=lambda set: set["party"])
+        new_settlement_state = sorted(new[market_id]["lastSettledPositions"], key=lambda set: set["party"])
+
+        assert not json_compare(original_settlement_state, new_settlement_state)
+
+
+def check_pow(original: dict, new: dict, network_parameters: dict):
+    logging.info("Comparing proof of work")
 
     assert "blockHeight" in original
     assert "blockHeight" in new
@@ -239,10 +388,19 @@ def check_pow(original: dict, new: dict):
         new["txAtHeight"]
     ), "Some transactions info has been lost between snapshots"
 
-    assert not json_compare(original["powParams"], new["powParams"])
+    assert (
+        "spam.pow.numberOfPastBlocks" in network_parameters
+    ), "Missing spam.pow.numberOfPastBlocks parameter in network parameters"
+    number_of_past_blocks = int(network_parameters["spam.pow.numberOfPastBlocks"])
+    assert (
+        len(original["txAtHeight"]) < number_of_past_blocks
+    ), "Too many transactions at proof of work on the original snapshot"
+    assert (
+        len(original["txAtHeight"]) < number_of_past_blocks
+    ), "Too many transactions at proof of work on the new snapshot"
 
-    # TODO: add checks for tidAtHeight
-    # TODO: powState is getting empty in new snapshot
+    # We expect 100 transactions at max
+    # TODO: What about other keys in the pow?
 
 
 def check_market_position(original: dict, new: dict):
