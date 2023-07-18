@@ -1155,6 +1155,24 @@ gov_transfer_type_dict = {
     },
 }
 
+gov_market_state_update = {
+    "Unspecified": {
+        "Val": gov.MarketStateUpdateType.MARKET_STATE_UPDATE_TYPE_UNSPECIFIED,
+        "Name": gov.MarketStateUpdateType.Name(gov.MARKET_STATE_UPDATE_TYPE_UNSPECIFIED),
+    },
+    "Terminate": {
+        "Val": gov.MarketStateUpdateType.MARKET_STATE_UPDATE_TYPE_TERMINATE,
+        "Name": gov.MarketStateUpdateType.Name(gov.MARKET_STATE_UPDATE_TYPE_TERMINATE),
+    },
+    "Suspend": {
+        "Val": gov.MarketStateUpdateType.MARKET_STATE_UPDATE_TYPE_SUSPEND,
+        "Name": gov.MarketStateUpdateType.Name(gov.MARKET_STATE_UPDATE_TYPE_SUSPEND),
+    },
+    "Resume": {
+        "Val": gov.MarketStateUpdateType.MARKET_STATE_UPDATE_TYPE_RESUME,
+        "Name": gov.MarketStateUpdateType.Name(gov.MARKET_STATE_UPDATE_TYPE_RESUME),
+    },
+}
 
 network_params = "app_state.network_parameters"
 test_level_param_changes = "param_changes"
