@@ -148,14 +148,6 @@ class Proposal:
         self.submit_only = False
         self._market_update_type = None
 
-    # @property
-    # def market_update_type(self):
-    #     return self._market_update_type
-    #
-    # @market_update_type.setter
-    # def market_update_type(self, type):
-    #     self._market_update_type = type
-
     @property
     def closing_time(self):
         """Returns the time the proposal is expected to close"""
