@@ -280,3 +280,5 @@
 - [2259](https://github.com/vegaprotocol/system-tests/issues/2259) - Test coverage `0044-LIME-037` `0044-LIME-038` `0044-LIME-039` `0044-LIME-040` `0044-LIME-041` `0044-LIME-042`
 - [2264](https://github.com/vegaprotocol/system-tests/pull/2264) - Add basic support for spot market proposals
 - [2208](https://github.com/vegaprotocol/system-tests/pull/2208) - Fix failing test `test_rewards_after_rotation`
+- [2208](https://github.com/vegaprotocol/system-tests/pull/2208) - Fix failing test `test_rewards_after_rotation`
+- [2224](https://github.com/vegaprotocol/system-tests/pull/2224) - Add more successor markets tests: `0081-SUCM`
