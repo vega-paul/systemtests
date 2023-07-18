@@ -198,6 +198,8 @@ def check_network_params(network_params):
         "market.liquidityV2.stakeToCcyVolume",
         # END: https://github.com/vegaprotocol/vega/pull/8566
         "spam.protection.max.stopOrdersPerMarket",  # https://github.com/vegaprotocol/vega/pull/8537
+        "limits.markets.proposeSpotEnabled", # https://github.com/vegaprotocol/vega/pull/8416
+        "ethereum.oracles.enabled", # https://github.com/vegaprotocol/vega/pull/8742
     ]
 
     # With that done, we can compare, and keep a list of the different params
