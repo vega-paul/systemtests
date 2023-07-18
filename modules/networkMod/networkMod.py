@@ -345,7 +345,13 @@ def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_
     abi = contract_interface["abi"]
     TokenContract = get_w3().eth.contract(abi=abi, bytecode=bytecode)
     logging.info("Deploying token contract")
-    tx_hash = TokenContract.constructor(name, symbol, decimals, total_supply, faucet_amount,).transact(
+    tx_hash = TokenContract.constructor(
+        name,
+        symbol,
+        decimals,
+        total_supply,
+        faucet_amount,
+    ).transact(
         {
             "from": get_w3().eth.accounts[0],
         }
