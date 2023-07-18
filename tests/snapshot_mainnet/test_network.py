@@ -29,17 +29,19 @@ def test_snapshot_produced():
 
     network_parameters = networkMod.core_network_parameters()
     snapshot_interval = int(network_parameters["snapshot.interval.length"])
-    
+
     snapshots = get_snapshots_from_running_validator(pathlib.Path(nodes[0]["Vega"]["HomeDir"]))
 
     initial_snapshot = max([int(v["height"]) for v in snapshots])
     logging.info(f"The highest snapshot is {initial_snapshot}")
 
     target_block = initial_height + snapshot_interval
-    current_height = initial_height    
+    current_height = initial_height
     while current_height < target_block:
         time.sleep(1.0)
-        logging.info(f"Moving network 30 seconds forward. Waiting for block {target_block}. Current block is {current_height}")
+        logging.info(
+            f"Moving network 30 seconds forward. Waiting for block {target_block}. Current block is {current_height}"
+        )
 
         nullchain.move_forward(30)
         current_height = int(networkMod.get_api_statistics(True)["statistics"]["blockHeight"])
@@ -59,12 +61,12 @@ def get_snapshots_from_running_validator(home_dir: pathlib.Path):
     with tempfile.TemporaryDirectory() as temp_dir_name:
         temp_dir = pathlib.Path(temp_dir_name)
         destination_name = temp_dir / "snapshots"
-        
+
         logging.info(f"Copying snapshot db to temp location from {snapshot_path} to {temp_dir_name}")
         shutil.copytree(snapshot_path, destination_name)
         snapshots_res = vega_commands.vega_tools_snapshot(snapshot_db_path=destination_name)
 
         if "snapshots" in snapshots_res:
             snapshots = snapshots_res["snapshots"]
-    
+
     return snapshots
