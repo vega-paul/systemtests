@@ -1160,22 +1160,22 @@ def test_governance_transfer_cancel_not_started(proposer, general_funding, treas
         enactTimeOffset=15,
     )
 
-    _transfer.propose(proposer, state="Passed")  # enactment is 20s
-    _cancel_transfer = GovernanceTransfer(transfer_id=_transfer.id)
+    _transfer.propose(proposer, state="Passed")
+    _cancel_transfer_rejected = GovernanceTransfer(transfer_id=_transfer.id)
 
     # cancel before proposal enacted - rejected
-    _cancel_transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
-    assert "not found" in _cancel_transfer.error_details
+    _cancel_transfer_rejected.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert "not found" in _cancel_transfer_rejected.error_details
     governMod.wait_for_proposal_state(_transfer.id, state="STATE_ENACTED", wait=15)
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
 
     # cancel during transfer - enacted/executed
-    _cancel_transfer = GovernanceTransfer(transfer_id=_transfer.id)
-    _cancel_transfer.propose(proposer)
+    _cancel_transfer_enacted = GovernanceTransfer(transfer_id=_transfer.id)
+    _cancel_transfer_enacted.propose(proposer)
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_CANCELLED")
 
     # cancel after transfer finished - rejected
-    _cancel_transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    _cancel_transfer_enacted.propose(proposer, state="Rejected", proposal_exception_expected=True)
 
 
 @pytest.mark.full
