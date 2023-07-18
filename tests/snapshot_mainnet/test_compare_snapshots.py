@@ -113,6 +113,8 @@ def normalize_snapshot_from_file(file_path: str):
         "settlementState",
         "simpleSpamPolicy",
     ]
+
+    # TODO: Add test for unknown snapshot leafs
     for k in required_keys:
         assert (
             k in snapshot_dict
@@ -213,7 +215,6 @@ def test_snapshot_loaded():
     check_network_parameters_with_api(new_produced_snapshot["networkParameters"], network_parameters)
     check_notary(original_mainnet_snapshot["notary"], new_produced_snapshot["notary"])
     check_market_position(original_mainnet_snapshot["marketPositions"], new_produced_snapshot["marketPositions"])
-    # check_pow(original_mainnet_snapshot["proofOfWork"], new_produced_snapshot["proofOfWork"], network_parameters)
     check_settlement_state(original_mainnet_snapshot["settlementState"], new_produced_snapshot["settlementState"])
     check_simple_spam_policy(
         original_mainnet_snapshot["simpleSpamPolicy"],
@@ -238,6 +239,7 @@ def test_snapshot_loaded():
         is_new_epoch_between_snapshots,
     )
     check_topology(original_mainnet_snapshot["topology"], new_produced_snapshot["topology"])
+    check_pow(original_mainnet_snapshot["proofOfWork"], new_produced_snapshot["proofOfWork"], network_parameters)
 
 
 def check_network_parameters_with_api(snapshot_network_params: dict, api_network_params: dict):
