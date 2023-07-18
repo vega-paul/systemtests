@@ -2085,10 +2085,18 @@ def traders(
     traders_to_top_up = context[trader_type][:count]
     if deposit and asset_to_deposit:
         deposit_matrix = [
-            {"trader_id": t, "amount": d, "asset_id": context[a]}
+            {"trader_id": t, "amount": d, "asset_name": a}
             for a, d in zip(asset_to_deposit, deposit_amount)
             for t in traders_to_top_up
         ]
+
+        # create distinct assets from matrix if not in context
+        asset_matrix = {"asset_name": row["asset_name"] for row in deposit_matrix if row["asset_name"] not in context}
+        if len(asset_matrix) > 0:
+            asset_ids = utils.submit_to_pool(context, astsMod.create_asset, [asset_matrix])
+            for idx, asset in enumerate([asset_matrix]):
+                context[asset["asset_name"]] = asset_ids[idx]
+
         utils.submit_to_pool(context, astsMod.deposit_asset, deposit_matrix)
         logging.info(f"Trader processing - {deposit_matrix=}")
     else:

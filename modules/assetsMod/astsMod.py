@@ -70,10 +70,24 @@ def GetWithdrawalsForParty(context, partyId=None):
 
 
 def deposit_asset(
-    context=None, t_dict=None, trader_id=None, pubKey=None, asset_id=None, amount=None, add_precision=True, eth_index=0
+    context=None,
+    t_dict=None,
+    trader_id=None,
+    pubKey=None,
+    asset_id=None,
+    amount=None,
+    add_precision=True,
+    eth_index=0,
+    asset_name=None,
 ):
     if context is None:
         context = get_context()
+
+    if asset_name is not None:
+        if not asset_name in context:
+            asset_id = create_asset(context, asset_name)
+        else:
+            asset_id = context[asset_name]
     asset = get_asset_by_id(asset_id)
     if "builtinAsset" in asset["details"]:
         return deposit_internal_asset(
@@ -297,7 +311,7 @@ def get_api_assets():
     return {"assets": list_assets()}
 
 
-def create_asset(context, state="Enacted", asset_name="AssetID", stakeholder_type_to_use=None, **kwargs):
+def create_asset(context, asset_name="AssetID", state="Enacted", stakeholder_type_to_use=None, **kwargs):
     if asset_name in context:
         logging.info(f"Asset for this name [{asset_name}] already created so returning key")
         return context[asset_name]
@@ -305,20 +319,11 @@ def create_asset(context, state="Enacted", asset_name="AssetID", stakeholder_typ
     if stakeholder_type_to_use == None:
         stakeholder_type_to_use = "valid_proposer"
     stakeholders = context.get(stakeholder_type_to_use, [])
-    if len(stakeholders) == 0:
-        stakeholder_type = [
-            (
-                stakeholder_type_to_use,
-                1,
-                int(governMod.token_threshold(type="Asset")),
-            )
-        ]
-        logging.info(f"Create Asset [{asset_name}] - creating stakeholders")
-        stakeholders = networkMod.stakeholders(
-            context, stakeholder_type, force_new=False, deposit=True, asset_to_deposit=asset_name
-        )
-    logging.info(f"Create Asset [{asset_name}] - {stakeholder_type_to_use} stakeholders already available")
-    proposer = stakeholders[0][0]
+    if not stakeholders:
+        # create stakeholder to propose asset if none available - we only need one
+        stakeholders = networkMod.set_stake_holder(context, governMod.token_threshold("Asset"), already_scaled=True)
+    logging.info(f"Create Asset [{asset_name}] - proposer will be '{stakeholder_type_to_use}'")
+    proposer = stakeholders[0]
     logging.info(f"Create Asset [{asset_name}]  - in progress")
     asset = governMod.Asset(**kwargs, name=asset_name)
     asset.propose(proposer, state=state)
