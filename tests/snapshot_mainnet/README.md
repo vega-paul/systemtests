@@ -13,7 +13,7 @@ Description WIP
 
 ```shell
 
-export MY_WORKSPACE_DIR=~/www/vega/
+export MY_WORKSPACE_DIR=~/www/
 export VEGACAPSULE_CONFIG_FILENAME=$MY_WORKSPACE_DIR/system-tests/vegacapsule/capsule_config_mainnet_snapshot.hcl
 
 cd $MY_WORKSPACE_DIR/system-tests/scripts

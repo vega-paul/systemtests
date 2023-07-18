@@ -216,6 +216,7 @@ def get_base_urls():
         "clef": f"http://{ganache_addr}:8553",
         "network_addr": network_addr,
         "wallet_service_grpc_hosts": wallet_service_grpc_hosts,
+        "nullchain_url": f"http://{network_addr}:3101"
     }
     return urls
 

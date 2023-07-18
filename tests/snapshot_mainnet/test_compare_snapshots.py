@@ -240,12 +240,6 @@ def test_snapshot_loaded():
     check_topology(original_mainnet_snapshot["topology"], new_produced_snapshot["topology"])
 
 
-# Todos:
-# - move network until new epoch is produced
-# - move network until new snapshot is produced
-# - move network until new checkpoint is produced
-
-
 def check_network_parameters_with_api(snapshot_network_params: dict, api_network_params: dict):
     assert "params" in snapshot_network_params
     kv_snapshot_network_params = {k["key"]: k["value"] for k in snapshot_network_params["params"]}
@@ -404,7 +398,6 @@ def check_simple_spam_policy(original: dict, new: dict, epoch_changed: bool):
                 original_policy, new_policy
             ), f"Simple spam policy changed between checkpoints for rule {policy_name}"
         else:
-            # TODO: Check if they should be cleaned up
             assert len(new_policy["partyToCount"]) == 0
             assert len(new_policy["bannedParty"]) == 0
             assert len(new_policy["tokenBalance"]) == 0
