@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [2227](https://github.com/vegaprotocol/system-tests/pull/2227) - Snapshot compatibility tests
 - [2139](https://github.com/vegaprotocol/system-tests/pull/2139) - Include vega panics in test error information.
 - [1988](https://github.com/vegaprotocol/system-tests/pull/2085) - Improve LNL pipeline tests after mainnet trading is live
 - [1988](https://github.com/vegaprotocol/system-tests/pull/1988) - Coverage for MCAL 013
