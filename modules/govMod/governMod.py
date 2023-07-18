@@ -38,6 +38,7 @@ from modules.apiMod.apiMod import get_api
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.vegacapsule.network import Token, ERC20Bridge, StakingBridge
@@ -234,7 +235,7 @@ class Proposal:
         if self.tx_error:
             return  # if tx_error occurs then we must return here
         if self.exception:
-            return  # proposal events not found
+            return  # unexpected exception - just return
 
         # we found event for required ref and state
         # no exception/spam or tx_error
@@ -261,7 +262,7 @@ class Proposal:
 
         if no_vote:
             return
-        if state in ["Enacted", "Passed", "Declined"]:
+        if state in ["Enacted", "Passed", "Declined", "Rejected"]:
             # move reqd_event_state to end state
             self.reqd_event_state = utils.proposalStateDict[reqd_state].get("Name")
             logging.info(f"Proposal process will continue until required state {self.reqd_event_state} is found")
@@ -576,8 +577,8 @@ class Proposal:
 
         # if exception did occur and not expected then fail else just return updated object
         if self.tx_error is not None or len(event_thread.result) == 0:
-            self.exception = True
             if exception_expected is False:
+                self.exception = True
                 raise AssertionError(
                     f"Exception is not expected but occurred anyway...\n\n"
                     f"state={self.state} "
@@ -589,7 +590,7 @@ class Proposal:
                 )
             else:
                 logging.info(
-                    f"Exception is possibly expected and we found \n\n"
+                    f"Exception is expected and we found \n\n"
                     f"rejection_reason={self.rejection_reason} "
                     f"error_details={self.error_details} "
                     f"declined_reason={self.declined_reason}"
@@ -1693,6 +1694,7 @@ class Market(Proposal):
         self.liq_monitoring_triggers = liq_mon_triggers
         self.maturity = maturity
         self.oracle = oracle
+        self.liq_prov = LiquidityProvider()
 
         # setup default oracle specs
         if self.oracle is None:
@@ -1720,7 +1722,7 @@ class Market(Proposal):
 
         if self.liqProv is None:
             logging.info(f"Will build and supply default liqProv")
-            self.liqProv = marketsTrading.build_liq_profile(self.assetId)
+            self.liqProv = LiquidityProvider().build_liq_profile(self.assetId)
         else:
             # use custom liq profile whatever provided
             if self.liqProv != {}:
@@ -1734,7 +1736,7 @@ class Market(Proposal):
                 # pass supplied liq_prov therough liqprov formatter to format shapes
                 # takes dict and list ->list[list]
 
-                self.liqProv = marketsTrading.build_liq_profile(
+                self.liqProv = self.liq_prov.build_liq_profile(
                     self.liqProv.get("assetId", self.assetId),
                     commitment=self.liqProv.get("commitment", None),
                     fee=self.liqProv.get("fee", None),
@@ -1893,7 +1895,7 @@ class Market(Proposal):
 
         networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
 
-        liq_prov = ordersMod.ProvideLiquidity(
+        liq_prov = self.liq_prov.ProvideLiquidity(
             context=self.context,
             marketId=self.id,
             trader=lp_provider,

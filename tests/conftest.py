@@ -2,6 +2,8 @@ import logging
 import time
 import pytest
 import settings
+import requests
+import yaml
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
@@ -173,6 +175,12 @@ def spot_traders(context):
         new_trader_set=True,
         trader_type="spot_traders",
     )
+
+
+def lp_trader(
+    context,
+):
+    return marketsTrading.traders(context, count=1, trader_type="lp_trader")
 
 
 @pytest.fixture(scope="function")
@@ -544,3 +552,24 @@ def new_node_generator(available_stakeholders):
             else:
                 logging.info(f"{n.get_name()} already removed")
         logging.info("_add_new_node teardown not required completed")
+
+
+@pytest.fixture(scope="session")
+def pull_selectors():
+    yaml_file = settings.rest_bindings_file
+    req = requests.get(bindings_url)
+    if req.status_code == 200:
+        with open(f"{settings.yaml_loc}{yaml_file}", "w") as bindings_to_write:
+            bindings_to_write.write(req.text)
+        logging.info(f"Written new {bindings_url} locally for tests")
+    else:
+        raise AssertionError(f"Failed to pull github file {bindings_url}")
+
+    with open(settings.yaml_loc + yaml_file) as file:
+        rest_bindings = yaml.load(file, Loader=yaml.FullLoader)
+        logging.info(f"{rest_bindings=}")
+    selectors = {}
+    assert "rules" in rest_bindings.get("http"), "bindings do not contain rules"
+    for item in rest_bindings.get("http").get("rules"):
+        selectors[item.get("selector")] = item.get("get")
+    return selectors
