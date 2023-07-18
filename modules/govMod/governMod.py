@@ -684,6 +684,8 @@ class UpdateMarket(Proposal):
         lp_price_range=None,
         quadratic_slippage_factor=None,
         linear_slippage_factor=None,
+        parent_market_id=None,
+        insurance_pool_fraction=None,
     ):
         super().__init__()
 
@@ -791,6 +793,16 @@ class UpdateMarket(Proposal):
             self.ins_quote = ins_quote
         else:
             self.ins_code = self.curr_market_details["tradableInstrument"]["instrument"]["future"]["quoteName"]
+
+        # Since "None" means something, we sadly have to insist on always passing the parent market if you want to keep
+        # it the same
+        self.parent_market_id = parent_market_id
+
+        # Also set insurance pool, if specified.
+        if insurance_pool_fraction is not None:
+            self.insurance_pool_fraction = insurance_pool_fraction
+        elif "insurancePoolFraction" in self.curr_market_details:
+            self.insurance_pool_fraction = self.curr_market_details["insurancePoolFraction"]
 
         # build termination spec from attributes (updated and current)
         self.ds_settlement_data_source_type = ds_settlement_data_source_type
@@ -1013,7 +1025,7 @@ class UpdateMarket(Proposal):
             raise AssertionError(f"Supplied oracle condition is not a known condition {check_ds_termination_condition}")
 
     def generate_submission(self):
-        return cmd.ProposalSubmission(
+        submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 update_market=gov.UpdateMarket(
                     market_id=self.marketId,
@@ -1038,6 +1050,22 @@ class UpdateMarket(Proposal):
                 description="Update market",
             ),
         )
+
+        # If we're updating successor terms, do that.
+        if self.parent_market_id is not None:
+            insurance_pool_fraction = ""
+            if self.insurance_pool_fraction is not None:
+                insurance_pool_fraction = str(self.insurance_pool_fraction)
+
+            successor = gov.SuccessorConfiguration(
+                parent_market_id=self.parent_market_id,
+            )
+            if hasattr(self, "insurance_pool_fraction"):
+                successor.insurance_pool_fraction = insurance_pool_fraction
+
+            submission.terms.update_market.changes.successor = successor
+
+        return submission
 
 
 class FreeFormProposal(Proposal):
@@ -1718,7 +1746,8 @@ class Market(Proposal):
         self.dec = dec
         self.pos_dec = pos_dec
         if self.assetId is None:
-            self.assetId = context["AssetID"]
+            # Utility function grabs default asset from context, or creates if necessary.
+            self.assetId = astsMod.create_asset(context)
 
         if self.liqProv is None:
             logging.info(f"Will build and supply default liqProv")
@@ -3048,6 +3077,10 @@ class Oracle:
             source=source,
             exception_expected=exception_expected,
         )
+
+    def send_termination_value(self, value):
+        """Sends the oracle termination value"""
+        self.send_message({self.term_key_name: value})
 
 
 def create_future_product(context, f_asset, ins_quote, settl_spec, term_spec, binding_spec):
