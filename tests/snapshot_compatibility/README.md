@@ -33,8 +33,8 @@ devopstools snapshot-compatibility collect-snapshot \
 ```
 
 ```shell
-export TEST_DIRECTORY=tests/snapshot_mainnet
-export TEST_FUNCTION=test_snapshot_loaded
+export TEST_DIRECTORY=tests/snapshot_compatibility
+export TEST_FUNCTION=test_compare_snapshots # optionally
 export NO_DATA_NODE_TEST_CASE=true
 make test
 ```

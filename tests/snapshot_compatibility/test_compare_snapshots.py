@@ -123,7 +123,7 @@ def normalize_snapshot_from_file(file_path: str):
     return snapshot_dict
 
 
-def test_snapshot_loaded():
+def test_compare_snapshots():
     original_mainnet_snapshot = normalize_snapshot_from_file(original_mainnet_snapshot_path)
     new_produced_snapshot = normalize_snapshot_from_file(new_produced_snapshot_path)
 
