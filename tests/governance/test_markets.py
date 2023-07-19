@@ -17,6 +17,7 @@ from modules.orderMod import ordersMod
 from modules.vegacapsule.network import Network
 from settings import busEventTypeDict, INVALID_TEST_ASSET_ID
 from modules.apiMod import apiMod
+from modules.lnlMod import lnlMod
 from google.protobuf.json_format import MessageToDict
 
 context = None
@@ -816,8 +817,11 @@ def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, 
     child1 = Market(context, proposer=proposer, parent_market_id=parent1.id, insurance_pool_fraction=0.5)
     child1.propose(proposer)
     ordersMod.reset_market(context, child1.id)
+
+    # Store data from before checkpoin to check it is retained
     parent_els = marketsTrading.wait_for_equity_like_share_greater(parent1.id, 0)
     child_els = marketsTrading.wait_for_equity_like_share_greater(child1.id, 0)
+    family_tree = marketsTrading.list_successor_markets(parent1.id, True)["successorMarkets"]["edges"]
 
     # Propose a second parent, which we can use to check settled markets are persisted in checkpoints.
     parent2 = Market(context, proposer=proposer)
@@ -835,6 +839,10 @@ def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, 
 
     assert marketsTrading.get_market(child1.id)["parentMarketId"] == parent1.id
     assert marketsTrading.get_market(parent1.id)["successorMarketId"] == child1.id
+
+    new_family_tree = marketsTrading.list_successor_markets(parent1.id, True)["successorMarkets"]["edges"]
+    assert len(family_tree) == len(new_family_tree)
+    assert not lnlMod.json_compare(family_tree, new_family_tree)
 
     # Resubmit liquidity for parent and child
     parent1.submit_liquidity_provision()
