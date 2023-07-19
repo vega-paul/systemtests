@@ -260,7 +260,7 @@ def test_proposed_market_no_votes_not_restored(
     # new balance includes original deposit + LP commitment - this is what is returned to proposer
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.
-    accountsMod.check_account_balances([proposer], [starting_balance], wait=30)
+    accountsMod.check_account_balances([proposer], [starting_balance], asset=asset, wait=30)
     # Expect to not find the proposal.
     governMod.GetProposalByID(market.id, expect_err_message="NotFound error", expect_err_status=5)
 
