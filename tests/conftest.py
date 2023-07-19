@@ -7,6 +7,7 @@ import yaml
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
+from modules.spotMod import spotMod
 from modules.utils import utils
 from modules.vegacapsule import network
 from modules.vegacapsule.network import Network, NodeDropper
@@ -199,6 +200,22 @@ def trader(traders):
 def asset(context):
     new_asset = astsMod.create_asset(context)
     return new_asset
+
+
+@pytest.fixture(scope="module")
+def spot_assets(context):
+    base_asset = (astsMod.create_asset(context=context, asset_name="base_asset"),)
+    quote_asset = (astsMod.create_asset(context=context, asset_name="quote_asset"),)
+    return [base_asset, quote_asset]
+
+
+@pytest.fixture(scope="function")
+def spot_market(context, proposer):
+    spot_proposal = spotMod.SpotMarketProposal()
+    spot_proposal.propose(proposer)
+    spot_market = spotMod.SpotMarket.from_proposal(spot_proposal)
+    spot_market.reset_market()
+    return spot_market.id  # returns market id
 
 
 @pytest.fixture(scope="function")

@@ -146,6 +146,7 @@ class Proposal:
         self.event_wait_time = None
         self.exception = None
         self.submit_only = False
+        self._market_update_type = None
 
     @property
     def closing_time(self):
@@ -184,6 +185,7 @@ class Proposal:
         vote_wallet_exception=None,
         vote_exception_expected=None,
         submit_only=False,
+        market_update_type=None,
         **kwargs,
     ):
         if vote_exception_expected is None:
@@ -3863,3 +3865,58 @@ def is_vote_submitted(tx, proposal_id) -> bool:
         return False
 
     raise AssertionError(f"Found unexpected transaction error {found_errs[0]}")
+
+
+class UpdateMarketStateProposal(Proposal):
+
+    """
+    https://github.com/vegaprotocol/specs/blob/cosmicelevator/protocol/0028-GOVE-governance.md#6-change-market-state
+
+    Supports proposing a market state update:-
+    Terminate
+    Suspend
+    Resume
+    """
+
+    _needs_validation_timestamp = False
+
+    def __init__(
+        self,
+        market_id,
+        update_type,
+        settle_price="",
+        submit_price=True,
+        closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        validTimeOffSec=PROPOSAL_BASE_TIME + 1,
+    ):
+        super().__init__()
+        self.context = settings.context
+        self.closeTimeOffset = closeTimeOffSec
+        self.enactTimeOffset = enactTimeOffSec
+        self.valTimeOffset = validTimeOffSec
+        self.market_id = market_id
+        self.settle_price = str(settle_price)
+        self.update_type = update_type
+        self.submit_price = submit_price
+
+    def generate_submission(self):
+        logging.info(f"Generate submission for {self.update_type=} for {self.market_id=}")
+        sub = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                update_market_state=gov.UpdateMarketState(
+                    changes=gov.UpdateMarketStateConfiguration(
+                        market_id=self.market_id,
+                        update_type=settings.gov_market_state_update.get(self.update_type)["Val"],
+                        price=self.settle_price,
+                    )
+                ),
+            ),
+            rationale=gov.ProposalRationale(
+                title=f"Market State Update Proposal: {self.update_type}",
+                description="Market State Update",
+            ),
+        )
+        if self.submit_price:
+            sub.terms.update_market_state.changes.price=self.settle_price
+        return sub
