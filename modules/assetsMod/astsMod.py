@@ -321,9 +321,9 @@ def create_asset(context, asset_name="AssetID", state="Enacted", stakeholder_typ
     stakeholders = context.get(stakeholder_type_to_use, [])
     if not stakeholders:
         # create stakeholder to propose asset if none available - we only need one
-        stakeholders = networkMod.set_stake_holder(context, governMod.token_threshold("Asset"), already_scaled=True)
+        stakeholders = [networkMod.set_stake_holder(context, governMod.token_threshold("Asset"), already_scaled=True)]
     logging.info(f"Create Asset [{asset_name}] - proposer will be '{stakeholder_type_to_use}'")
-    proposer = stakeholders[0]
+    proposer = stakeholders[0][0]
     logging.info(f"Create Asset [{asset_name}]  - in progress")
     asset = governMod.Asset(**kwargs, name=asset_name)
     asset.propose(proposer, state=state)

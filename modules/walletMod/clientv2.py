@@ -32,6 +32,8 @@ class WalletClientV2(object):
         try:
             logging.info(f"wallet cli: {' '.join(cmd)}")
             output = subprocess.run(cmd, capture_output=True, universal_newlines=True, encoding="UTF-8")
+        except Exception as err:
+            pass
         finally:
             wallet_cli_lock.release()
         return output
