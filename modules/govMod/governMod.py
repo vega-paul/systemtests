@@ -3908,7 +3908,6 @@ class UpdateMarketStateProposal(Proposal):
                     changes=gov.UpdateMarketStateConfiguration(
                         market_id=self.market_id,
                         update_type=settings.gov_market_state_update.get(self.update_type)["Val"],
-                        price=self.settle_price,
                     )
                 ),
             ),
@@ -3918,5 +3917,5 @@ class UpdateMarketStateProposal(Proposal):
             ),
         )
         if self.submit_price:
-            sub.terms.update_market_state.changes.price=self.settle_price
+            sub.terms.update_market_state.changes.price = self.settle_price
         return sub

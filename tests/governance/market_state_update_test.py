@@ -8,7 +8,9 @@ from modules.marketTrad.marketsTrading import wait_for_market_state
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8836")
 def test_terminate_spot_market(spot_assets, spot_market, proposer):
-    proposal_state_update = governMod.UpdateMarketStateProposal(spot_market, update_type="Terminate", submit_price=False)
+    proposal_state_update = governMod.UpdateMarketStateProposal(
+        spot_market, update_type="Terminate", submit_price=False
+    )
     proposal_state_update.propose(proposer)
     marketsTrading.wait_for_market_state(proposal_state_update.id, expected_state="Closed")
 
@@ -19,6 +21,7 @@ def test_terminate_future_market(market, proposer):
     marketsTrading.wait_for_market_state(proposal_state_update.id, expected_state="Closed")
 
     # verify orders settled at proposed price
+
 
 def test_terminate_future_market_no_price(market, proposer):
     """
