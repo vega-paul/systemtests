@@ -154,18 +154,13 @@ class LiquidityProvider:
         walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
 
     def cancel_provision(self, error_msg=None):
-        """
-        BEWARE: SHOULD ONLY USE IN TEST FIXTURES
-        LPs in a natural scenario are not able to cancel their provisions using liquidityProvisionCancellation.
-        LP cancellation is affectively LiquidityProvisionAmendment with commit_amount=0
-        """
-
         logging.info(f"Cancel liquidity provision {self.marketId=} {self.trader=}")
 
         submission = cmd.LiquidityProvisionCancellation(market_id=self.marketId)
         req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
         self.cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.trader, req)
         logging.info(f"Cancel liquidity provision response is: {self.cancel_prov_wallet_response=} ")
+
         walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
 
     def amend_provision(
