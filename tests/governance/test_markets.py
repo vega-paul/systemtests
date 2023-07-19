@@ -895,6 +895,41 @@ def test_first_child_is_only_successor(context, proposer, traders):
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
+def test_first_child_is_only_successor_overlapping_proposals(context, proposer, traders):
+    """
+    0081-SUCM-014 - With two successor markets in opening auction, that have the same parent market, and one additional market in the state "Proposed". Get one of the two markets to leave the opening auction (passage of time, LP commitment, crossing trade). The other market in auction and the proposed market should both be "Rejected" and all LP funds will be released
+    """
+    parent = Market(context, proposer=proposer)
+    parent.propose(proposer)
+
+    # Propose two children which will go straight into opening auction, and a third which will be "Proposed
+    child1 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5, closeTimeOffset=10, enactTimeOffset=11)
+    child1.propose(proposer, state="Open")
+    child1.vote()
+    child2 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5, closeTimeOffset=12, enactTimeOffset=13)
+    child2.propose(proposer, state="Open")
+    child2.vote()
+    marketsTrading.wait_for_market_state(child1.id, "STATE_PENDING")
+    marketsTrading.wait_for_market_state(child2.id, "STATE_PENDING")
+    child3 = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+        closeTimeOffset=60,
+        enactTimeOffset=61,
+    )
+    child3.propose(proposer, state="Open")
+
+    ordersMod.reset_market(context, market=child1.id)
+    # Check child 2 and 3 are now rejected
+    marketsTrading.wait_for_market_state(child2.id, expected_state="STATE_REJECTED")
+    marketsTrading.wait_for_market_state(child3.id, expected_state="STATE_REJECTED")
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
 def test_parent_of_successor_in_proposed_state(context, proposer):
     """
     0081-SUCM-008 - Successor markets cannot be enacted if the parent market is still in the "proposed" state. There is no virtual stake to copy over and no insurance pool balance to transfer
