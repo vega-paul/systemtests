@@ -264,7 +264,7 @@ class Proposal:
 
         if no_vote:
             return
-        if state in ["Enacted", "Passed", "Declined", "Rejected"]:
+        if state in ["Enacted", "Passed", "Declined", "Rejected", "Failed"]:
             # move reqd_event_state to end state
             self.reqd_event_state = utils.proposalStateDict[reqd_state].get("Name")
             logging.info(f"Proposal process will continue until required state {self.reqd_event_state} is found")
@@ -605,6 +605,8 @@ class Proposal:
             self.error_details = event.get("proposal").get("errorDetails")
         elif state == "STATE_DECLINED":
             self.declined_reason = event["proposal"]["reason"]
+        elif state == "STATE_FAILED":
+            self.error_details = event.get("proposal").get("errorDetails")
 
 
 def just_submit_vote(context, id, voter, vote_yn):
