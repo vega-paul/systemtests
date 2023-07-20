@@ -819,7 +819,7 @@ def setup_reward_pool(context, wait_for_balance=False):
     reward_epoch_expiry_time = Decimal(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     logging.info(f"Current epoch expires at: {reward_epoch_expiry_time}. Current time is {time.time()}")
     assert not (
-        wait_for_balance and (reward_epoch_expiry_time - time.time() < 30)
+        wait_for_balance and (reward_epoch_expiry_time - int(time.time()) < 30)
     ), "Probably not safe to call this function when epoch end is so close."
     logging.info("Deposit rewards pool- start")
     vega_pool = "0" * 64
