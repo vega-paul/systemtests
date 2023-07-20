@@ -1140,12 +1140,13 @@ def test_governance_transfer_cancel_wrong_transfers(proposer, general_funding, t
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8801")
 def test_governance_transfer_cancel_not_started(proposer, general_funding, treasury_funding):
     """
-    Using a governance proposal to cancel, attempts to cancel a recurring transfer which has yet to start or has
-    completed will result in a proposal rejection which states the transfer does not exist 0028-GOVE-124
+    Recurring transfers can be cancelled only after the transfer proposal reached an enacted state. Attempts to cancel
+    before the recurring transfer proposal has enacted will result in a proposal rejection which states the transfer
+    does not exist 0028-GOVE-124
     """
+
     _transfer = GovernanceTransfer(
         transfer_type="All_Or_Nothing",
         amount=0.5,
@@ -1153,18 +1154,28 @@ def test_governance_transfer_cancel_not_started(proposer, general_funding, treas
         destination_type="General",
         destination=general_funding,
         asset_id=settings.context["gov_transfer_asset"],
-        start_offset=3,
-        end_offset=3,
+        start_offset=6,
+        end_offset=6,
+        closeTimeOffset=5,
+        enactTimeOffset=15,
     )
 
-    _transfer.propose(proposer)
+    _transfer.propose(proposer, state="Passed")
+    _cancel_transfer_rejected = GovernanceTransfer(transfer_id=_transfer.id)
+
+    # cancel before proposal enacted - rejected
+    _cancel_transfer_rejected.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert "not found" in _cancel_transfer_rejected.error_details
+    governMod.wait_for_proposal_state(_transfer.id, state="STATE_ENACTED", wait=15)
     _transfer.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
 
-    _cancel_transfer = GovernanceTransfer(transfer_id=_transfer.id)
-    _cancel_transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
-    _transfer.confirm_recurring_epochs()
-    _transfer.confirm_transfer_persisted(status_to_find="STATUS_DONE")
-    _cancel_transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    # cancel during transfer - enacted/executed
+    _cancel_transfer_enacted = GovernanceTransfer(transfer_id=_transfer.id)
+    _cancel_transfer_enacted.propose(proposer)
+    _transfer.confirm_transfer_persisted(status_to_find="STATUS_CANCELLED")
+
+    # cancel after transfer finished - rejected
+    _cancel_transfer_enacted.propose(proposer, state="Rejected", proposal_exception_expected=True)
 
 
 @pytest.mark.full
