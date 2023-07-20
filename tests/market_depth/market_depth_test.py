@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
+from modules.streamsMod.streams import Stream
 from modules.utils import utils
 from modules.orderMod.ordersMod import get_order_by_id
 from modules.utils.enums import OrderSide
@@ -25,11 +26,11 @@ async def test_multiple_clients_can_listen_to_stream(context):
 
     _executor = ThreadPoolExecutor(5)
     # subscribe two users on snapshot stream
-    mdstrm1 = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
-    mdstrm2 = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
+    mdstrm1 = await asyncio.get_event_loop().run_in_executor(_executor, Stream.market_depth, market_id)
+    mdstrm2 = await asyncio.get_event_loop().run_in_executor(_executor, Stream.market_depth, market_id)
     # subscribe two users on update stream
-    mdstrm_upd1 = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_update_sub, market_id)
-    mdstrm_upd2 = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_update_sub, market_id)
+    mdstrm_upd1 = await asyncio.get_event_loop().run_in_executor(_executor, Stream.market_depth_updates, market_id)
+    mdstrm_upd2 = await asyncio.get_event_loop().run_in_executor(_executor, Stream.market_depth_updates, market_id)
 
     ord_ref, ord_id = ordersMod.limit_order_submit(
         context,
@@ -76,7 +77,7 @@ async def test_orders_created_updates_via_api_and_stream(context, order_type, ex
     sell_depth = len(depth["sell"])
 
     # start listening to stream
-    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
+    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, Stream.market_depth, market_id)
 
     # CREATE orders to increase depth
     order_profile_dict = [
@@ -176,7 +177,7 @@ async def test_order_amend_visible_via_api_and_stream(context, size_delta):
     sell_depth = len(depth["sell"])
 
     # start listening to stream
-    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
+    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, Stream.market_depth, market_id)
 
     # amend order by changing size
     ordersMod.amend_order(context, market_id, traders[0], ord_id, sizeDelta=size_delta)
@@ -234,7 +235,7 @@ async def test_order_partial_fill_and_cancellation_visible_via_api_and_stream(co
     sell_depth = len(depth["sell"])
 
     # start listening to stream
-    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
+    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, Stream.market_depth, market_id)
 
     # place a matching order and partially fill the first order
     ord_ref2, ord_id2 = ordersMod.limit_order_submit(
@@ -287,7 +288,7 @@ async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api
 
     # start listening to stream
     _executor = ThreadPoolExecutor(5)
-    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
+    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, Stream.market_depth, market_id)
 
     depth = marketsTrading.get_market_depth(market_id)
     logging.info(f"DEPTH empty market\n{depth}")
@@ -352,11 +353,10 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
 
     # start listening to stream
     _executor = ThreadPoolExecutor(5)
-    mdstrm = await asyncio.get_event_loop().run_in_executor(
-        _executor,
-        marketsTrading.mdepth_sub,
-        market_id,
-    )
+    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, Stream.market_depth, market_id)
+
+    # move to auction immediately for GFA
+    ordersMod.reset_market(context, market_id, keep_orders=True, state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
     depth = marketsTrading.get_market_depth(market_id)
     buy_depth = len(depth["buy"])
@@ -369,7 +369,7 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
     bdepth = {"price": "111500000", "numberOfOrders": "1", "volume": "1100000"}
     assert marketsTrading.market_depth_stream_check_matches(mdstrm, bdepth=bdepth)
 
-    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
+    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, Stream.market_depth, market_id)
     # place non matching order on the other side
     ord_ref2, ord_id2 = ordersMod.limit_order_submit(
         context, market=market_id, size=20, price=1400, side="Sell", trader=traders[1], tforce="GFA", expireInSecs=None
@@ -390,8 +390,8 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
     assert sell_depth == sell_gfa_depth - 2
 
     # make sure the orders are cancelled when moving back to regular trading
-    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id, 30)
-    ordersMod.reset_market(context, market_id)
+    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, Stream.market_depth, market_id)
+    ordersMod.reset_market(context, market_id, keep_orders=True)
 
     # find the last LP order price.volume in the depth stream after reset
     sdepth = {"price": "120100000", "numberOfOrders": "1", "volume": "6502915"}
