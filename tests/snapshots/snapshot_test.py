@@ -84,9 +84,10 @@ def test_snapshot_restore(context, with_new_node):
     assert_snapshot_restore(new_node)
 
     # keep the new node running until it has generated enough snapshots for us to check
-    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep)
+    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep + 1)
 
-    # check that we haven't fallen out of consensus, we can tell this has happened because the new node will stop making blocks
+    # check that we haven't fallen out of consensus, we can tell this has happened
+    # because the new node will stop making blocks.
     new_node.wait_until_ready()
 
     # stop the node and check the snapshots it has produced
@@ -101,7 +102,7 @@ def test_snapshot_restore(context, with_new_node):
     assert_snapshot_restore(new_node)
 
     # keep the new node running until it has generated enough snapshots for us to check
-    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep)
+    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep + 1)
 
     # check that the node is still in consensus
     new_node.wait_until_ready()

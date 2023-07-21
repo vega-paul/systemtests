@@ -157,13 +157,11 @@ def pause_for_n_blocks(n_blocks=None, target_block=None):
     """
     Poll the network's block height until n_blocks have passed
     """
-    logging.info(f"pausing for {n_blocks} blocks, or until {target_block}....")
     if n_blocks is not None:
         timeout = time.time() + (3 * n_blocks)  # block time is about a second, waiting 3x this should do
         stats = networkMod.get_api_statistics()
         block_height = int(stats.statistics.block_height) + n_blocks
-
-        logging.info(f"waiting until block height {block_height}")
+        logging.info(f"Pausing until node reach block {block_height}")
         while time.time() <= timeout and int(stats.statistics.block_height) < block_height:
             time.sleep(0.2)
             stats = networkMod.get_api_statistics()
@@ -172,6 +170,7 @@ def pause_for_n_blocks(n_blocks=None, target_block=None):
             stats.statistics.block_height >= block_height
         ), f"did not reach block-height {block_height} got to {stats.statistics.block_height}"
     else:
+        logging.info(f"Pausing until node reach block {target_block}....")
         if target_block is not None:
             curr_block = int(networkMod.get_api_statistics().statistics.block_height)
             while curr_block < target_block:
