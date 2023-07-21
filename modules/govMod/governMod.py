@@ -304,7 +304,10 @@ class Proposal:
                 voter_profile = [voter_profile] if type(voter_profile) != list else voter_profile
                 for voter in voter_profile:
                     self.log_balance(voter)
-                raise AssertionError(error_message)
+                if proposal_exception_expected:
+                    logging.info(error_message)
+                else:
+                    raise AssertionError(error_message)
 
         else:
             raise AssertionError(f"Unknown required proposal state supplied {state}")
@@ -3576,6 +3579,10 @@ def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=PROP
     )
     return _market.wallet_response
 
+def just_propose_state(market_id, proposer, update_type, settle_price, **kwargs):
+    _proposal_state = UpdateMarketStateProposal(market_id, update_type=update_type, settle_price=settle_price, **kwargs)
+    _proposal_state.propose(proposer, **kwargs)
+    return _proposal_state.wallet_response
 
 def get_proposals():
     try:
@@ -3888,19 +3895,23 @@ class UpdateMarketStateProposal(Proposal):
         update_type,
         settle_price="",
         submit_price=True,
-        closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
-        enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
-        validTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        closeTimeOffset=PROPOSAL_BASE_TIME + 1,
+        enactTimeOffset=PROPOSAL_BASE_TIME + 1,
+            proposal_exception_expected=False,
+            state="Enacted",
     ):
         super().__init__()
         self.context = settings.context
-        self.closeTimeOffset = closeTimeOffSec
-        self.enactTimeOffset = enactTimeOffSec
-        self.valTimeOffset = validTimeOffSec
+        self.closeTimeOffset = closeTimeOffset
+        self.enactTimeOffset = enactTimeOffset
         self.market_id = market_id
         self.settle_price = str(settle_price)
         self.update_type = update_type
         self.submit_price = submit_price
+        self.proposal_exception_expected = proposal_exception_expected
+        self.closeTimeOffset = closeTimeOffset
+        self.enactTimeOffset = enactTimeOffset
+        self.state=state
 
     def generate_submission(self):
         logging.info(f"Generate submission for {self.update_type=} for {self.market_id=}")

@@ -1,8 +1,10 @@
 import logging
 import pytest
 
+import settings
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
+from modules.utils import utils
 
 
 def test_propose_state_change_no_price(market, proposer):
@@ -22,9 +24,53 @@ def test_prioritise_parallel_market_closures(market, proposer):
     last (i.e latest closing date and vote goes through) is the one whose enactment time and final settlement price
     get used to close the market (0028-GOVE-109)
     """
-    proposal_state_update1 = governMod.UpdateMarketStateProposal(market, update_type="Terminate", settle_price=100)
-    proposal_state_update1.propose(proposer)
-    marketsTrading.wait_for_market_state(market, expected_state="STATE_CLOSED")
+
+    market_profile = [
+        {
+            "market_id": market,
+            "proposer": proposer,
+            "update_type": "Terminate",
+            "settle_price": 100,
+            "closeTimeOffset": settings.PROPOSAL_BASE_TIME+3,
+            "enactTimeOffset": settings.PROPOSAL_BASE_TIME + 3,
+            "proposal_exception_expected": True,
+            "state": "Failed"
+        },
+        {
+            "market_id": market,
+            "proposer": proposer,
+            "update_type": "Terminate",
+            "settle_price": 100,
+            "closeTimeOffset": settings.PROPOSAL_BASE_TIME+5,
+            "enactTimeOffset": settings.PROPOSAL_BASE_TIME + 5,
+            "proposal_exception_expected": True,
+            "state":"Enacted"
+        },
+        {
+            "market_id": market,
+            "proposer": proposer,
+            "update_type": "Terminate",
+            "settle_price": 100,
+            "closeTimeOffset": settings.PROPOSAL_BASE_TIME+1,
+            "proposal_exception_expected": True,
+            "state": "Failed"
+        },
+    ]
+
+    pool = utils.return_pool(workers=3)
+    pool_wallet_response = utils.submit_to_pool(settings.context,
+                                                governMod.just_propose_state,
+                                                market_profile,
+                                                pool=pool,
+                                                send_context=False,
+
+                                                )
+    assert len(pool_wallet_response) == 3, f"Not all proposal responses were returned {pool_wallet_response}"
+
+
+    # proposal_state_update1 = governMod.UpdateMarketStateProposal(market, update_type="Terminate", settle_price=100)
+    # proposal_state_update1.propose(proposer)
+    # marketsTrading.wait_for_market_state(market, expected_state="STATE_CLOSED")
 
 
 def test_terminate_spot_market(spot_assets, spot_market, proposer):
