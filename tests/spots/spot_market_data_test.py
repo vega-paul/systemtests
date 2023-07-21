@@ -6,11 +6,20 @@ from modules.marketTrad import marketsTrading
 from modules.spotMod import spotMod
 
 
+scaling_factor = 100000
+
+
 @pytest.fixture(scope="module")
 def spot_assets(context):
     base_asset = (astsMod.create_asset(context=context, asset_name="base_asset"),)
     quote_asset = (astsMod.create_asset(context=context, asset_name="quote_asset"),)
     return [base_asset, quote_asset]
+
+
+def check_market_data(market_data=None, **kwargs):
+    for args in kwargs:
+        logging.inf(f"assert {market_data[args]} equals {str(kwargs[args])}")
+        assert market_data[args] == str(kwargs[args])
 
 
 @pytest.mark.spot
@@ -61,11 +70,14 @@ def test_spot_market_data(context, spot_assets, proposer, spot_order_vol_price, 
 
     logging.info(f"Market data first check {md}")
 
-    assert md["bestBidPrice"] == str(buy_price * 100000)
-    assert md["bestOfferPrice"] == str(sell_price * 100000)
-    assert md["midPrice"] == str(int(((buy_price + sell_price) / 2)) * 100000)
-    assert md["bestBidVolume"] == str(buy_size * 100000)
-    assert md["bestOfferVolume"] == str(sell_size * 100000)
+    check_market_data(
+        market_data=md,
+        bestBidPrice=buy_price * scaling_factor,
+        bestOfferPrice=sell_price * scaling_factor,
+        midPrice=(int(((buy_price + sell_price) / 2)) * scaling_factor),
+        bestBidVolume=buy_size * scaling_factor,
+        bestOfferVolume=sell_size * scaling_factor,
+    )
 
     # add more orders with increase in price for bid and ask by 10 and size by 1
     spot_order_profile[0]["size"] = sell_size + 1
@@ -77,13 +89,15 @@ def test_spot_market_data(context, spot_assets, proposer, spot_order_vol_price, 
     md = submit_orders(order_profile=spot_order_profile, market_id=spot_market.id)
     logging.info(f"Market data second check {md}")
 
-    # best bid is the highest price and best ask is the lowest price
-    assert md["bestBidPrice"] == str((buy_price + 10) * 100000)
-    assert md["bestOfferPrice"] == str((sell_price) * 100000)
-    assert md["midPrice"] == str(int((((buy_price + 10) + (sell_price)) / 2)) * 100000)
-    assert md["bestBidVolume"] == str((buy_size + 1) * 100000)
-    assert md["bestOfferVolume"] == str(sell_size * 100000)
-    assert md["marketTradingMode"] == "TRADING_MODE_CONTINUOUS"
+    check_market_data(
+        market_data=md,
+        bestBidPrice=(buy_price + 10) * scaling_factor,
+        bestOfferPrice=(sell_price) * scaling_factor,
+        midPrice=int((((buy_price + 10) + (sell_price)) / 2)) * scaling_factor,
+        bestBidVolume=(buy_size + 1) * scaling_factor,
+        bestOfferVolume=sell_size * scaling_factor,
+        marketTradingMode="TRADING_MODE_CONTINUOUS",
+    )
 
     # add more orders with decrease in price for bid and ask by 10 and size increased by 1
     spot_order_profile[0]["size"] = sell_size + 2
@@ -95,13 +109,15 @@ def test_spot_market_data(context, spot_assets, proposer, spot_order_vol_price, 
     md = submit_orders(order_profile=spot_order_profile, market_id=spot_market.id)
     logging.info(f"market data third check {md}")
 
-    # best bid is the highest price and best ask is the lowest price
-    assert md["bestBidPrice"] == str((buy_price + 10) * 100000)
-    assert md["bestOfferPrice"] == str((sell_price - 10) * 100000)
-    assert md["midPrice"] == str(int((((buy_price + 10) + (sell_price - 10)) / 2)) * 100000)
-    assert md["bestBidVolume"] == str((buy_size + 1) * 100000)
-    assert md["bestOfferVolume"] == str((sell_size + 2) * 100000)
-    assert md["marketTradingMode"] == "TRADING_MODE_CONTINUOUS"
+    check_market_data(
+        market_data=md,
+        bestBidPrice=(buy_price + 10) * scaling_factor,
+        bestOfferPrice=(sell_price - 10) * scaling_factor,
+        midPrice=int((((buy_price + 10) + (sell_price - 10)) / 2)) * scaling_factor,
+        bestBidVolume=(buy_size + 1) * scaling_factor,
+        bestOfferVolume=(sell_size + 2) * scaling_factor,
+        marketTradingMode="TRADING_MODE_CONTINUOUS",
+    )
 
 
 def submit_orders(order_profile, market_id):
