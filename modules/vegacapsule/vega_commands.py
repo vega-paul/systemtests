@@ -10,12 +10,17 @@ from modules.apiMod import apiMod
 from modules.utils import utils
 
 
-def vega_tools_snapshot(node_home):
+def vega_tools_snapshot(node_home: str = None, snapshot_db_path: str = None):
     """
     Calls vega tools snapshot to list all the available snapshots and their block-heights that the given node has
     on disk
     """
-    command = [VEGA_BIN, "tools", "snapshot", "--home", node_home, "--output=json"]
+    command = [VEGA_BIN, "tools", "snapshot", "--output=json"]
+    if snapshot_db_path is None:
+        command.extend(["--home", str(node_home)])
+    else:
+        command.extend(["--db-path", str(snapshot_db_path)])
+
     logging.info(" ".join(command))
     output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     logging.info(output.stdout)

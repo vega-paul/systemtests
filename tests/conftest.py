@@ -37,7 +37,7 @@ def test_run_setup(request, context):
     # TODO: If we stop creating brand new objects in each module, we can store it on the object instead.
     settings.context = context
     # Do self-delegation (if not testing mainnet) so that performance scores, rewards, etc... work.
-    if not MAINNET_TEST_CASE:
+    if not (MAINNET_TEST_CASE or NO_DATA_NODE_TEST_CASE):
         for n in networkMod.get_node_details():
             # import each nodes wallet into the running wallet service so
             # that we can send transactions to the network as if it were from a node
@@ -46,7 +46,7 @@ def test_run_setup(request, context):
 
         networkMod.all_nodes_self_delegate(context, initial_only=True)
 
-    if not (os.getenv("DISABLE_EPOCH_OVERRIDE") or MAINNET_TEST_CASE):
+    if not (os.getenv("DISABLE_EPOCH_OVERRIDE") or MAINNET_TEST_CASE or NO_DATA_NODE_TEST_CASE):
         # Mainnet test cases don't allow modifying things.
         # LNL (possibly others) doesn't want it
         utils.reset_epoch(context)
@@ -105,7 +105,10 @@ def context(request):
     logging.info(f"use_cache is set to: {USE_CACHE}")
     c = get_cached_context(request)
     settings.context = c
-    network.Network.context_setup(c)
+    if not NO_DATA_NODE_TEST_CASE:
+        # We cannot get the network parameters from the data-node API
+        # when there is no data-node
+        network.Network.context_setup(c)
     yield c
     # No matter what, mark the context to be cached at the end of the test.
     request.config.cache.set("context", c)

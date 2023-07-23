@@ -34,6 +34,7 @@ SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES = json.loads(os.getenv("SYSTEM_TESTS_NETWOR
 SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{NETWORK_HOME_PATH}/smartcontracts/addresses.json")
 API_TOKEN_PASSPHRASE_FILE = pathlib.Path(f"{ROOT_DIR}/vegacapsule/api-token-passphrase-file")
 MAINNET_TEST_CASE = os.getenv("MAINNET_TEST_CASE", "").lower() == "true"
+NO_DATA_NODE_TEST_CASE = os.getenv("NO_DATA_NODE_TEST_CASE", "").lower() == "true"
 VEGA_CORE_IMAGE_TAG = os.getenv("VEGA_CORE_IMAGE_TAG", "local")
 VEGA_WALLET_IMAGE_TAG = os.getenv("VEGA_WALLET_IMAGE_TAG", "local")
 DATA_NODE_IMAGE_TAG = os.getenv("DATA_NODE_IMAGE_TAG", "local")
@@ -158,6 +159,17 @@ def get_base_urls():
             "walletserver": 1789,
             "faucetserver": 1790,
         }
+    elif NO_DATA_NODE_TEST_CASE:
+        ports_definition = {
+            "data_grpc_node": -1,
+            "data_gql_node": -1,
+            "data_rest_url": -1,
+            "core_grpc_node": 3002,
+            "core_rest_url": 3003,
+            "tendermint_node": 26657,
+            "walletserver": 1789,
+            "faucetserver": 1790,
+        }
     else:
         # Find the data-node. Its ports move depending on how many nodes are in the network.
         # Ideally we should just ask vegacapsule what the data-nodes ports are but settings.py is
@@ -204,6 +216,7 @@ def get_base_urls():
         "clef": f"http://{ganache_addr}:8553",
         "network_addr": network_addr,
         "wallet_service_grpc_hosts": wallet_service_grpc_hosts,
+        "nullchain_url": f"http://{network_addr}:3101",
     }
     return urls
 
