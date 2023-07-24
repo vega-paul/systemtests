@@ -806,6 +806,7 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
 def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, traders):
     """
     0081-SUCM-016 - After a LNL checkpoint restart the successor (child) / parent market state is preserved where applicable inc. the LPs ELS
+    0081-SUCM-029 - A market which has been settled, but is still inside successor expiry window, is retained in a checkpoint, and can be used by a successor market after restart
     """
     # Ensure the time window allows time to do checkpoint restart.
     governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="60s")
@@ -896,7 +897,7 @@ def test_first_child_is_only_successor(context, proposer, traders):
 @pytest.mark.full
 def test_first_child_is_only_successor_overlapping_proposals(context, proposer, traders):
     """
-    0081-SUCM-014 - With two successor markets in opening auction, that have the same parent market, and one additional market in the state "Proposed". Get one of the two markets to leave the opening auction (passage of time, LP commitment, crossing trade). The other market in auction and the proposed market should both be "Rejected" and all LP funds will be released
+    0081-SUCM-028 - Propose two markets which are attempting to succeed the same parent, and which have an overlapping voting period. Ensure the first child passes governance and enters opening auction. Ensure that the second child is also able to enter opening auction. The first to complete opening auction becomes the successor, and the other is rejected.
     """
     parent = Market(context, proposer=proposer)
     parent.propose(proposer)
