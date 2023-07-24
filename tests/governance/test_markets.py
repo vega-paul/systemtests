@@ -1019,7 +1019,7 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
     if not continuous_case:
         marketsTrading.wait_for_market_state(parent.id, expected_state="STATE_CANCELLED")
     else:
-        marketsTrading.wait_for_market_settled()
+        marketsTrading.wait_for_market_settled(parent.id)
 
     # Propose one market and see what happens once the expiry window has passed.
     child1 = Market(
