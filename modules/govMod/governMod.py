@@ -3579,10 +3579,12 @@ def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=PROP
     )
     return _market.wallet_response
 
+
 def just_propose_state(market_id, proposer, update_type, settle_price, **kwargs):
     _proposal_state = UpdateMarketStateProposal(market_id, update_type=update_type, settle_price=settle_price, **kwargs)
     _proposal_state.propose(proposer, **kwargs)
     return _proposal_state.wallet_response
+
 
 def get_proposals():
     try:
@@ -3897,8 +3899,10 @@ class UpdateMarketStateProposal(Proposal):
         submit_price=True,
         closeTimeOffset=PROPOSAL_BASE_TIME + 1,
         enactTimeOffset=PROPOSAL_BASE_TIME + 1,
-            proposal_exception_expected=False,
-            state="Enacted",
+        proposal_exception_expected=False,
+        state="Enacted",
+        close_time=None,
+        enact_time=None,
     ):
         super().__init__()
         self.context = settings.context
@@ -3911,7 +3915,9 @@ class UpdateMarketStateProposal(Proposal):
         self.proposal_exception_expected = proposal_exception_expected
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
-        self.state=state
+        self.state = state
+        self.close_time = close_time
+        self.enact_time = enact_time
 
     def generate_submission(self):
         logging.info(f"Generate submission for {self.update_type=} for {self.market_id=}")
