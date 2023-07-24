@@ -303,7 +303,7 @@ def pegged_order_submit(
             error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
         ), f"Error message mismatch {error_msg} in {tx_error}"
     else:
-       assert tx_error == "", f"Order submission error: {tx_error=}" 
+        assert tx_error == "", f"Order submission error: {tx_error=}"
 
     if confirm_order:
         logging.info(f"Confirming pegged order {ord_ref}")
@@ -419,7 +419,7 @@ def iceberg_order_submit(
         assert (
             error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
         ), f"Error message mismatch {error_msg} in {tx_error}"
-    else: 
+    else:
         assert tx_error == "", f"Order submission error: {tx_error=}"
 
     if confirm_order:
