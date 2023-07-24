@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import settings
 from decorators import timefunc
+from modules.assetsMod import astsMod
 
 from modules.govMod.governMod import Proposal, BaseMarket
 from modules import utils
@@ -87,13 +88,21 @@ class SpotMarketProposal(Proposal):
         self.sla_competition_factor = sla_competition_factor
 
         if base_asset is None:
-            self.base_asset_id = self.context["base_asset"]
-            self.base_asset = "base_asset"
+            try:
+                self.base_asset_id = self.context["base_asset"]
+            except KeyError:
+                self.base_asset_id = astsMod.create_asset(context=self.context, asset_name="base_asset")
+            finally:
+                self.base_asset = "base_asset"
         else:
             self.base_asset_id = base_asset
         if quote_asset is None:
-            self.quote_asset_id = self.context["quote_asset"]
-            self.quote_asset = "quote_asset"
+            try:
+                self.quote_asset_id = self.context["quote_asset"]
+            except KeyError:
+                self.quote_asset_id = astsMod.create_asset(context=self.context, asset_name="quote_asset")
+            finally:
+                self.quote_asset = "quote_asset"
         else:
             self.quote_asset_id = quote_asset
         self.spot_product = gov.SpotProduct(

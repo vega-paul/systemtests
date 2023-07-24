@@ -3935,6 +3935,6 @@ class UpdateMarketStateProposal(Proposal):
                 description="Market State Update",
             ),
         )
-        if self.submit_price:
+        if self.submit_price and self.update_type == "Terminate":
             sub.terms.update_market_state.changes.price = self.settle_price
         return sub
