@@ -140,13 +140,13 @@ def test_suspend_to_vote_then_resume(market_type, proposer, traders, request):
     market = request.getfixturevalue(market_type)
     proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Suspend")
     proposal_state_update.propose(proposer)
-    assert marketsTrading.get_market_state(market) == "STATE_SUSPENDED_VIA_GOVERNANCE"
-    assert marketsTrading.get_market_data(market, marketData="marketTradingMode") == "TRADING_MODE_SUSPENDED_VIA_GOVERNANCE"
+    marketsTrading.wait_for_market_state(market, "STATE_SUSPENDED_VIA_GOVERNANCE")
+    marketsTrading.market_check(market, "TRADING_MODE_SUSPENDED_VIA_GOVERNANCE")
 
     proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Resume")
     proposal_state_update.propose(proposer)
-    marketsTrading.wait_for_market_state(market, expected_state="STATE_ACTIVE")
-    assert marketsTrading.get_market_data(market, marketData="marketTradingMode") == "TRADING_MODE_CONTINUOUS"
+    marketsTrading.wait_for_market_state(market, expected_state="STATE_ACTIVE", wait_timeout=10)
+    marketsTrading.market_check(market, "TRADING_MODE_CONTINUOUS")
 
 
 
