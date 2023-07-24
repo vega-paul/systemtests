@@ -109,9 +109,13 @@ def limit_order_submit(
         assert not confirm_order, f"Unexpected error for order: {wallet_response}"
         logging.info(f"txHash not in wallet_response: {wallet_response=}")
         return wallet_response
+
+    err_msg = utils.find_failed_transaction_by_hash(wallet_response["txHash"])
     if tx_err:
-        assert tx_err in utils.find_failed_transaction_by_hash(wallet_response["txHash"])
+        assert tx_err in err_msg, f"Order submission error: {err_msg=}"
         return
+    else:
+        assert err_msg == "", f"Order submission error: {err_msg=}"
     txHash = wallet_response["txHash"]
 
     if confirm_order:
@@ -290,13 +294,16 @@ def pegged_order_submit(
         if confirm_order:
             raise AssertionError(f"Error submitting pegged order. Wallet returned: {wallet_response}")
         return wallet_response
+
+    txHash = wallet_response["txHash"]
+    tx_error = utils.find_failed_transaction_by_hash(txHash)
     if error_msg:
-        txHash = wallet_response["txHash"]
-        tx_error = utils.find_failed_transaction_by_hash(txHash)
         assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
         assert (
             error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
         ), f"Error message mismatch {error_msg} in {tx_error}"
+    else:
+       assert tx_error == "", f"Order submission error: {tx_error=}" 
 
     if confirm_order:
         logging.info(f"Confirming pegged order {ord_ref}")
@@ -404,13 +411,16 @@ def iceberg_order_submit(
         if confirm_order:
             raise AssertionError(f"Error submitting iceberg order. Wallet returned: {wallet_response}")
         return wallet_response
+
+    txHash = wallet_response["txHash"]
+    tx_error = utils.find_failed_transaction_by_hash(txHash)
     if error_msg:
-        txHash = wallet_response["txHash"]
-        tx_error = utils.find_failed_transaction_by_hash(txHash)
         assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
         assert (
             error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
         ), f"Error message mismatch {error_msg} in {tx_error}"
+    else: 
+        assert tx_error == "", f"Order submission error: {tx_error=}"
 
     if confirm_order:
         logging.info(f"Confirming iceberg order {ord_ref}")
@@ -556,13 +566,16 @@ def stop_order_submit(
         if confirm_order:
             raise AssertionError(f"Error submitting stop order. Wallet returned: {wallet_response}")
         return wallet_response
+
+    txHash = wallet_response["txHash"]
+    tx_error = utils.find_failed_transaction_by_hash(txHash)
     if error_msg:
-        txHash = wallet_response["txHash"]
-        tx_error = utils.find_failed_transaction_by_hash(txHash)
         assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
         assert (
             error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
         ), f"Error message mismatch {error_msg} in {tx_error}"
+    else:
+        assert tx_error == "", f"Order submission error: {tx_error=}"
 
     if confirm_order:
         logging.info(f"Confirming stop order {ord_ref}")
@@ -939,15 +952,17 @@ def amend_order(
             return wallet_response
 
     # if error msg supplied lets search for it
+    txHash = wallet_response["txHash"]
+    tx_error = utils.find_failed_transaction_by_hash(txHash)
     if error_msg:
-        txHash = wallet_response["txHash"]
-        tx_error = utils.find_failed_transaction_by_hash(txHash)
         assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
         assert (
             error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
         ), f"Error message mismatch {error_msg} in {tx_error}"
         if not confirm_amendment:
             return orderId
+    else:
+        assert tx_error == "", f"Order submission error: {tx_error=}"
 
     if confirm_amendment and error_msg is None:
         new_size = int(order_to_amend["size"])
