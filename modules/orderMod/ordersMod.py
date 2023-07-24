@@ -61,6 +61,7 @@ def limit_order_submit(
     return_epoch=False,
     post_only: bool = False,
     reduce_only: bool = False,
+    continue_on_tx_err=False,
 ):
     # check and convert price and size in case set to exponential
     pubkey = context["pubkeys"][trader]
@@ -113,7 +114,8 @@ def limit_order_submit(
     err_msg = utils.find_failed_transaction_by_hash(wallet_response["txHash"])
     if tx_err:
         assert tx_err in err_msg, f"Order submission error: {err_msg=}"
-        return
+        if not continue_on_tx_err:
+            return ord_ref
     else:
         assert err_msg == "", f"Order submission error: {err_msg=}"
     txHash = wallet_response["txHash"]
