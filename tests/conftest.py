@@ -217,6 +217,14 @@ def spot_market(context, proposer):
     spot_market.reset_market()
     return spot_market.id  # returns market id
 
+@pytest.fixture(scope="function")
+def auction_spot_market(context, proposer):
+    spot_proposal = spotMod.SpotMarketProposal()
+    spot_proposal.propose(proposer)
+    spot_market = spotMod.SpotMarket.from_proposal(spot_proposal)
+    spot_market.reset_market(state_reqd="Auction")
+    return spot_market.id  # returns market id
+
 
 @pytest.fixture(scope="function")
 def market(context):

@@ -3,6 +3,7 @@ from __future__ import annotations
 import settings
 from decorators import timefunc
 from modules.assetsMod import astsMod
+from modules.govMod import governMod
 
 from modules.govMod.governMod import Proposal, BaseMarket
 from modules import utils
@@ -71,6 +72,7 @@ class SpotMarketProposal(Proposal):
         self.rmodp_sgm = rmodp_sgm
         self.rmodp_mu = rmodp_mu
         self.price_monitoring_triggers = price_mon_triggers
+        self.pmParams = governMod.define_price_monitoring_trigger(self.price_monitoring_triggers)
         self.maturity = maturity
         self.ins_code = ins_code
         self.ins_name = ins_name
@@ -129,6 +131,7 @@ class SpotMarketProposal(Proposal):
                         ),
                         decimal_places=self.dec,
                         position_decimal_places=self.pos_dec,
+                        price_monitoring_parameters=self.pmParams,
                         metadata=SpotMarketProposal.TAGS,
                         target_stake_parameters=mrkt.TargetStakeParameters(
                             time_window=self.time_window,

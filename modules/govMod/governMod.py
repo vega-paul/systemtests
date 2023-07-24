@@ -1958,6 +1958,8 @@ class Market(Proposal):
         except KeyError:
             raise AssertionError(f"Liquidity Provision failed - no hash {liq_prov}")
 
+    def reset_market(self, state_reqd):
+        ordersMod.reset_market(self.context, self.id, state_reqd=state_reqd)
 
 # Rename this later once we rename Market(Proposal) into MarketProposal(Propsal)
 class BaseMarket:

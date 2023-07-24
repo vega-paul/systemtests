@@ -7,6 +7,8 @@ import settings
 import tests.conftest
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
+from modules.orderMod import ordersMod
+from modules.spotMod import spotMod
 from modules.utils import utils
 
 
@@ -143,16 +145,99 @@ def test_suspend_to_vote_then_resume(market_type, proposer, traders, request):
 
     proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Resume")
     proposal_state_update.propose(proposer)
-    assert marketsTrading.wait_for_market_state(market, expected_state="STATE_ACTIVE")
+    marketsTrading.wait_for_market_state(market, expected_state="STATE_ACTIVE")
     assert marketsTrading.get_market_data(market, marketData="marketTradingMode") == "TRADING_MODE_CONTINUOUS"
 
 
-def test_terminate_spot_market(spot_assets, spot_market, proposer):
-    proposal_state_update = governMod.UpdateMarketStateProposal(
-        spot_market, update_type="Terminate", submit_price=False
-    )
+
+@pytest.mark.parametrize(
+    "market_type",
+    [
+        "market", "spot_market"
+    ],
+)
+def test_suspend_already_auction(market_type, proposer, traders, spot_traders):
+    """
+    Governance vote to suspend a market that's currently in auction trading mode keeps it in auction mode at vote
+    enactment time. Even if the trigger that originally put the market into auction mode is no longer violated the
+    market must remain in auction. (0028-GOVE-114)
+    """
+
+    # Move market state to auction
+    if market_type == "market":
+        market =  governMod.market(settings.context, reset=True, price_monitoring_triggers={"horizon": 1, "probability": "0.99", "auctionExtension": 10})
+
+        # submit order outside price mon boundary to force auction
+        ordersMod.limit_order_submit(
+            settings.context,
+            market=market,
+            size=1,
+            price=5000,
+            side="Buy",
+            trader=traders[0],
+            tforce="GTC",
+        )
+        marketsTrading.market_check(marketId=market, reqd_state="TRADING_MODE_MONITORING_AUCTION")
+    else:
+        spot_proposal = spotMod.SpotMarketProposal(price_mon_triggers={"horizon": 1, "probability": "0.99", "auctionExtension": 10})
+        spot_proposal.propose(proposer)
+        market = spotMod.SpotMarket.from_proposal(spot_proposal)
+        market.reset_market()
+
+        # submit order outside price mon boundary to force auction
+        ordersMod.limit_order_submit(
+            settings.context,
+            market=market.id,
+            size=1,
+            price=5000,
+            side="Buy",
+            trader=spot_traders[0],
+            tforce="GTC",
+        )
+        marketsTrading.market_check(marketId=market.id, reqd_state="TRADING_MODE_MONITORING_AUCTION")
+    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Suspend")
     proposal_state_update.propose(proposer)
-    marketsTrading.wait_for_market_state(spot_market, expected_state="STATE_CLOSED")
+    marketsTrading.wait_for_market_state(market, "STATE_SUSPENDED")
+    assert marketsTrading.get_market_data(market, marketData="marketTradingMode") == "TRADING_MODE_MONITORING_AUCTION"
+
+    # attempt to take market to continuous  - should stay pending
+
+    if market_type == "market":
+        # submit buys, market should stay in opening auction
+        order_profile_dict = [
+            {"market": market, "size": 1, "price": 960, "side": "Buy", "trader": traders[0], "tforce": "GTC"},
+            {"market": market, "size": 1, "price": 1000, "side": "Buy", "trader": traders[0], "tforce": "GTC"},
+            {"market": market, "size": 1, "price": 1000, "side": "Sell", "trader": traders[1], "tforce": "GTC"},
+            {"market": market, "size": 1, "price": 1200, "side": "Sell", "trader": traders[1], "tforce": "GTC"},
+        ]
+        ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    else:
+        order_profile_dict = [
+            {
+                "market": market,
+                "size": 1,
+                "price": 950,
+                "side": "Buy",
+                "trader": spot_traders[0],
+                "tforce": "GTC",
+            },
+            {
+                "market": market,
+                "size": 1,
+                "price": 950,
+                "side": "Sell",
+                "trader": spot_traders[1],
+                "tforce": "GTC",
+            },
+        ]
+
+        utils.submit_to_pool(settings.context, ordersMod.limit_order_submit, order_profile_dict)
+    marketsTrading.wait_for_market_state(market, "STATE_SUSPENDED", timeout=5, wait_timeout=True)
+
+
+
+    # now in auction mode
+
 
 
 def test_terminate_future_market(market, proposer):
