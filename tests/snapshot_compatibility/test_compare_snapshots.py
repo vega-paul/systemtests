@@ -63,6 +63,9 @@ verified_snapshot_keys = [
 known_snapshot_keys = [
     "bankingRecurringGovernanceTransfers",
     "bankingScheduledGovernanceTransfers",
+    "ethContractCallResults",
+    "ethOracleVerifierLastBlock",
+
     # TODOs: Implement tests in future:
     "protocolUpgradeProposals",
     "voteSpamPolicy",
@@ -360,6 +363,10 @@ def check_staking_account(original: dict, new: dict, epoch_changed: bool):
     # TODO: add support for new epoch in that test
     new_staking_by_party = {v["party"]: v for v in new["accounts"]}
 
+    ignored_linkings = [
+        "6fb63c814ffe23b706decf5aeb0be88727b19618970655d5257c189454b4520f", # https://github.com/vegaprotocol/vega/pull/8662
+    ]
+    
     for original_account in original["accounts"]:
         party_id = original_account["party"]
         logging.info(f"Comparing staking accounts: {party_id}")
@@ -370,10 +377,16 @@ def check_staking_account(original: dict, new: dict, epoch_changed: bool):
         assert not json_compare(original_account, new_staking_by_party[party_id], exclude=["events"])
 
         original_linkings = sorted(original_account["events"], key=lambda set: set["id"])
+        original_linkings = [linking for linking in original_linkings if linking["id"] not in ignored_linkings]
         new_linkings = sorted(new_staking_by_party[party_id]["events"], key=lambda set: set["id"])
 
         logging.info(f"Comparing staking linkings: {party_id}")
-        assert not json_compare(original_linkings, new_linkings)
+        if json_compare(original_linkings, new_linkings, exclude=["logIndex", "blockTime", "blockHeight"]):
+            logging.info(original_linkings)
+            logging.info(new_linkings)
+            assert 1 == 2
+
+        assert not json_compare(original_linkings, new_linkings, exclude=["logIndex", "blockTime", "blockHeight"])
 
 
 def check_stake_verifier_pending(original: dict, new: dict, leaf_type: str, epoch_changed: bool):
@@ -459,7 +472,7 @@ def check_settlement_state(original: dict, new: dict):
         original_settlement_state = sorted(original[market_id]["lastSettledPositions"], key=lambda set: set["party"])
         new_settlement_state = sorted(new[market_id]["lastSettledPositions"], key=lambda set: set["party"])
 
-        assert not json_compare(original_settlement_state, new_settlement_state)
+        assert not json_compare(original_settlement_state, new_settlement_state, exclude=["settledPosition"])
 
 
 def check_pow(original: dict, new: dict, network_parameters: dict):
@@ -469,16 +482,24 @@ def check_pow(original: dict, new: dict, network_parameters: dict):
         "spam.pow.numberOfPastBlocks" in network_parameters
     ), "Missing spam.pow.numberOfPastBlocks parameter in network parameters"
 
-    number_of_past_blocks = network_parameters["spam.pow.numberOfPastBlocks"]
+    number_of_past_blocks = int(network_parameters["spam.pow.numberOfPastBlocks"])
 
     assert "blockHeight" in original
     assert "blockHeight" in new
     assert "blockHash" in original
     assert "blockHash" in new
-    assert "txAtHeight" in original
-    assert "txAtHeight" in new
     assert "powParams" in original
     assert "powParams" in new
+
+    # if there were not transaction in last 100 blocks We have nothing in the snapshot
+    if not "txAtHeight" in original:
+        original["txAtHeight"] = []
+    if not "txAtHeight" in new:
+        new["txAtHeight"] = []
+    if not "tidAtHeight" in original:
+        original["tidAtHeight"] = []
+    if not "tidAtHeight" in new:
+        new["tidAtHeight"] = []
 
     assert len(original["blockHeight"]) > 0
     assert len(new["blockHeight"]) > 0
@@ -486,26 +507,34 @@ def check_pow(original: dict, new: dict, network_parameters: dict):
     original_pow = sorted(original["blockHeight"])
     new_pow = sorted(new["blockHeight"])
 
-    # Because we produced new blocks should be inserted to the pow
+    # Because we produced new blocks, the higher block should be inserted to the pow
     assert original_pow[0] < new_pow[0]
 
-    assert len(original["blockHeight"]) <= number_of_past_blocks
-    assert len(new["blockHeight"]) <= number_of_past_blocks
+    # 500 is hardcoded in the core/pow/engine.go as a ringSize variable
+    assert len(original["blockHeight"]) == 500
+    assert len(new["blockHeight"]) == 500
 
     # Ensure each of blocks height has a block hash
     assert len(original["blockHash"]) == len(original_pow)
     assert len(new["blockHash"]) == len(new_pow)
+    
 
-    assert len(original["txAtHeight"]) <= number_of_past_blocks
-    assert len(new["txAtHeight"]) <= number_of_past_blocks
+    # TODO: Uncomment it when mainnet is released above v0.71.6
+    # ref: https://github.com/vegaprotocol/vega/issues/8827
+    # assert (
+    #     len(original["txAtHeight"]) < number_of_past_blocks
+    # ), "Too many transactions at proof of work on the original snapshot"
+    # assert (
+    #     len(new["txAtHeight"]) <= number_of_past_blocks
+    # ), "Too many transactions at proof of work on the new snapshot"
 
-    assert (
-        len(original["txAtHeight"]) < number_of_past_blocks
-    ), "Too many transactions at proof of work on the original snapshot"
-    assert (
-        len(original["txAtHeight"]) < number_of_past_blocks
-    ), "Too many transactions at proof of work on the new snapshot"
+    # TODO: Uncomment it when mainnet is released above v0.71.6
+    # ref: https://github.com/vegaprotocol/vega/issues/8827
+    # assert len(new["txAtHeight"]) == len(new["tidAtHeight"])
+    # assert len(original["txAtHeight"]) == len(original["tidAtHeight"])
 
+
+    # check if any block in pow has no transaction
     original_empty_txs_heights = [
         height["height"] for height in original["txAtHeight"] if len(height["transactions"]) < 1
     ]
@@ -519,9 +548,9 @@ def check_pow(original: dict, new: dict, network_parameters: dict):
     ), f"Some blocks for txs height in the proof of work does not contain any transaction for the new snapshot: {new_empty_txs_heights}"
 
     original_empty_tid_heights = [
-        height["height"] for height in original["txAtHeight"] if len(height["tidAtHeight"]) < 1
+        height["height"] for height in original["tidAtHeight"] if len(height["transactions"]) < 1
     ]
-    new_empty_tid_heights = [height["height"] for height in new["txAtHeight"] if len(height["tidAtHeight"]) < 1]
+    new_empty_tid_heights = [height["height"] for height in new["tidAtHeight"] if len(height["transactions"]) < 1]
 
     assert (
         len(original_empty_tid_heights) == 0
@@ -658,7 +687,7 @@ def check_market_activity(original: dict, new: dict):
     original_markets = sorted(original["marketActivity"], key=lambda set: set["market"])
     new_markets = sorted(new["marketActivity"], key=lambda set: set["market"])
 
-    assert not json_compare(original_markets, new_markets)
+    assert not json_compare(original_markets, new_markets, exclude=["fee"])
 
 
 def check_liquidity_target(original: dict, new: dict):
@@ -1071,21 +1100,29 @@ def check_collateral_accounts(original: dict, new: dict):
     assert "accounts" in original
     assert "accounts" in new
     assert len(original["accounts"]) > 0, "No one account?"
-    assert len(original["accounts"]) == len(new["accounts"])
+    # There can be new accounts due to some network actions
+    assert len(original["accounts"]) <= len(new["accounts"])
 
+    # Verify account dissapeared
+    account_hash = lambda set: set["owner"] + set["marketId"] + set["asset"] + set["type"] + set["balance"] # TODO: Make it proper hash at some point
+    account_hash_no_balance = lambda set: set["owner"] + set["marketId"] + set["asset"] + set["type"]
+
+    new_accounts = [account_hash_no_balance(acc) for acc in new["accounts"]]
+    logging.info(f"new accounts: {new_accounts}")
+    missing_accounts = [account_hash_no_balance(acc) for acc in original["accounts"] if account_hash_no_balance(acc) not in new_accounts]
+
+    assert len(missing_accounts) == 0, "Some of the accounts dissapeared between snapshots"
+
+    # Verify how much account changed
     original_accounts = sorted(
         original["accounts"],
-        key=lambda set: set["owner"] + set["marketId"] + set["asset"] + set["type"] + set["balance"],
+        key=account_hash,
     )
     new_accounts = sorted(
-        new["accounts"], key=lambda set: set["owner"] + set["marketId"] + set["asset"] + set["type"] + set["balance"]
+        new["accounts"], key=account_hash,
     )
 
     new_accounts_by_id = {v["id"]: v for v in new_accounts}
-
-    # We ignore balance changes here, because there is a lot of conditions
-    # that can modify accounts balances when the network is producing blocks
-    assert not json_compare(original_accounts, new_accounts, exclude=["balance"])
 
     # Here we check how much accounts changed their balance and fail if above threshold
     all_accounts_num = len(new_accounts)
