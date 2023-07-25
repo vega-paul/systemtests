@@ -14,6 +14,7 @@ from modules.utils import utils
 from decorators import *
 from modules.govMod.governMod import Market, UpdateMarket, wait_for_proposal_state
 from modules.acctsMod.accountsMod import check_account_balances, get_balances
+from modules.oraclesMod import oracleMod
 
 
 @timefunc
@@ -135,7 +136,7 @@ def test_upd_mkt_oracle(context):
     settle_key_name = "oracle.test.settlement" + randomstring
     term_key_name = "oracle.test.termination" + randomstring
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_filter_value=False,
         term_key_name=term_key_name,
@@ -258,7 +259,7 @@ def test_update_oracle_after_termination(context):
     term_key_name = "oracle.test.termination" + randomstring
 
     term_time = time.time() + 30
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="internal",
         term_filter_value=int(term_time),
         term_filter_condition="GtThanEqual",

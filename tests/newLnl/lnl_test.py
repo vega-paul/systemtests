@@ -13,6 +13,7 @@ from modules.lnlMod import lnlMod
 from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
+from modules.oraclesMod import oracleMod
 from modules.orderMod import ordersMod
 from modules.rewardMod import rewardMod
 from modules.transferMod import transferMod
@@ -1164,7 +1165,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     time_delta = 230
     trading_stamp = str(int(time.time()) + time_delta)
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_filter_value=trading_stamp,
         term_filter_condition="GtThanEqual",

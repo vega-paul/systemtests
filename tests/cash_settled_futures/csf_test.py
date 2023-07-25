@@ -25,6 +25,7 @@ from modules.utils import utils
 from modules.assetsMod import astsMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from settings import busEventTypeDict
+from modules.oraclesMod import oracleMod
 
 
 @pytest.fixture(scope="module")
@@ -71,7 +72,7 @@ def market_oracle(context, csf_proposer, csf_asset):
     settl_key_name = "oracle.test.settlement" + utils.stringRand(5)
     proposer_pubkey = utils.trader_lookup(csf_proposer)
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_filter_value=True,
         term_key_name=term_key_name,

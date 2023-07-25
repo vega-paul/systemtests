@@ -59,6 +59,7 @@ INVALID_TEST_PROPOSAL_ID = "b87b72b13c426cabb4fe929586dfd5eb3dd3b30ed0461269afc1
 VEGAWALLET_BIN = f"{NETWORK_HOME_PATH}/.."
 GLOBAL_REWARDS_ACCOUNT_NUMBER = "0000000000000000000000000000000000000000000000000000000000000000"
 PROPOSAL_BASE_TIME = int(os.getenv("PROPOSAL_BASE_TIME", 4))
+TEST_ORACLE_SOL_SOURCE = pathlib.Path(f"{ROOT_DIR}/modules/networkMod", "TestOracle.sol")
 DATANODE_HISTORY_TABLES = [
     "blocks",
     "balances",
@@ -1168,6 +1169,24 @@ gov_transfer_type_dict = {
     },
 }
 
+gov_market_state_update = {
+    "Unspecified": {
+        "Val": gov.MarketStateUpdateType.MARKET_STATE_UPDATE_TYPE_UNSPECIFIED,
+        "Name": gov.MarketStateUpdateType.Name(gov.MARKET_STATE_UPDATE_TYPE_UNSPECIFIED),
+    },
+    "Terminate": {
+        "Val": gov.MarketStateUpdateType.MARKET_STATE_UPDATE_TYPE_TERMINATE,
+        "Name": gov.MarketStateUpdateType.Name(gov.MARKET_STATE_UPDATE_TYPE_TERMINATE),
+    },
+    "Suspend": {
+        "Val": gov.MarketStateUpdateType.MARKET_STATE_UPDATE_TYPE_SUSPEND,
+        "Name": gov.MarketStateUpdateType.Name(gov.MARKET_STATE_UPDATE_TYPE_SUSPEND),
+    },
+    "Resume": {
+        "Val": gov.MarketStateUpdateType.MARKET_STATE_UPDATE_TYPE_RESUME,
+        "Name": gov.MarketStateUpdateType.Name(gov.MARKET_STATE_UPDATE_TYPE_RESUME),
+    },
+}
 
 network_params = "app_state.network_parameters"
 test_level_param_changes = "param_changes"
