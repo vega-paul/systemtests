@@ -1636,6 +1636,9 @@ def wait_for_market_terminated(market_id, timeout=10):
 def wait_for_market_settled(market_id, timeout=30):
     wait_for_market_state(market_id, "STATE_SETTLED", timeout=timeout)
 
+def wait_for_market_closed(market_id, timeout=30):
+    wait_for_market_state(market_id, "STATE_CLOSED", timeout=timeout)
+
 
 def find_market_state_event(market_id, state):
     evts = utils.scan_events(

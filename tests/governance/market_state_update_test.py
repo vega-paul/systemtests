@@ -161,6 +161,10 @@ def test_suspend_already_auction(market_type, proposer, traders, spot_traders):
     Governance vote to suspend a market that's currently in auction trading mode keeps it in auction mode at vote
     enactment time. Even if the trigger that originally put the market into auction mode is no longer violated the
     market must remain in auction. (0028-GOVE-114)
+
+    Resuming a market with other auction triggers active does not put it out of auction until those triggers allow to
+    do so. 0028-GOVE-115
+
     """
 
     # Move market state to auction
@@ -235,16 +239,60 @@ def test_suspend_already_auction(market_type, proposer, traders, spot_traders):
     marketsTrading.wait_for_market_state(market, "STATE_SUSPENDED", timeout=5, wait_timeout=True)
 
 
+    # Resuming a market with other auction triggers active does not put it out of auction until those triggers allow to
+    # do so
+    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Resume")
+    proposal_state_update.propose(proposer)
 
-    # now in auction mode
+    marketsTrading.wait_for_market_state(market, "STATE_ACTIVE", timeout=5, wait_timeout=True)
 
 
+@pytest.mark.parametrize(
+    "market_type",
+    [
+        "market", "spot_market"
+    ],
+)
+def test_enact_close_on_settled(market_type, proposer, request):
+    """
+    Enacting a market closure governance proposal on a market that is in a settled state has no effect.
+    0028-GOVE-137
+    """
+    market = request.getfixturevalue(market_type)
+    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Terminate", settle_price=1000, submit_price=market_type == "market")
+    proposal_state_update.propose(proposer)
+    marketsTrading.wait_for_market_closed(market)
 
-def test_terminate_future_market(market, proposer):
-    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Terminate", settle_price=100)
-    marketsTrading.wait_for_market_state(market, expected_state="STATE_CLOSED")
+    # this should have no effect as already settled
+    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Terminate", settle_price=1000, submit_price=market_type == "market")
+    proposal_state_update.propose(proposer, "Failed", proposal_exception_expected=True)
+    marketsTrading.wait_for_market_closed(market)
 
-    # verify orders settled at proposed price
+
+def test_():
+    """
+    Enacting a market closure governance proposal on a market that is not in a settled state always uses the final price
+    supplied with the proposal, even when the oracle settlement price is available at that time. 0028-GOVE-138
+    """
+
+@pytest.mark.parametrize(
+    "market_type",
+    [
+        "market", "spot_market"
+    ],
+)
+def test_(market_type, proposer, request):
+    """
+    Successful enactment of a market closure proposal changes the state of the market to closed. (0028-GOVE-139)
+    """
+
+    # terminate when oracle terminated
+
+    market = request.getfixturevalue(market_type)
+    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Terminate", settle_price=1000, submit_price=market_type == "market")
+    proposal_state_update.propose(proposer)
+    marketsTrading.wait_for_market_closed(market)
+
 
 
 def test_terminate_future_market_no_price(market, proposer):
