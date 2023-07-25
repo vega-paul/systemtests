@@ -10,6 +10,65 @@ current_dir = pathlib.Path(__file__).parent
 original_mainnet_snapshot_path = pathlib.Path(f"{current_dir}/snapshot-before.json")
 new_produced_snapshot_path = pathlib.Path(f"{current_dir}/snapshot-after.json")
 
+verified_snapshot_keys = [
+    "appState",
+    "activeAssets",
+    "pendingAssets",
+    "pendingAssetUpdates",
+    "bankingAssetActions",
+    "bankingBridgeState",
+    "bankingDeposits",
+    "bankingRecurringTransfers",
+    "bankingScheduledTransfers",
+    "bankingSeen",
+    "bankingWithdrawals",
+    "checkpoint",
+    "collateralAccounts",
+    "collateralAssets",
+    "delegationActive",
+    "delegationAuto",
+    "delegationLastReconciliationTime",
+    "delegationPending",
+    "epoch",
+    "erc20MultisigTopologyPending",
+    "erc20MultisigTopologyVerified",
+    "eventForwarder",
+    "executionMarkets",
+    "floatingPointConsensus",
+    "governanceActive",
+    "governanceEnacted",
+    "governanceNode",
+    "limitState",
+    "liquidityScores",
+    "liquiditySupplied",
+    "liquidityParameters",
+    "liquidityPendingProvisions",
+    "liquidityProvisions",
+    "liquidityTarget",
+    "marketTracker",
+    "matchingBook",
+    "networkParameters",
+    "notary",
+    "marketPositions",
+    "proofOfWork",
+    "settlementState",
+    "simpleSpamPolicy",
+    "stakingAccounts",
+    "stakeVerifierDeposited",
+    "stakeVerifierRemoved",
+    "topology",
+]
+
+# Keys added in a newer version of vega or intentionally untested
+known_snapshot_keys = [
+    "bankingRecurringGovernanceTransfers",
+    "bankingScheduledGovernanceTransfers",
+    # TODOs: Implement tests in future:
+    "protocolUpgradeProposals",
+    "voteSpamPolicy",
+    "witness",
+]
+
 
 def normalize_by_key(snapshot_result: dict, snapshot_part: dict, leaf_name: str, identifier_field: str):
     assert (
@@ -70,52 +129,8 @@ def normalize_snapshot_from_file(file_path: str):
 
         snapshot_dict.update(snapshot_part)
 
-    required_keys = [
-        "appState",
-        "activeAssets",
-        "pendingAssets",
-        "pendingAssetUpdates",
-        "bankingAssetActions",
-        "bankingBridgeState",
-        "bankingDeposits",
-        "bankingRecurringTransfers",
-        "bankingScheduledTransfers",
-        "bankingSeen",
-        "bankingWithdrawals",
-        "collateralAccounts",
-        "collateralAssets",
-        "delegationActive",
-        "delegationAuto",
-        "delegationLastReconciliationTime",
-        "delegationPending",
-        "epoch",
-        "erc20MultisigTopologyPending",
-        "erc20MultisigTopologyVerified",
-        "eventForwarder",
-        "executionMarkets",
-        "floatingPointConsensus",
-        "governanceActive",
-        "governanceEnacted",
-        "governanceNode",
-        "limitState",
-        "liquidityScores",
-        "liquiditySupplied",
-        "liquidityParameters",
-        "liquidityPendingProvisions",
-        "liquidityProvisions",
-        "liquidityTarget",
-        "marketTracker",
-        "matchingBook",
-        "networkParameters",
-        "notary",
-        "marketPositions",
-        "proofOfWork",
-        "settlementState",
-        "simpleSpamPolicy",
-    ]
-
     # TODO: Add test for unknown snapshot leafs
-    for k in required_keys:
+    for k in verified_snapshot_keys:
         assert (
             k in snapshot_dict
         ), f"Not complete snapshot found. Missing '{k}' in the loaded snapshot from the {file_path}"
@@ -133,6 +148,7 @@ def test_compare_snapshots():
     network_parameters = networkMod.core_network_parameters()
     is_new_epoch_between_snapshots = is_new_epoch(original_mainnet_snapshot["epoch"], new_produced_snapshot["epoch"])
 
+    check_known_snapshot_parts(new_produced_snapshot, verified_snapshot_keys, known_snapshot_keys)
     check_app_state(original_mainnet_snapshot["appState"], new_produced_snapshot["appState"])
     check_assets("active", original_mainnet_snapshot["activeAssets"], new_produced_snapshot["activeAssets"])
     check_assets("pending", original_mainnet_snapshot["pendingAssets"], new_produced_snapshot["pendingAssets"])
@@ -157,6 +173,10 @@ def test_compare_snapshots():
     check_banking_seen(original_mainnet_snapshot["bankingSeen"], new_produced_snapshot["bankingSeen"])
     check_banking_withdrawals(
         original_mainnet_snapshot["bankingWithdrawals"], new_produced_snapshot["bankingWithdrawals"]
+    )
+    check_checkpoint(
+        original_mainnet_snapshot["checkpoint"],
+        new_produced_snapshot["checkpoint"],
     )
     check_collateral_accounts(
         original_mainnet_snapshot["collateralAccounts"], new_produced_snapshot["collateralAccounts"]
@@ -242,7 +262,28 @@ def test_compare_snapshots():
     check_pow(original_mainnet_snapshot["proofOfWork"], new_produced_snapshot["proofOfWork"], network_parameters)
 
 
+def check_checkpoint(original: dict, new: dict):
+    logging.info("Checking checkpoint")
+
+    assert "nextCp" in original
+    assert "nextCp" in new
+
+    assert int(original["nextCp"]) < int(new["nextCp"]), "Next checkpoint cannot be created in the past"
+
+
+def check_known_snapshot_parts(full_snapshot: dict, verified_snapshot_keys: dict, known_snapshot_keys):
+    logging.info("Cheking known snapshot_parts")
+
+    unknown_snapshot_keys = [
+        snapshot_key
+        for snapshot_key in full_snapshot
+        if snapshot_key not in verified_snapshot_keys + known_snapshot_keys
+    ]
+    assert not unknown_snapshot_keys, f"Snapshot contains unknown snapshot keys {unknown_snapshot_keys}"
+
+
 def check_network_parameters_with_api(snapshot_network_params: dict, api_network_params: dict):
+    logging.info("Comparint the snapshot network parameters with API")
     assert "params" in snapshot_network_params
     kv_snapshot_network_params = {k["key"]: k["value"] for k in snapshot_network_params["params"]}
 
@@ -424,6 +465,12 @@ def check_settlement_state(original: dict, new: dict):
 def check_pow(original: dict, new: dict, network_parameters: dict):
     logging.info("Comparing proof of work")
 
+    assert (
+        "spam.pow.numberOfPastBlocks" in network_parameters
+    ), "Missing spam.pow.numberOfPastBlocks parameter in network parameters"
+
+    number_of_past_blocks = network_parameters["spam.pow.numberOfPastBlocks"]
+
     assert "blockHeight" in original
     assert "blockHeight" in new
     assert "blockHash" in original
@@ -442,24 +489,46 @@ def check_pow(original: dict, new: dict, network_parameters: dict):
     # Because we produced new blocks should be inserted to the pow
     assert original_pow[0] < new_pow[0]
 
+    assert len(original["blockHeight"]) <= number_of_past_blocks
+    assert len(new["blockHeight"]) <= number_of_past_blocks
+
+    # Ensure each of blocks height has a block hash
     assert len(original["blockHash"]) == len(original_pow)
     assert len(new["blockHash"]) == len(new_pow)
 
-    # TODO: Some of the transactions are lost for some reasons???
-    assert len(original["txAtHeight"]) <= len(
-        new["txAtHeight"]
-    ), "Some transactions info has been lost between snapshots"
+    assert len(original["txAtHeight"]) <= number_of_past_blocks
+    assert len(new["txAtHeight"]) <= number_of_past_blocks
 
-    assert (
-        "spam.pow.numberOfPastBlocks" in network_parameters
-    ), "Missing spam.pow.numberOfPastBlocks parameter in network parameters"
-    number_of_past_blocks = int(network_parameters["spam.pow.numberOfPastBlocks"])
     assert (
         len(original["txAtHeight"]) < number_of_past_blocks
     ), "Too many transactions at proof of work on the original snapshot"
     assert (
         len(original["txAtHeight"]) < number_of_past_blocks
     ), "Too many transactions at proof of work on the new snapshot"
+
+    original_empty_txs_heights = [
+        height["height"] for height in original["txAtHeight"] if len(height["transactions"]) < 1
+    ]
+    new_empty_txs_heights = [height["height"] for height in new["txAtHeight"] if len(height["transactions"]) < 1]
+
+    assert (
+        len(original_empty_txs_heights) == 0
+    ), f"Some blocks for txs height in the proof of work does not contain any transaction for the original snapshot: {original_empty_txs_heights}"
+    assert (
+        len(new_empty_txs_heights) == 0
+    ), f"Some blocks for txs height in the proof of work does not contain any transaction for the new snapshot: {new_empty_txs_heights}"
+
+    original_empty_tid_heights = [
+        height["height"] for height in original["txAtHeight"] if len(height["tidAtHeight"]) < 1
+    ]
+    new_empty_tid_heights = [height["height"] for height in new["txAtHeight"] if len(height["tidAtHeight"]) < 1]
+
+    assert (
+        len(original_empty_tid_heights) == 0
+    ), f"Some blocks for transaction ids height in the proof of work does not contain any transaction for the original snapshot: {original_empty_tid_heights}"
+    assert (
+        len(new_empty_tid_heights) == 0
+    ), f"Some blocks for transaction ids in the proof of work does not contain any transaction for the new snapshot: {new_empty_tid_heights}"
 
     # We expect 100 transactions at max
     # TODO: What about other keys in the pow?
