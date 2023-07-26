@@ -720,18 +720,19 @@ def cancel_traders_orders(context, traders, timeout=10):
                 else:
                     logging.info(f"Due to status {ord['status']}, will not cancel order {ord['id']}")
 
-    # Now check data node knows they have been cancelled.
-    orders = []
-    while time.time() - now <= timeout:
-        for t in traders:
-            orders.extend(GetOrdersByParty(context["pubkeys"][t])["orders"])
-        orders = [o for o in orders if o["status"] in active_order_statuses]
-        if len(orders) == 0:
-            break
-        logging.info("Waiting for confirmation orders have been cancelled.")
-        time.sleep(0.1)
+    if ord_cnt > 0:
+        # Now check data node knows they have been cancelled.
         orders = []
-    assert len(orders) == 0, f"Could not cancel the following orders: {orders}"
+        while time.time() - now <= timeout:
+            for t in traders:
+                orders.extend(GetOrdersByParty(context["pubkeys"][t])["orders"])
+            orders = [o for o in orders if o["status"] in active_order_statuses]
+            if len(orders) == 0:
+                break
+            logging.info("Waiting for confirmation orders have been cancelled.")
+            time.sleep(0.1)
+            orders = []
+        assert len(orders) == 0, f"Could not cancel the following orders: {orders}"
     logging.info(f"Cancel Orders {ord_cnt} processed in {time.time() - now}s")
 
 

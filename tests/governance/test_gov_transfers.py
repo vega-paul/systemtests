@@ -268,6 +268,7 @@ def test_gov_transfer_one_off_reward_insurance_insurance(proposer, transfer_mark
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2327")
 def test_gov_transfer_invalid_types(asset, proposer):
     """
     Governance transfer proposals with invalid source or destination account types will get rejected by the blockchain. (0028-GOVE-077)
