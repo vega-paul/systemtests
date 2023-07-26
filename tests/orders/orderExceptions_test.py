@@ -138,7 +138,7 @@ def test_SubmitInvalidMarketIdOrder(context, market):
     """
     marketsTrading.get_market(context["MarketID"])
     mId = utils.stringRand(15)
-    assert "order_submission.market_id (should be a valid vega ID)" in ordersMod.limit_order_submit(
+    ordersMod.limit_order_submit(
         context,
         market=mId,
         size=500000000,
@@ -150,6 +150,7 @@ def test_SubmitInvalidMarketIdOrder(context, market):
         confirm_order=False,
         confirm_status=False,
         already_scaled=True,
+        tx_err="order_submission.market_id (should be a valid vega ID)"
     )
     assert accountsMod.GetPartyAccountBal(context, context["traders"][0], "Margin", context["AssetID"]) == 0
 
@@ -513,7 +514,7 @@ def test_AmendExpiredGTTOrder(context, market):
         orderId=ord_id,
         price=900,
         sizeDelta=2,
-        error_msg="OrderError: Invalid Order ID",
+        wallet_error_msg="OrderError: Invalid Order ID",
     )
 
     # Ensure no change after a little time passes (i.e: amend really was rejected)
@@ -584,7 +585,7 @@ def test_AmendSizePartiallyFilledIOCOrder(context, market):
         trader=context["traders"][1],
         orderId=ord_id,
         price=20,
-        error_msg="OrderError: Invalid Order ID",
+        wallet_error_msg="OrderError: Invalid Order ID",
     )
 
     order = ordersMod.get_order_by_id(ord_id)
@@ -1057,7 +1058,7 @@ def test_AmendGTC_IOC_FOK_Order(
         trader=context["traders"][0],
         orderId=ord_id,
         timeInForce=order_param,
-        error_msg="OrderError: Cannot amend TIF to FOK or IOC",
+        wallet_error_msg="OrderError: Cannot amend TIF to FOK or IOC",
     )
 
     order = ordersMod.get_order_by_id(ord_id)
@@ -1107,7 +1108,7 @@ def test_AmendGTT_IOC_FOK_Order(
         trader=context["traders"][0],
         orderId=ord_id,
         timeInForce=order_param,
-        error_msg="OrderError: Cannot amend TIF to FOK or IOC",
+        wallet_error_msg="OrderError: Cannot amend TIF to FOK or IOC",
     )
 
     order = ordersMod.get_order_by_id(ord_id)
@@ -1664,7 +1665,7 @@ def test_Amend_Pegged_InvalidTForce_Active(
         trader=context["traders"][order_param["trader"]],
         orderId=ord_id,
         timeInForce=order_param["amnd_tif"],
-        error_msg="OrderError: Cannot amend TIF to FOK or IOC",
+        wallet_error_msg="OrderError: Cannot amend TIF to FOK or IOC",
     )
     order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(
@@ -2120,5 +2121,5 @@ def test_amend_market_order(
         trader,
         ord_id,
         sizeDelta=2,
-        error_msg="OrderError: Invalid Order ID",
+        wallet_error_msg="OrderError: Invalid Order ID",
     )

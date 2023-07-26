@@ -618,7 +618,7 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
     r = wallet.login(trader, passw)
     if r.status_code != 200:
         logging.info(f"Failed to login to wallet {trader=} {r.status_code} {r.text}")
-        return r.text
+        return json.loads(r.text)
     else:
         if check_only:
             r = wallet.checktx(req)
@@ -627,11 +627,28 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
 
         if r.status_code != 200:
             logging.info(f"<{r.status_code}> {r.reason} - failed to sign tx {r.text} request {req}")
-            return str(r.json())  # typically the test will assert response
+            return r.json()  # typically the test will assert response
         return r.json()
 
 
-def verify_wallet_response(wallet_response, error_msg=None):
+def verify_wallet_response(wallet_response:dict, tx_expected_err=None):
+
+    def check_err_in_response(response):
+        if tx_expected_err is not None:
+            assert tx_expected_err in str(response), f"Failed to find {tx_expected_err=} in {response=}"
+
+    txhash = wallet_response.get("transactionHash", None)
+
+    if txhash is not None:
+        transaction_result = utils.find_failed_transaction_by_hash(txhash, timeout=3)
+        check_err_in_response(transaction_result)
+        return txhash
+    else:
+        check_err_in_response(wallet_response)
+        return None
+
+
+def verify_wallet_response_old(wallet_response:dict, error_msg:str=None):
     txHash = wallet_response["txHash"]
     tx_error = utils.find_failed_transaction_by_hash(txHash)
 

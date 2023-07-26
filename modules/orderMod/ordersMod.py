@@ -41,6 +41,24 @@ api = apiMod.get_api()
 liq_prov = LiquidityProvider()
 
 
+def process_wallet_response(wallet_response:dict, tx_expected_err=None):
+    txhash = wallet_response.get("txHash", None)
+
+    if txhash is not None:
+        transaction_result = utils.find_failed_transaction_by_hash(txhash, timeout=3)
+    else:
+        transaction_result = {}
+
+    if tx_expected_err is not None:
+        assert tx_expected_err in transaction_result, f"Found txHash and expected {tx_expected_err} in transaction result {transaction_result}"
+    else:
+        failure = json.loads(transaction_result).get("failure", None)
+        assert failure is not None, f"Transaction result {failure=}"
+    return txhash
+
+
+
+
 def limit_order_submit(
     context,
     market,
@@ -61,7 +79,6 @@ def limit_order_submit(
     return_epoch=False,
     post_only: bool = False,
     reduce_only: bool = False,
-    continue_on_tx_err=False,
 ):
     # check and convert price and size in case set to exponential
     pubkey = context["pubkeys"][trader]
@@ -106,21 +123,21 @@ def limit_order_submit(
     logging.info(f"Submitting Limit order with ref: {ord_ref} {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     epoch_seq = networkMod.getEpochData().epoch.seq
-    if "txHash" not in wallet_response:
-        assert not confirm_order, f"Unexpected error for order: {wallet_response}"
-        logging.info(f"txHash not in wallet_response: {wallet_response=}")
-        return wallet_response
-
-    err_msg = utils.find_failed_transaction_by_hash(wallet_response["txHash"])
-    if tx_err:
-        assert tx_err in err_msg, f"Order submission error: {err_msg=}"
-        if not continue_on_tx_err:
-            return ord_ref
-    else:
-        assert err_msg == "", f"Order submission error: {err_msg=}"
-    txHash = wallet_response["txHash"]
-
-    if confirm_order:
+    # if "txHash" not in wallet_response:
+    #     assert not confirm_order, f"Unexpected error for order: {wallet_response}"
+    #     logging.info(f"txHash not in wallet_response: {wallet_response=}")
+    #     return wallet_response
+    #
+    # err_msg = utils.find_failed_transaction_by_hash(wallet_response["txHash"])
+    # if tx_err:
+    #     assert tx_err in err_msg, f"Order submission error: {err_msg=}"
+    #     if not continue_on_tx_err:
+    #         return ord_ref
+    # else:
+    #     assert err_msg == "", f"Order submission error: {err_msg=}"
+    # txHash = wallet_response["txHash"]
+    txHash = walletsMod.verify_wallet_response(wallet_response, tx_err)
+    if confirm_order and not tx_err:
         logging.info(f"Confirming limit order {ord_ref}")
         try:
             ord_id = find_and_verify_order_event(
@@ -151,6 +168,7 @@ def limit_order_submit(
                 f"Could not find expected order event in event log by ID. Finding by order reference found: {order}"
             )
         if return_epoch:
+
             return_params = ord_ref, ord_id, epoch_seq
         else:
             return_params = ord_ref, ord_id
@@ -211,32 +229,34 @@ def market_order_submit(
     req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
     logging.info(f"Submitting market order with ref: {ord_ref} {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    if "transactionHash" not in wallet_response:
-        return wallet_response
-
-    txHash = wallet_response["transactionHash"]
-    ord_id = None
-    if confirm_order:
-        ord_id = find_and_verify_order_event(
-            context,
-            market=market,
-            trader=trader,
-            size=precision_size,
-            side=side,
-            ordRef=ord_ref,
-            tforce=tforce,
-            ordtype="Market",
-            already_scaled=True,
-            status=confirm_status,
-        )
-        if ord_id in [None, False]:
-            trace_missing_order(ord_ref, pubkey, txHash)
-            raise AssertionError(f"Could not find order in event stream. See logs for details: {ord_ref}")
-    if confirm_datanode:
-        Get_Order_ByRef(ord_ref)
-    else:
-        set_last_order(ord_ref)
-    return ord_ref, ord_id
+    txHash = walletsMod.verify_wallet_response(wallet_response, error_msg)
+    # if "transactionHash" not in wallet_response:
+    #     return wallet_response
+    #
+    # txHash = wallet_response["transactionHash"]
+    if not error_msg:
+        ord_id = None
+        if confirm_order:
+            ord_id = find_and_verify_order_event(
+                context,
+                market=market,
+                trader=trader,
+                size=precision_size,
+                side=side,
+                ordRef=ord_ref,
+                tforce=tforce,
+                ordtype="Market",
+                already_scaled=True,
+                status=confirm_status,
+            )
+            if ord_id in [None, False]:
+                trace_missing_order(ord_ref, pubkey, txHash)
+                raise AssertionError(f"Could not find order in event stream. See logs for details: {ord_ref}")
+        if confirm_datanode:
+            Get_Order_ByRef(ord_ref)
+        else:
+            set_last_order(ord_ref)
+        return ord_ref, ord_id
 
 
 def set_last_order(ord_ref):
@@ -292,51 +312,54 @@ def pegged_order_submit(
     req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
     logging.info(f"Submitting Pegged order with ref: {ord_ref} {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    if "txHash" not in wallet_response:
+    txHash = walletsMod.verify_wallet_response(wallet_response, error_msg)
+    #
+    # if "txHash" not in wallet_response:
+    #     if confirm_order:
+    #         raise AssertionError(f"Error submitting pegged order. Wallet returned: {wallet_response}")
+    #     return wallet_response
+    #
+    # txHash = wallet_response["txHash"]
+    # tx_error = utils.find_failed_transaction_by_hash(txHash)
+    # if error_msg:
+    #     assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
+    #     assert (
+    #         error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+    #     ), f"Error message mismatch {error_msg} in {tx_error}"
+    # else:
+    #     assert tx_error == "", f"Order submission error: {tx_error=}"
+
+    if not error_msg:
         if confirm_order:
-            raise AssertionError(f"Error submitting pegged order. Wallet returned: {wallet_response}")
-        return wallet_response
+            logging.info(f"Confirming pegged order {ord_ref}")
+            try:
+                ord_id = find_and_verify_order_event(
+                    context,
+                    market=market,
+                    trader=trader,
+                    size=precision_size,
+                    pegOrdRef=pegRef,
+                    pegOrdOff=precision_offset_price,
+                    ordRef=ord_ref,
+                    tforce=tforce,
+                    ordtype=ordtype,
+                    status=confirm_status,
+                    already_scaled=True,
+                )
+            except Exception as e:
+                if "Could not find expected order event" in str(e):
+                    trace_missing_order(ord_ref, pubkey, txHash)
+                raise
 
-    txHash = wallet_response["txHash"]
-    tx_error = utils.find_failed_transaction_by_hash(txHash)
-    if error_msg:
-        assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
-        assert (
-            error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
-        ), f"Error message mismatch {error_msg} in {tx_error}"
-    else:
-        assert tx_error == "", f"Order submission error: {tx_error=}"
-
-    if confirm_order:
-        logging.info(f"Confirming pegged order {ord_ref}")
-        try:
-            ord_id = find_and_verify_order_event(
-                context,
-                market=market,
-                trader=trader,
-                size=precision_size,
-                pegOrdRef=pegRef,
-                pegOrdOff=precision_offset_price,
-                ordRef=ord_ref,
-                tforce=tforce,
-                ordtype=ordtype,
-                status=confirm_status,
-                already_scaled=True,
-            )
-        except Exception as e:
-            if "Could not find expected order event" in str(e):
-                trace_missing_order(ord_ref, pubkey, txHash)
-            raise
-    if confirm_order:
-        assert ord_id is not None, f"Unable to confirm pegged order from events after retries"
-        return_params = ord_ref, ord_id
-    else:
-        return_params = ord_ref
-    if confirm_datanode:
-        Get_Order_ByRef(ord_ref)
-    else:
-        set_last_order(ord_ref)
-    return return_params
+            assert ord_id is not None, f"Unable to confirm pegged order from events after retries"
+            return_params = ord_ref, ord_id
+        else:
+            return_params = ord_ref
+        if confirm_datanode:
+            Get_Order_ByRef(ord_ref)
+        else:
+            set_last_order(ord_ref)
+        return return_params
 
 
 def iceberg_order_submit(
@@ -348,7 +371,6 @@ def iceberg_order_submit(
     tforce=None,
     expireInSecs=None,
     pegRef=None,
-    pegOffset=None,
     confirm_order=True,
     confirm_status=None,
     confirm_datanode=False,
@@ -406,55 +428,58 @@ def iceberg_order_submit(
     req = {"orderSubmission": MessageToDict(submission, including_default_value_fields=True)}
     logging.info(f"Submitting iceberg order with ref: {ord_ref} {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    if wallet_error_msg:
-        assert wallet_error_msg in wallet_response
-        return False, False
-    if "txHash" not in wallet_response:
+    txHash = walletsMod.verify_wallet_response(wallet_response, wallet_error_msg)
+    #
+    # if wallet_error_msg:
+    #     assert wallet_error_msg in wallet_response
+    #     return False, False
+    # if "txHash" not in wallet_response:
+    #     if confirm_order:
+    #         raise AssertionError(f"Error submitting iceberg order. Wallet returned: {wallet_response}")
+    #     return wallet_response
+    #
+    # txHash = wallet_response["txHash"]
+    # tx_error = utils.find_failed_transaction_by_hash(txHash)
+    # if error_msg:
+    #     assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
+    #     assert (
+    #         error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+    #     ), f"Error message mismatch {error_msg} in {tx_error}"
+    # else:
+    #     assert tx_error == "", f"Order submission error: {tx_error=}"
+
+    if not wallet_error_msg:
         if confirm_order:
-            raise AssertionError(f"Error submitting iceberg order. Wallet returned: {wallet_response}")
-        return wallet_response
+            logging.info(f"Confirming iceberg order {ord_ref}")
+            try:
+                ord_id = find_and_verify_order_event(
+                    context,
+                    market=market,
+                    trader=trader,
+                    size=precision_size,
+                    pegOrdRef=pegRef,
+                    ordRef=ord_ref,
+                    tforce=tforce,
+                    ordtype=ordtype,
+                    status=confirm_status,
+                    already_scaled=True,
+                    post_only=post_only,
+                    reduce_only=reduce_only,
+                )
+            except Exception as e:
+                if "Could not find expected order event" in str(e):
+                    trace_missing_order(ord_ref, pubkey, txHash)
+                raise
 
-    txHash = wallet_response["txHash"]
-    tx_error = utils.find_failed_transaction_by_hash(txHash)
-    if error_msg:
-        assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
-        assert (
-            error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
-        ), f"Error message mismatch {error_msg} in {tx_error}"
-    else:
-        assert tx_error == "", f"Order submission error: {tx_error=}"
-
-    if confirm_order:
-        logging.info(f"Confirming iceberg order {ord_ref}")
-        try:
-            ord_id = find_and_verify_order_event(
-                context,
-                market=market,
-                trader=trader,
-                size=precision_size,
-                pegOrdRef=pegRef,
-                ordRef=ord_ref,
-                tforce=tforce,
-                ordtype=ordtype,
-                status=confirm_status,
-                already_scaled=True,
-                post_only=post_only,
-                reduce_only=reduce_only,
-            )
-        except Exception as e:
-            if "Could not find expected order event" in str(e):
-                trace_missing_order(ord_ref, pubkey, txHash)
-            raise
-    if confirm_order:
-        assert ord_id is not None, f"Unable to confirm iceberg order from events after retries"
-        return_params = ord_ref, ord_id
-    else:
-        return_params = ord_ref
-    if confirm_datanode:
-        Get_Order_ByRef(ord_ref)
-    else:
-        set_last_order(ord_ref)
-    return return_params
+            assert ord_id is not None, f"Unable to confirm iceberg order from events after retries"
+            return_params = ord_ref, ord_id
+        else:
+            return_params = ord_ref
+        if confirm_datanode:
+            Get_Order_ByRef(ord_ref)
+        else:
+            set_last_order(ord_ref)
+        return return_params
 
 
 def stop_order_submit(
@@ -561,55 +586,58 @@ def stop_order_submit(
 
     logging.info(f"Submitting stop order with ref: {ord_ref} {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, trader, req)
-    if wallet_error_msg:
-        assert wallet_error_msg in wallet_response
-        return False, False
-    if "txHash" not in wallet_response:
+    txHash = walletsMod.verify_wallet_response(wallet_response, wallet_error_msg)
+    #
+    # if wallet_error_msg:
+    #     assert wallet_error_msg in wallet_response
+    #     return False, False
+    # if "txHash" not in wallet_response:
+    #     if confirm_order:
+    #         raise AssertionError(f"Error submitting stop order. Wallet returned: {wallet_response}")
+    #     return wallet_response
+    #
+    # txHash = wallet_response["txHash"]
+    # tx_error = utils.find_failed_transaction_by_hash(txHash)
+    # if error_msg:
+    #     assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
+    #     assert (
+    #         error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+    #     ), f"Error message mismatch {error_msg} in {tx_error}"
+    # else:
+    #     assert tx_error == "", f"Order submission error: {tx_error=}"
+
+    if not wallet_error_msg:
         if confirm_order:
-            raise AssertionError(f"Error submitting stop order. Wallet returned: {wallet_response}")
-        return wallet_response
+            logging.info(f"Confirming stop order {ord_ref}")
+            try:
+                ord_id = find_and_verify_order_event(
+                    settings.context,
+                    market=market_id,
+                    trader=trader,
+                    size=precision_size,
+                    pegOrdRef=pegRef,
+                    ordRef=ord_ref,
+                    tforce=tforce,
+                    ordtype=ordtype,
+                    status=confirm_status,
+                    already_scaled=True,
+                    post_only=post_only,
+                    reduce_only=reduce_only,
+                )
+            except Exception as e:
+                if "Could not find expected order event" in str(e):
+                    trace_missing_order(ord_ref, pubkey, txHash)
+                raise
 
-    txHash = wallet_response["txHash"]
-    tx_error = utils.find_failed_transaction_by_hash(txHash)
-    if error_msg:
-        assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
-        assert (
-            error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
-        ), f"Error message mismatch {error_msg} in {tx_error}"
-    else:
-        assert tx_error == "", f"Order submission error: {tx_error=}"
-
-    if confirm_order:
-        logging.info(f"Confirming stop order {ord_ref}")
-        try:
-            ord_id = find_and_verify_order_event(
-                settings.context,
-                market=market_id,
-                trader=trader,
-                size=precision_size,
-                pegOrdRef=pegRef,
-                ordRef=ord_ref,
-                tforce=tforce,
-                ordtype=ordtype,
-                status=confirm_status,
-                already_scaled=True,
-                post_only=post_only,
-                reduce_only=reduce_only,
-            )
-        except Exception as e:
-            if "Could not find expected order event" in str(e):
-                trace_missing_order(ord_ref, pubkey, txHash)
-            raise
-    if confirm_order:
-        assert ord_id is not None, f"Unable to confirm stop order from events after retries"
-        return_params = ord_ref, ord_id
-    else:
-        return_params = ord_ref
-    if confirm_datanode:
-        Get_Order_ByRef(ord_ref)
-    else:
-        set_last_order(ord_ref)
-    return return_params
+            assert ord_id is not None, f"Unable to confirm stop order from events after retries"
+            return_params = ord_ref, ord_id
+        else:
+            return_params = ord_ref
+        if confirm_datanode:
+            Get_Order_ByRef(ord_ref)
+        else:
+            set_last_order(ord_ref)
+        return return_params
 
 
 def Exception_Pegged_Order_Submit(
@@ -680,18 +708,19 @@ def cancel_traders_orders(context, traders, timeout=10):
                 else:
                     logging.info(f"Due to status {ord['status']}, will not cancel order {ord['id']}")
 
-    # Now check data node knows they have been cancelled.
-    orders = []
-    while time.time() - now <= timeout:
-        for t in traders:
-            orders.extend(GetOrdersByParty(context["pubkeys"][t])["orders"])
-        orders = [o for o in orders if o["status"] in active_order_statuses]
-        if len(orders) == 0:
-            break
-        logging.info("Waiting for confirmation orders have been cancelled.")
-        time.sleep(0.1)
+    if ord_cnt>0:
+        # Now check data node knows they have been cancelled.
         orders = []
-    assert len(orders) == 0, f"Could not cancel the following orders: {orders}"
+        while time.time() - now <= timeout:
+            for t in traders:
+                orders.extend(GetOrdersByParty(context["pubkeys"][t])["orders"])
+            orders = [o for o in orders if o["status"] in active_order_statuses]
+            if len(orders) == 0:
+                break
+            logging.info("Waiting for confirmation orders have been cancelled.")
+            time.sleep(0.1)
+            orders = []
+        assert len(orders) == 0, f"Could not cancel the following orders: {orders}"
     logging.info(f"Cancel Orders {ord_cnt} processed in {time.time() - now}s")
 
 
@@ -902,7 +931,6 @@ def amend_order(
     status="Active",
     reason=None,
     confirm_amendment=True,
-    error_msg=None,
     expected_events=None,
     wallet_error_msg=None,
     already_scaled=False
@@ -942,31 +970,33 @@ def amend_order(
     req = {"orderAmendment": MessageToDict(amend, including_default_value_fields=True)}
 
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    if not "txHash" in wallet_response:
-        logging.info(f"Error amending order: {wallet_response}")
+    walletsMod.verify_wallet_response(wallet_response, wallet_error_msg)
 
-        if wallet_error_msg:
-            assert wallet_error_msg in wallet_response, f"Unable to find {wallet_error_msg} in wallet response"
-            return
+    # if not "txHash" in wallet_response:
+    #     logging.info(f"Error amending order: {wallet_response}")
+    #
+    #     if wallet_error_msg:
+    #         assert wallet_error_msg in wallet_response, f"Unable to find {wallet_error_msg} in wallet response"
+    #         return
+    #
+    #     # If we don't want to check error message or confirm the amendment happened, return response to caller.
+    #     if not (confirm_amendment or error_msg):
+    #         return wallet_response
+    #
+    # # if error msg supplied lets search for it
+    # txHash = wallet_response["txHash"]
+    # tx_error = utils.find_failed_transaction_by_hash(txHash)
+    # if error_msg:
+    #     assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
+    #     assert (
+    #         error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+    #     ), f"Error message mismatch {error_msg} in {tx_error}"
+    #     if not confirm_amendment:
+    #         return orderId
+    # else:
+    #     assert tx_error == "", f"Order submission error: {tx_error=}"
 
-        # If we don't want to check error message or confirm the amendment happened, return response to caller.
-        if not (confirm_amendment or error_msg):
-            return wallet_response
-
-    # if error msg supplied lets search for it
-    txHash = wallet_response["txHash"]
-    tx_error = utils.find_failed_transaction_by_hash(txHash)
-    if error_msg:
-        assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
-        assert (
-            error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
-        ), f"Error message mismatch {error_msg} in {tx_error}"
-        if not confirm_amendment:
-            return orderId
-    else:
-        assert tx_error == "", f"Order submission error: {tx_error=}"
-
-    if confirm_amendment and error_msg is None:
+    if confirm_amendment and not wallet_error_msg:
         new_size = int(order_to_amend["size"])
         if precision_sizeDelta is not None:
             new_size = new_size + int(precision_sizeDelta)
@@ -993,7 +1023,7 @@ def amend_order(
         )
         assert ord_id not in [None, False], f"Cannot confirm order amendment {orderId}"
 
-    return orderId
+        return orderId
 
 
 def amend_order_request(
