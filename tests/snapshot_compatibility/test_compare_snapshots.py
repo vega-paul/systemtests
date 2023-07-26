@@ -65,7 +65,6 @@ known_snapshot_keys = [
     "bankingScheduledGovernanceTransfers",
     "ethContractCallResults",
     "ethOracleVerifierLastBlock",
-
     # TODOs: Implement tests in future:
     "protocolUpgradeProposals",
     "voteSpamPolicy",
@@ -364,9 +363,9 @@ def check_staking_account(original: dict, new: dict, epoch_changed: bool):
     new_staking_by_party = {v["party"]: v for v in new["accounts"]}
 
     ignored_linkings = [
-        "6fb63c814ffe23b706decf5aeb0be88727b19618970655d5257c189454b4520f", # https://github.com/vegaprotocol/vega/pull/8662
+        "6fb63c814ffe23b706decf5aeb0be88727b19618970655d5257c189454b4520f",  # https://github.com/vegaprotocol/vega/pull/8662
     ]
-    
+
     for original_account in original["accounts"]:
         party_id = original_account["party"]
         logging.info(f"Comparing staking accounts: {party_id}")
@@ -517,7 +516,6 @@ def check_pow(original: dict, new: dict, network_parameters: dict):
     # Ensure each of blocks height has a block hash
     assert len(original["blockHash"]) == len(original_pow)
     assert len(new["blockHash"]) == len(new_pow)
-    
 
     # TODO: Uncomment it when mainnet is released above v0.71.6
     # ref: https://github.com/vegaprotocol/vega/issues/8827
@@ -532,7 +530,6 @@ def check_pow(original: dict, new: dict, network_parameters: dict):
     # ref: https://github.com/vegaprotocol/vega/issues/8827
     # assert len(new["txAtHeight"]) == len(new["tidAtHeight"])
     # assert len(original["txAtHeight"]) == len(original["tidAtHeight"])
-
 
     # check if any block in pow has no transaction
     original_empty_txs_heights = [
@@ -1104,12 +1101,16 @@ def check_collateral_accounts(original: dict, new: dict):
     assert len(original["accounts"]) <= len(new["accounts"])
 
     # Verify account dissapeared
-    account_hash = lambda set: set["owner"] + set["marketId"] + set["asset"] + set["type"] + set["balance"] # TODO: Make it proper hash at some point
+    account_hash = (
+        lambda set: set["owner"] + set["marketId"] + set["asset"] + set["type"] + set["balance"]
+    )  # TODO: Make it proper hash at some point
     account_hash_no_balance = lambda set: set["owner"] + set["marketId"] + set["asset"] + set["type"]
 
     new_accounts = [account_hash_no_balance(acc) for acc in new["accounts"]]
     logging.info(f"new accounts: {new_accounts}")
-    missing_accounts = [account_hash_no_balance(acc) for acc in original["accounts"] if account_hash_no_balance(acc) not in new_accounts]
+    missing_accounts = [
+        account_hash_no_balance(acc) for acc in original["accounts"] if account_hash_no_balance(acc) not in new_accounts
+    ]
 
     assert len(missing_accounts) == 0, "Some of the accounts dissapeared between snapshots"
 
@@ -1119,7 +1120,8 @@ def check_collateral_accounts(original: dict, new: dict):
         key=account_hash,
     )
     new_accounts = sorted(
-        new["accounts"], key=account_hash,
+        new["accounts"],
+        key=account_hash,
     )
 
     new_accounts_by_id = {v["id"]: v for v in new_accounts}

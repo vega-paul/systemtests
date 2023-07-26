@@ -57,6 +57,7 @@ def test_snapshot_produced():
 
     assert initial_snapshot < current_snapshot, "No snapshot has been produced"
 
+
 def wait_untill_network_is_stable(timeout: float):
     logging.info("Waiting untill network is stable")
     timeout_left = int(timeout)
@@ -72,6 +73,7 @@ def is_network_producing_blocks():
     current_height = int(networkMod.get_api_statistics(True)["statistics"]["blockHeight"])
 
     return initial_height < current_height
+
 
 def get_snapshots_from_running_validator(home_dir: pathlib.Path):
     snapshot_path = home_dir / "state/node/snapshots"
