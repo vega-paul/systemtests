@@ -1508,6 +1508,11 @@ class Market(Proposal):
         rationale_description=f"Proposal submitted to enact a new Market",
         parent_market_id=None,
         insurance_pool_fraction=None,
+        sla_price_range="1",
+        sla_commitment_min_time_fraction="0.5",
+        sla_providers_fee_calculation_time_step=1,
+        sla_performance_hysteresis_epochs=0,
+        sla_competition_factor="1",
     ):
         super().__init__()
         self.submit_lp = submit_lp
@@ -1533,6 +1538,11 @@ class Market(Proposal):
         self.liq_monitoring_triggers = liq_mon_triggers
         self.maturity = maturity
         self.liq_prov = LiquidityProvider()
+        self.sla_price_range = sla_price_range
+        self.sla_commitment_min_time_fraction = sla_commitment_min_time_fraction
+        self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
+        self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
+        self.sla_competition_factor = sla_competition_factor
 
         self.perp = None
         self.fut = None
@@ -1728,10 +1738,16 @@ class Market(Proposal):
                         position_decimal_places=self.pos_dec,
                         metadata=self.tags,
                         price_monitoring_parameters=self.pmParams,
-                        lp_price_range=str(self.lp_price_range),
                         linear_slippage_factor=str(self.linear_slippage_factor),
                         quadratic_slippage_factor=str(self.quadratic_slippage_factor),
                         successor=successor,
+                        liquidity_sla_parameters=mrkt.LiquiditySLAParameters(
+                            price_range=self.sla_price_range,
+                            commitment_min_time_fraction=self.sla_commitment_min_time_fraction,
+                            providers_fee_calculation_time_step=self.sla_providers_fee_calculation_time_step,
+                            performance_hysteresis_epochs=self.sla_performance_hysteresis_epochs,
+                            sla_competition_factor=self.sla_competition_factor,
+                        ),
                     ),
                 ),
             ),
