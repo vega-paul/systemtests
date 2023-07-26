@@ -1753,8 +1753,8 @@ class Market(Proposal):
                         quadratic_slippage_factor=str(self.quadratic_slippage_factor),
                         successor=successor,
                         liquidity_sla_parameters=mrkt.LiquiditySLAParameters(
-                            price_range=str(self.sla_price_range),
-                            commitment_min_time_fraction=str(self.sla_commitment_min_time_fraction),
+                            price_range=self.sla_price_range,
+                            commitment_min_time_fraction=self.sla_commitment_min_time_fraction,
                             providers_fee_calculation_time_step=self.sla_providers_fee_calculation_time_step,
                             performance_hysteresis_epochs=self.sla_performance_hysteresis_epochs,
                             sla_competition_factor=self.sla_competition_factor,
