@@ -1961,6 +1961,7 @@ class Market(Proposal):
     def reset_market(self, state_reqd):
         ordersMod.reset_market(self.context, self.id, state_reqd=state_reqd)
 
+
 # Rename this later once we rename Market(Proposal) into MarketProposal(Propsal)
 class BaseMarket:
     @classmethod
@@ -3585,7 +3586,7 @@ def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=PROP
 def just_propose_state(market_id, proposer, update_type, settle_price, **kwargs):
     _proposal_state = UpdateMarketStateProposal(market_id, update_type=update_type, settle_price=settle_price, **kwargs)
     _proposal_state.propose(proposer, **kwargs)
-    return _proposal_state.wallet_response
+    return _proposal_state.event
 
 
 def get_proposals():
@@ -3614,15 +3615,20 @@ def market(
     reset=False,
     price_monitoring_triggers: dict | list = None,
     proposal_exception_expected=None,
-    termination_data_source_type="external",
     oracle=None,
-    lp_provider=None,
 ):
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"
     logging.info(f"Create [Market] - {marketKey} - force new {create_new}")
 
     state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
+
+    # check if market is in a resettable state (not closed/suspended) - if so force create new
+
+    if marketKey in context:
+        current_state = marketsTrading.get_market_state(context[marketKey])
+        create_new = True if not ["AUCTION", "CONTINUOUS"] in current_state else create_new
+
     if not marketKey in context or create_new:
         if not asset_to_use in context:
             logging.info(f"Create [Market] - No existing asset {asset_to_use}")
