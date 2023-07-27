@@ -1343,7 +1343,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId):
             "trader": context["traders"][1],
             "orderId": limit_filled,
             "price": 971,
-            "error_msg": "Invalid Order ID",
+            "wallet_error_msg": "Invalid Order ID",
             "confirm_amendment": False,
         },
         {
@@ -1351,7 +1351,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId):
             "trader": context["traders"][1],
             "orderId": limit_expired,
             "price": 971,
-            "error_msg": "Invalid Order ID",
+            "wallet_error_msg": "Invalid Order ID",
             "confirm_amendment": False,
         },
         {
@@ -1359,7 +1359,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId):
             "trader": context["traders"][3],
             "orderId": cancel_id,
             "price": 971,
-            "error_msg": "Invalid Order ID",
+            "wallet_error_msg": "Invalid Order ID",
             "confirm_amendment": False,
         },
         {
@@ -1367,7 +1367,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId):
             "trader": context["traders"][1],
             "orderId": limit_filled,
             "timeInForce": "GTC",
-            "error_msg": "Invalid Order ID",
+            "wallet_error_msg": "Invalid Order ID",
             "confirm_amendment": False,
         },
         {
@@ -1375,7 +1375,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId):
             "trader": context["traders"][1],
             "orderId": limit_expired,
             "timeInForce": "GTC",
-            "error_msg": "Invalid Order ID",
+            "wallet_error_msg": "Invalid Order ID",
             "confirm_amendment": False,
         },
         {
@@ -1383,7 +1383,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId):
             "trader": context["traders"][3],
             "orderId": cancel_id,
             "timeInForce": "GTC",
-            "error_msg": "Invalid Order ID",
+            "wallet_error_msg": "Invalid Order ID",
             "confirm_amendment": False,
         },
         {
@@ -1391,7 +1391,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId):
             "trader": context["traders"][1],
             "orderId": limit_filled,
             "sizeDelta": 2,
-            "error_msg": "Invalid Order ID",
+            "wallet_error_msg": "Invalid Order ID",
             "confirm_amendment": False,
         },
         {
@@ -1399,7 +1399,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId):
             "trader": context["traders"][1],
             "orderId": limit_expired,
             "sizeDelta": 2,
-            "error_msg": "Invalid Order ID",
+            "wallet_error_msg": "Invalid Order ID",
             "confirm_amendment": False,
         },
         {
@@ -1407,7 +1407,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId):
             "trader": context["traders"][3],
             "orderId": cancel_id,
             "sizeDelta": 4,
-            "error_msg": "Invalid Order ID",
+            "wallet_error_msg": "Invalid Order ID",
             "confirm_amendment": False,
         },
     ]
