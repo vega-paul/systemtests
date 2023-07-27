@@ -333,9 +333,10 @@ class BaseOracle:
 
 
 class Oracle(BaseOracle):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, settle_key_name="prices.BTC.value" + uuid.uuid4().hex.upper()[0:5], **kwargs):
         super().__init__(*args, **kwargs)
 
+        self.settle_key_name = settle_key_name
         self.assign_signers()
 
         if self.term_key_name != "vegaprotocol.builtin.timestamp" and self.term_data_source_spec_type is None:
