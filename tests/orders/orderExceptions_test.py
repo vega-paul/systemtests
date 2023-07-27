@@ -150,7 +150,7 @@ def test_SubmitInvalidMarketIdOrder(context, market):
         confirm_order=False,
         confirm_status=False,
         already_scaled=True,
-        tx_err="order_submission.market_id (should be a valid vega ID)"
+        tx_err="order_submission.market_id (should be a valid vega ID)",
     )
     assert accountsMod.GetPartyAccountBal(context, context["traders"][0], "Margin", context["AssetID"]) == 0
 

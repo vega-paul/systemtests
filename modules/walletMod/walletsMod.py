@@ -631,8 +631,7 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
         return r.json()
 
 
-def verify_wallet_response(wallet_response:dict, tx_expected_err=None):
-
+def verify_wallet_response(wallet_response: dict, tx_expected_err=None):
     def check_err_in_response(response):
         if tx_expected_err is not None:
             assert tx_expected_err in str(response), f"Failed to find {tx_expected_err=} in {response=}"
@@ -648,7 +647,7 @@ def verify_wallet_response(wallet_response:dict, tx_expected_err=None):
         return None
 
 
-def verify_wallet_response_old(wallet_response:dict, error_msg:str=None):
+def verify_wallet_response_old(wallet_response: dict, error_msg: str = None):
     txHash = wallet_response["txHash"]
     tx_error = utils.find_failed_transaction_by_hash(txHash)
 
