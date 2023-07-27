@@ -14,6 +14,7 @@ from modules.marketTrad.marketsTrading import wait_for_market_settled, wait_for_
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import limit_order_submit, cancel_all_market_orders
 from modules.utils import utils
+from modules.oraclesMod import oracleMod
 
 api = apiMod.get_api()
 
@@ -369,7 +370,7 @@ def test_mark_price_calculation(context, proposer, traders):
     (for example market in opening auction that's not seen any trades yet). (0021-MDAT-007)
     """
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_filter_value=True,
         term_key_name="oracle.test.termination",

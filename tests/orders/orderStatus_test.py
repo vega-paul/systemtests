@@ -1,14 +1,11 @@
-import json
-
 import pytest
 
-from modules.acctsMod import accountsMod
-from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad.marketsTrading import wait_for_market_terminated
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
+from modules.oraclesMod import oracleMod
 import settings
 
 from modules.utils import utils
@@ -970,7 +967,7 @@ def test_order_market_closed(context, proposer):
     """
     tr1 = context["order_status_traders"][0]
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination",
         term_filter_value=True,
