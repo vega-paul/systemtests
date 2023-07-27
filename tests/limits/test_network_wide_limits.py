@@ -15,7 +15,7 @@ def test_network_wide_limits(context, traders, proposer):
     Covers 0078-NWLI-001, 0078-NWLI-002, 0078-NWLI-003, 0078-NWLI-004
     """
     # allow only 2 pegged orders across all markets
-    governMod.param_change(context, keyChange="limits.markets.maxPeggedOrders", valChange="8") # includes all LP pegs
+    governMod.param_change(context, keyChange="limits.markets.maxPeggedOrders", valChange="8")  # includes all LP pegs
 
     three_traders = traders[:3]
     pub_keys = [context["pubkeys"][x] for x in three_traders]

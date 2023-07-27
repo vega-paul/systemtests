@@ -3173,7 +3173,17 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, reset
     return proposal
 
 
-def just_propose_market(context, proposer, state, ref=None, closeTimeOffset=PROPOSAL_BASE_TIME, enactTimeOffset=PROPOSAL_BASE_TIME, submit_only=True, reset=False, **kwargs):
+def just_propose_market(
+    context,
+    proposer,
+    state,
+    ref=None,
+    closeTimeOffset=PROPOSAL_BASE_TIME,
+    enactTimeOffset=PROPOSAL_BASE_TIME,
+    submit_only=True,
+    reset=False,
+    **kwargs,
+):
     _market = Market(context, proposer=proposer, closeTimeOffset=closeTimeOffset, enactTimeOffset=enactTimeOffset)
     _market.spam_expected = kwargs.get("proposal_exception_expected", False) == "Spam"
     _market.propose(
