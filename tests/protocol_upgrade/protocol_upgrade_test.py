@@ -26,6 +26,7 @@ from modules.utils import utils
 from modules.vegacapsule import network
 from modules.vegacapsule.network import VCConfig
 from modules.walletMod import walletsMod
+from modules.oraclesMod import oracleMod
 from vega.commands.v1 import validator_commands_pb2 as validator_cmd
 
 # Mark all tests in this module as being networkMod tests.
@@ -1802,7 +1803,7 @@ def test_oracle_terminate_during_protocol_upgrade(context):
     time_delta = 120
     trading_stamp = str(int(time.time()) + time_delta)
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_wallet_id=proposer,
         term_data_source_spec_type="internal",
         term_filter_condition="GtThanEqual",

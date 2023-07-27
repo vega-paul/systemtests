@@ -11,6 +11,7 @@ from modules.marketTrad.marketsTrading import (
     wait_for_market_state,
 )
 from modules.networkMod import networkMod
+from modules.oraclesMod import oracleMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 
@@ -46,7 +47,7 @@ def test_invalid_oracle_fails_proposal(context, proposer, traders):
     # set a timestamp in the past
     timestamp = str(int(time.time()) - 10)
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="internal",
         term_filter_value=timestamp,
         settle_wallet_id=traders[0],
@@ -80,7 +81,7 @@ def test_oracle_invalid_data(context, proposer, traders):
     Send an invalid oracle message and see it is ignored on the market
     """
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination",
         settle_wallet_id=proposer,
@@ -126,7 +127,7 @@ def test_ignore_data_source_tx_not_required(
     (assuming it is not used anywhere else) and data from that source is no longer processed
     """
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination_market1",
         settle_wallet_id=proposer,
@@ -172,7 +173,7 @@ def test_oracles_can_be_signed_with_multiple_keys(context, dsrm_available_stakeh
     settl_key_name = "oracle.test.settlement" + randomstring
     term_key_name = "oracle.test.termination" + randomstring
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_wallet_id=oracle_signers,
         term_data_source_spec_type="external",
         term_key_name=term_key_name,
@@ -222,7 +223,7 @@ def test_oracle_messages_signed_with_wrong_key_are_rejected(context, proposer, t
     Reject any data source tx that is not explicitly required, so this would include a tx:
     For a pubkey never used in a data source
     """
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_wallet_id=proposer,
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination",
@@ -271,7 +272,7 @@ def test_reject_duplicated_or_filtered_out_messages(context, proposer):
     are deemed out scope
     """
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_wallet_id=proposer,
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination",
@@ -295,7 +296,7 @@ def test_reject_duplicated_or_filtered_out_messages(context, proposer):
 
     # duplicate message, same key. must be ignored, market remains terminated
     oracle.send_message({oracle.term_key_name: "True"}, exception_expected=True)
-
+    marketsTrading.wait_for_market_terminated(_market.id)
     # filtered out settlement price. must be ignored, market remains terminated
     oracle.send_message({oracle.settle_key_name: "70"}, exception_expected=True)
     logging.info("Market remains terminated, as expected")
@@ -384,7 +385,7 @@ def test_open_oracle(context, proposer, condition):
     ]
 
     # open oracles are determined by submitting an ethereum address filter
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="open",
         term_filter_condition=condition,
         term_filter_value=timestamp_termination,

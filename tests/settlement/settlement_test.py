@@ -10,7 +10,7 @@ from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
-
+from modules.oraclesMod import oracleMod
 
 context = None  # Let's not pass context around everywhere.
 
@@ -51,7 +51,7 @@ def test_settlement_with_simple_oracle(context, proposer, asset, settlement_trad
     # interference with other oracles in other tests in this/other modules.
     randomstring = utils.stringRand(5)
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination" + randomstring,
         term_filter_value=True,
