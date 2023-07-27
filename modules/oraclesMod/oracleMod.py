@@ -295,7 +295,7 @@ class BaseOracle:
         logging.info(f"Sending data source data message {source=} {payload=} {error=} {exception_expected=}")
         resp = walletsMod.wallet_sign_submit_txn_v2(settings.get_context(), wallet_id, req)
         if error:
-            assert error in resp
+            assert error in str(resp)
         else:
             if exception_expected:
                 assert "transactionHash" not in resp

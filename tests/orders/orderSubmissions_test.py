@@ -1852,7 +1852,6 @@ def test_RejectedGTT_MarginCheckFail(context):
         expireInSecs=120,
         confirm_status="Rejected",
         reason="ORDER_ERROR_MARGIN_CHECK_FAILED",
-        tx_err="margin check failed",
     )
     logging.info("Step2. Check Order is Rejected" " with Margin Check Failure")
     assert (

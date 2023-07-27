@@ -2320,12 +2320,8 @@ def submit_vega_key_rotation(
 
     ruser = utils.inverse_trader_lookup(context, current_pub_key)
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, ruser, req)
-    if expected_error is not None:
-        assert "error" in wallet_response
-        assert expected_error in wallet_response
-        return
-    assert "txHash" in wallet_response, f"no hash in {wallet_response}"
-    return wallet_response["txHash"]
+    tx_hash = walletsMod.verify_wallet_response(wallet_response, expected_error)
+    return tx_hash
 
 
 def submit_ethereum_key_rotation(

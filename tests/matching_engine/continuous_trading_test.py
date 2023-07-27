@@ -228,7 +228,7 @@ def test_PeggedOrderActive(context, market, marketId, order_param):
     Incoming IOC or FOK PEGGED orders will be rejected by the wallet as they are not valid.
     """
 
-    wallet_response = ordersMod.pegged_order_submit(
+    ordersMod.pegged_order_submit(
         context,
         market=marketId,
         side="Buy",
@@ -236,11 +236,9 @@ def test_PeggedOrderActive(context, market, marketId, order_param):
         tforce=order_param[0],
         pegOffset=100,
         pegRef="bestBidPrice",
-        confirm_order=False,  # Expecting an error.
+        confirm_order=False,
+        error_msg="is expected to have a time in force of type GTT, GTC or GFN when the order is pegged",  # Expecting an error.
     )
-    # wallet will reject
-
-    assert "is expected to have a time in force of type GTT, GTC or GFN when the order is pegged" in wallet_response
 
 
 @pytest.mark.smoke
