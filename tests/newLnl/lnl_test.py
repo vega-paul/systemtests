@@ -907,7 +907,7 @@ def test_nodes_agree_on_hash():
     assert all_done, f"Did not find expected checkpoints in all nodes. Check logs for details."
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8937")
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/8937")
 @pytest.mark.insurance_fund
 @pytest.mark.parametrize("settled", [True, False])
 def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(context, proposer, asset, traders, settled):
