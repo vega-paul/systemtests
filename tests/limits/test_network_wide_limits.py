@@ -4,22 +4,21 @@ from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.utils import utils
+from settings import PROPOSAL_BASE_TIME
 
 
 @pytest.mark.full
 @pytest.mark.market_data
-def test_network_wide_limits(context, traders):
+def test_network_wide_limits(context, traders, proposer):
     """
     Ensure that no more than maxPeggedOrders can be active across all markets.
     Covers 0078-NWLI-001, 0078-NWLI-002, 0078-NWLI-003, 0078-NWLI-004
     """
-
     # allow only 2 pegged orders across all markets
-    governMod.param_change(context, keyChange="limits.markets.maxPeggedOrders", valChange="2")
+    governMod.param_change(context, keyChange="limits.markets.maxPeggedOrders", valChange="8") # includes all LP pegs
+
     three_traders = traders[:3]
     pub_keys = [context["pubkeys"][x] for x in three_traders]
-
-    # create 3 markets
 
     markets = [governMod.market(context, create_new=True, reset=True, continuous=True) for _ in three_traders]
 
@@ -32,6 +31,9 @@ def test_network_wide_limits(context, traders):
         orders = ordersMod.GetOrdersByParty(k)["orders"]
         for ord in orders:
             assert ord["status"] not in active_order_statuses, f"Found active order"
+
+    number_of_active_peggs = ordersMod.active_pegged_orders(markets)
+    assert len(number_of_active_peggs) == 6
 
     # submit the first 2 pegged orders, expect success
     order_profile_dict = [

@@ -2647,3 +2647,12 @@ def cancel_all_stop_orders(status="Pending"):
             market_id = stop_order["node"]["submission"]["marketId"]
             trader = utils.inverse_trader_lookup(context=settings.context, pubkey=party_id)
             stop_order_cancel(stop_ord_id=stop_order_id, market_id=market_id, trader=trader)
+
+
+def active_pegged_orders(market_ids:list):
+    request = api.trd_v2.ListOrdersRequest(filter=api.trd_v2.OrderFilter(market_ids=market_ids))
+    response = api.grpc_stub_trd_data_v2.ListOrders(request)
+
+    orders = [to_json(edge.node) for edge in response.orders.edges]
+    active_peggs = [order for order in orders if order["status"] == "STATUS_ACTIVE" and order.get("liquidityProvisionId", None) is not None]
+    return active_peggs

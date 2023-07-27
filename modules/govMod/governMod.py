@@ -3173,17 +3173,19 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, reset
     return proposal
 
 
-def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=PROPOSAL_BASE_TIME, **kwargs):
-    _market = Market(context, proposer=proposer, enactTimeOffset=enactTimeOffset)
+def just_propose_market(context, proposer, state, ref=None, closeTimeOffset=PROPOSAL_BASE_TIME, enactTimeOffset=PROPOSAL_BASE_TIME, submit_only=True, reset=False, **kwargs):
+    _market = Market(context, proposer=proposer, closeTimeOffset=closeTimeOffset, enactTimeOffset=enactTimeOffset)
     _market.spam_expected = kwargs.get("proposal_exception_expected", False) == "Spam"
     _market.propose(
         proposer=proposer,
         state=state,
         ref=ref,
-        submit_only=True,
+        submit_only=submit_only,
         **kwargs,
     )
-    return _market.wallet_response
+    if reset:
+        ordersMod.reset_market(context, _market.id)
+    return _market.id, _market.wallet_response
 
 
 def get_proposals():
