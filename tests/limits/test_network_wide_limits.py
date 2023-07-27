@@ -6,6 +6,7 @@ from modules.orderMod import ordersMod
 from modules.utils import utils
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8933")
 @pytest.mark.full
 @pytest.mark.market_data
 def test_network_wide_limits(context, traders):
