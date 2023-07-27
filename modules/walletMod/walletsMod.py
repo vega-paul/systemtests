@@ -618,7 +618,7 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
     r = wallet.login(trader, passw)
     if r.status_code != 200:
         logging.info(f"Failed to login to wallet {trader=} {r.status_code} {r.text}")
-        return json.loads(r.text)
+        return r.text
     else:
         if check_only:
             r = wallet.checktx(req)
@@ -627,7 +627,7 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
 
         if r.status_code != 200:
             logging.info(f"<{r.status_code}> {r.reason} - failed to sign tx {r.text} request {req}")
-            return r.json()  # typically the test will assert response
+            return r.text  # typically the test will assert response
         return r.json()
 
 
