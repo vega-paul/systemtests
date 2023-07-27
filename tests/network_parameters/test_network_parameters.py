@@ -12,7 +12,7 @@ from modules.vegacapsule.network import Network
 
 from modules.networkMod.networkMod import GetNetworkParams
 from modules.networkMod import networkMod
-from settings import PROPOSAL_BASE_TIME
+from settings import PROPOSAL_BASE_TIME, SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES
 from modules.marketTrad import marketsTrading
 import threading
 import logging
@@ -51,6 +51,15 @@ def test_network_parameters_queried(context):
         "spam.protection.proposal.min.tokens",
         "spam.protection.voting.min.tokens",
     ]
+
+    # It's possible for network parameters to be overridden using Jenkins params
+    # And they are stored in the env variable - SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES
+    # So first loop through those network params and assert that those vales are correct
+    for key, value in SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES.items():
+        assert {"key": key, "value": value} in network_parameters, f" {key=},  {value=} failed!"
+        # Now add the key to the exception list so that the sake keys aren't checked again in the below loop
+        exception_list.append(key)
+
     for key, value in loaded_network_paramaters.items():
         if key not in exception_list:
             assert {"key": key, "value": value} in network_parameters, f" {key=},  {value=} failed!"
