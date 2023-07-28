@@ -20,6 +20,7 @@ api = apiMod.get_api()
 
 
 @pytest.mark.full
+@pytest.mark.smoke
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_settlement(proposer, asset):
     """

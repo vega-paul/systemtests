@@ -1630,7 +1630,7 @@ def wait_for_market_terminated(market_id, timeout=10):
     wait_for_market_state(market_id, "STATE_TRADING_TERMINATED", timeout=timeout)
 
 
-def wait_for_market_settled(market_id, timeout=0):
+def wait_for_market_settled(market_id, timeout=30):
     wait_for_market_state(market_id, "STATE_SETTLED", timeout=timeout)
 
 
