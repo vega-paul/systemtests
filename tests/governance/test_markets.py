@@ -1004,6 +1004,7 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
+@pytest.mark.skip(f"https://github.com/vegaprotocol/vega/issues/8908")
 def test_parent_rejected_before_child_closes(context, proposer):
     """
     0081-SUCM-027 - Parent market is rejected and proposal closed down before a successor market reaches vote closing/enacted
