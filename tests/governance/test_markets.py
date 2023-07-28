@@ -1004,7 +1004,6 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
-@pytest.mark.skip(f"https://github.com/vegaprotocol/vega/issues/8908")
 def test_parent_rejected_before_child_closes(context, proposer):
     """
     0081-SUCM-027 - Parent market is rejected and proposal closed down before a successor market reaches vote closing/enacted
@@ -1024,9 +1023,11 @@ def test_parent_rejected_before_child_closes(context, proposer):
         enactTimeOffset=12,
     )
     child.propose(proposer, state="Open")
+    # optional: even with sufficient votes, the successor should get rejected.
+    # child.vote()
 
     marketsTrading.wait_for_market_state(parent.id, expected_state="STATE_REJECTED", timeout=15)
     marketsTrading.wait_for_market_state(child.id, expected_state="STATE_REJECTED", timeout=15)
 
     governMod.wait_for_proposal_state(parent.id, "STATE_DECLINED", wait=15)
-    governMod.wait_for_proposal_state(child.id, "STATE_FAILED", wait=15)
+    governMod.wait_for_proposal_state(child.id, "STATE_REJECTED", wait=15)
