@@ -1980,6 +1980,7 @@ def reset_market(
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
         reset_market(context, market, "TRADING_MODE_CONTINUOUS", bestBid, bestAsk, keep_orders)
+        cancel_all_market_orders(context, market)
         marketsTrading.wait_for_market_data_update(
             market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_MONITORING_AUCTION"
         )
