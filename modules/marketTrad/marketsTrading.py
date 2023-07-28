@@ -685,22 +685,22 @@ def get_order_by_market_and_state(market_id, state) -> list:
 def wait_for_oracle_spec_deactivation(market_id, including_settlement=False, timeout=10):
     now = time.time()
 
-    while time.time() < now + timeout:
+    logging.info("Waiting for oracle deactivation...")
+    while time.time() <= now + timeout:
         oracles = networkMod.get_data_sources(market_id)
         status_list = [oracle["status"] for oracle in oracles]
-        logging.info("Waiting for oracle deactivation...")
         if including_settlement:
             if status_list.count("STATUS_DEACTIVATED") == 2:
                 logging.info(f"All oracle specs successfully deactivated")
                 return
             else:
-                time.sleep(1)
+                time.sleep(0.2)
         else:
             if status_list.count("STATUS_DEACTIVATED") == 1:
                 logging.info(f"Termination oracle spec successfully deactivated")
                 return
             else:
-                time.sleep(1)
+                time.sleep(0.2)
     raise Exception(f"Oracle deactivation check failed. Oracle specs:\n{oracles}")
 
 
