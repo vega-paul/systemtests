@@ -256,7 +256,7 @@ def test_ParkActiveRefExpirePegged(
     # which in most cases will cancel all market orders and check for the STATUS_CANCELLED
     # If while cancelling the order, the order expires then assertion fails
     # Attempt to cancel the order now to prevent this issue
-    ordersMod.cancel_order(context, market=ord["marketId"], trader=traders[2], confirm_cancel=False, orderId=oid_exp)
+    ordersMod.cancel_order(context, market=auction_market, trader=traders[2], confirm_cancel=False, orderId=oid_exp)
 
 
 @pytest.mark.pegged
