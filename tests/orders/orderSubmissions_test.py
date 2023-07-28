@@ -219,7 +219,7 @@ def test_ParkActiveRefExpirePegged(
         trader=traders[1],
         tforce="GTC",
     )
-    ordersMod.limit_order_submit(
+    _, oid_exp = ordersMod.limit_order_submit(
         context,
         market=auction_market,
         size=10,
@@ -252,6 +252,11 @@ def test_ParkActiveRefExpirePegged(
         tforce=order_param["tif"],
         ordtype="Limit",
     )
+    # Timing issue, with this order if another test is running ordersMod.reset_market()
+    # which in most cases will cancel all market orders and check for the STATUS_CANCELLED
+    # If while cancelling the order, the order expires then assertion fails
+    # Attempt to cancel the order now to prevent this issue
+    ordersMod.cancel_order(context, market=ord["marketId"], trader=traders[2], confirm_cancel=False, orderId=oid_exp)
 
 
 @pytest.mark.pegged
