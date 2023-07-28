@@ -279,4 +279,5 @@
 - [2184](https://github.com/vegaprotocol/system-tests/pull/2184) - `Ethereum oracles` module support
 - [2208](https://github.com/vegaprotocol/system-tests/pull/2208) - Fix failing test `test_rewards_after_rotation`
 - [2224](https://github.com/vegaprotocol/system-tests/pull/2224) - Add more successor markets tests: `0081-SUCM`
+- [2336](https://github.com/vegaprotocol/system-tests/pull/2336) - Ethereum oracle confirmation height
 - [2297](https://github.com/vegaprotocol/system-tests/pull/2297) - fix tests for `0026-AUCT-014 0026-AUCT-013 0026-AUCT-011`
