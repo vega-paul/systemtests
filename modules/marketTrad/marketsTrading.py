@@ -691,13 +691,13 @@ def wait_for_oracle_spec_deactivation(market_id, including_settlement=False, tim
         logging.info("Waiting for oracle deactivation...")
         if including_settlement:
             if status_list.count("STATUS_DEACTIVATED") == 2:
-                logging.info(f"All oracle specs succesfully deactivated")
+                logging.info(f"All oracle specs successfully deactivated")
                 return
             else:
                 time.sleep(1)
         else:
             if status_list.count("STATUS_DEACTIVATED") == 1:
-                logging.info(f"Termination oracle spec succesfully deactivated")
+                logging.info(f"Termination oracle spec successfully deactivated")
                 return
             else:
                 time.sleep(1)

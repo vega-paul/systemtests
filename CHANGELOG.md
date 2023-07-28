@@ -269,15 +269,14 @@
 - [1972](https://github.com/vegaprotocol/system-tests/pull/1972) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`
 - [2125](https://github.com/vegaprotocol/system-tests/pull/2125) - Add support and subset of test coverage for governance transfers
 - [2144](https://github.com/vegaprotocol/system-tests/pull/2144) - Fix the failing test `test_terminating_multiple_time_based_markets`
-- [2144](https://github.com/vegaprotocol/system-tests/pull/2144) - Fix the failing test `test_terminating_multiple_time_based_markets`
-- [2181](https://github.com/vegaprotocol/system-tests/pull/2181) - Fix for failing test `test_mtm_frequency`
 - [2181](https://github.com/vegaprotocol/system-tests/pull/2181) - Fix for failing test `test_mtm_frequency`
 - [2188](https://github.com/vegaprotocol/system-tests/issues/2188) - Test `Callouts` bleeds in retries
 - [2203](https://github.com/vegaprotocol/system-tests/pull/2203) - Upgrade python to `3.11.4`
-- [2188](https://github.com/vegaprotocol/system-tests/issues/2188) - Test `Callouts` bleeds in retries
 - [2180](https://github.com/vegaprotocol/system-tests/issues/2180) - Fix test `test_insurance_pool_behaviour_on_market_settlement`
 - [2190](https://github.com/vegaprotocol/system-tests/issues/2190) - Fix failing `test_network_parameters_parameter_data_types`  
 - [2232](https://github.com/vegaprotocol/system-tests/pull/2232) - Fix majority, participation and equity like share tests
 - [2259](https://github.com/vegaprotocol/system-tests/issues/2259) - Test coverage `0044-LIME-037` `0044-LIME-038` `0044-LIME-039` `0044-LIME-040` `0044-LIME-041` `0044-LIME-042`
+- [2184](https://github.com/vegaprotocol/system-tests/pull/2184) - `Ethereum oracles` module support
 - [2208](https://github.com/vegaprotocol/system-tests/pull/2208) - Fix failing test `test_rewards_after_rotation`
 - [2224](https://github.com/vegaprotocol/system-tests/pull/2224) - Add more successor markets tests: `0081-SUCM`
+- [2336](https://github.com/vegaprotocol/system-tests/pull/2336) - Ethereum oracle confirmation height

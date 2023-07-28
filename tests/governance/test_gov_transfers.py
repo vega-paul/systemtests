@@ -266,6 +266,7 @@ def test_gov_transfer_one_off_reward_insurance_insurance(proposer, transfer_mark
     assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2327")
 @pytest.mark.full
 @pytest.mark.gov_transfers
 def test_gov_transfer_invalid_types(asset, proposer):

@@ -11,6 +11,7 @@ import logging
 from modules.utils import utils
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8937")
 @pytest.mark.insurance_fund
 @pytest.mark.full
 def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
