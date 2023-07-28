@@ -348,6 +348,24 @@ def test_network_parameters_market_monitor_price_default_param(context):
     assert rejected_proposal_probability.rejection_reason == rejection_reason_string
     assert rejected_proposal_probability.error_details == "".join(error_details_string)
 
+@pytest.mark.network_params
+def test_network_parameter_tau_change(context):
+    """
+    Volume implied by the liquidity provision order is that given by 0034-PROB-liquidity_measure.feature 
+    The feature test has covered following scenarios:
+
+    - Change of market.liquidity.probabilityOfTrading.tau.scaling will immediately change the scaling parameter for T,
+,     hence will change the probability of trading in LP orders. (0034-PROB-006).
+    
+    This test checks the network parametercan be changed only.
+    A separate feature test will test for the calculation
+    """
+    tau = "market.liquidity.probabilityOfTrading.tau.scaling"
+    tau_default_value = networkMod.get_network_param(tau).network_parameter.value
+
+    governMod.param_change(context, tau, "20")
+
+    governMod.param_change(context, tau, tau_default_value)
 
 @pytest.mark.full
 @pytest.mark.network_params
