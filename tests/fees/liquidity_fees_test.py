@@ -270,7 +270,7 @@ def test_LP_fee(context, proposer):
     change of tau.scaling should change probability of trading, hence change LP score and how the LP fees are split between LPs.
     once tau.scaling is changed, with the same amount of cumulated LP fee should be split differently (0034-PROB-006)
     this scenario contains 4 steps:
-    1. setup market, make LP commitment, and move the market to condinous trading mode
+    1. setup market, make LP commitment, and move the market to continuous trading mode
     2. setup tau.scaling to 1, place a trade, check LP fees which is split between lp1 and lp2 (fee_lp1_1, fee_lp2_1)
     3. setup tau.scaling to 10, place the same trade, check LP fees which is split between lp1 and lp2 (fee_lp1_2, fee_lp2_2)
     4. compare fee_lp1_1 and fee_lp1_2, they should be different
@@ -292,7 +292,9 @@ def test_LP_fee(context, proposer):
     )
 
     market.propose(proposer)
-    ordersMod.reset_market(context, market.id)
+    marketsTrading.wait_for_market_data_update(
+        market_id=market.id, param="marketTradingMode", exp_value="TRADING_MODE_OPENING_AUCTION"
+    )
 
     # create two traders and two liquidity providers
     trd1, trd2, lp1, lp2 = marketsTrading.traders(
@@ -456,7 +458,7 @@ def test_LP_fee(context, proposer):
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    marketsTrading.GetTradesForMarket(market.id, wait=10, expected_count=4)
+    marketsTrading.GetTradesForMarket(market.id, wait=10, expected_count=3)
     # wait one more timestep and check balances
     accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=40)
     accountsMod.wait_for_balance_not(balance_lp2_upd2, lp2, wait=40)
