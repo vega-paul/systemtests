@@ -11,7 +11,6 @@ import logging
 from modules.utils import utils
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8937")
 @pytest.mark.insurance_fund
 @pytest.mark.full
 def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
@@ -79,9 +78,9 @@ def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
     market4_insurance = int(
         accountsMod.get_market_accounts(market_id=market4.id, acct_type="Insurance", asset_id=assetId)["balance"]
     )
-    treasury_balance = int(rewardMod.get_api_asset_reward_pool(assetId))
+    global_insurance_balance = accountsMod.get_global_insurance_account_balance(assetId)
 
     assert market2_insurance == market_share
     assert market3_insurance == market_share
     assert market4_insurance == market_share
-    assert treasury_balance == market_share
+    assert global_insurance_balance == market_share
