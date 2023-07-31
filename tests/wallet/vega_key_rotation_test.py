@@ -503,10 +503,12 @@ def test_rewards_after_rotation(context):
             asset_id=vega_asset_id,
         )
     # if theres something left ensure crumbs from reward pool are paid out
+    reward_pool = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     utils.pause_until_new_epoch(no_epochs=1)
-    # assert (
-    #     rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id) == 0
-    # ), f"cannot complete test reward pool is not empty, need static account balances over rotation"
+    assert (
+        reward_pool == 0 or
+        reward_pool == 1
+    ), f"cannot complete test reward pool is not empty, need static account balances over rotation"
 
     # pick a node whose key we will rotate
     network_node = Network.list_nodes(mode="validator", wallet_type="nodewallet")[0]
