@@ -2971,19 +2971,18 @@ def check_network_param(key, val, wait=20):
     Asserts that the provided network parameter is equal to the provided value.
     """
     logging.info(f"Checking networkMod param {key} = {val} (waiting max {wait}s)")
-    resp = networkMod.GetNetworkParams()
-    paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
+    paramVal = ""
     now = time.time()
     matched = False
     while time.time() <= now + wait and not matched:
         resp = networkMod.GetNetworkParams()
         paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
         if str(val) == str(paramVal[0]):
+            logging.info(f"Found networkMod param set to: {paramVal[0]}, expected={val}")
             matched = True
             break
         else:
             time.sleep(0.2)
-    logging.info(f"Found networkMod param set to: {paramVal[0]}, expected={val}")
     assert len(paramVal) > 0, f"Network param not found: {key}"
     assert matched, f"Param not set as expected in {wait} seconds. Found: {paramVal[0]}, expected={val}"
 
