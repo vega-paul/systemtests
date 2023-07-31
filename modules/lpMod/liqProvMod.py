@@ -213,7 +213,7 @@ class LiquidityProvider:
                 continue
             assert lp["id"] != first_id
             lp_trader = utils.inverse_trader_lookup(self._context, lp["partyId"])
-            self.CancelProvision(self._context, lp_trader, marketId=self.marketId)
+            self.LiqProvisionCancellation(self._context, lp_trader, marketId=self.marketId)
         return default_lp
 
     def get_lp_orders_by_market_trader(self, live=True, expected_count=0, max_wait=5):
@@ -569,5 +569,5 @@ class LiquidityProvider:
                 continue
             assert lp["id"] != first_id
             lp_trader = utils.inverse_trader_lookup(context, lp["partyId"])
-            self.CancelProvision(context, lp_trader, marketId=marketId)
+            self.LiqProvisionCancellation(context, lp_trader, marketId=marketId)
         return default_lp
