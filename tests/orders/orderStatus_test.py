@@ -596,7 +596,7 @@ def test_invalid_market_id(context):
         confirm_order=False,
         already_scaled=True,
     )
-    assert "order_submission.market_id" and "should be a valid vega ID" in wallet_response
+    assert "order_submission.market_id (should be a valid vega id)" in wallet_response.lower()
 
 
 @pytest.mark.full
