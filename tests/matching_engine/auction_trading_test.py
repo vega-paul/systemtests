@@ -4,6 +4,7 @@ import logging
 import pytest
 import dateutil.parser
 
+from modules.assetsMod import astsMod
 from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
@@ -821,7 +822,7 @@ def test_create_new_market_opening_auction(context):
     logging.info(f"Market Created is {market_id}")
 
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(market_id)
+    check_auction_leave_events_for_opening_auction(market_id, False)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
@@ -894,9 +895,13 @@ def test_create_new_market_rejected(context):
     assert "proposal opening auction duration is too short" in _market.tx_error
 
 
-def check_auction_events_for_opening_auction(marketId):
+def check_auction_leave_events_for_opening_auction(marketId, event_expected=True):
     # Retrieve the AUCTION events for Opening Auction from the Auction events
     ebus = utils.scan_events(settings.busEventTypeDict.get("Auction")["Name"], search_list=["leave"], marketId=marketId)
+    if event_expected:
+        assert len(ebus) > 0, f"Auction leave event not found when expected {marketId=}"
+    else:
+        assert len(ebus) == 0, f"Auction leave event found when not expected {marketId=}"
 
     for e in ebus:
         json_event = json.loads(e)
@@ -914,6 +919,8 @@ def check_market_events_for_trading_mode(marketId, trading_mode):
         marketId=marketId,
         rows_reqd=1,
     )
+
+    assert len(ebus) > 0, f"Event not found {marketId=} {trading_mode=}"
 
     for e in ebus:
         json_event = json.loads(e)
@@ -959,7 +966,7 @@ def test_opening_auction_opens(context):
         context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(market_id)
+    check_auction_leave_events_for_opening_auction(market_id, False)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
@@ -1013,7 +1020,7 @@ def test_opening_auction_opens_after_enactment(context):
         context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(market_id)
+    check_auction_leave_events_for_opening_auction(market_id, False)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
@@ -1093,7 +1100,7 @@ def test_opening_auction_no_lp_doesnt_open(context):
         context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(market_id)
+    check_auction_leave_events_for_opening_auction(market_id, False)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
@@ -1161,7 +1168,7 @@ def test_opening_auction_too_much_opening_volume_increase_lp(context):
         context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(market_id)
+    check_auction_leave_events_for_opening_auction(market_id, False)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
@@ -1169,19 +1176,17 @@ def test_opening_auction_too_much_opening_volume_increase_lp(context):
     liq_prov.LiqProvisionCancellation(context, context["valid_proposer"][0][0], market_id)
 
     buy_shape = [
-        [7, "bestBidPrice", 5],
-        [7, "midPrice", 3],
+        [50, "bestBidPrice", 10],
     ]
     sell_shape = [
-        [3, "bestOfferPrice", 5],
-        [13, "midPrice", 7],
+        [50, "bestOfferPrice", 10],
     ]
 
     result = liq_prov.ProvideLiquidity(
         context,
         marketId=market_id,
         trader=context["valid_proposer"][0][0],
-        commitment=100,
+        commitment=1,
         fee="0.2",
         buyshape=buy_shape,
         sellshape=sell_shape,
@@ -1189,29 +1194,33 @@ def test_opening_auction_too_much_opening_volume_increase_lp(context):
     )
     assert result.get("txHash")
 
-    # submit buys, market should stay in opening auction
+    # submit orders, market should stay in opening auction
     order_profile_dict = [
-        {"market": market_id, "size": 1, "price": 960, "side": "Buy", "trader": trader1, "tforce": "GTC"},
-        {"market": market_id, "size": 20, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
-        {"market": market_id, "size": 20, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
-        {"market": market_id, "size": 1, "price": 1200, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+        {"market": market_id, "size": 20, "price": 80, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 100, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 100, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+        {"market": market_id, "size": 20, "price": 120, "side": "Sell", "trader": trader2, "tforce": "GTC"},
     ]
-    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    submitted_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    for order in submitted_orders:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_ACTIVE")
 
     # check its still in opening auction
     state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
     assert state == "TRADING_MODE_OPENING_AUCTION"
 
-    result = liq_prov.ProvideLiquidity(
+    result = liq_prov.AmendLiquidity(
         context,
         marketId=market_id,
         trader=context["valid_proposer"][0][0],
-        commitment=10000,
-        fee="0.2",
+        commitment=30000,
+        fee="0.12",
         buyshape=buy_shape,
         sellshape=sell_shape,
         ref=utils.stringRand(10),
     )
+    assert result.get("txHash")
+
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_CONTINUOUS")
 
 
@@ -1241,7 +1250,7 @@ def test_opening_auction_too_much_opening_volume_decrease_match(context):
         context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(market_id)
+    check_auction_leave_events_for_opening_auction(market_id, False)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
@@ -1329,7 +1338,7 @@ def test_opening_auction_no_best_bid(context):
     The market will open if sufficient orders are cancelled such that open interest can now be covered.
     """
     liq_prov = LiquidityProvider()
-    _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
+    _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=20)
     _market.propose(context["valid_proposer"][0][0], state="Passed")
 
     expected_auction_start = _market.closing_time
@@ -1346,7 +1355,7 @@ def test_opening_auction_no_best_bid(context):
         context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(market_id)
+    check_auction_leave_events_for_opening_auction(market_id, False)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
@@ -1354,19 +1363,17 @@ def test_opening_auction_no_best_bid(context):
     liq_prov.LiqProvisionCancellation(context, context["valid_proposer"][0][0], market_id)
 
     buy_shape = [
-        [7, "bestBidPrice", 5],
-        [7, "midPrice", 3],
+        [50, "bestBidPrice", 10],
     ]
     sell_shape = [
-        [3, "bestOfferPrice", 5],
-        [13, "midPrice", 7],
+        [50, "bestOfferPrice", 10],
     ]
 
     liq_prov.ProvideLiquidity(
         context,
         marketId=market_id,
         trader=context["valid_proposer"][0][0],
-        commitment=100,
+        commitment=6,
         fee="0.2",
         buyshape=buy_shape,
         sellshape=sell_shape,
@@ -1375,18 +1382,23 @@ def test_opening_auction_no_best_bid(context):
 
     # submit buys, market should stay in opening auction
     order_profile_dict = [
-        {"market": market_id, "size": 1, "price": 960, "side": "Buy", "trader": trader1, "tforce": "GTC"},
-        {"market": market_id, "size": 20, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
-        {"market": market_id, "size": 20, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 11, "side": "Sell", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 2, "price": 10, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 2, "price": 10, "side": "Sell", "trader": trader2, "tforce": "GTC"},
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     # check its still in opening auction
     state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
     assert state == "TRADING_MODE_OPENING_AUCTION"
+    # When trying to exit opening auction liquidity monitoring is triggered due to missing best bid
+    # hence the opening auction gets extended
+    marketsTrading.wait_for_market_data_update(
+        _market.id, "extensionTrigger", "AUCTION_TRIGGER_UNABLE_TO_DEPLOY_LP_ORDERS"
+    )
 
     ordersMod.limit_order_submit(
-        context, market=market_id, side="Sell", price=1200, trader=trader1, tforce="GTC", confirm_order=True
+        context, market=market_id, side="Buy", price=9, trader=trader1, tforce="GTC", confirm_order=True
     )
 
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_CONTINUOUS")
@@ -1401,7 +1413,7 @@ def test_opening_auction_no_best_ask(context):
     The market will open if sufficient orders are placed such that there will be a best ask after auction
     """
     liq_prov = LiquidityProvider()
-    _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
+    _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=20)
     _market.propose(context["valid_proposer"][0][0], state="Passed")
 
     expected_auction_start = _market.closing_time
@@ -1418,7 +1430,7 @@ def test_opening_auction_no_best_ask(context):
         context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(market_id)
+    check_auction_leave_events_for_opening_auction(market_id, False)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
@@ -1426,19 +1438,17 @@ def test_opening_auction_no_best_ask(context):
     liq_prov.LiqProvisionCancellation(context, context["valid_proposer"][0][0], market_id)
 
     buy_shape = [
-        [7, "bestBidPrice", 5],
-        [7, "midPrice", 3],
+        [50, "bestBidPrice", 10],
     ]
     sell_shape = [
-        [3, "bestOfferPrice", 5],
-        [13, "midPrice", 7],
+        [50, "bestOfferPrice", 10],
     ]
 
     liq_prov.ProvideLiquidity(
         context,
         marketId=market_id,
         trader=context["valid_proposer"][0][0],
-        commitment=100,
+        commitment=6,
         fee="0.2",
         buyshape=buy_shape,
         sellshape=sell_shape,
@@ -1447,19 +1457,23 @@ def test_opening_auction_no_best_ask(context):
 
     # submit buys, market should stay in opening auction
     order_profile_dict = [
-        {"market": market_id, "size": 20, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
-        {"market": market_id, "size": 1, "price": 1200, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 9, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 2, "price": 10, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 2, "price": 10, "side": "Sell", "trader": trader2, "tforce": "GTC"},
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    # check its still in opening auction
     state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
     assert state == "TRADING_MODE_OPENING_AUCTION"
+    # When trying to exit opening auction liquidity monitoring is triggered due to missing best bid
+    # hence the opening auction gets extended
+    marketsTrading.wait_for_market_data_update(
+        _market.id, "extensionTrigger", "AUCTION_TRIGGER_UNABLE_TO_DEPLOY_LP_ORDERS"
+    )
 
     ordersMod.limit_order_submit(
-        context,
-        market=market_id,
-        side="Buy",
-        price=960,
-        trader=trader1,
-        tforce="GTC",
+        context, market=market_id, side="Sell", price=11, trader=trader1, tforce="GTC", confirm_order=True
     )
+
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_CONTINUOUS")
