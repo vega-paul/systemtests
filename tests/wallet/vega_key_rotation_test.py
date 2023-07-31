@@ -470,7 +470,7 @@ def test_delegations_after_rotation(context):
 
 @pytest.mark.network_infra
 @pytest.mark.ethereum_key_rotation
-def test_rewards_after_rotation(context, reset_network):
+def test_rewards_after_rotation(context):
     """
     0067-KEYS-006
     After both a Vega and Ethereum key rotation, rewards are still produced.
