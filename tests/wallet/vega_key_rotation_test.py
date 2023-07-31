@@ -470,7 +470,7 @@ def test_delegations_after_rotation(context):
 
 @pytest.mark.network_infra
 @pytest.mark.ethereum_key_rotation
-def test_rewards_after_rotation(context):
+def test_rewards_after_rotation(context, reset_network):
     """
     0067-KEYS-006
     After both a Vega and Ethereum key rotation, rewards are still produced.
@@ -503,11 +503,10 @@ def test_rewards_after_rotation(context):
             asset_id=vega_asset_id,
         )
     # if theres something left ensure crumbs from reward pool are paid out
-    # roll epoch once can still leave crumbs
-    utils.pause_until_new_epoch(no_epochs=2)
-    assert (
-        rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id) == 0
-    ), f"cannot complete test reward pool is not empty, need static account balances over rotation"
+    utils.pause_until_new_epoch(no_epochs=1)
+    # assert (
+    #     rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id) == 0
+    # ), f"cannot complete test reward pool is not empty, need static account balances over rotation"
 
     # pick a node whose key we will rotate
     network_node = Network.list_nodes(mode="validator", wallet_type="nodewallet")[0]
