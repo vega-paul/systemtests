@@ -853,7 +853,6 @@ def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, 
     marketsTrading.wait_for_equity_like_share(parent1.id, parent_els)
     marketsTrading.wait_for_equity_like_share(child1.id, child_els)
 
-
     child2 = Market(context, proposer=proposer, parent_market_id=parent2.id, insurance_pool_fraction=0.5)
     child2.propose(proposer)
 
@@ -903,10 +902,24 @@ def test_first_child_is_only_successor_overlapping_proposals(context, proposer, 
     parent.propose(proposer)
 
     # Propose two children which will go straight into opening auction, and a third which will be "Proposed
-    child1 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5, closeTimeOffset=10, enactTimeOffset=11)
+    child1 = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+        closeTimeOffset=10,
+        enactTimeOffset=11,
+    )
     child1.propose(proposer, state="Open")
     child1.vote()
-    child2 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5, closeTimeOffset=12, enactTimeOffset=13)
+    child2 = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+        closeTimeOffset=12,
+        enactTimeOffset=13,
+    )
     child2.propose(proposer, state="Open")
     child2.vote()
     marketsTrading.wait_for_market_state(child1.id, "STATE_PENDING")

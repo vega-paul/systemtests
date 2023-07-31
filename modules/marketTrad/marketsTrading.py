@@ -2174,9 +2174,7 @@ def wait_for_equity_like_share_greater(market_id, value, timeout=5):
     now = time.time()
     while time.time() < now + timeout:
         try:
-            found_value = int(
-                get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"]
-            )
+            found_value = int(get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
             if found_value > int(value):
                 return found_value
             logging.info(f"Did not find expected liquidityProviderFeeShare value. Found: {found_value}")
