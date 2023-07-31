@@ -68,7 +68,7 @@ class BaseOracle:
         term_wallet_id: str = None,
         term_public_key: str = None,
         term_data_source_spec_type: str = None,
-        term_key_name: str = "vegaprotocol.builtin.timestamp",
+        term_key_name: str = None,
         term_filter_condition: str = "Equals",
         term_filter_key_type="Integer",
         term_filter_value=True,
@@ -78,7 +78,7 @@ class BaseOracle:
         settle_filter_condition="GtThanEqual",
         settle_filter_key_type="Integer",
         settle_filter_value="0",
-        settle_key_name="prices.BTC.value",
+        settle_key_name=None,
         settlement_number_decimal_places: int = 3,
         open_oracle_keys: list = [],
         settlement_filters=None,
@@ -87,14 +87,20 @@ class BaseOracle:
         self.term_wallet_id = term_wallet_id
         self.term_public_key = term_public_key
         self.term_data_source_spec_type = term_data_source_spec_type
-        self.term_key_name = term_key_name
+        if term_key_name is not None:
+            self.term_key_name = term_key_name
+        else:
+            self.term_key_name = "oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10]
         self.term_filter_key_type = term_filter_key_type
         self.term_filter_condition = term_filter_condition
         self.term_filter_value = term_filter_value
         self.settle_data_source_spec_type = settle_data_source_spec_type
         self.settle_wallet_id = settle_wallet_id
         self.settle_public_key = settle_public_key
-        self.settle_key_name = settle_key_name
+        if settle_key_name is not None:
+            self.settle_key_name = settle_key_name
+        else:
+            self.settle_key_name = "oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10]
         self.settle_filter_value = settle_filter_value
         self.settle_filter_condition = settle_filter_condition
         self.settle_filter_key_type = settle_filter_key_type
@@ -339,10 +345,10 @@ class BaseOracle:
 
 
 class Oracle(BaseOracle):
-    def __init__(self, *args, settle_key_name="prices.BTC.value" + uuid.uuid4().hex.upper()[0:5], **kwargs):
+    def __init__(self, *args, term_key_name: str = "vegaprotocol.builtin.timestamp", **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.settle_key_name = settle_key_name
+        self.term_key_name = term_key_name
         self.assign_signers()
 
         if self.term_key_name != "vegaprotocol.builtin.timestamp" and self.term_data_source_spec_type is None:
@@ -381,8 +387,8 @@ class EthereumOracle(BaseOracle):
         settle_eth_call_confirmations: int = 2,
         settle_eth_call_normalisers: dict = None,
         term_eth_call_normalisers: dict = None,
-        term_key_name="oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10],
-        settle_key_name="oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
+        term_key_name=None,
+        settle_key_name=None,
         term_filter_key_type="Boolean",
         term_block_trigger_time_increment: int = 1,  # default terminate contract block + 1
         settle_block_trigger_time_increment: int = 1,
@@ -399,8 +405,6 @@ class EthereumOracle(BaseOracle):
         self.eth_call_method = eth_call_method
         self.eth_call_args = eth_call_args
         self.term_eth_call_confirmations = term_eth_call_confirmations
-        self.term_key_name = term_key_name
-        self.settle_key_name = settle_key_name
         self.term_filter_key_type = term_filter_key_type
         self.term_filter_condition = "Equals"
 
