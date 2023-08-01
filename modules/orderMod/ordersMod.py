@@ -2663,13 +2663,13 @@ def cancel_all_stop_orders(status="Pending"):
 
 
 def active_pegged_orders(market_ids: list):
-    request = api.trd_v2.ListOrdersRequest(filter=api.trd_v2.OrderFilter(market_ids=market_ids))
+    request = api.trd_v2.ListOrdersRequest(filter=api.trd_v2.OrderFilter(market_ids=market_ids, exclude_liquidity=True))
     response = api.grpc_stub_trd_data_v2.ListOrders(request)
-
     orders = [to_json(edge.node) for edge in response.orders.edges]
     active_peggs = [
         order
         for order in orders
-        if order["status"] == "STATUS_ACTIVE" and order.get("liquidityProvisionId", None) is not None
+        if "peggedOrder" in order and
+        order["status"] == "STATUS_ACTIVE"
     ]
     return active_peggs
