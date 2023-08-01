@@ -956,14 +956,6 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
         keyChange="reward.staking.delegation.minimumValidatorStake",
         valChange=str(min_stake),
     )
-    deposit_amount = token.erc20_token_formatter(12000)
-    traders = [
-        r[0]
-        for r in networkMod.stakeholders(
-            context, force_new=True, stakeholder_type=("promotions_trader", 5, deposit_amount)
-        )
-    ]
-    governMod.param_change(context, keyChange="validators.epoch.length", valChange="20s")
 
     # only one can be removed without updating the contract
     tm, ez, pnodes = utils.wait_for_node_types(4, 1, 0)
@@ -1005,6 +997,17 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     logging.info(f"id: {pending_1=}")
 
     networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=min_stake, already_scaled=True)
+
+    deposit_amount = token.erc20_token_formatter(12000)
+    traders = [
+        r[0]
+        for r in networkMod.stakeholders(
+            context, force_new=True, stakeholder_type=("promotions_trader", 5, deposit_amount)
+        )
+    ]
+
+    governMod.param_change(context, keyChange="validators.epoch.length", valChange="20s")
+
     utils.pause_until_new_epoch()
     networkMod.log_nodes_scores("node details after delegating 2000 each")
 
@@ -1014,10 +1017,10 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
 
     tendermint12_delegate = token.erc20_token_formatter(7000)
     networkMod.submit_delegation_trx(context, tendermint_1, trader=traders[1], amount=tendermint12_delegate)
-    networkMod.self_undelegate(context, tendermint_1, 2000)
+    networkMod.self_undelegate(context, tendermint_1, 500)
 
     networkMod.submit_delegation_trx(context, tendermint_2, trader=traders[2], amount=tendermint12_delegate)
-    networkMod.self_undelegate(context, tendermint_2, 2000)
+    networkMod.self_undelegate(context, tendermint_2, 500)
 
     tendermint3_delegate = token.erc20_token_formatter(1000)
     networkMod.submit_delegation_trx(context, tendermint_3, trader=traders[3], amount=tendermint3_delegate)
