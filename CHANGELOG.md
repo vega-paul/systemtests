@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [2227](https://github.com/vegaprotocol/system-tests/pull/2227) - Snapshot compatibility tests
 - [2139](https://github.com/vegaprotocol/system-tests/pull/2139) - Include vega panics in test error information.
 - [1988](https://github.com/vegaprotocol/system-tests/pull/2085) - Improve LNL pipeline tests after mainnet trading is live
 - [1988](https://github.com/vegaprotocol/system-tests/pull/1988) - Coverage for MCAL 013
@@ -268,12 +269,9 @@
 - [1972](https://github.com/vegaprotocol/system-tests/pull/1972) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`
 - [2125](https://github.com/vegaprotocol/system-tests/pull/2125) - Add support and subset of test coverage for governance transfers
 - [2144](https://github.com/vegaprotocol/system-tests/pull/2144) - Fix the failing test `test_terminating_multiple_time_based_markets`
-- [2144](https://github.com/vegaprotocol/system-tests/pull/2144) - Fix the failing test `test_terminating_multiple_time_based_markets`
-- [2181](https://github.com/vegaprotocol/system-tests/pull/2181) - Fix for failing test `test_mtm_frequency`
 - [2181](https://github.com/vegaprotocol/system-tests/pull/2181) - Fix for failing test `test_mtm_frequency`
 - [2188](https://github.com/vegaprotocol/system-tests/issues/2188) - Test `Callouts` bleeds in retries
 - [2203](https://github.com/vegaprotocol/system-tests/pull/2203) - Upgrade python to `3.11.4`
-- [2188](https://github.com/vegaprotocol/system-tests/issues/2188) - Test `Callouts` bleeds in retries
 - [2180](https://github.com/vegaprotocol/system-tests/issues/2180) - Fix test `test_insurance_pool_behaviour_on_market_settlement`
 - [2190](https://github.com/vegaprotocol/system-tests/issues/2190) - Fix failing `test_network_parameters_parameter_data_types`  
 - [2232](https://github.com/vegaprotocol/system-tests/pull/2232) - Fix majority, participation and equity like share tests
@@ -282,3 +280,10 @@
 - [2208](https://github.com/vegaprotocol/system-tests/pull/2208) - Fix failing test `test_rewards_after_rotation`
 - [2224](https://github.com/vegaprotocol/system-tests/pull/2224) - Add more successor markets tests: `0081-SUCM`
 - [2266](https://github.com/vegaprotocol/system-tests/pull/2266) - Add basic spot tests and rework for spot market support
+- [2184](https://github.com/vegaprotocol/system-tests/pull/2184) - `Ethereum oracles` module support
+- [2208](https://github.com/vegaprotocol/system-tests/pull/2208) - Fix failing test `test_rewards_after_rotation`
+- [2224](https://github.com/vegaprotocol/system-tests/pull/2224) - Add more successor markets tests: `0081-SUCM`
+- [2336](https://github.com/vegaprotocol/system-tests/pull/2336) - Ethereum oracle confirmation height
+- [2322](https://github.com/vegaprotocol/system-tests/issues/2322) - Refactor test `0034-PROB-006`
+- [2297](https://github.com/vegaprotocol/system-tests/pull/2297) - fix tests for `0026-AUCT-014 0026-AUCT-013 0026-AUCT-011 0024-OSTA-007 0029-FEES-008 0037-OPEG-008 0024-OSTA-02 0025-OCRE-additional-tests test_VoteInvalidProposalID`
+- [2370](https://github.com/vegaprotocol/system-tests/pull/2370) - fix one issue with test `test_rewards_after_rotation`

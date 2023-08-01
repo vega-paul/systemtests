@@ -138,7 +138,7 @@ def test_SubmitInvalidMarketIdOrder(context, market):
     """
     marketsTrading.get_market(context["MarketID"])
     mId = utils.stringRand(15)
-    assert "order_submission.market_id (should be a valid vega ID)" in ordersMod.limit_order_submit(
+    wallet_response = ordersMod.limit_order_submit(
         context,
         market=mId,
         size=500000000,
@@ -151,6 +151,8 @@ def test_SubmitInvalidMarketIdOrder(context, market):
         confirm_status=False,
         already_scaled=True,
     )
+
+    assert "order_submission.market_id (should be a valid vega id)" in wallet_response.lower()
     assert accountsMod.GetPartyAccountBal(context, context["traders"][0], "Margin", context["AssetID"]) == 0
 
 

@@ -4,6 +4,7 @@ import pytest
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, wait_for_market_state
+from modules.oraclesMod import oracleMod
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 
@@ -44,7 +45,7 @@ def test_mixed_oracles(context, proposer, traders):
     0047-DSRF-002 - settle markets with the same message
     """
 
-    oracle1 = governMod.Oracle(
+    oracle1 = oracleMod.Oracle(
         term_wallet_id=proposer,
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination",
@@ -83,7 +84,7 @@ def test_mixed_oracles(context, proposer, traders):
     time_delta = 40  # just enough to place a couple of orders and create a trade
     trading_stamp = str(int(time.time()) + time_delta)
 
-    oracle2 = governMod.Oracle(
+    oracle2 = oracleMod.Oracle(
         term_data_source_spec_type="internal",
         term_filter_value=trading_stamp,
         term_filter_condition="GtThanEqual",

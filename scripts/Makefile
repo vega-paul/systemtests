@@ -23,6 +23,7 @@ TESTS_DIR ?= "$(WORK_DIR)/networkdata"
 GOBIN ?= ""
 GOPATH ?= $(shell go env GOPATH)
 TEST_EXTRA_PYTEST_ARGS ?= ""
+NO_DATA_NODE_TEST_CASE ?= ""
 
 # patch for wsl2. If the WSL2_DETECTED variable is not
 # empty export hostname as VEGACAPSULE_NET_ADDR
@@ -98,6 +99,7 @@ check:
 	@echo "VEGACAPSULE_DIR=${VEGACAPSULE_DIR}"
 	@echo "VEGACAPSULE_NET_ADDR=${VEGACAPSULE_NET_ADDR}"
 	@echo "GOBIN=${GOBIN}"
+	@echo "NO_DATA_NODE_TEST_CASE=${NO_DATA_NODE_TEST_CASE}"
 	@echo "PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=${PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION}"
 
 	@if [ ! -d "${SYSTEM_TEST_DIR}" ]; then \

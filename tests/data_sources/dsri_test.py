@@ -7,6 +7,7 @@ from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.marketTrad.marketsTrading import wait_for_market_terminated
 from modules.networkMod import networkMod
+from modules.oraclesMod import oracleMod
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 
@@ -54,7 +55,7 @@ def test_internal_oracle_filters(context, proposer, traders, filter_condition, t
 
     trading_stamp = str(int(time.time()) + time_delta)
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="internal",
         term_filter_value=trading_stamp,
         term_filter_condition=filter_condition,
@@ -113,7 +114,7 @@ def test_update_term_future_trigger(context, dsri_proposer, dsri_traders):
     # create internal oracle with timestamp for termination far in the future
     trading_stamp = str(int(time.time()) + 500)
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_filter_value=trading_stamp,
         term_filter_condition="GtThanEqual",
@@ -177,7 +178,7 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context, d
     """
     proposer = dsri_proposer
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_key_name="trading.termination",
         settle_key_name="price.BTC.value",
@@ -247,7 +248,7 @@ def test_termination_oracle_update_after_market_terminates(context, proposer):
     """
     # setup one market with a boolean termination
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_key_name="trading.termination",
         settle_key_name="price.BTC.value",
