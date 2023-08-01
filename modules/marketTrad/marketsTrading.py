@@ -2156,3 +2156,30 @@ def wait_til_successor_window_passed(market_id):
     while utils.nanoseconds_to_seconds(networkMod.get_vega_time()) <= window_expire_time:
         time.sleep(0.2)
     logging.info(f"Window should be expired.")
+
+
+def wait_for_equity_like_share(market_id, value, timeout=5):
+    now = time.time()
+    while time.time() < now + timeout:
+        found_value = int(get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
+        if found_value == int(value):
+            logging.info(f"Hooray")
+            return found_value
+        time.sleep(0.2)
+
+    raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} : {value}. Found: {found_value}")
+
+
+def wait_for_equity_like_share_greater(market_id, value, timeout=5):
+    now = time.time()
+    while time.time() < now + timeout:
+        try:
+            found_value = int(get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
+            if found_value > int(value):
+                return found_value
+            logging.info(f"Did not find expected liquidityProviderFeeShare value. Found: {found_value}")
+        except IndexError as e:
+            logging.info(f"No liquidityProviderFeeShare found for market. Waiting...")
+        time.sleep(0.2)
+
+    raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} > {value}. Found: {found_value}")

@@ -682,6 +682,10 @@ accTypeDict = {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_HOLDING,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_HOLDING),
     },
+    "Network_Treasury": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_NETWORK_TREASURY,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_NETWORK_TREASURY),
+    },
 }
 
 txferTypeDict = {
