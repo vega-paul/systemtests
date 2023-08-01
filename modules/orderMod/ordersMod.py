@@ -1980,31 +1980,44 @@ def reset_market(
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
         reset_market(context, market, "TRADING_MODE_CONTINUOUS", bestBid, bestAsk, keep_orders)
-        current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
+        cancel_all_market_orders(context, market)
+        marketsTrading.wait_for_market_data_update(
+            market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_MONITORING_AUCTION"
+        )
 
-    if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_MONITORING_AUCTION":
+    elif state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_MONITORING_AUCTION":
         if not keep_orders:
             cancel_all_market_orders(context, market)
-        current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
+        marketsTrading.wait_for_market_data_update(
+            market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_MONITORING_AUCTION"
+        )
 
-    if "CONTINUOUS" in state_reqd and "CONTINUOUS" in current_state:
+    elif "CONTINUOUS" in state_reqd and "CONTINUOUS" in current_state:
         if not keep_orders:
             cancel_all_market_orders(context, market)
             submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
-        current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
+        marketsTrading.wait_for_market_data_update(
+            market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_CONTINUOUS"
+        )
 
-    if "AUCTION" in state_reqd and "CONTINUOUS" in current_state:
+    elif "AUCTION" in state_reqd and "CONTINUOUS" in current_state:
         cancel_traders_orders(context, context["auction_volume_traders"])
         if not keep_orders:
             cancel_all_market_orders(context, market)
+        # we dont know which AUCTION to trigger so we cant call marketsTrading.wait_for_market_data_update()
+        # so add a arbitrary wait for 1 block to prevent race condition where we get the marketTradingMode
+        # before data node has committed the new state for marketTradingMode
+        utils.wait_next_block()
+        marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
 
-        current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
-
-    if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
+    elif "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
         # opening auction also falls in here
         if not keep_orders and "OPENING" not in current_state:
             cancel_all_market_orders(context, market)
         submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+        marketsTrading.wait_for_market_data_update(
+            market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_CONTINUOUS"
+        )
 
     try:
         marketsTrading.market_check(market, reqd_state=state_reqd)

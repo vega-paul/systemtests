@@ -479,3 +479,16 @@ def get_api_accounts(party_id=None, type=None, asset=None, market=None, epoch_sa
 
     accounts = list_accounts(asset, party_id, market, type)
     return {"accounts": [MessageToDict(account, including_default_value_fields=True) for account in accounts]}
+
+
+def get_global_insurance_account_balance(asset_id=None):
+    """
+    Return the global insurance account balance, default asset is VEGA
+    """
+    if asset_id is None:
+        asset_id = networkMod.return_VEGA_asset_details()[1]
+    accounts = list_accounts(asset_id=asset_id, account_type="Global_Insurance")
+    assert len(accounts) == 1
+    insurance_balance = accounts[0].balance
+    logging.info(f"Asset Id: {asset_id=} Global_Insurance account: {accounts=} balance: {insurance_balance=}")
+    return int(insurance_balance)
