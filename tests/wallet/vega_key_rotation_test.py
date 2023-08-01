@@ -508,7 +508,7 @@ def test_rewards_after_rotation(context):
     assert (
         reward_pool == 0 or
         reward_pool == 1
-    ), f"cannot complete test reward pool is not empty, need static account balances over rotation"
+    ), f"cannot complete test reward pool is not empty or static, need static account balances over rotation"
 
     # pick a node whose key we will rotate
     network_node = Network.list_nodes(mode="validator", wallet_type="nodewallet")[0]
