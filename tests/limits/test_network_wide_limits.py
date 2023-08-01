@@ -1,7 +1,10 @@
+import logging
+
 import pytest
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from settings import PROPOSAL_BASE_TIME
@@ -133,6 +136,10 @@ def test_network_wide_limits(context, traders, proposer):
     # cancel 2 orders
     ordersMod.cancel_order(context, trader=three_traders[1], market=markets[1], orderId=ord_id2, confirm_cancel=True)
     ordersMod.cancel_order(context, trader=three_traders[0], market=markets[1], orderId=ord_id4, confirm_cancel=True)
+
+    number_of_active_peggs = len(ordersMod.active_pegged_orders(markets))
+    current_limit = networkMod.get_network_param("limits.markets.maxPeggedOrders").network_parameter.value
+    logging.info(f"After cancelling two pegged orders we now have {number_of_active_peggs} active pegged orders left on the book and {current_limit=}")
 
     # now that we only have one active order we can submit another pegged order
     ordersMod.pegged_order_submit(
