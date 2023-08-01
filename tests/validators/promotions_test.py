@@ -956,7 +956,7 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
         keyChange="reward.staking.delegation.minimumValidatorStake",
         valChange=str(min_stake),
     )
-    deposit_amount = token.erc20_token_formatter(7000)
+    deposit_amount = token.erc20_token_formatter(12000)
     traders = [
         r[0]
         for r in networkMod.stakeholders(
