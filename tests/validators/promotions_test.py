@@ -1017,10 +1017,10 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
 
     tendermint12_delegate = token.erc20_token_formatter(7000)
     networkMod.submit_delegation_trx(context, tendermint_1, trader=traders[1], amount=tendermint12_delegate)
-    networkMod.self_undelegate(context, tendermint_1, 500)
+    networkMod.self_undelegate(context, tendermint_1, 2000)
 
     networkMod.submit_delegation_trx(context, tendermint_2, trader=traders[2], amount=tendermint12_delegate)
-    networkMod.self_undelegate(context, tendermint_2, 500)
+    networkMod.self_undelegate(context, tendermint_2, 2000)
 
     tendermint3_delegate = token.erc20_token_formatter(1000)
     networkMod.submit_delegation_trx(context, tendermint_3, trader=traders[3], amount=tendermint3_delegate)
