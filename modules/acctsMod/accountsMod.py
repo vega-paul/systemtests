@@ -505,5 +505,7 @@ def get_global_insurance_account_balance(asset_id=None) -> int:
     accounts = list_accounts(asset_id=asset_id, account_type="Global_Insurance")
     assert len(accounts) == 1
     insurance_balance = accounts[0].balance
-    logging.info(f"Asset Id: {asset_id=} ACCOUNT_TYPE_GLOBAL_INSURANCE account: {accounts=} balance: {insurance_balance=}")
+    logging.info(
+        f"Asset Id: {asset_id=} ACCOUNT_TYPE_GLOBAL_INSURANCE account: {accounts=} balance: {insurance_balance=}"
+    )
     return int(insurance_balance)
