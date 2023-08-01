@@ -29,7 +29,7 @@ def test_network_wide_limits(context, traders, proposer):
 
     governMod.param_change(
         context, keyChange="limits.markets.maxPeggedOrders", valChange=str(number_of_current_active_peggs + 2)
-    )  # includes all LP pegs
+    )
 
     # cancel all orders on traders to be used
     ordersMod.cancel_traders_orders(context, three_traders)
@@ -119,6 +119,7 @@ def test_network_wide_limits(context, traders, proposer):
     [(_, ord_id4)] = utils.submit_to_pool(context, ordersMod.pegged_order_submit, order_profile_dict)
 
     # decrease the limit number
+    number_of_active_peggs = len(ordersMod.active_pegged_orders(markets))
     governMod.param_change(
         context, keyChange="limits.markets.maxPeggedOrders", valChange=str(number_of_active_peggs - 1)
     )
