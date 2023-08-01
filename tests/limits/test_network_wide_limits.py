@@ -21,14 +21,15 @@ def test_network_wide_limits(context, traders, proposer):
     # discover pegged order count now and set NP accordingly to allow test to run
     # allow only 2 pegged orders across all markets
 
-
     three_traders = traders[:3]
     pub_keys = [context["pubkeys"][x] for x in three_traders]
 
     markets = [governMod.market(context, create_new=True, reset=True, continuous=True) for _ in three_traders]
     number_of_current_active_peggs = len(ordersMod.active_pegged_orders(markets))
 
-    governMod.param_change(context, keyChange="limits.markets.maxPeggedOrders", valChange=str(number_of_current_active_peggs+2))  # includes all LP pegs
+    governMod.param_change(
+        context, keyChange="limits.markets.maxPeggedOrders", valChange=str(number_of_current_active_peggs + 2)
+    )  # includes all LP pegs
 
     # cancel all orders on traders to be used
     ordersMod.cancel_traders_orders(context, three_traders)
@@ -64,7 +65,7 @@ def test_network_wide_limits(context, traders, proposer):
     [(_, ord_id1), (_, ord_id2)] = utils.submit_to_pool(context, ordersMod.pegged_order_submit, order_profile_dict)
 
     number_of_active_peggs = len(ordersMod.active_pegged_orders(markets))
-    assert number_of_active_peggs == number_of_current_active_peggs+2
+    assert number_of_active_peggs == number_of_current_active_peggs + 2
 
     # submit another pegged order, expect failure
     order_profile_dict = [
@@ -83,7 +84,9 @@ def test_network_wide_limits(context, traders, proposer):
 
     # now change the max pegged orders to allow one more
     number_of_active_peggs = len(ordersMod.active_pegged_orders(markets))
-    governMod.param_change(context, keyChange="limits.markets.maxPeggedOrders", valChange=str(number_of_active_peggs+1))
+    governMod.param_change(
+        context, keyChange="limits.markets.maxPeggedOrders", valChange=str(number_of_active_peggs + 1)
+    )
 
     # submit another pegged order, expect success
     order_profile_dict = [
@@ -116,7 +119,9 @@ def test_network_wide_limits(context, traders, proposer):
     [(_, ord_id4)] = utils.submit_to_pool(context, ordersMod.pegged_order_submit, order_profile_dict)
 
     # decrease the limit number
-    governMod.param_change(context, keyChange="limits.markets.maxPeggedOrders", valChange=str(number_of_active_peggs-1))
+    governMod.param_change(
+        context, keyChange="limits.markets.maxPeggedOrders", valChange=str(number_of_active_peggs - 1)
+    )
 
     # we're already above the limit so if we try to submit a new pegged order we don't expect it to go through
     # trader2 has 1 order, so lets try to submit a new one
@@ -139,7 +144,9 @@ def test_network_wide_limits(context, traders, proposer):
 
     number_of_active_peggs = len(ordersMod.active_pegged_orders(markets))
     current_limit = networkMod.get_network_param("limits.markets.maxPeggedOrders").network_parameter.value
-    logging.info(f"After cancelling two pegged orders we now have {number_of_active_peggs} active pegged orders left on the book and {current_limit=}")
+    logging.info(
+        f"After cancelling two pegged orders we now have {number_of_active_peggs} active pegged orders left on the book and {current_limit=}"
+    )
 
     # now that we only have one active order we can submit another pegged order
     ordersMod.pegged_order_submit(
