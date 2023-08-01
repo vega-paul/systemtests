@@ -1099,7 +1099,6 @@ def test_parent_rejected_before_child_closes(context, proposer):
 
 @pytest.mark.successor_markets
 @pytest.mark.markets
-@pytest.mark.full
 @pytest.mark.network_infra
 def test_successor_markets_snapshots(context, proposer, new_node_generator):
     """
