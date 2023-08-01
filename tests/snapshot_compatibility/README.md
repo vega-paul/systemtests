@@ -23,12 +23,12 @@ make generate-network
 
 devopstools snapshot-compatibility load-snapshot --snapshot-server api0.vega.community --vegacapsule-home $MY_WORKSPACE_DIR/networkdata/testnet
 devopstools snapshot-compatibility collect-snapshot \
-    --snapshot-json-output $MY_WORKSPACE_DIR/system-tests/tests/snapshot_mainnet/snapshot-before.json \
+    --snapshot-json-output $MY_WORKSPACE_DIR/system-tests/tests/snapshot_compatibility/snapshot-before.json \
     --vegacapsule-home $MY_WORKSPACE_DIR/networkdata/testnet
 make start-network-only
 devopstools snapshot-compatibility produce-new-snapshot --vegacapsule-home $MY_WORKSPACE_DIR/networkdata/testnet
 devopstools snapshot-compatibility collect-snapshot \
-    --snapshot-json-output $MY_WORKSPACE_DIR/system-tests/tests/snapshot_mainnet/snapshot-after.json \
+    --snapshot-json-output $MY_WORKSPACE_DIR/system-tests/tests/snapshot_compatibility/snapshot-after.json \
     --vegacapsule-home $MY_WORKSPACE_DIR/networkdata/testnet
 ```
 

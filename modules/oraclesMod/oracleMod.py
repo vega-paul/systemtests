@@ -2,9 +2,14 @@ import json
 import logging
 import uuid
 
+import grpc
 from google.protobuf.json_format import MessageToDict
 
 import settings
+import vega.data.v1.data_pb2 as data
+from data_node.api.v2 import trading_data_pb2 as trd_v2
+from modules import exceptionHandler
+from modules.apiMod import apiMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.utils import utils
@@ -16,7 +21,8 @@ from vega import (
 )
 from vega.commands.v1 import data_pb2 as orcl
 from vega.data.v1 import spec_pb2 as spec
-import vega.data.v1.data_pb2 as data
+
+api = apiMod.get_api()
 
 
 class BaseOracle:
@@ -62,7 +68,7 @@ class BaseOracle:
         term_wallet_id: str = None,
         term_public_key: str = None,
         term_data_source_spec_type: str = None,
-        term_key_name: str = "vegaprotocol.builtin.timestamp",
+        term_key_name: str = None,
         term_filter_condition: str = "Equals",
         term_filter_key_type="Integer",
         term_filter_value=True,
@@ -72,7 +78,7 @@ class BaseOracle:
         settle_filter_condition="GtThanEqual",
         settle_filter_key_type="Integer",
         settle_filter_value="0",
-        settle_key_name="prices.BTC.value",
+        settle_key_name=None,
         settlement_number_decimal_places: int = 3,
         open_oracle_keys: list = [],
         settlement_filters=None,
@@ -81,14 +87,20 @@ class BaseOracle:
         self.term_wallet_id = term_wallet_id
         self.term_public_key = term_public_key
         self.term_data_source_spec_type = term_data_source_spec_type
-        self.term_key_name = term_key_name
+        if term_key_name is not None:
+            self.term_key_name = term_key_name
+        else:
+            self.term_key_name = "oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10]
         self.term_filter_key_type = term_filter_key_type
         self.term_filter_condition = term_filter_condition
         self.term_filter_value = term_filter_value
         self.settle_data_source_spec_type = settle_data_source_spec_type
         self.settle_wallet_id = settle_wallet_id
         self.settle_public_key = settle_public_key
-        self.settle_key_name = settle_key_name
+        if settle_key_name is not None:
+            self.settle_key_name = settle_key_name
+        else:
+            self.settle_key_name = "oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10]
         self.settle_filter_value = settle_filter_value
         self.settle_filter_condition = settle_filter_condition
         self.settle_filter_key_type = settle_filter_key_type
@@ -333,9 +345,10 @@ class BaseOracle:
 
 
 class Oracle(BaseOracle):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, term_key_name: str = "vegaprotocol.builtin.timestamp", **kwargs):
         super().__init__(*args, **kwargs)
 
+        self.term_key_name = term_key_name
         self.assign_signers()
 
         if self.term_key_name != "vegaprotocol.builtin.timestamp" and self.term_data_source_spec_type is None:
@@ -367,30 +380,31 @@ class EthereumOracle(BaseOracle):
         *args,
         eth_call_method="getPrice",
         eth_call_args: str = None,
-        eth_call_confirmations: int = 2,
+        term_eth_call_confirmations: int = 2,
         eth_call_trigger_every: int = 0,
         settle_eth_call_method="getPrice",
         settle_eth_call_args: str = None,
         settle_eth_call_confirmations: int = 2,
         settle_eth_call_normalisers: dict = None,
         term_eth_call_normalisers: dict = None,
-        term_key_name="oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10],
-        settle_key_name="oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
+        term_key_name=None,
+        settle_key_name=None,
         term_filter_key_type="Boolean",
         term_block_trigger_time_increment: int = 1,  # default terminate contract block + 1
         settle_block_trigger_time_increment: int = 1,
+        initial_contract_price: int = 2,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
 
-        self.abi, self.contract, self.contract_address, self.block = networkMod.deploy_ethereum_oracle_test_contract(2)
+        self.abi, self.contract, self.contract_address, self.block = networkMod.deploy_ethereum_oracle_test_contract(
+            initial_contract_price
+        )
         self.term_eth_call_address = self.contract_address
         self.term_eth_call_abi = json.dumps(self.abi)
         self.eth_call_method = eth_call_method
         self.eth_call_args = eth_call_args
-        self.eth_call_confirmations = eth_call_confirmations
-        self.term_key_name = term_key_name
-        self.settle_key_name = settle_key_name
+        self.term_eth_call_confirmations = term_eth_call_confirmations
         self.term_filter_key_type = term_filter_key_type
         self.term_filter_condition = "Equals"
 
@@ -415,6 +429,10 @@ class EthereumOracle(BaseOracle):
 
         self.eth_call_settle_trigger_initial_timestamp = self.block.timestamp + settle_block_trigger_time_increment
 
+        logging.info(f"Block timestamp {self.block.timestamp}")
+        logging.info(f"Trigger initial timestamp {self.eth_call_term_trigger_initial_timestamp}")
+        logging.info(f"Settle initial timestamp {self.eth_call_settle_trigger_initial_timestamp}")
+
         self.assign_signers()
         self.settle_data_source_spec_type = "ethereum"
         self.term_data_source_spec_type = "ethereum"
@@ -423,8 +441,6 @@ class EthereumOracle(BaseOracle):
         self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
             settlement_data_property=self.settle_key_name, trading_termination_property=self.term_key_name
         )
-
-        logging.info(f"Contract price {self.contract.functions.getPrice().call()}")
 
     def create_settlement_spec(self):
         # create signed spec for settlements
@@ -489,7 +505,7 @@ class EthereumOracle(BaseOracle):
             method=self.eth_call_method,
             args=self.eth_call_args,
             trigger=eth_call_trigger,
-            required_confirmations=self.eth_call_confirmations,
+            required_confirmations=self.term_eth_call_confirmations,
             normalisers=normalisers,
             filters=fltrs,
         )
@@ -504,3 +520,21 @@ class EthereumOracle(BaseOracle):
         tx_receipt_set_price = settings.get_w3().eth.wait_for_transaction_receipt(set_price_transaction)
         logging.info(f"Receipt for setting price: {tx_receipt_set_price}")
         assert tx_receipt_set_price.status == 1, f"contract trx to set price failed"
+
+    def get_price(self):
+        return self.contract.functions.getPrice().call()
+
+
+def list_oracle_data(oracle_spec_id):
+    request = trd_v2.ListOracleDataRequest(oracle_spec_id=oracle_spec_id)
+    try:
+        response = api.grpc_stub_trd_data_v2.ListOracleData(request)
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            return {}
+    except Exception as e:
+        raise e
+
+    return [edge.node for edge in response.oracle_data.edges]

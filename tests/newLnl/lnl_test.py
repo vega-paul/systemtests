@@ -1007,8 +1007,8 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
         ins_pre_restart_liquidity_pool_bal > 0
     ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market.id=}"
 
-    pre_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
-    logging.info(f"{pre_restart_treasury_balance=}")
+    pre_restart_global_insurance_balance = accountsMod.get_global_insurance_account_balance(asset)
+    logging.info(f"{pre_restart_global_insurance_balance=}")
 
     # Terminate and settle market
     market.oracle.send_message({market.oracle.term_key_name: "True"})
@@ -1043,11 +1043,11 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     adjust_accounts_for_post_checkpoint(expected_prop_accounts)
     assert not lnlMod.json_compare(prop_accounts_before, prop_accounts_after)
 
-    post_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
-    logging.info(f"{post_restart_treasury_balance=}")
+    post_restart_global_insurance_balance = accountsMod.get_global_insurance_account_balance(asset)
+    logging.info(f"{post_restart_global_insurance_balance=}")
     total_insurance_pool_bal_to_transfer = pre_restart_insurance_pool_bal + ins_pre_restart_insurance_pool_bal
     total_liquidity_pool_bal_to_transfer = pre_restart_liquidity_pool_bal + ins_pre_restart_liquidity_pool_bal
-    assert post_restart_treasury_balance == pre_restart_treasury_balance + (
+    assert post_restart_global_insurance_balance == pre_restart_global_insurance_balance + (
         total_insurance_pool_bal_to_transfer + total_liquidity_pool_bal_to_transfer
     )
 
@@ -1244,8 +1244,8 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     assert (
         ins_pre_restart_liquidity_pool_bal > 0
     ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market.id=}"
-    pre_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
-    logging.info(f"{pre_restart_treasury_balance=}")
+    pre_restart_global_insurance_balance = accountsMod.get_global_insurance_account_balance(asset)
+    logging.info(f"{pre_restart_global_insurance_balance=}")
 
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
 
@@ -1256,11 +1256,11 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
 
     network.Network.start_network_from_checkpoint(checkpoint_file)
 
-    post_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
-    logging.info(f"{post_restart_treasury_balance=}")
+    post_restart_global_insurance_balance = accountsMod.get_global_insurance_account_balance(asset)
+    logging.info(f"{post_restart_global_insurance_balance=}")
     total_insurance_pool_bal_to_transfer = ins_pre_restart_insurance_pool_bal
     total_liquidity_pool_bal_to_transfer = pre_restart_liquidity_pool_bal + ins_pre_restart_liquidity_pool_bal
-    assert post_restart_treasury_balance == pre_restart_treasury_balance + (
+    assert post_restart_global_insurance_balance == pre_restart_global_insurance_balance + (
         total_insurance_pool_bal_to_transfer + total_liquidity_pool_bal_to_transfer
     )
 
