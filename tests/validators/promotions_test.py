@@ -1008,28 +1008,18 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     utils.pause_until_new_epoch()
     networkMod.log_nodes_scores("node details after delegating 2000 each")
 
-    networkMod.submit_delegation_trx(
-        context, ersatz_1, trader=traders[0], amount=10000 * 10**18
-    )
+    networkMod.submit_delegation_trx(context, ersatz_1, trader=traders[0], amount=10000 * 10**18)
     networkMod.self_undelegate(context, ersatz_1, 1000)
 
-    networkMod.submit_delegation_trx(
-        context, tendermint_1, trader=traders[1], amount=7000 * 10**18
-    )
+    networkMod.submit_delegation_trx(context, tendermint_1, trader=traders[1], amount=7000 * 10**18)
     networkMod.self_undelegate(context, tendermint_1, 2000)
 
-    networkMod.submit_delegation_trx(
-        context, tendermint_2, trader=traders[2], amount=7000 * 10**18
-    )
+    networkMod.submit_delegation_trx(context, tendermint_2, trader=traders[2], amount=7000 * 10**18)
     networkMod.self_undelegate(context, tendermint_2, 2000)
 
-    networkMod.submit_delegation_trx(
-        context, tendermint_3, trader=traders[3], amount=1000 * 10**18
-    )
+    networkMod.submit_delegation_trx(context, tendermint_3, trader=traders[3], amount=1000 * 10**18)
 
-    networkMod.submit_delegation_trx(
-        context, ersatz_2, trader=traders[4], amount=6000 * 10**18
-    )
+    networkMod.submit_delegation_trx(context, ersatz_2, trader=traders[4], amount=6000 * 10**18)
 
     networkMod.log_nodes_scores("node details after bulk delegations")
 
