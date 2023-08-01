@@ -1028,9 +1028,8 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     ersats2_delegate = token.erc20_token_formatter(6000)
     networkMod.submit_delegation_trx(context, ersatz_2, trader=traders[4], amount=ersats2_delegate)
 
-    networkMod.log_nodes_scores("node details after bulk delegations")
-
     utils.pause_until_new_epoch()
+    networkMod.log_nodes_scores("node details after bulk delegations")
 
     networkMod.wait_for_node_status(node_id=ersatz_1, status="VALIDATOR_NODE_STATUS_PENDING")
 
@@ -1050,6 +1049,7 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
         ersatz_2_status == "VALIDATOR_NODE_STATUS_TENDERMINT"
     ), f"ersatz_1 node with id: {ersatz_2} status is not VALIDATOR_NODE_STATUS_TENDERMINT"
 
+    utils.pause_until_new_epoch()
     networkMod.log_nodes_scores("node details second epoch")
 
 
