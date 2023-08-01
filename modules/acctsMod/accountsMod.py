@@ -481,22 +481,7 @@ def get_api_accounts(party_id=None, type=None, asset=None, market=None, epoch_sa
     return {"accounts": [MessageToDict(account, including_default_value_fields=True) for account in accounts]}
 
 
-def get_network_treasury(asset_id=None) -> int:
-    """
-    Returns network treasury account balance, default asset is VEGA
-    """
-    if asset_id is None:
-        asset_id = networkMod.return_VEGA_asset_details()[1]
-    accounts = list_accounts(asset_id=asset_id, account_type="Network_Treasury")
-    assert len(accounts) == 1
-    network_treasury_balance = accounts[0].balance
-    logging.info(
-        f"Asset Id: {asset_id=} ACCOUNT_TYPE_NETWORK_TREASURY account: {accounts=} balance: {network_treasury_balance=}"
-    )
-    return int(network_treasury_balance)
-
-
-def get_global_insurance_account_balance(asset_id=None) -> int:
+def get_global_insurance_account_balance(asset_id=None):
     """
     Return the global insurance account balance, default asset is VEGA
     """
@@ -505,5 +490,5 @@ def get_global_insurance_account_balance(asset_id=None) -> int:
     accounts = list_accounts(asset_id=asset_id, account_type="Global_Insurance")
     assert len(accounts) == 1
     insurance_balance = accounts[0].balance
-    logging.info(f"Asset Id: {asset_id=} ACCOUNT_TYPE_GLOBAL_REWARD account: {accounts=} balance: {insurance_balance=}")
+    logging.info(f"Asset Id: {asset_id=} Global_Insurance account: {accounts=} balance: {insurance_balance=}")
     return int(insurance_balance)
