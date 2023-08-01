@@ -949,12 +949,21 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
         keyChange="network.validators.ersatz.multipleOfTendermintValidators",
         valChange="0.8",
     )
+    token = network.Token()
+    min_stake = token.erc20_token_formatter(2000)
     governMod.param_change(
         context=context,
         keyChange="reward.staking.delegation.minimumValidatorStake",
-        valChange=str(2000 * 10**18),
+        valChange=str(min_stake),
     )
-    governMod.param_change(context, keyChange="validators.epoch.length", valChange="40s")
+    deposit_amount = token.erc20_token_formatter(7000)
+    traders = [
+        r[0]
+        for r in networkMod.stakeholders(
+            context, force_new=True, stakeholder_type=("promotions_trader", 5, deposit_amount)
+        )
+    ]
+    governMod.param_change(context, keyChange="validators.epoch.length", valChange="20s")
 
     # only one can be removed without updating the contract
     tm, ez, pnodes = utils.wait_for_node_types(4, 1, 0)
@@ -995,34 +1004,31 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     pending_1 = pending[0].get("id")
     logging.info(f"id: {pending_1=}")
 
-    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
+    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=min_stake, already_scaled=True)
     utils.pause_until_new_epoch()
     networkMod.log_nodes_scores("node details after delegating 2000 each")
 
-    traders = [
-        r[0]
-        for r in networkMod.stakeholders(
-            context, force_new=True, stakeholder_type=("promotions_trader", 5, 70000 * 10**18)
-        )
-    ]
-
     networkMod.submit_delegation_trx(
-        context, ersatz_1, trader=context["promotions_trader"][0][0], amount=10000 * 10**18
+        context, ersatz_1, trader=traders[0], amount=10000 * 10**18
     )
     networkMod.self_undelegate(context, ersatz_1, 1000)
+
     networkMod.submit_delegation_trx(
-        context, tendermint_1, trader=context["promotions_trader"][1][0], amount=7000 * 10**18
+        context, tendermint_1, trader=traders[1], amount=7000 * 10**18
     )
-    networkMod.self_undelegate(context, tendermint_1, 500)
+    networkMod.self_undelegate(context, tendermint_1, 2000)
+
     networkMod.submit_delegation_trx(
-        context, tendermint_2, trader=context["promotions_trader"][2][0], amount=7000 * 10**18
+        context, tendermint_2, trader=traders[2], amount=7000 * 10**18
     )
-    networkMod.self_undelegate(context, tendermint_2, 500)
+    networkMod.self_undelegate(context, tendermint_2, 2000)
+
     networkMod.submit_delegation_trx(
-        context, tendermint_3, trader=context["promotions_trader"][3][0], amount=1000 * 10**18
+        context, tendermint_3, trader=traders[3], amount=1000 * 10**18
     )
+
     networkMod.submit_delegation_trx(
-        context, ersatz_2, trader=context["promotions_trader"][4][0], amount=6000 * 10**18
+        context, ersatz_2, trader=traders[4], amount=6000 * 10**18
     )
 
     networkMod.log_nodes_scores("node details after bulk delegations")
