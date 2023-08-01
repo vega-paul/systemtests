@@ -506,8 +506,7 @@ def test_rewards_after_rotation(context):
     reward_pool = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
     utils.pause_until_new_epoch(no_epochs=1)
     assert (
-        reward_pool == 0 or
-        reward_pool == 1
+        reward_pool == 0 or reward_pool == 1
     ), f"cannot complete test reward pool is not empty or static, need static account balances over rotation"
 
     # pick a node whose key we will rotate
