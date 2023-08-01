@@ -280,3 +280,4 @@
 - [2208](https://github.com/vegaprotocol/system-tests/pull/2208) - Fix failing test `test_rewards_after_rotation`
 - [2224](https://github.com/vegaprotocol/system-tests/pull/2224) - Add more successor markets tests: `0081-SUCM`
 - [2336](https://github.com/vegaprotocol/system-tests/pull/2336) - Ethereum oracle confirmation height
+- [2370](https://github.com/vegaprotocol/system-tests/pull/2370) - fix one issue with test `test_rewards_after_rotation`
