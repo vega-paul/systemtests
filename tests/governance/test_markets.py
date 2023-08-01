@@ -1012,8 +1012,8 @@ def test_parent_rejected_before_child_closes(context, proposer):
     parent = Market(context, proposer=proposer, closeTimeOffset=9, enactTimeOffset=10)
     parent.propose(proposer, state="Open")
 
-    # Propose a child and take it straight out of opening auction
-    child = Market(
+    # Propose two children, one of which you vote for. Check both fail to succeed the parent when it is rejected.
+    child1 = Market(
         context,
         proposer=proposer,
         parent_market_id=parent.id,
@@ -1022,10 +1022,23 @@ def test_parent_rejected_before_child_closes(context, proposer):
         closeTimeOffset=11,
         enactTimeOffset=12,
     )
-    child.propose(proposer, state="Open")
+    child1.propose(proposer, state="Open")
+    child2 = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+        submit_lp=False,
+        closeTimeOffset=11,
+        enactTimeOffset=12,
+    )
+    child2.propose(proposer, state="Open")
+    child2.vote()
 
     marketsTrading.wait_for_market_state(parent.id, expected_state="STATE_REJECTED", timeout=15)
-    marketsTrading.wait_for_market_state(child.id, expected_state="STATE_REJECTED", timeout=15)
+    marketsTrading.wait_for_market_state(child1.id, expected_state="STATE_REJECTED", timeout=15)
+    marketsTrading.wait_for_market_state(child2.id, expected_state="STATE_REJECTED", timeout=15)
 
     governMod.wait_for_proposal_state(parent.id, "STATE_DECLINED", wait=15)
-    governMod.wait_for_proposal_state(child.id, "STATE_FAILED", wait=15)
+    governMod.wait_for_proposal_state(child1.id, "STATE_REJECTED", wait=15)
+    governMod.wait_for_proposal_state(child2.id, "STATE_REJECTED", wait=15)
