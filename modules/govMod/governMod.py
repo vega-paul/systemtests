@@ -3532,7 +3532,7 @@ class UpdateMarketStateProposal(Proposal):
         self.enactTimeOffset = enactTimeOffSec
         self.valTimeOffset = validTimeOffSec
         self.market_id = market_id
-        self.settle_price = str(settle_price)
+        self.settle_price = settle_price
         self.update_type = update_type
         self.submit_price = submit_price
         self.already_scaled = already_scaled
@@ -3558,5 +3558,5 @@ class UpdateMarketStateProposal(Proposal):
                 self.settle_price = marketsTrading.apply_market_precision(
                     market=self.market_id, price=self.settle_price
                 )
-            sub.terms.update_market_state.changes.price = self.settle_price
+            sub.terms.update_market_state.changes.price = str(self.settle_price)
         return sub
