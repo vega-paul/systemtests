@@ -2135,7 +2135,7 @@ def get_market_volume_for_price(market_id=None, price=None, side="buy"):
     return 0
 
 
-def wait_til_successor_window_passed(market_id):
+def wait_for_successor_window_passed(market_id):
     val = networkMod.get_network_param("market.liquidity.successorLaunchWindowLength").network_parameter.value
     assert val[-1] == "s", f"Function only equipped to deal with seconds. Fix if you need others!"
     window_length = int(val[:-1])

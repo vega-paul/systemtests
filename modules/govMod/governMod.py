@@ -696,6 +696,7 @@ class UpdateMarket(Proposal):
         linear_slippage_factor=None,
         parent_market_id=None,
         insurance_pool_fraction=None,
+        oracle=None,
     ):
         super().__init__()
 
@@ -828,25 +829,27 @@ class UpdateMarket(Proposal):
         self.ds_termination_key_type = ds_termination_key_type
         self.ds_termination_public_key = ds_termination_public_key
 
-        self.store_curr_settlement_data()
-        self.store_curr_termination_data()
-        self.apply_oracle_param_updates()
+        # build new specs from current/updated oracle data. If an oracle is supplied, just use that
+        # else use current oracle data and update with any supplied data
+        if oracle is None:
+            self.store_curr_settlement_data()
+            self.store_curr_termination_data()
+            self.apply_oracle_param_updates()
 
-        # build new specs from current/updated oracle data
-
-        self.oracle = oracleMod.Oracle(
-            term_public_key=self.ds_termination_public_key,
-            term_data_source_spec_type=self.ds_termination_data_source_type,
-            term_filter_value=self.ds_termination_value,
-            term_filter_condition=self.ds_termination_condition,
-            term_key_name=self.ds_termination_key_name,
-            settle_public_key=self.ds_settlement_public_key,
-            settle_key_name=self.ds_settlement_key_name,
-            settle_filter_value=self.ds_settlement_value,
-            settle_filter_condition=self.ds_settlement_condition,
-            settle_filter_key_type=self.ds_settlement_key_type,
-            settlement_number_decimal_places=self.ds_settlement_number_decimal_places,
-        )
+            oracle = oracleMod.Oracle(
+                term_public_key=self.ds_termination_public_key,
+                term_data_source_spec_type=self.ds_termination_data_source_type,
+                term_filter_value=self.ds_termination_value,
+                term_filter_condition=self.ds_termination_condition,
+                term_key_name=self.ds_termination_key_name,
+                settle_public_key=self.ds_settlement_public_key,
+                settle_key_name=self.ds_settlement_key_name,
+                settle_filter_value=self.ds_settlement_value,
+                settle_filter_condition=self.ds_settlement_condition,
+                settle_filter_key_type=self.ds_settlement_key_type,
+                settlement_number_decimal_places=self.ds_settlement_number_decimal_places,
+            )
+        self.oracle = oracle
 
         self.ins_code = ins_code
         self.product = product
