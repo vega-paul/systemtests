@@ -135,7 +135,7 @@ def test_reject_max_delegation(delegator_more_than_spam):
                 settings.context,
                 node_id,
                 delegator,
-                int(tokens_to_delegate) + i,
+                tokens_to_delegate,
                 None,
                 None,
                 False,
