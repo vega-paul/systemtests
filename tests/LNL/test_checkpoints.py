@@ -206,7 +206,7 @@ def check_network_params(network_params):
         "spam.protection.max.stopOrdersPerMarket",  # https://github.com/vegaprotocol/vega/pull/8537
         "limits.markets.proposeSpotEnabled",  # https://github.com/vegaprotocol/vega/pull/8416
         "ethereum.oracles.enabled",  # https://github.com/vegaprotocol/vega/pull/8742
-        "limits.markets.proposePerpetualEnabled", # https://github.com/vegaprotocol/vega/pull/8958
+        "limits.markets.proposePerpetualEnabled",  # https://github.com/vegaprotocol/vega/pull/8958
     ]
 
     # With that done, we can compare, and keep a list of the different params
