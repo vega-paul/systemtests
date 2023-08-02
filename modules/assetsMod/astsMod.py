@@ -69,6 +69,36 @@ def GetWithdrawalsForParty(context, partyId=None):
         assert False, "Unable to submit Deposits request for the party"
 
 
+def deposit_asset_by_name(
+    context=None,
+    t_dict=None,
+    trader_id=None,
+    pubKey=None,
+    amount=None,
+    add_precision=True,
+    eth_index=0,
+    asset_name="AssetID",
+):
+    if context is None:
+        context = get_context()
+
+    if not asset_name in context:
+        asset_id = create_asset(context, asset_name)
+    else:
+        asset_id = context[asset_name]
+
+    return deposit_asset(
+        context=context,
+        t_dict=t_dict,
+        trader_id=trader_id,
+        pubKey=pubKey,
+        asset_id=asset_id,
+        amount=amount,
+        add_precision=add_precision,
+        eth_index=eth_index,
+    )
+
+
 def deposit_asset(
     context=None,
     t_dict=None,
@@ -78,16 +108,10 @@ def deposit_asset(
     amount=None,
     add_precision=True,
     eth_index=0,
-    asset_name=None,
 ):
     if context is None:
         context = get_context()
 
-    if asset_name is not None:
-        if not asset_name in context:
-            asset_id = create_asset(context, asset_name)
-        else:
-            asset_id = context[asset_name]
     asset = get_asset_by_id(asset_id)
     if "builtinAsset" in asset["details"]:
         return deposit_internal_asset(
