@@ -135,7 +135,7 @@ def test_reject_max_delegation(delegator_more_than_spam):
                 settings.context,
                 node_id,
                 delegator,
-                tokens_to_delegate,
+                int(tokens_to_delegate)+i,
                 None,
                 None,
                 False,
@@ -146,11 +146,12 @@ def test_reject_max_delegation(delegator_more_than_spam):
 
     start_epoch = networkMod.getEpochData().epoch.seq
 
-    start_threads = [t.start() for t in threads]
-    join_threads = [t.join() for t in threads]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
     result_threads = [t.result for t in threads]
-    # Wait once in the parent, for all three to be present.
-    networkMod.wait_for_delegation(context, node_id, utils.trader_lookup(delegator), 3 * int(tokens_to_delegate))
+
+    # wait for three empty lists signifying no failures
+    assert all(len(failed_event) == 0 for failed_event in ([utils.find_failed_transaction_by_hash(result["transactionHash"].lower()) for result in result_threads]))
     block_heights = [tendermint.return_tm_details(result["txHash"])["height"] for result in result_threads]
     logging.info(f"Block data for threads {block_heights}")
 
