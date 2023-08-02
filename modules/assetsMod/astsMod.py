@@ -335,17 +335,14 @@ def get_api_assets():
     return {"assets": list_assets()}
 
 
-def create_asset(context, asset_name="AssetID", state="Enacted", stakeholder_type_to_use=None, **kwargs):
+def create_asset(context, asset_name="AssetID", state="Enacted", stakeholder_type_to_use="valid_proposer", **kwargs):
     if asset_name in context:
         logging.info(f"Asset for this name [{asset_name}] already created so returning key")
         return context[asset_name]
     logging.info(f"Create Asset [{asset_name}] - checking for stakeholders")
-    if stakeholder_type_to_use == None:
-        stakeholder_type_to_use = "valid_proposer"
-    stakeholders = context.get(stakeholder_type_to_use, [])
-    if not stakeholders:
-        # create stakeholder to propose asset if none available - we only need one
-        stakeholders = [networkMod.set_stake_holder(context, governMod.token_threshold("Asset"), already_scaled=True)]
+    stakeholders = networkMod.stakeholders(
+        context=context, stakeholder_type=stakeholder_type_to_use, deposit=None, asset_to_deposit=None
+    )
     logging.info(f"Create Asset [{asset_name}] - proposer will be '{stakeholder_type_to_use}'")
     proposer = stakeholders[0][0]
     logging.info(f"Create Asset [{asset_name}]  - in progress")

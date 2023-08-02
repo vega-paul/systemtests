@@ -25,7 +25,7 @@ def test_spot_market_data(context, spot_assets, spot_market, spot_order_vol_pric
     best bid is the highest bid price and best offer price is the lowest of offer prices from the submitted orders
     """
 
-    market_precision = marketsTrading.get_market_precision(market=spot_market)
+    market_precision = marketsTrading.get_market_precision(market=spot_market.id)
 
     # set the prices from the pytest parametrize
     buy_size, buy_price = spot_order_vol_price[0], spot_order_vol_price[1]
@@ -35,7 +35,7 @@ def test_spot_market_data(context, spot_assets, spot_market, spot_order_vol_pric
 
     spot_order_profile = [
         {
-            "market": spot_market,
+            "market": spot_market.id,
             "size": sell_size,
             "price": sell_price,
             "side": "Sell",
@@ -44,7 +44,7 @@ def test_spot_market_data(context, spot_assets, spot_market, spot_order_vol_pric
             "confirm_status": "Active",
         },
         {
-            "market": spot_market,
+            "market": spot_market.id,
             "size": buy_size,
             "price": buy_price,
             "side": "Buy",
@@ -55,10 +55,10 @@ def test_spot_market_data(context, spot_assets, spot_market, spot_order_vol_pric
     ]
 
     # orders are not filled and stays in active state so that bid and ask prices are recalculated at every order submit
-    ordersMod.submit_limit_orders_to_pool(spot_order_profile)
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict=spot_order_profile)
 
     check_market_data(
-        market_id=spot_market,
+        market_id=spot_market.id,
         bestBidPrice=astsMod.scale_to_asset_decimal_places(amount=buy_price, override_asset_precision=market_precision),
         bestOfferPrice=astsMod.scale_to_asset_decimal_places(
             amount=sell_price, override_asset_precision=market_precision
@@ -79,10 +79,10 @@ def test_spot_market_data(context, spot_assets, spot_market, spot_order_vol_pric
     spot_order_profile[1]["price"] = buy_price + 10
 
     # orders are not filled and stays in active state so that bid and ask prices are recalculated at every order submit
-    ordersMod.submit_limit_orders_to_pool(spot_order_profile)
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict=spot_order_profile)
 
     check_market_data(
-        market_id=spot_market,
+        market_id=spot_market.id,
         bestBidPrice=astsMod.scale_to_asset_decimal_places(
             amount=buy_price + 10, override_asset_precision=market_precision
         ),
@@ -108,10 +108,10 @@ def test_spot_market_data(context, spot_assets, spot_market, spot_order_vol_pric
     spot_order_profile[1]["price"] = buy_price - 10
 
     # orders are not filled and stays in active state so that bid and ask prices are recalculated at every order submit
-    ordersMod.submit_limit_orders_to_pool(spot_order_profile)
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict=spot_order_profile)
 
     check_market_data(
-        market_id=spot_market,
+        market_id=spot_market.id,
         bestBidPrice=astsMod.scale_to_asset_decimal_places(
             amount=buy_price + 10, override_asset_precision=market_precision
         ),

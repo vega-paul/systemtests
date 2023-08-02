@@ -170,7 +170,7 @@ class SpotMarket(BaseMarket):
             f"Current spot market data {current_state=} {market_state=} {target_stake=} {supplied_stake=} {lp_fee=}"
         )
 
-        if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
+        if "CONTINUOUS" in state_reqd or "AUCTION" in current_state:
             # opening auction also falls in here
             ordersMod.cancel_all_market_orders(self.context, self.id)
             self.submit_price_orders_volume()

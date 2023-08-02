@@ -2020,7 +2020,7 @@ def traders(
             f"Trader processing - didn't find enough traders. Adding {create_count} and topping up all traders."
         )
         deposit = True if deposit is None else deposit
-        [context[trader_type].append(utils.setup_quick_user(context)[0]) for _ in range(count)]
+        [context[trader_type].append(utils.setup_quick_user(context)[0]) for _ in range(create_count)]
 
     traders_to_top_up = context[trader_type][:count]
     if deposit and asset_to_deposit:
@@ -2037,7 +2037,7 @@ def traders(
             for idx, asset in enumerate([asset_matrix]):
                 context[asset["asset_name"]] = asset_ids[idx]
 
-        utils.submit_to_pool(context, astsMod.deposit_asset, deposit_matrix)
+        utils.submit_to_pool(context, astsMod.deposit_asset_by_name, deposit_matrix)
         logging.info(f"Trader processing - {deposit_matrix=}")
     else:
         logging.info(f"No deposit {deposit=} and asset {asset_to_deposit=}")

@@ -25,7 +25,7 @@ def test_spot_market(
     # sell trader places sell order
     ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(
         context,
-        market=spot_market,
+        market=spot_market.id,
         size=spot_order_vol_price[2],
         price=spot_order_vol_price[3],
         side="Sell",
@@ -37,7 +37,7 @@ def test_spot_market(
     # buy trader places buy order
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
         context,
-        market=spot_market,
+        market=spot_market.id,
         size=spot_order_vol_price[0],
         price=spot_order_vol_price[1],
         side="Buy",
@@ -47,7 +47,7 @@ def test_spot_market(
     )
 
     logging.info(
-        f"spot order details {ord_id_buy=} {ord_id_sell=} {ord_ref_buy=} {ord_ref_sell=} against market {spot_market=}"
+        f"spot order details {ord_id_buy=} {ord_id_sell=} {ord_ref_buy=} {ord_ref_sell=} against market {spot_market.id=}"
     )
 
 
@@ -60,7 +60,7 @@ def test_amend_spot_order(context, spot_assets, spot_market, spot_traders):
     # trader_sell @ sell @ size 10 @ price 200
     ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(
         context,
-        market=spot_market,
+        market=spot_market.id,
         size=10,
         price=200,
         side="Sell",
@@ -72,7 +72,7 @@ def test_amend_spot_order(context, spot_assets, spot_market, spot_traders):
     # trader_buy @ buy   @ size 10 @ price 100
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
         context,
-        market=spot_market,
+        market=spot_market.id,
         size=10,
         price=100,
         side="Buy",
@@ -85,7 +85,7 @@ def test_amend_spot_order(context, spot_assets, spot_market, spot_traders):
     # trader_buy amends order @ buy @ size 8 @ price 200
     ordersMod.amend_order(
         context,
-        market=spot_market,
+        market=spot_market.id,
         trader=spot_traders[1],
         orderId=ord_id_buy,
         price=200,
@@ -98,7 +98,7 @@ def test_amend_spot_order(context, spot_assets, spot_market, spot_traders):
     # trader_buy @ buy @ size 2 @ price 200
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
         context,
-        market=spot_market,
+        market=spot_market.id,
         size=2,
         price=200,
         side="Buy",
@@ -119,7 +119,7 @@ def test_spot_order_cancel(context, spot_assets, spot_market, spot_traders):
     # trader_sell @ sell @ size 10 @ price 200
     ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(
         context,
-        market=spot_market,
+        market=spot_market.id,
         size=10,
         price=200,
         side="Sell",
@@ -131,7 +131,7 @@ def test_spot_order_cancel(context, spot_assets, spot_market, spot_traders):
     # trader_buy @ buy   @ size 10 @ price 100
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
         context,
-        market=spot_market,
+        market=spot_market.id,
         size=10,
         price=100,
         side="Buy",
@@ -141,12 +141,14 @@ def test_spot_order_cancel(context, spot_assets, spot_market, spot_traders):
     )
 
     # trader_buy cancels the order
-    ordersMod.cancel_order(context, orderId=ord_id_buy, trader=spot_traders[1], market=spot_market, confirm_cancel=True)
+    ordersMod.cancel_order(
+        context, orderId=ord_id_buy, trader=spot_traders[1], market=spot_market.id, confirm_cancel=True
+    )
     ordersMod.wait_for_order_status(order_ref=ord_ref_sell, status="STATUS_ACTIVE")
 
     # trader_sell cancels the order
     ordersMod.cancel_order(
-        context, orderId=ord_id_sell, trader=spot_traders[0], market=spot_market, confirm_cancel=True
+        context, orderId=ord_id_sell, trader=spot_traders[0], market=spot_market.id, confirm_cancel=True
     )
 
 
@@ -169,7 +171,7 @@ def test_spot_no_funds_general_account(context, spot_assets, spot_market):
     # sell trader places sell order
     ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(
         context,
-        market=spot_market,
+        market=spot_market.id,
         size=10,
         price=100,
         side="Sell",
@@ -183,7 +185,7 @@ def test_spot_no_funds_general_account(context, spot_assets, spot_market):
 
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
         context,
-        market=spot_market,
+        market=spot_market.id,
         size=10,
         price=100,
         side="Buy",
