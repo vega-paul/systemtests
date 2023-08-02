@@ -147,6 +147,7 @@ class Proposal:
         self.exception = None
         self.submit_only = False
         self._market_update_type = None
+
     @property
     def closing_time(self):
         """Returns the time the proposal is expected to close"""
@@ -2708,6 +2709,7 @@ def UpdateNetworkParam(
             return prop_id
     assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
 
+
 def create_future_product(context, f_asset, ins_quote, settl_spec, term_spec, binding_spec):
     if f_asset is not None:
         fut = gov.FutureProduct(
@@ -3522,6 +3524,7 @@ class UpdateMarketStateProposal(Proposal):
         closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
         enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
         validTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        already_scaled=True,
     ):
         super().__init__()
         self.context = settings.context
@@ -3532,6 +3535,7 @@ class UpdateMarketStateProposal(Proposal):
         self.settle_price = str(settle_price)
         self.update_type = update_type
         self.submit_price = submit_price
+        self.already_scaled = already_scaled
 
     def generate_submission(self):
         logging.info(f"Generate submission for {self.update_type=} for {self.market_id=}")
@@ -3541,7 +3545,6 @@ class UpdateMarketStateProposal(Proposal):
                     changes=gov.UpdateMarketStateConfiguration(
                         market_id=self.market_id,
                         update_type=settings.gov_market_state_update.get(self.update_type)["Val"],
-                        price=self.settle_price,
                     )
                 ),
             ),
@@ -3551,5 +3554,9 @@ class UpdateMarketStateProposal(Proposal):
             ),
         )
         if self.submit_price:
+            if not self.already_scaled:
+                self.settle_price = marketsTrading.apply_market_precision(
+                    market=self.market_id, price=self.settle_price
+                )
             sub.terms.update_market_state.changes.price = self.settle_price
         return sub

@@ -221,7 +221,6 @@ def spot_market(context, proposer):
     return spot_market.id  # returns market id
 
 
-
 @pytest.fixture(scope="function")
 def market(context):
     try:

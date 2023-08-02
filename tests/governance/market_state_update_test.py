@@ -7,6 +7,7 @@ import settings
 import tests.conftest
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
+from modules.marketTrad.marketsTrading import wait_for_trade
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.spotMod import spotMod
@@ -379,7 +380,7 @@ def test_terminate_future_market_no_price(market, proposer):
     "market_type",
     ["market", "spot_market"],
 )
-def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, traders,spot_traders):
+def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, traders, spot_traders):
     """
     Enacting a market closure governance proposal on a market which is in auction (of any type except the opening
     auction) uncrosses that auction at the current uncrossing price, generates the trades and then proceeds to close it
@@ -390,44 +391,32 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
         market = governMod.market(
             settings.context,
             reset=True,
+            create_new=True,
             price_monitoring_triggers={"horizon": 1, "probability": "0.99", "auctionExtension": 100},
         )
-
         # submit order outside price mon boundary to force auction
-        ordersMod.limit_order_submit(
-            settings.context,
-            market=market,
-            size=1,
-            price=5000,
-            side="Buy",
-            trader=traders[0],
-            tforce="GTC",
-        )
-        marketsTrading.market_check(marketId=market, reqd_state="TRADING_MODE_MONITORING_AUCTION")
-
-        # add trades to uncross when terminating
 
         order_profile_dict = [
             {
                 "market": market,
                 "size": 1,
-                "price": 990,
+                "price": 1300,
                 "side": "Buy",
                 "trader": traders[0],
-                "tforce": "GFA",
+                "tforce": "GTC",
             },
             {
                 "market": market,
                 "size": 1,
-                "price": 990,
+                "price": 1300,
                 "side": "Sell",
                 "trader": traders[1],
-                "tforce": "GFA",
+                "tforce": "GTC",
             },
         ]
-
-        orders = utils.submit_to_pool(settings.context, ordersMod.limit_order_submit, order_profile_dict)
-
+        order_list = utils.submit_to_pool(settings.context, ordersMod.limit_order_submit, order_profile_dict)
+        marketsTrading.market_check(marketId=market, reqd_state="TRADING_MODE_MONITORING_AUCTION")
+        indicative_price = (1300 + 1300) / 2 * 100000
     else:
         spot_proposal = spotMod.SpotMarketProposal(
             price_mon_triggers={"horizon": 1, "probability": "0.99", "auctionExtension": 10}
@@ -436,7 +425,7 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
         market = spotMod.SpotMarket.from_proposal(spot_proposal)
         market.reset_market()
 
-        # submit order outside price mon boundary to force auction
+        # submit orders to cross outside price mon boundary to force auction
         ordersMod.limit_order_submit(
             settings.context,
             market=market.id,
@@ -446,21 +435,31 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
             trader=spot_traders[0],
             tforce="GTC",
         )
+        ordersMod.limit_order_submit(
+            settings.context,
+            market=market.id,
+            size=1,
+            price=5000,
+            side="Sell",
+            trader=spot_traders[1],
+            tforce="GTC",
+        )
         marketsTrading.market_check(marketId=market.id, reqd_state="TRADING_MODE_MONITORING_AUCTION")
-
+        # submit orders to uncross on termination
+        buy_price = sell_price = 950
         order_profile_dict = [
             {
-                "market": market,
+                "market": market.id,
                 "size": 1,
-                "price": 950,
+                "price": buy_price,
                 "side": "Buy",
                 "trader": spot_traders[0],
                 "tforce": "GTC",
             },
             {
-                "market": market,
+                "market": market.id,
                 "size": 1,
-                "price": 950,
+                "price": sell_price,
                 "side": "Sell",
                 "trader": spot_traders[1],
                 "tforce": "GTC",
@@ -468,17 +467,19 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
         ]
 
         orders = utils.submit_to_pool(settings.context, ordersMod.limit_order_submit, order_profile_dict)
-
+        marketsTrading.market_check(marketId=market.id, reqd_state="TRADING_MODE_MONITORING_AUCTION")
+        indicative_price = (buy_price + sell_price) / 2 * 100000
+        market = market.id
     # now terminate - proceeds to close it using the final price - n/a for spot markets
 
     proposal_state_update = governMod.UpdateMarketStateProposal(
-        market, update_type="Terminate", settle_price=1000, submit_price=market_type == "market"
+        market, update_type="Terminate", settle_price=1000, submit_price=market_type == "market", already_scaled=False
     )
     proposal_state_update.propose(proposer)
     marketsTrading.wait_for_market_closed(market)
 
-    trades = marketsTrading.get_trade_for_orders(orders)
-
+    trades = marketsTrading.get_trade_for_orders(order_list, expected_orders=True, wait_time=10)[0]
+    assert trades["price"] == "13000000"
     md = marketsTrading.get_market_data(market)
     assert (
         md["lastTradedPrice"] == proposal_state_update.settle_price
@@ -486,3 +487,4 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
         else md["lastTradedPrice"]
     )
     assert md["marketState"] == "STATE_CLOSED"
+    assert md["markPrice"] == "1000"
