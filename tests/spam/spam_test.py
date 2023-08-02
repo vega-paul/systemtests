@@ -135,7 +135,7 @@ def test_reject_max_delegation(delegator_more_than_spam):
                 settings.context,
                 node_id,
                 delegator,
-                int(tokens_to_delegate)+i,
+                int(tokens_to_delegate) + i,
                 None,
                 None,
                 False,
@@ -151,7 +151,12 @@ def test_reject_max_delegation(delegator_more_than_spam):
     result_threads = [t.result for t in threads]
 
     # wait for three empty lists signifying no failures
-    assert all(len(failed_event) == 0 for failed_event in ([utils.find_failed_transaction_by_hash(result["transactionHash"].lower()) for result in result_threads]))
+    assert all(
+        len(failed_event) == 0
+        for failed_event in (
+            [utils.find_failed_transaction_by_hash(result["transactionHash"].lower()) for result in result_threads]
+        )
+    )
     block_heights = [tendermint.return_tm_details(result["txHash"])["height"] for result in result_threads]
     logging.info(f"Block data for threads {block_heights}")
 
