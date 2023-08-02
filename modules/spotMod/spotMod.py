@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import settings
 from decorators import timefunc
+from modules.govMod import governMod
 
 from modules.govMod.governMod import Proposal, BaseMarket
 from modules import utils
@@ -35,7 +36,7 @@ class SpotMarketProposal(Proposal):
         rmodp_r=0.016,
         rmodp_sgm=1.5,
         rmodp_mu=0,
-        price_mon_triggers=None,
+        price_mon_triggers={"horizon": None, "probability": None, "auctionExtension": None},
         maturity=None,
         product="Spot",
         dec=5,
@@ -121,6 +122,9 @@ class SpotMarketProposal(Proposal):
                         decimal_places=self.dec,
                         position_decimal_places=self.pos_dec,
                         metadata=SpotMarketProposal.TAGS,
+                        price_monitoring_parameters=governMod.define_price_monitoring_trigger(
+                            self.price_monitoring_triggers
+                        ),
                         target_stake_parameters=mrkt.TargetStakeParameters(
                             time_window=self.time_window,
                             scaling_factor=self.scaling_factor,
@@ -170,6 +174,8 @@ class SpotMarket(BaseMarket):
             # opening auction also falls in here
             ordersMod.cancel_all_market_orders(self.context, self.id)
             self.submit_price_orders_volume()
+        else:
+            raise NotImplementedError(f"Ooops! {state_reqd} is not yet implemented!")
 
     def submit_price_orders_volume(self):
         self.auction_traders = marketsTrading.traders(

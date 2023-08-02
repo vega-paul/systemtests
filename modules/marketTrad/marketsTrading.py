@@ -1985,19 +1985,15 @@ def traders(
     new_trader_set = new_trader_set
     deposit = deposit and not USE_CACHE
 
-    if type(asset_to_deposit) == list and (type(deposit_amount) == int or type(deposit_amount) == float):
-        deposit_amount = [deposit_amount] * len(asset_to_deposit)
-    if type(asset_to_deposit) == list and type(deposit_amount) == list:
-        assert len(asset_to_deposit) == len(deposit_amount), f"Unequal deposits and assets supplied"
-    # if not list and None, convert to list
-    if (
-        type(deposit_amount) != list
-        and type(asset_to_deposit) != list
-        and deposit_amount is not None
-        and asset_to_deposit is not None
-    ):
-        deposit_amount = [deposit_amount]
-        asset_to_deposit = [asset_to_deposit]
+    if isinstance(asset_to_deposit, list):
+        if isinstance(deposit_amount, (int, float)):
+            deposit_amount = [deposit_amount] * len(asset_to_deposit)
+        elif isinstance(deposit_amount, list):
+            assert len(asset_to_deposit) == len(deposit_amount), f"Unequal deposits and assets supplied"
+    # if not list and not None, convert to list
+    else:
+        asset_to_deposit = [asset_to_deposit] if asset_to_deposit is not None else None
+        deposit_amount = [deposit_amount] if deposit_amount is not None else None
 
     # Deposit = None is default, which means deposit if new, don't if old. In that case, leave the default
     # deposit amount.
