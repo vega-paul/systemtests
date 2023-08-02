@@ -956,6 +956,7 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
         keyChange="reward.staking.delegation.minimumValidatorStake",
         valChange=str(min_stake),
     )
+    governMod.param_change(context, keyChange="validators.epoch.length", valChange="20s")
 
     # only one can be removed without updating the contract
     tm, ez, pnodes = utils.wait_for_node_types(4, 1, 0)
@@ -1005,8 +1006,6 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
             context, force_new=True, stakeholder_type=("promotions_trader", 5, deposit_amount)
         )
     ]
-
-    governMod.param_change(context, keyChange="validators.epoch.length", valChange="20s")
 
     utils.pause_until_new_epoch()
     networkMod.log_nodes_scores("node details after delegating 2000 each")
