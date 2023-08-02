@@ -18,6 +18,7 @@ from modules.oraclesMod import oracleMod
 from modules.oraclesMod.oracleMod import list_oracle_data
 from modules.orderMod import ordersMod
 from vega import data_source_pb2 as dspb
+from google.protobuf.struct_pb2 import Value
 
 api = apiMod.get_api()
 
@@ -175,6 +176,62 @@ def test_ethererum_oracle_amendment(proposer, asset):
     new_oracle.send_settlement_data(price=settle_price)
     wait_for_market_settled(market.id)
     marketsTrading.wait_for_oracle_spec_deactivation(market.id, including_settlement=True)
+
+
+@pytest.mark.full
+@pytest.mark.ethereum_oracles
+def test_ethererum_oracle_validation(proposer, asset):
+    """
+    Tests creating a market with ethereum oracles that are misconfigured in various
+    ways, and checks that the market creation fails with the correct error message.
+    Covers:
+        0082-ETHD-011
+        0082-ETHD-013
+        0082-ETHD-014
+        0082-ETHD-016
+    """
+    context = settings.context
+
+    # test that we can't create a market with an invalid ethereum address
+    oracle = oracleMod.EthereumOracle(term_wallet_id=proposer)
+    oracle.settle_eth_call_address = "badcontractaddress"
+    oracle.create_specs()
+    market = governMod.Market(context=context, proposer=proposer, oracle=oracle)
+    market.propose(proposer, state="Enacted", wallet_exception_expected=True)
+    assert "not a valid ethereum address" in market.wallet_exception
+
+    # test that we can't create a market with an invalid abi
+    oracle = oracleMod.EthereumOracle(term_wallet_id=proposer)
+    oracle.settle_eth_call_abi = "notanabi{"
+    oracle.create_specs()
+    market = governMod.Market(context=context, proposer=proposer, oracle=oracle)
+    market.propose(proposer, state="Enacted", wallet_exception_expected=True)
+    assert "not a valid ethereum abi definition" in market.wallet_exception
+
+    # try specifying calling a method that doesn't exist
+    oracle = oracleMod.EthereumOracle(term_wallet_id=proposer)
+    oracle.settle_eth_call_method = "notamethod"
+    oracle.create_specs()
+    market = governMod.Market(context=context, proposer=proposer, oracle=oracle)
+    market.propose(proposer, state="Enacted", wallet_exception_expected=True)
+    assert "call arguments not valid" in market.wallet_exception
+
+    # try calling method with wrong args
+    oracle = oracleMod.EthereumOracle(term_wallet_id=proposer)
+    oracle.settle_eth_call_args = [Value(string_value="badarg")]
+    oracle.create_specs()
+    market = governMod.Market(context=context, proposer=proposer, oracle=oracle)
+    market.propose(proposer, state="Enacted", wallet_exception_expected=True)
+    assert "call arguments not valid" in market.wallet_exception
+
+    # try a trigger which will never fire
+    oracle = oracleMod.EthereumOracle(term_wallet_id=proposer)
+    oracle.eth_call_settle_trigger_initial_timestamp = None
+    oracle.eth_call_trigger_every = None
+    oracle.create_specs()
+    market = governMod.Market(context=context, proposer=proposer, oracle=oracle)
+    market.propose(proposer, state="Enacted", wallet_exception_expected=True)
+    assert "(initial|every) (is required)" in market.wallet_exception
 
 
 @pytest.mark.full
