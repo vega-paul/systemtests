@@ -285,3 +285,4 @@
 - [2297](https://github.com/vegaprotocol/system-tests/pull/2297) - fix tests for `0026-AUCT-014 0026-AUCT-013 0026-AUCT-011 0024-OSTA-007 0029-FEES-008 0037-OPEG-008 0024-OSTA-02 0025-OCRE-additional-tests test_VoteInvalidProposalID`
 - [2370](https://github.com/vegaprotocol/system-tests/pull/2370) - fix one issue with test `test_rewards_after_rotation`
 - [2304](https://github.com/vegaprotocol/system-tests/pull/2304) - Add more successor markets tests: `0081-SUCM`
+- [2382](https://github.com/vegaprotocol/system-tests/pull/2382) - Add more successor markets tests: `0081-SUCM`
