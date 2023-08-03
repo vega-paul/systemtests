@@ -1158,9 +1158,22 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
 
         reset_dependent_parameters(context, param_key)
 
+        # It's possible for network parameters to be overridden using Jenkins params
+        # And they are stored in the env variable - SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES
+        # So first loop through those network params and assert that those vales are reset if required
+        exception_list = [epoch_param]
+        for key, val in SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES.items():
+            if key not in exception_list:
+                current_val = networkMod.return_network_param(key)
+                if current_val != val:
+                    logging.info(f"Resetting overriden param {key} to {val} was {current_val}")
+                    governMod.param_change(context, key, val)
+                # Now add the key to the exception list so that the same keys aren't reset again in the below loop
+                exception_list.append(key)
+
         already_reset_epoch = False
         for key, val in context[param_key].items():
-            if key != epoch_param:
+            if key not in exception_list:
                 logging.debug(f"Comparing param {key} : {val}")
                 current_val = networkMod.return_network_param(key)
                 if current_val != val:

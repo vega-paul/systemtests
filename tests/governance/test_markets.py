@@ -17,6 +17,7 @@ from modules.orderMod import ordersMod
 from modules.vegacapsule.network import Network
 from settings import busEventTypeDict, INVALID_TEST_ASSET_ID
 from modules.apiMod import apiMod
+from modules.lnlMod import lnlMod
 from google.protobuf.json_format import MessageToDict
 
 context = None
@@ -462,6 +463,7 @@ def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
     Ensure a market can be proposed, specifying a parent market.
     001-MKTF-006 The parent market is visible via APIs in the form of the MarketID of the parent market.
     001-MKTF-007 The success market is visible via APIs in the form of the MarketID of the successor market.
+    0081-SUCM-003 - It is possible for the successor to specify different trading termination and settlement oracle data
     """
     tr1 = traders[0]
     tr2 = traders[1]
@@ -527,8 +529,6 @@ def test_successor_market_with_invalid_insurance_pool_fraction(context, insuranc
     child.propose(proposer, state="Rejected", wallet_exception_expected=True)
 
 
-# This case should still have the single market report itself, even when it has not left opening auction.
-@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/8748")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
@@ -715,37 +715,7 @@ def test_modify_the_parent_of_a_pending_market(context, proposer):
     updated_market = governMod.UpdateMarket(context, child.id, proposer, parent_market_id=parent2.id)
     updated_market.propose(proposer)
 
-    assert marketsTrading.get_market(child.id)["parentId"] == parent2.id
-
-
-def wait_for_equity_like_share(market_id, value, timeout=5):
-    now = time.time()
-    while time.time() < now + timeout:
-        found_value = int(marketsTrading.get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
-        if found_value == int(value):
-            logging.info(f"Hooray")
-            return found_value
-        time.sleep(0.2)
-
-    raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} : {value}. Found: {found_value}")
-
-
-def wait_for_equity_like_share_greater(market_id, value, timeout=5):
-    now = time.time()
-    while time.time() < now + timeout:
-        try:
-            found_value = int(
-                marketsTrading.get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"]
-            )
-            if found_value > int(value):
-                logging.info(f"Hooray")
-                return found_value
-            logging.info(f"Did not find expected liquidityProviderFeeShare value. Found: {found_value}")
-        except IndexError as e:
-            logging.info(f"No liquidityProviderFeeShare found for market. Waiting...")
-        time.sleep(0.2)
-
-    raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} > {value}. Found: {found_value}")
+    assert marketsTrading.get_market(child.id)["parentMarketId"] == parent2.id
 
 
 @pytest.mark.successor_markets
@@ -770,8 +740,8 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     # This is unlikely to ever happen where the parent market is not a child market and the successor to the parent is
     # enacted  before the parent. In this case, there has been no trading on the parent, and therefore no equity like
     # shares to be passed on to the successor.
-    md_parent_equity_like_share = wait_for_equity_like_share(parent.id, 0)
-    md_child_equity_like_share = wait_for_equity_like_share(parent.id, 0)
+    md_parent_equity_like_share = marketsTrading.wait_for_equity_like_share(parent.id, 0)
+    md_child_equity_like_share = marketsTrading.wait_for_equity_like_share(parent.id, 0)
 
     # Now we do a little trading on the first successor market to establish some ELS for that market
     tr1 = traders[0]
@@ -792,7 +762,7 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     # That field is set to 1 here....
     orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
-    md_child1_equity_like_share = wait_for_equity_like_share_greater(child1.id, 0)
+    md_child1_equity_like_share = marketsTrading.wait_for_equity_like_share_greater(child1.id, 0)
 
     # Now we propose the next two successors in the succession chain
     child2 = Market(context, proposer=proposer, parent_market_id=child1.id, insurance_pool_fraction=0.5)
@@ -829,20 +799,144 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
 
 @pytest.mark.successor_markets
 @pytest.mark.markets
-@pytest.mark.full
 @pytest.mark.network_infra
-@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/8772")
 def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, traders):
     """
     0081-SUCM-016 - After a LNL checkpoint restart the successor (child) / parent market state is preserved where applicable inc. the LPs ELS
+    0081-SUCM-029 - A market which has been settled, but is still inside successor expiry window, is retained in a checkpoint, and can be used by a successor market after restart
+    0081-SUCM-032 - For a parent and child (explicitly: the child has left opening auction), after a checkpoint restart, parent and child both enter opening auction again. It is not possible to propose a new market which attempts to succeed that parent.
+    """
+    successor_window = 90
+    # Ensure the time window allows time to do checkpoint restart.
+    governMod.param_change(
+        context, keyChange="market.liquidity.successorLaunchWindowLength", valChange=f"{successor_window}s"
+    )
+
+    parent1 = Market(context, proposer=proposer)
+    parent1.propose(proposer)
+    ordersMod.reset_market(context, parent1.id)
+
+    # Propose a child which we will check maintains its relationship with the parent after checkpoint.
+    child1 = Market(context, proposer=proposer, parent_market_id=parent1.id, insurance_pool_fraction=0.5)
+    child1.propose(proposer)
+    ordersMod.reset_market(context, child1.id)
+
+    # Store data from before checkpoint to check it is retained
+    parent_els = marketsTrading.wait_for_equity_like_share_greater(parent1.id, 0)
+    child_els = marketsTrading.wait_for_equity_like_share_greater(child1.id, 0)
+    family_tree = marketsTrading.list_successor_markets(parent1.id, True)["successorMarkets"]["edges"]
+
+    # Propose a second parent, which we can use to check settled markets are persisted in checkpoints.
+    parent2 = Market(context, proposer=proposer)
+    parent2.propose(proposer)
+
+    # Do some trading
+    ordersMod.reset_market(context, parent2.id)
+
+    # Now terminate/settle
+    parent2.oracle.send_termination_value("True")
+    parent2.oracle.send_settlement_data(price=500)
+    marketsTrading.wait_for_market_settled(parent2.id)
+    settled_at = time.time()
+
+    Network.restart_network_from_checkpoint()
+
+    # SUCM-032, ensure parent and child are back in opening auction.
+    marketsTrading.wait_for_market_state(parent1.id, "STATE_PENDING")
+    marketsTrading.wait_for_market_state(child1.id, "STATE_PENDING")
+
+    # Check new child can't succeed parent
+    child3 = Market(context, proposer=proposer, parent_market_id=parent1.id, insurance_pool_fraction=0.5)
+    child3.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert child3.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
+    assert f"the market was already succeeded by a prior proposal" in child3.error_details
+
+    # Now check data node APIs.
+    # Not restored until opening auction finishes. https://github.com/vegaprotocol/vega/issues/8912
+    ordersMod.reset_market(context, parent1.id)
+    ordersMod.reset_market(context, child1.id)
+    assert marketsTrading.get_market(child1.id)["parentMarketId"] == parent1.id
+    assert marketsTrading.get_market(parent1.id)["successorMarketId"] == child1.id
+    marketsTrading.wait_for_equity_like_share(parent1.id, parent_els)
+    marketsTrading.wait_for_equity_like_share(child1.id, child_els)
+
+    new_family_tree = marketsTrading.list_successor_markets(parent1.id, True)["successorMarkets"]["edges"]
+    assert len(family_tree) == len(new_family_tree)
+    assert not lnlMod.json_compare(family_tree, new_family_tree, exclude=["cursor", "marketTimestamps"])
+
+    assert time.time() < settled_at + (successor_window - 5), f"Test did not take place fast enough to be valid."
+    child2 = Market(context, proposer=proposer, parent_market_id=parent2.id, insurance_pool_fraction=0.5)
+    child2.propose(proposer)
+
+    # Do some trading on child to prove it enacted.
+    ordersMod.reset_market(context, child2.id)
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.network_infra
+@pytest.mark.skip(f"https://github.com/vegaprotocol/vega/issues/8968")
+def test_settled_succeeded_parent_remembered(context, proposer, traders):
+    """
+    0081-SUCM-031 - A market which has been settled, and already has a child which has succeeded it, is retained in a checkpoint. Market can be queried via APIs and settled market state can be retrieved. Both child and parent retain parent/child links in market state, and are listed in "successor chain" API request
     """
     # Ensure the time window allows time to do checkpoint restart.
-    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="60s")
+    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="2s")
 
     parent = Market(context, proposer=proposer)
     parent.propose(proposer)
+    ordersMod.reset_market(context, parent.id)
 
-    # Do some trading
+    # Propose a child which we will check maintains its relationship with the parent after checkpoint.
+    child = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child.propose(proposer)
+    ordersMod.reset_market(context, child.id)
+
+    # Now terminate/settle
+    parent.oracle.send_termination_value("True")
+    parent.oracle.send_settlement_data(price=500)
+    marketsTrading.wait_for_market_settled(parent.id)
+
+    marketsTrading.wait_for_successor_window_passed(parent.id)
+
+    # Store data from before checkpoint to check it is retained
+    parent_els = marketsTrading.wait_for_equity_like_share_greater(parent.id, 0)
+    child_els = marketsTrading.wait_for_equity_like_share_greater(child.id, 0)
+    family_tree = marketsTrading.list_successor_markets(parent.id, True)["successorMarkets"]["edges"]
+
+    Network.restart_network_from_checkpoint()
+
+    # Check all the data is remembered even though the parent has been settled and would otherwise be forgotten.
+    # https://github.com/vegaprotocol/vega/issues/8912 means we have to leave opening auction before any of this is true
+    ordersMod.reset_market(context, child.id)
+    assert marketsTrading.get_market(child.id)["parentMarketId"] == parent.id
+    assert marketsTrading.get_market(parent.id)["successorMarketId"] == child.id
+
+    new_family_tree = marketsTrading.list_successor_markets(parent.id, True)["successorMarkets"]["edges"]
+    assert len(family_tree) == len(new_family_tree)
+    assert not lnlMod.json_compare(family_tree, new_family_tree, exclude=["cursor", "marketTimestamps"])
+
+    # Resubmit liquidity for parent and child
+    parent.submit_liquidity_provision()
+    child.submit_liquidity_provision()
+
+    # Check the els of the first child and parent
+    marketsTrading.wait_for_equity_like_share(parent.id, parent_els)
+    marketsTrading.wait_for_equity_like_share(child.id, child_els)
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.network_infra
+def test_expired_settled_market_not_saved_in_checkpoint(context, proposer, traders):
+    """
+    0081-SUCM-030 - A market which has been settled, and beyond the successor expiry window, is not retained in a checkpoint, and cannot be used by a successor market after restart
+    """
+    # Ensure the time window allows time to do checkpoint restart.
+    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="2s")
+
+    parent = Market(context, proposer=proposer)
+    parent.propose(proposer)
     ordersMod.reset_market(context, parent.id)
 
     # Now terminate/settle
@@ -850,13 +944,20 @@ def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, 
     parent.oracle.send_settlement_data(price=500)
     marketsTrading.wait_for_market_settled(parent.id)
 
+    marketsTrading.wait_for_successor_window_passed(parent.id)
+
     Network.restart_network_from_checkpoint()
 
+    # Propose a child which should fail because the market was not stored in the checkpoint
     child = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
-    child.propose(proposer)
-
-    # Do some trading on child to prove it enacted.
-    ordersMod.reset_market(context, child.id)
+    child.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert child.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
+    assert f"market to succeed does not exist" in child.error_details
+    # Check the market isn't found in the APIs.
+    with pytest.raises(AssertionError, match=r".*Failed to retrieve markets.*"):
+        marketsTrading.get_market(parent.id, wait=0.2)
+    with pytest.raises(grpc.RpcError, match=r".*NotFound error.*"):
+        new_family_tree = marketsTrading.list_successor_markets(parent.id, True)["successorMarkets"]["edges"]
 
 
 @pytest.mark.successor_markets
@@ -874,6 +975,55 @@ def test_first_child_is_only_successor(context, proposer, traders):
     child1.propose(proposer)
     child2 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
     child2.propose(proposer)
+    child3 = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+        closeTimeOffset=60,
+        enactTimeOffset=61,
+    )
+    child3.propose(proposer, state="Open")
+
+    ordersMod.reset_market(context, market=child1.id)
+    # Check child 2 and 3 are now rejected
+    marketsTrading.wait_for_market_state(child2.id, expected_state="STATE_REJECTED")
+    marketsTrading.wait_for_market_state(child3.id, expected_state="STATE_REJECTED")
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.full
+def test_first_child_is_only_successor_overlapping_proposals(context, proposer, traders):
+    """
+    0081-SUCM-028 - Propose two markets which are attempting to succeed the same parent, and which have an overlapping voting period. Ensure the first child passes governance and enters opening auction. Ensure that the second child is also able to enter opening auction. The first to complete opening auction becomes the successor, and the other is rejected.
+    """
+    parent = Market(context, proposer=proposer)
+    parent.propose(proposer)
+
+    # Propose two children which will go straight into opening auction, and a third which will be "Proposed
+    child1 = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+        closeTimeOffset=10,
+        enactTimeOffset=11,
+    )
+    child1.propose(proposer, state="Open")
+    child1.vote()
+    child2 = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+        closeTimeOffset=12,
+        enactTimeOffset=13,
+    )
+    child2.propose(proposer, state="Open")
+    child2.vote()
+    marketsTrading.wait_for_market_state(child1.id, "STATE_PENDING")
+    marketsTrading.wait_for_market_state(child2.id, "STATE_PENDING")
     child3 = Market(
         context,
         proposer=proposer,
@@ -967,6 +1117,8 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
 
     if not continuous_case:
         marketsTrading.wait_for_market_state(parent.id, expected_state="STATE_CANCELLED")
+    else:
+        marketsTrading.wait_for_market_settled(parent.id)
 
     # Propose one market and see what happens once the expiry window has passed.
     child1 = Market(
@@ -985,7 +1137,7 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
     if continuous_case:
         child1.vote()
 
-    marketsTrading.wait_til_successor_window_passed(parent.id)
+    marketsTrading.wait_for_successor_window_passed(parent.id)
     # Propose another
     child2 = Market(context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
     child2.propose(proposer, state="Rejected", proposal_exception_expected=True)
@@ -1042,3 +1194,51 @@ def test_parent_rejected_before_child_closes(context, proposer):
     governMod.wait_for_proposal_state(parent.id, "STATE_DECLINED", wait=15)
     governMod.wait_for_proposal_state(child1.id, "STATE_REJECTED", wait=15)
     governMod.wait_for_proposal_state(child2.id, "STATE_REJECTED", wait=15)
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.network_infra
+@pytest.mark.troubleshoot
+def test_successor_markets_snapshots(context, proposer, new_node_generator):
+    """
+    0081-SUCM-017 - After snapshot restart the successor (child) / parent market state is preserved where applicable inc. the LPs ELS
+    """
+    # Need a long expiry window to make sure a settled market stays in the snapshot.
+    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="180s")
+
+    # this node will be stopped and restored from a snapshot after the market is settled, before we propose a successor
+    new_node = new_node_generator()["network_node"]
+    new_node.wait_until_ready()
+
+    # Create a parent, do some trading. Confirm ELS is non-zero.
+    parent = Market(context, proposer=proposer)
+    parent.propose(proposer)
+    ordersMod.reset_market(context, parent.id)
+    parent_equity_like_share = marketsTrading.wait_for_equity_like_share_greater(parent.id, 0)
+
+    parent.oracle.send_termination_value("True")
+    parent.oracle.send_settlement_data(500)
+    marketsTrading.wait_for_market_settled(parent.id)
+
+    # wait for next snapshot then restart the node from that snapshot
+    snapshot_block = utils.wait_for_new_snapshot()
+    new_node.stop()
+    new_node.start(snapshot="local", height=snapshot_block)
+
+    # Wait until it's caught up then check its version is the new one
+    new_node.wait_until_ready()
+
+    # Propose a new market using that as parent. Check the new node is still running.
+    child = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+    )
+    child.propose(proposer)
+    ordersMod.reset_market(context, child.id)
+    assert marketsTrading.get_market(child.id)["parentMarketId"] == parent.id
+    # Renable assert after https://github.com/vegaprotocol/vega/issues/8972
+    # assert marketsTrading.get_market(parent.id)["successorMarketId"] == child.id
+    Network.node_up(new_node, target_block_height=int(networkMod.get_api_statistics().statistics.block_height))
