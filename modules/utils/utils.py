@@ -157,13 +157,11 @@ def pause_for_n_blocks(n_blocks=None, target_block=None):
     """
     Poll the network's block height until n_blocks have passed
     """
-    logging.info(f"pausing for {n_blocks} blocks, or until {target_block}....")
     if n_blocks is not None:
         timeout = time.time() + (3 * n_blocks)  # block time is about a second, waiting 3x this should do
         stats = networkMod.get_api_statistics()
         block_height = int(stats.statistics.block_height) + n_blocks
-
-        logging.info(f"waiting until block height {block_height}")
+        logging.info(f"Pausing until node reach block {block_height}")
         while time.time() <= timeout and int(stats.statistics.block_height) < block_height:
             time.sleep(0.2)
             stats = networkMod.get_api_statistics()
@@ -172,6 +170,7 @@ def pause_for_n_blocks(n_blocks=None, target_block=None):
             stats.statistics.block_height >= block_height
         ), f"did not reach block-height {block_height} got to {stats.statistics.block_height}"
     else:
+        logging.info(f"Pausing until node reach block {target_block}....")
         if target_block is not None:
             curr_block = int(networkMod.get_api_statistics().statistics.block_height)
             while curr_block < target_block:
@@ -1159,9 +1158,22 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
 
         reset_dependent_parameters(context, param_key)
 
+        # It's possible for network parameters to be overridden using Jenkins params
+        # And they are stored in the env variable - SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES
+        # So first loop through those network params and assert that those vales are reset if required
+        exception_list = [epoch_param]
+        for key, val in SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES.items():
+            if key not in exception_list:
+                current_val = networkMod.return_network_param(key)
+                if current_val != val:
+                    logging.info(f"Resetting overriden param {key} to {val} was {current_val}")
+                    governMod.param_change(context, key, val)
+                # Now add the key to the exception list so that the same keys aren't reset again in the below loop
+                exception_list.append(key)
+
         already_reset_epoch = False
         for key, val in context[param_key].items():
-            if key != epoch_param:
+            if key not in exception_list:
                 logging.debug(f"Comparing param {key} : {val}")
                 current_val = networkMod.return_network_param(key)
                 if current_val != val:

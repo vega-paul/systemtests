@@ -14,6 +14,7 @@ from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.orderMod.ordersMod import WaitOrderFilled
 from settings import busEventTypeDict
+from modules.oraclesMod import oracleMod
 
 
 # todo: move this function to some module
@@ -70,7 +71,7 @@ def test_full_balance_restored_if_no_position_exists(context, proposer, settleme
     # 1/3 create an oracle
     randomstring = utils.stringRand(5)
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination" + randomstring,
         settle_wallet_id=proposer,
@@ -156,7 +157,7 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
     # 1/3 create an oracle
     randomstring = utils.stringRand(5)
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination" + randomstring,
         term_filter_value=True,
@@ -288,7 +289,7 @@ def test_settlement_before_termination(context, proposer, settlement_traders, as
 
     randomstring = utils.stringRand(5)
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination" + randomstring,
         term_filter_value=True,
@@ -414,7 +415,7 @@ def test_collateral_taken_from(context, proposer, settlement_traders, asset, sou
     # 1/3 create an oracle
     randomstring = utils.stringRand(5)
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination" + randomstring,
         term_filter_value=True,

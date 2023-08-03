@@ -1,6 +1,6 @@
 from settings import oracleCondOper, oraclePropKeyType
 from tests.API.rest_endpoints_test import *
-
+from modules.oraclesMod import oracleMod
 
 asset_proposal = {
     "id": "a4a16e250a09a86061ec83c2f9466fc9dc33d332f86876ee74b6f128a5cd6710",
@@ -245,7 +245,7 @@ def test_load_proposal(context, proposer):
     timestamp_termination = str(int(time.time()) + 60)
     s = time.time()
     logging.info(f"start={s}")
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         context,
         settle_public_key=utils.trader_lookup(proposer),
         term_data_source_spec_type="open",

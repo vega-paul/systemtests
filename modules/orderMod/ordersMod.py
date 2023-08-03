@@ -459,12 +459,9 @@ def stop_order_submit(
     side=None,
     trader=None,
     tforce=None,
-    expireInSecs=None,
-    pegRef=None,
-    pegOffset=None,
-    confirm_order=True,
-    confirm_status=None,
-    confirm_datanode=False,
+    expire_in_secs=0,
+    confirm_status="Pending",
+    confirm_datanode=True,
     ord_ref=None,
     ordtype="Limit",
     error_msg=None,
@@ -475,7 +472,6 @@ def stop_order_submit(
     reduce_only: bool = False,
 ):
     pubkey = settings.context["pubkeys"][trader]
-    ord_id = None
 
     if falls_below:
         if falls_below_trailing_percent is None and falls_below_price is None:
@@ -497,21 +493,16 @@ def stop_order_submit(
         precision_falls_below_price = falls_below_price
 
     if ord_ref is None:
-        ord_ref = f"{settings.context['current_test_name']}-{str(uuid.uuid4())[:8]}"
+        ord_ref = settings.get_default_order_ref()
 
-    if expireInSecs > 0:
-        if isinstance(expireInSecs, int):
-            expires_at = int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) + int(expireInSecs) * 1000000000
-        else:
-            expires_at = int(expireInSecs)
-    else:
-        expires_at = int(expireInSecs)
+    expires_at = int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) + int(expire_in_secs) * 1000000000
 
     submission = cmd.StopOrdersSubmission()
 
     if rises_above:
-        submission.rises_above.expires_at = expires_at
-        submission.rises_above.expiry_strategy = stopOrderExpiryStrategyDict.get(rises_above_expiry_strategy)["Val"]
+        if expire_in_secs != 0:
+            submission.rises_above.expires_at = expires_at
+            submission.rises_above.expiry_strategy = stopOrderExpiryStrategyDict.get(rises_above_expiry_strategy)["Val"]
         if rises_above_price is not None:
             submission.rises_above.price = str(precision_rises_above_price)
         else:
@@ -522,14 +513,15 @@ def stop_order_submit(
         submission.rises_above.order_submission.market_id = market_id
         submission.rises_above.order_submission.side = sideDict.get(side)["Val"]
         submission.rises_above.order_submission.size = precision_size
-        submission.rises_above.order_submission.reference = ord_ref
+        submission.rises_above.order_submission.reference = f"{ord_ref}-RISES_ABOVE"
         submission.rises_above.order_submission.price = str(precision_price)
         submission.rises_above.order_submission.post_only = post_only
         submission.rises_above.order_submission.reduce_only = reduce_only
 
     if falls_below:
-        submission.falls_below.expires_at = expires_at
-        submission.falls_below.expiry_strategy = stopOrderExpiryStrategyDict.get(falls_below_expiry_strategy)["Val"]
+        if expire_in_secs != 0:
+            submission.falls_below.expires_at = expires_at
+            submission.falls_below.expiry_strategy = stopOrderExpiryStrategyDict.get(falls_below_expiry_strategy)["Val"]
         if falls_below_price is not None:
             submission.falls_below.price = str(precision_falls_below_price)
         else:
@@ -540,7 +532,7 @@ def stop_order_submit(
         submission.falls_below.order_submission.market_id = market_id
         submission.falls_below.order_submission.side = sideDict.get(side)["Val"]
         submission.falls_below.order_submission.size = precision_size
-        submission.falls_below.order_submission.reference = ord_ref
+        submission.falls_below.order_submission.reference = f"{ord_ref}-FALLS_BELOW"
         submission.falls_below.order_submission.price = str(precision_price)
         submission.falls_below.order_submission.post_only = post_only
         submission.falls_below.order_submission.reduce_only = reduce_only
@@ -553,8 +545,98 @@ def stop_order_submit(
         assert wallet_error_msg in wallet_response
         return False, False
     if "txHash" not in wallet_response:
+        raise AssertionError(f"Error submitting stop order. Wallet returned: {wallet_response}")
+    if error_msg:
+        txHash = wallet_response["txHash"]
+        tx_error = utils.find_failed_transaction_by_hash(txHash)
+        assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
+        assert (
+            error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
+        ), f"Error message mismatch {error_msg} in {tx_error}"
+
+    ord_refs = []
+    ord_ids = []
+    if rises_above:
+        ord_refs.append(f"{ord_ref}-RISES_ABOVE")
+
+    if falls_below:
+        ord_refs.append(f"{ord_ref}-FALLS_BELOW")
+
+    if confirm_datanode:
+        stop_orders = get_all_stop_orders(
+            status=confirm_status, party_id=pubkey, market_id=market_id, stop_order_ref=ord_ref
+        )
+        for i in range(len(ord_refs)):
+            trigger_direction = ""
+            stop_order_found = False
+            if "RISES_ABOVE" in ord_refs[i]:
+                expiry_strategy = rises_above_expiry_strategy
+                trigger_direction = "TRIGGER_DIRECTION_RISES_ABOVE"
+                trailing_percent = rises_above_trailing_percent
+                trigger_price = precision_rises_above_price
+            elif "FALLS_BELOW" in ord_refs[i]:
+                expiry_strategy = falls_below_expiry_strategy
+                trigger_direction = "TRIGGER_DIRECTION_FALLS_BELOW"
+                trailing_percent = falls_below_trailing_percent
+                trigger_price = precision_falls_below_price
+
+            for stop_order in stop_orders["orders"]["edges"]:
+                if stop_order["node"]["submission"]["reference"] == ord_refs[i]:
+                    stop_order_found = True
+                    # Get the stop order ID
+                    ord_ids.append(stop_order["node"]["stopOrder"]["id"])
+                    # Now assert the data
+                    assert_stop_order_fields(
+                        stop_order=stop_order,
+                        expire_in_secs=expire_in_secs,
+                        expiry_strategy=expiry_strategy,
+                        trigger_direction=trigger_direction,
+                        trailing_percent=trailing_percent,
+                        trigger_price=trigger_price,
+                        status=confirm_status,
+                        market_id=market_id,
+                        size=precision_size,
+                        price=precision_price,
+                        side=side,
+                        party_id=pubkey,
+                        tforce=tforce,
+                        ord_ref=ord_refs[i],
+                        ordtype=ordtype,
+                    )
+                    break
+            assert stop_order_found, f"Stop Order not found for stop order ref {ord_refs[i]}"
+
+    return ord_refs, ord_ids
+
+
+def stop_order_cancel(
+    market_id=None,
+    stop_ord_id=None,
+    trader=None,
+    confirm_order=True,
+    confirm_status="Cancelled",
+    confirm_datanode=True,
+    error_msg=None,
+    wallet_error_msg=None,
+):
+    submission = cmd.StopOrdersCancellation()
+
+    if market_id is not None:
+        submission.market_id = market_id
+
+    if stop_ord_id is not None:
+        submission.stop_order_id = stop_ord_id
+
+    req = {"stopOrdersCancellation": MessageToDict(submission, including_default_value_fields=True)}
+
+    logging.info(f"Submitting stop order cancellation request: {req}")
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, trader, req)
+    if wallet_error_msg:
+        assert wallet_error_msg in wallet_response
+        return False, False
+    if "txHash" not in wallet_response:
         if confirm_order:
-            raise AssertionError(f"Error submitting stop order. Wallet returned: {wallet_response}")
+            raise AssertionError(f"Error submitting stop order cancellation. Wallet returned: {wallet_response}")
         return wallet_response
     if error_msg:
         txHash = wallet_response["txHash"]
@@ -564,37 +646,10 @@ def stop_order_submit(
             error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
         ), f"Error message mismatch {error_msg} in {tx_error}"
 
-    if confirm_order:
-        logging.info(f"Confirming stop order {ord_ref}")
-        try:
-            ord_id = find_and_verify_order_event(
-                settings.context,
-                market=market_id,
-                trader=trader,
-                size=precision_size,
-                pegOrdRef=pegRef,
-                ordRef=ord_ref,
-                tforce=tforce,
-                ordtype=ordtype,
-                status=confirm_status,
-                already_scaled=True,
-                post_only=post_only,
-                reduce_only=reduce_only,
-            )
-        except Exception as e:
-            if "Could not find expected order event" in str(e):
-                trace_missing_order(ord_ref, pubkey, txHash)
-            raise
-    if confirm_order:
-        assert ord_id is not None, f"Unable to confirm stop order from events after retries"
-        return_params = ord_ref, ord_id
-    else:
-        return_params = ord_ref
     if confirm_datanode:
-        Get_Order_ByRef(ord_ref)
-    else:
-        set_last_order(ord_ref)
-    return return_params
+        check_stop_order_by_id_and_status(stop_order_id=stop_ord_id, status=confirm_status)
+
+    return stop_ord_id
 
 
 def Exception_Pegged_Order_Submit(
@@ -1925,31 +1980,44 @@ def reset_market(
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
         reset_market(context, market, "TRADING_MODE_CONTINUOUS", bestBid, bestAsk, keep_orders)
-        current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
+        cancel_all_market_orders(context, market)
+        marketsTrading.wait_for_market_data_update(
+            market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_MONITORING_AUCTION"
+        )
 
-    if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_MONITORING_AUCTION":
+    elif state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_MONITORING_AUCTION":
         if not keep_orders:
             cancel_all_market_orders(context, market)
-        current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
+        marketsTrading.wait_for_market_data_update(
+            market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_MONITORING_AUCTION"
+        )
 
-    if "CONTINUOUS" in state_reqd and "CONTINUOUS" in current_state:
+    elif "CONTINUOUS" in state_reqd and "CONTINUOUS" in current_state:
         if not keep_orders:
             cancel_all_market_orders(context, market)
             submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
-        current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
+        marketsTrading.wait_for_market_data_update(
+            market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_CONTINUOUS"
+        )
 
-    if "AUCTION" in state_reqd and "CONTINUOUS" in current_state:
+    elif "AUCTION" in state_reqd and "CONTINUOUS" in current_state:
         cancel_traders_orders(context, context["auction_volume_traders"])
         if not keep_orders:
             cancel_all_market_orders(context, market)
+        # we dont know which AUCTION to trigger so we cant call marketsTrading.wait_for_market_data_update()
+        # so add a arbitrary wait for 1 block to prevent race condition where we get the marketTradingMode
+        # before data node has committed the new state for marketTradingMode
+        utils.wait_next_block()
+        marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
 
-        current_state = marketsTrading.get_market_data(marketId=market, marketData="marketTradingMode")
-
-    if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
+    elif "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
         # opening auction also falls in here
         if not keep_orders and "OPENING" not in current_state:
             cancel_all_market_orders(context, market)
         submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+        marketsTrading.wait_for_market_data_update(
+            market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_CONTINUOUS"
+        )
 
     try:
         marketsTrading.market_check(market, reqd_state=state_reqd)
@@ -2394,3 +2462,200 @@ def assert_iceberg_order_fields(iceberg_order=None):
     ), f"Iceberg order reservedRemaining field not found"
     assert int(iceberg_order.get("size")) > 0, f"Iceberg order size field not found"
     assert int(iceberg_order.get("remaining")) > 0, f"Iceberg order remaining field not found"
+
+
+def get_all_stop_orders(
+    timeout=30, stop_order_ref=None, status=None, party_id=None, market_id=None, assert_response=True
+):
+    stop_order = {}
+    now = time.time()
+    if status is not None:
+        status = [settings.stopOrderStatusDict.get(status)["Name"]]
+    else:
+        status = []
+
+    if party_id is not None:
+        party_id = [party_id]
+    else:
+        party_id = []
+
+    if market_id is not None:
+        market_id = [market_id]
+    else:
+        market_id = []
+
+    while time.time() <= now + timeout:
+        try:
+            request = api.trd_v2.ListStopOrdersRequest(
+                filter=api.trd_v2.StopOrderFilter(statuses=status, party_ids=party_id, market_ids=market_id)
+            )
+            response = api.grpc_stub_trd_data_v2.ListStopOrders(request)
+            if len(response.orders.edges) == 0 or (
+                (stop_order_ref is not None and stop_order_ref not in str(response))
+            ):
+                continue
+            else:
+                # Note: there is nothing stopping multiple orders having the same reference; how
+                #       do we know we've got the one we want?
+                stop_order = to_json(response)
+                break
+        except IndexError or grpc.RpcError:
+            time.sleep(0.2)
+    if assert_response:
+        if len(stop_order) == 0:
+            logging.info(f"Stop Order not found")
+        assert (
+            stop_order
+        ), f"Unable to retrieve stop orders using ListStopOrders within {timeout=} seconds for {status=} and {party_id=}"
+    return stop_order
+
+
+def check_stop_order_by_id_and_status(
+    timeout=30,
+    stop_order_id=None,
+    assert_response=True,
+    status=None,
+    wait_for_no_status_change=False,
+):
+    now = time.time()
+    if status is not None:
+        status = settings.stopOrderStatusDict.get(status)["Name"]
+
+    while time.time() <= now + timeout:
+        try:
+            request = api.trd_v2.GetStopOrderRequest(order_id=stop_order_id)
+            response = api.grpc_stub_trd_data_v2.GetStopOrder(request)
+            stop_order = to_json(response)
+            if len(stop_order) == 0 or (status is not None and stop_order["order"]["stopOrder"]["status"] != status):
+                continue
+            else:
+                if wait_for_no_status_change:
+                    continue
+                else:
+                    break
+        except IndexError or grpc.RpcError:
+            time.sleep(0.2)
+    if assert_response:
+        if len(stop_order) == 0:
+            logging.info(f"Stop Order not found")
+        assert stop_order, f"Unable to retrieve GetStopOrder within {timeout=} seconds"
+    if status is not None:
+        assert stop_order["order"]["stopOrder"]["status"] == status
+    return stop_order
+
+
+def assert_stop_order_fields(
+    stop_order=None,
+    expire_in_secs=0,
+    expiry_strategy=None,
+    trigger_direction=None,
+    trailing_percent=None,
+    trigger_price=None,
+    status=None,
+    market_id=None,
+    size=None,
+    price=None,
+    side=None,
+    party_id=None,
+    tforce=None,
+    ord_ref=None,
+    ordtype=None,
+    root_element="node",
+):
+    logging.info(f"Stop Order fields checking")
+    # First asset the order submission fields
+    if status == "Triggered":
+        assert stop_order[root_element]["submission"]["price"] == str(
+            marketsTrading.apply_market_precision(market_id, price)
+        )
+    else:
+        assert stop_order[root_element]["submission"]["price"] == str(price)
+    assert stop_order[root_element]["submission"]["marketId"] == market_id
+
+    assert stop_order[root_element]["submission"]["size"] == str(size)
+    assert stop_order[root_element]["submission"]["side"] == sideDict.get(side)["Name"]
+    assert stop_order[root_element]["submission"]["timeInForce"] == tifDict.get(tforce)["Name"]
+    assert stop_order[root_element]["submission"]["type"] == orderTypeDict.get(ordtype)["Name"]
+    assert stop_order[root_element]["submission"]["reference"] == ord_ref
+
+    # Now assert the stop order submission fields
+    assert stop_order[root_element]["stopOrder"]["triggerDirection"] == trigger_direction
+    if expire_in_secs != 0:
+        assert (
+            stop_order[root_element]["stopOrder"]["expiryStrategy"]
+            == settings.expiryStrategyDict.get(expiry_strategy)["Name"]
+        )
+    assert stop_order[root_element]["stopOrder"]["status"] == settings.stopOrderStatusDict.get(status)["Name"]
+    assert stop_order[root_element]["stopOrder"]["partyId"] == party_id
+    assert stop_order[root_element]["stopOrder"]["marketId"] == market_id
+    if trigger_price is not None:
+        assert stop_order[root_element]["stopOrder"]["price"] == str(trigger_price)
+    else:
+        assert stop_order[root_element]["stopOrder"]["trailingPercentOffset"] == str(trailing_percent)
+
+
+def assert_graphql_stop_order_fields(
+    stop_orders=None,
+    stop_order_id=None,
+    expire_in_secs=None,
+    expiry_strategy=None,
+    trigger_direction=None,
+    trailing_percent=None,
+    trigger_price=None,
+    status=None,
+    market_id=None,
+    size=None,
+    price=None,
+    side=None,
+    party_id=None,
+    tforce=None,
+    ord_ref=None,
+    ord_type=None,
+):
+    logging.info(f"Stop Order fields checking")
+    for stop_order in stop_orders["stopOrders"]["edges"]:
+        if stop_order["node"]["submission"]["reference"] == ord_ref:
+            if status == "Triggered":
+                assert stop_order["node"]["submission"]["price"] == str(
+                    marketsTrading.apply_market_precision(market_id, price)
+                )
+            else:
+                assert stop_order["node"]["submission"]["price"] == str(price)
+            assert stop_order["node"]["submission"]["marketId"] == market_id
+
+            assert stop_order["node"]["submission"]["size"] == str(size)
+            assert stop_order["node"]["submission"]["side"] == sideDict.get(side)["Name"]
+            assert stop_order["node"]["submission"]["timeInForce"] == tifDict.get(tforce)["Name"]
+            assert stop_order["node"]["submission"]["type"] == orderTypeDict.get(ord_type)["Name"]
+            assert stop_order["node"]["submission"]["reference"] == ord_ref
+
+            # Now assert the stop order submission fields
+            assert stop_order["node"]["id"] == stop_order_id
+            assert stop_order["node"]["triggerDirection"] == trigger_direction
+            if expire_in_secs != 0:
+                assert stop_order["node"]["expiryStrategy"] == settings.expiryStrategyDict.get(expiry_strategy)["Name"]
+            assert stop_order["node"]["status"] == settings.stopOrderStatusDict.get(status)["Name"]
+            assert stop_order["node"]["partyId"] == party_id
+            assert stop_order["node"]["marketId"] == market_id
+            if trigger_price is not None:
+                assert stop_order["node"]["price"] == str(trigger_price)
+            else:
+                assert stop_order["node"]["trigger"]["trailingPercentOffset"] == str(trailing_percent)
+            break
+
+
+def cancel_all_stop_orders(status="Pending"):
+    # Function to cancel all stop orders on the network
+    # First retrieve the list of Pending stop orders in the network
+    # Note: Its possible there might be no Pending stop orders and hence the flag assert_response is set to False
+    stop_orders = get_all_stop_orders(status=status, assert_response=False)
+
+    if len(stop_orders) > 0:
+        # For each stop order from the list of Pending stop orders, cancel the stop order
+        for stop_order in stop_orders["orders"]["edges"]:
+            logging.info(f"The stop order is {stop_order}")
+            party_id = stop_order["node"]["stopOrder"]["partyId"]
+            stop_order_id = stop_order["node"]["stopOrder"]["id"]
+            market_id = stop_order["node"]["submission"]["marketId"]
+            trader = utils.inverse_trader_lookup(context=settings.context, pubkey=party_id)
+            stop_order_cancel(stop_ord_id=stop_order_id, market_id=market_id, trader=trader)

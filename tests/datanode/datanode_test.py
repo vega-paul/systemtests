@@ -66,6 +66,8 @@ def datanode_test_setup(context):
             logging.info(f"Full node removed {node.get_name()}")
     # Once the nodes are removed, wait for the golden node to produce a new history segment
     utils.wait_for_new_snapshot()
+    # Cancel the stop orders if any
+    ordersMod.cancel_all_stop_orders()
 
 
 @pytest.mark.full
@@ -1281,33 +1283,55 @@ def test_datanode_with_network_history_disabled(context):
 @pytest.mark.full
 @pytest.mark.network_history
 @pytest.mark.iceberg
-def test_datanode_iceberg_orders(context, market, traders):
+@pytest.mark.stop_orders
+def test_datanode_iceberg_and_stop_orders(context, market, traders):
     """
     All data pertaining to iceberg orders is saved and can be restored using the snapshot (0014-ORDT-035)
     API end points should be available to query initial peak size, minimum peak size, quantity,
     displayed quantity and remaining (0014-ORDT-036)
+    Stop orders are saved and can be restored using the snapshot and will be triggered once the trigger conditions are met. (0014-ORDT-079)
     """
     # First create the iceberg order
-    total_size = 100
-    initial_peak_size = 10
-    minimum_peak_size = 5
 
     ord_ref, id = ordersMod.iceberg_order_submit(
         context,
         market=market,
         price=950,
-        size=total_size,
+        size=100,
         side="Buy",
         trader=context["traders"][0],
         tforce="GTC",
         expireInSecs=0,
         confirm_order=True,
         confirm_status=True,
-        peak_size=initial_peak_size,
-        minimum_visible_size=minimum_peak_size,
+        peak_size=10,
+        minimum_visible_size=5,
         post_only=False,
         reduce_only=False,
     )
+
+    # Now submit a stop order
+    stop_ord_ref, stop_ord_id = ordersMod.stop_order_submit(
+        falls_below=False,
+        rises_above=True,
+        market_id=market,
+        price=980,
+        size=10,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="FOK",
+        rises_above_price=980,
+        falls_below_price=None,
+        falls_below_expiry_strategy="Submit",
+        confirm_datanode=True,
+        confirm_status="Pending",
+        post_only=False,
+        reduce_only=True,
+    )
+
+    # Check that the status of the above stop order is PENDING
+    ordersMod.check_stop_order_by_id_and_status(stop_order_id=stop_ord_id[0], status="Pending")
+
     # Then wait for a new snapshot to be created
     utils.wait_for_new_snapshot()
 
@@ -1323,6 +1347,34 @@ def test_datanode_iceberg_orders(context, market, traders):
     iceberg_order = datanode.get_datanode_order_by_ref(order_ref=ord_ref)
     logging.info(f"Retrieved iceberg order is {iceberg_order}")
     ordersMod.assert_iceberg_order_fields(iceberg_order=iceberg_order)
+
+    # Check that the status of the stop order is still PENDING
+    ordersMod.check_stop_order_by_id_and_status(stop_order_id=stop_ord_id[0], status="Pending")
+
+    # Submit 2 orders to create a trade and move the price which will trigger the stop order
+    ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=10,
+        price=990,
+        side="Buy",
+        trader=context["traders"][2],
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=10,
+        price=990,
+        side="Sell",
+        trader=context["traders"][3],
+        tforce="GTC",
+    )
+
+    # Now that the above orders produce a trade, the stop order will now be triggered
+    # Check that the status of the stop order is TRIGGERED
+    ordersMod.check_stop_order_by_id_and_status(stop_order_id=stop_ord_id[0], status="Triggered")
 
 
 @pytest.mark.full

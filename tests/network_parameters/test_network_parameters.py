@@ -12,7 +12,7 @@ from modules.vegacapsule.network import Network
 
 from modules.networkMod.networkMod import GetNetworkParams
 from modules.networkMod import networkMod
-from settings import PROPOSAL_BASE_TIME
+from settings import PROPOSAL_BASE_TIME, SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES
 from modules.marketTrad import marketsTrading
 import threading
 import logging
@@ -38,6 +38,7 @@ def setup(context, proposer):
 
 @pytest.mark.network_infra
 @pytest.mark.network_params
+@pytest.mark.troubleshoot
 def test_network_parameters_queried(context):
     """
     All network parameter set in genesis.json can be queried and the values returned are the correct ones
@@ -51,6 +52,15 @@ def test_network_parameters_queried(context):
         "spam.protection.proposal.min.tokens",
         "spam.protection.voting.min.tokens",
     ]
+
+    # It's possible for network parameters to be overridden using Jenkins params
+    # And they are stored in the env variable - SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES
+    # So first loop through those network params and assert that those vales are correct
+    for key, value in SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES.items():
+        assert {"key": key, "value": value} in network_parameters, f" {key=},  {value=} failed!"
+        # Now add the key to the exception list so that the sake keys aren't checked again in the below loop
+        exception_list.append(key)
+
     for key, value in loaded_network_paramaters.items():
         if key not in exception_list:
             assert {"key": key, "value": value} in network_parameters, f" {key=},  {value=} failed!"
@@ -347,6 +357,26 @@ def test_network_parameters_market_monitor_price_default_param(context):
 
     assert rejected_proposal_probability.rejection_reason == rejection_reason_string
     assert rejected_proposal_probability.error_details == "".join(error_details_string)
+
+
+@pytest.mark.network_params
+def test_network_parameter_tau_change(context):
+    """
+        Volume implied by the liquidity provision order is that given by 0034-PROB-liquidity_measure.feature
+        The feature test has covered following scenarios:
+
+        - Change of market.liquidity.probabilityOfTrading.tau.scaling will immediately change the scaling parameter for T,
+    ,     hence will change the probability of trading in LP orders. (0034-PROB-006).
+
+        This test checks the network parametercan be changed only.
+        A separate feature test will test for the calculation
+    """
+    tau = "market.liquidity.probabilityOfTrading.tau.scaling"
+    tau_default_value = networkMod.get_network_param(tau).network_parameter.value
+
+    governMod.param_change(context, tau, "20")
+
+    governMod.param_change(context, tau, tau_default_value)
 
 
 @pytest.mark.full
