@@ -309,24 +309,20 @@ def get_erc20_signature_length():
     return erc20_signature_length
 
 
-def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_amount=None):
+def build_contract(contract_name):
     """
-    Deploys a new token contract to ethereum, according to specified params.
+    Compile local solidity contract and return instance back to caller
     """
-    if not faucet_amount:
-        faucet_amount = int(total_supply / 10)
-    # First install deps.
-    logging.info("Deploying token contract")
-    logging.info("Ensuring solenity compiler installed")
+    logging.info("Building ethereum contract - ensuring solenity compiler installed")
     install_solc(version="0.8.8")
     set_solc_version("0.8.8")
     # Need to be in current dir to do the compilation, since the contracts relatively reference each other for imports.
     cur_dir = os.getcwd()
     os.chdir(CURR_DIR)
-    logging.info("Compiling token contract")
+    logging.info("Compiling contract...")
     try:
         # Compile source
-        with open(BASE_TOKEN_SOL_SOURCE, "r") as base_sol:
+        with open(f"{contract_name}.sol", "r") as base_sol:
             base_token_compiled = compile_source(base_sol.read(), output_values=["abi", "bin"])
     finally:
         os.chdir(cur_dir)
@@ -334,33 +330,57 @@ def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_
     # Returns contract info for the contract we asked and parents.
     contract_id, contract_interface = None, None
     for key, value in base_token_compiled.items():
-        if "Base_Faucet_Token" in key:
+        if contract_name in key:
             contract_id = key
             contract_interface = value
             break
     assert all([contract_id, contract_interface]), "Did not find expected compiled outputs."
-
     # Store the contract interface and abi
     bytecode = contract_interface["bin"]
     abi = contract_interface["abi"]
-    TokenContract = get_w3().eth.contract(abi=abi, bytecode=bytecode)
-    logging.info("Deploying token contract")
-    tx_hash = TokenContract.constructor(
-        name,
-        symbol,
-        decimals,
-        total_supply,
-        faucet_amount,
-    ).transact(
+    contract_instance = get_w3().eth.contract(abi=abi, bytecode=bytecode)
+    return contract_id, contract_interface, contract_instance, abi
+
+
+def deploy_contract(contract_instance, *args):
+    """
+    Deploy contract instance (with supplied args) to ethereum and assert result
+    """
+    tx_hash = contract_instance.constructor(*args).transact(
         {
             "from": get_w3().eth.accounts[0],
         }
     )
     tx_receipt = get_w3().eth.wait_for_transaction_receipt(tx_hash)
-    logging.info(f"Receipt for deploying token contract: {tx_receipt}")
     assert "contractAddress" in tx_receipt
+    logging.info(f"Receipt for deploying contract: {tx_receipt}")
+    return tx_receipt, tx_hash
+
+
+def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_amount=None):
+    """
+    Deploys a new token contract to ethereum, according to specified params.
+    """
+    if not faucet_amount:
+        faucet_amount = int(total_supply / 10)
+
+    contract_id, contract_interface, contract_instance, abi = build_contract(contract_name="Base_Faucet_Token")
+    tx_receipt, tx_hash = deploy_contract(contract_instance, name, symbol, decimals, total_supply, faucet_amount)
     token = get_w3().eth.contract(address=tx_receipt.contractAddress, abi=abi)
     return token, tx_receipt
+
+
+def deploy_ethereum_oracle_test_contract(price):
+    """
+    Deploys a new test contract for ethereum oracles
+    """
+    contract_id, contract_interface, contract_instance, abi = build_contract(contract_name="TestOracle")
+    tx_receipt, tx_hash = deploy_contract(contract_instance, price)
+    contract = get_w3().eth.contract(address=tx_receipt.contractAddress, abi=abi)
+    contract_address = tx_receipt.contractAddress
+    transaction = get_w3().eth.get_transaction(tx_hash)
+    block = get_w3().eth.get_block(transaction.blockNumber)
+    return abi, contract, contract_address, block
 
 
 def remove_node_from_multisig_contract(to_remove, alt_address=None):

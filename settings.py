@@ -19,6 +19,7 @@ import pathlib
 import logging
 import toml
 from web3 import Web3
+import uuid
 
 # Below values should keep default values for local testing(e.g. with pyCharm)
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -59,6 +60,7 @@ INVALID_TEST_PROPOSAL_ID = "b87b72b13c426cabb4fe929586dfd5eb3dd3b30ed0461269afc1
 VEGAWALLET_BIN = f"{NETWORK_HOME_PATH}/.."
 GLOBAL_REWARDS_ACCOUNT_NUMBER = "0000000000000000000000000000000000000000000000000000000000000000"
 PROPOSAL_BASE_TIME = int(os.getenv("PROPOSAL_BASE_TIME", 4))
+TEST_ORACLE_SOL_SOURCE = pathlib.Path(f"{ROOT_DIR}/modules/networkMod", "TestOracle.sol")
 DATANODE_HISTORY_TABLES = [
     "blocks",
     "balances",
@@ -251,6 +253,10 @@ def good_wallet_pass():
     return get_base_url()["walletpass"]
 
 
+def get_default_order_ref():
+    return f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
+
+
 api_v2_url = "/api/v2"
 
 ERC20_CONTRACT_ADDRESS_FILE = pathlib.Path(os.getenv("SMART_CONTRACTS_ADDRESSES", SMART_CONTRACTS_ADDR_DEFAULT))
@@ -362,6 +368,52 @@ statusDict = {
     "Parked": {
         "Val": vega_pb2.Order.Status.STATUS_PARKED,
         "Name": vega_pb2.Order.Status.Name(vega_pb2.Order.Status.STATUS_PARKED),
+    },
+}
+
+stopOrderStatusDict = {
+    "Unspecified": {
+        "Val": vega_pb2.StopOrder.Status.STATUS_UNSPECIFIED,
+        "Name": vega_pb2.StopOrder.Status.Name(vega_pb2.StopOrder.Status.STATUS_UNSPECIFIED),
+    },
+    "Stopped": {
+        "Val": vega_pb2.StopOrder.Status.STATUS_STOPPED,
+        "Name": vega_pb2.StopOrder.Status.Name(vega_pb2.StopOrder.Status.STATUS_STOPPED),
+    },
+    "Pending": {
+        "Val": vega_pb2.StopOrder.Status.STATUS_PENDING,
+        "Name": vega_pb2.StopOrder.Status.Name(vega_pb2.StopOrder.Status.STATUS_PENDING),
+    },
+    "Expired": {
+        "Val": vega_pb2.StopOrder.Status.STATUS_EXPIRED,
+        "Name": vega_pb2.StopOrder.Status.Name(vega_pb2.StopOrder.Status.STATUS_EXPIRED),
+    },
+    "Cancelled": {
+        "Val": vega_pb2.StopOrder.Status.STATUS_CANCELLED,
+        "Name": vega_pb2.StopOrder.Status.Name(vega_pb2.StopOrder.Status.STATUS_CANCELLED),
+    },
+    "Rejected": {
+        "Val": vega_pb2.StopOrder.Status.STATUS_REJECTED,
+        "Name": vega_pb2.StopOrder.Status.Name(vega_pb2.StopOrder.Status.STATUS_REJECTED),
+    },
+    "Triggered": {
+        "Val": vega_pb2.StopOrder.Status.STATUS_TRIGGERED,
+        "Name": vega_pb2.StopOrder.Status.Name(vega_pb2.StopOrder.Status.STATUS_TRIGGERED),
+    },
+}
+
+expiryStrategyDict = {
+    "Unspecified": {
+        "Val": vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_UNSPECIFIED,
+        "Name": vega_pb2.StopOrder.ExpiryStrategy.Name(vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_UNSPECIFIED),
+    },
+    "Cancel": {
+        "Val": vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_CANCELS,
+        "Name": vega_pb2.StopOrder.ExpiryStrategy.Name(vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_CANCELS),
+    },
+    "Submit": {
+        "Val": vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_SUBMIT,
+        "Name": vega_pb2.StopOrder.ExpiryStrategy.Name(vega_pb2.StopOrder.ExpiryStrategy.EXPIRY_STRATEGY_SUBMIT),
     },
 }
 
@@ -629,6 +681,10 @@ accTypeDict = {
     "Holding": {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_HOLDING,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_HOLDING),
+    },
+    "Network_Treasury": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_NETWORK_TREASURY,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_NETWORK_TREASURY),
     },
 }
 
@@ -953,6 +1009,10 @@ busEventTypeDict = {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ORDER,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ORDER),
     },
+    "StopOrder": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_STOP_ORDER,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_STOP_ORDER),
+    },
     "ExpiredOrders": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_EXPIRED_ORDERS,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_EXPIRED_ORDERS),
@@ -1168,6 +1228,24 @@ gov_transfer_type_dict = {
     },
 }
 
+gov_market_state_update = {
+    "Unspecified": {
+        "Val": gov.MarketStateUpdateType.MARKET_STATE_UPDATE_TYPE_UNSPECIFIED,
+        "Name": gov.MarketStateUpdateType.Name(gov.MARKET_STATE_UPDATE_TYPE_UNSPECIFIED),
+    },
+    "Terminate": {
+        "Val": gov.MarketStateUpdateType.MARKET_STATE_UPDATE_TYPE_TERMINATE,
+        "Name": gov.MarketStateUpdateType.Name(gov.MARKET_STATE_UPDATE_TYPE_TERMINATE),
+    },
+    "Suspend": {
+        "Val": gov.MarketStateUpdateType.MARKET_STATE_UPDATE_TYPE_SUSPEND,
+        "Name": gov.MarketStateUpdateType.Name(gov.MARKET_STATE_UPDATE_TYPE_SUSPEND),
+    },
+    "Resume": {
+        "Val": gov.MarketStateUpdateType.MARKET_STATE_UPDATE_TYPE_RESUME,
+        "Name": gov.MarketStateUpdateType.Name(gov.MARKET_STATE_UPDATE_TYPE_RESUME),
+    },
+}
 
 network_params = "app_state.network_parameters"
 test_level_param_changes = "param_changes"

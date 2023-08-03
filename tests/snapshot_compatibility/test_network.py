@@ -30,6 +30,8 @@ def test_snapshot_produced():
     network_parameters = networkMod.core_network_parameters()
     snapshot_interval = int(network_parameters["snapshot.interval.length"])
 
+    # We cannot copy snapshots when network is still producing blocks because files may be vanished
+    wait_untill_network_is_stable(120)
     snapshots = get_snapshots_from_running_validator(pathlib.Path(nodes[0]["Vega"]["HomeDir"]))
 
     initial_snapshot = max([int(v["height"]) for v in snapshots])
@@ -48,10 +50,29 @@ def test_snapshot_produced():
 
     time.sleep(5.0)
 
+    # We cannot copy snapshots when network is still producing blocks because files may be vanished
+    wait_untill_network_is_stable(120)
     snapshots = get_snapshots_from_running_validator(pathlib.Path(nodes[0]["Vega"]["HomeDir"]))
     current_snapshot = max([int(v["height"]) for v in snapshots])
 
     assert initial_snapshot < current_snapshot, "No snapshot has been produced"
+
+
+def wait_untill_network_is_stable(timeout: float):
+    logging.info("Waiting untill network is stable")
+    timeout_left = int(timeout)
+    while is_network_producing_blocks() and timeout > 0:
+        logging.info(" ... still waiting")
+        timeout_left -= 1
+        time.sleep(1.0)
+
+
+def is_network_producing_blocks():
+    initial_height = int(networkMod.get_api_statistics(True)["statistics"]["blockHeight"])
+    time.sleep(5.0)
+    current_height = int(networkMod.get_api_statistics(True)["statistics"]["blockHeight"])
+
+    return initial_height < current_height
 
 
 def get_snapshots_from_running_validator(home_dir: pathlib.Path):

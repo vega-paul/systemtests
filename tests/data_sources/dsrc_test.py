@@ -13,6 +13,7 @@ from modules.marketTrad.marketsTrading import (
     get_market,
 )
 from modules.networkMod import networkMod
+from modules.oraclesMod import oracleMod
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
@@ -86,7 +87,7 @@ def test_oracle_settlement_filters(
     traders = o_traders[:2]
     term_key_name = "oracle.test.termination" + utils.stringRand(5)
     settl_key_name = "oracle.test.settlement" + utils.stringRand(5)
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_wallet_id=proposer,
         term_data_source_spec_type="external",
         term_key_name=term_key_name,
@@ -178,7 +179,7 @@ def test_common_roots_with_different_filters(
     traders = o_traders[:2]
     randomstring = utils.stringRand(5)
 
-    oracle1 = governMod.Oracle(
+    oracle1 = oracleMod.Oracle(
         term_wallet_id=proposer,
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination" + randomstring,
@@ -217,7 +218,7 @@ def test_common_roots_with_different_filters(
 
     # clone the above oracle, but with different filters
 
-    oracle2 = governMod.Oracle(
+    oracle2 = oracleMod.Oracle(
         term_wallet_id=proposer,
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination" + randomstring,
@@ -285,7 +286,7 @@ def test_oracle_update(context, o_proposer, o_traders, oracle_asset):
     traders = o_traders[:2]
     randomstring = utils.stringRand(5)
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_wallet_id=proposer,
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination" + randomstring,
@@ -363,7 +364,7 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
     traders = o_traders[:2]
     randomstring = utils.stringRand(5)
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_wallet_id=proposer,
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination" + randomstring,
@@ -447,7 +448,7 @@ def test_oracles_available_through_api(context, o_available_stakeholders, o_prop
     datasource_trader = o_traders[2]
     randomstring = utils.stringRand(5)
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_wallet_id=proposer,
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination" + randomstring,
@@ -498,7 +499,7 @@ def test_oracle_decimals_conversion(
     randomstring = utils.stringRand(5)
     init_bal_buy, init_bal_sell = get_balances(traders, asset=oracle_asset)
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_wallet_id=proposer,
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination" + randomstring,
@@ -574,7 +575,7 @@ def test_reject_data_source_without_active_references(context, o_proposer, oracl
 
     datasource_pubkey = context["pubkeys"][datasource_trader]
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_wallet_id=proposer,
         term_data_source_spec_type="external",
         term_key_name="oracle.test.termination",
@@ -633,7 +634,7 @@ def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_propos
     )[0]
     # create external oracle
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_wallet_id=oracle_signer,
         term_data_source_spec_type="external",
         term_key_name="trading.termination",
@@ -702,7 +703,7 @@ def test_oracle_spec_unregisters_after_trading_termination(context, o_proposer, 
     proposer = o_proposer
 
     # create external oracle
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_wallet_id=trader,
         term_data_source_spec_type="external",
         term_key_name="trading.termination",
@@ -762,7 +763,7 @@ def test_termination_and_settlement_in_one_message(context, o_proposer, o_trader
     proposer = o_proposer
 
     # Create external oracle
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_wallet_id=trader,
         term_data_source_spec_type="external",
         term_key_name="trading.termination",
@@ -807,7 +808,7 @@ def test_two_markets_with_same_datasource_with_different_termination_but_same_se
     timestamp = str(int(time.time() + 60))
     # create two oracles with the same settlement but different termination triggers
 
-    oracle1 = governMod.Oracle(
+    oracle1 = oracleMod.Oracle(
         term_wallet_id=traders[0],
         term_data_source_spec_type="external",
         term_filter_value=timestamp,
@@ -816,7 +817,7 @@ def test_two_markets_with_same_datasource_with_different_termination_but_same_se
         settle_filter_condition="GtThan",
     )
 
-    oracle2 = governMod.Oracle(
+    oracle2 = oracleMod.Oracle(
         term_wallet_id=traders[0],
         term_key_name="trading.termination",
         term_data_source_spec_type="external",
@@ -875,7 +876,7 @@ def test_zero_balance_trader_can_terminate_and_settle_market(context, o_proposer
     proposer = o_proposer
     # Test the case with external data source that uses the standard "trading.termination" key name for termination
 
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_wallet_id=trader[0],
         term_data_source_spec_type="external",
         term_key_name="trading.termination",
@@ -912,7 +913,7 @@ def test_zero_balance_trader_can_terminate_with_ext_source_using_key_for_interna
     termination_timestamp = str(int(time.time()) + time_delta)
 
     # attempt term and settle using an external timestamp based trigger
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_wallet_id=trader[0],
         term_filter_value=termination_timestamp,
         term_filter_condition="GtThan",
@@ -934,7 +935,7 @@ def test_zero_balance_trader_can_terminate_with_ext_source_using_key_for_interna
     wait_for_market_settled(market.id)
 
     # attempt term and settle using an external boolean based trigger
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="external",
         term_filter_value=True,
         term_key_name="oracle.test.termination",
@@ -955,7 +956,7 @@ def test_zero_balance_trader_can_terminate_with_ext_source_using_key_for_interna
     wait_for_market_settled(market.id)
 
     # attempt term and settle using an internal timestamp based trigger
-    oracle = governMod.Oracle(
+    oracle = oracleMod.Oracle(
         term_data_source_spec_type="internal",
         term_filter_value=int(time.time() + 50),
         term_wallet_id=trader[0],
@@ -996,7 +997,7 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
         logging.info(f"Proposing makret {m}")
         settl_key_name = "oracle.test.settlement" + utils.stringRand(5)
         oracles.append(
-            governMod.Oracle(
+            oracleMod.Oracle(
                 term_data_source_spec_type="external",
                 term_wallet_id=traders[m],
                 term_filter_value=str(time_interval[m]),
