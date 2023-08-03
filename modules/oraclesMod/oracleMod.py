@@ -387,8 +387,6 @@ class EthereumOracle(BaseOracle):
         settle_eth_call_confirmations: int = 2,
         settle_eth_call_normalisers: dict = None,
         term_eth_call_normalisers: dict = None,
-        term_key_name=None,
-        settle_key_name=None,
         term_filter_key_type="Boolean",
         term_block_trigger_time_increment: int = 1,  # default terminate contract block + 1
         settle_block_trigger_time_increment: int = 1,
