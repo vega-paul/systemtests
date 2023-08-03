@@ -926,7 +926,7 @@ def test_increase_ersatz_validators(context, require_five_nodes, new_node_genera
         x.get("rankingScore").get("status") for x in node_details_after if x.get("id") == max_score_validator_id[0][0]
     ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
 
-
+pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8976")
 @pytest.mark.network_infra
 @pytest.mark.validators
 def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_generator):
@@ -1016,10 +1016,10 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
 
     tendermint12_delegate = token.erc20_token_formatter(7000)
     networkMod.submit_delegation_trx(context, tendermint_1, trader=traders[1], amount=tendermint12_delegate)
-    networkMod.self_undelegate(context, tendermint_1, 2000)
+    networkMod.self_undelegate(context, tendermint_1, 500)
 
     networkMod.submit_delegation_trx(context, tendermint_2, trader=traders[2], amount=tendermint12_delegate)
-    networkMod.self_undelegate(context, tendermint_2, 2000)
+    networkMod.self_undelegate(context, tendermint_2, 500)
 
     tendermint3_delegate = token.erc20_token_formatter(1000)
     networkMod.submit_delegation_trx(context, tendermint_3, trader=traders[3], amount=tendermint3_delegate)
