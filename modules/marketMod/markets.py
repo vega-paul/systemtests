@@ -1,9 +1,8 @@
-
 from modules.assetsMod import astsMod
 from modules.networkMod import networkMod
 
 
-class FuturesMarket():
+class FuturesMarket:
     def __init__(self, proposal):
         super().__init__()
         self._proposal = proposal
@@ -21,12 +20,8 @@ class FuturesMarket():
 
     def min_lp_commitment(self):
         minLpStakeQuantumMultiple = networkMod.get_network_param(
-        "market.liquidityProvision.minLpStakeQuantumMultiple"
-    ).network_parameter.value
+            "market.liquidityProvision.minLpStakeQuantumMultiple"
+        ).network_parameter.value
         quantum = self._get_asset_details()["details"]["quantum"]
 
         return int(quantum) * int(minLpStakeQuantumMultiple)
-        
-
-
-    
