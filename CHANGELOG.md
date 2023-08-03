@@ -286,4 +286,4 @@
 - [2370](https://github.com/vegaprotocol/system-tests/pull/2370) - fix one issue with test `test_rewards_after_rotation`
 - [2304](https://github.com/vegaprotocol/system-tests/pull/2304) - Add more successor markets tests: `0081-SUCM`
 - [2382](https://github.com/vegaprotocol/system-tests/pull/2382) - Add more successor markets tests: `0081-SUCM`
-- [2368](https://github.com/vegaprotocol/system-tests/issues/2368) - fix test for `0069-VCBS-073`
+- [2368](https://github.com/vegaprotocol/system-tests/issues/2368) - skip test for `0069-VCBS-073` until vega bug is resolved
