@@ -926,9 +926,10 @@ def test_increase_ersatz_validators(context, require_five_nodes, new_node_genera
         x.get("rankingScore").get("status") for x in node_details_after if x.get("id") == max_score_validator_id[0][0]
     ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
 
-pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8976")
+
 @pytest.mark.network_infra
 @pytest.mark.validators
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8976")
 def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_generator):
     """0069-VCBS-073
     Setup a network with 6 nodes (3 validators, 2 ersatz validators, 1 pending validator).
