@@ -929,6 +929,7 @@ def test_increase_ersatz_validators(context, require_five_nodes, new_node_genera
 
 @pytest.mark.network_infra
 @pytest.mark.validators
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8976")
 def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_generator):
     """0069-VCBS-073
     Setup a network with 6 nodes (3 validators, 2 ersatz validators, 1 pending validator).
@@ -949,10 +950,12 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
         keyChange="network.validators.ersatz.multipleOfTendermintValidators",
         valChange="0.8",
     )
+    token = network.Token()
+    min_stake = token.erc20_token_formatter(2000)
     governMod.param_change(
         context=context,
         keyChange="reward.staking.delegation.minimumValidatorStake",
-        valChange=str(2000 * 10**18),
+        valChange=str(min_stake),
     )
     governMod.param_change(context, keyChange="validators.epoch.length", valChange="20s")
 
@@ -995,39 +998,38 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
     pending_1 = pending[0].get("id")
     logging.info(f"id: {pending_1=}")
 
-    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=2000, already_scaled=False)
-    utils.pause_until_new_epoch()
-    networkMod.log_nodes_scores("node details after delegating 2000 each")
+    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=min_stake, already_scaled=True)
 
+    deposit_amount = token.erc20_token_formatter(12000)
     traders = [
         r[0]
         for r in networkMod.stakeholders(
-            context, force_new=True, stakeholder_type=("promotions_trader", 5, 70000 * 10**18)
+            context, force_new=True, stakeholder_type=("promotions_trader", 5, deposit_amount)
         )
     ]
 
-    networkMod.submit_delegation_trx(
-        context, ersatz_1, trader=context["promotions_trader"][0][0], amount=10000 * 10**18
-    )
-    networkMod.self_undelegate(context, ersatz_1, 1000)
-    networkMod.submit_delegation_trx(
-        context, tendermint_1, trader=context["promotions_trader"][1][0], amount=7000 * 10**18
-    )
-    networkMod.self_undelegate(context, tendermint_1, 500)
-    networkMod.submit_delegation_trx(
-        context, tendermint_2, trader=context["promotions_trader"][2][0], amount=7000 * 10**18
-    )
-    networkMod.self_undelegate(context, tendermint_2, 500)
-    networkMod.submit_delegation_trx(
-        context, tendermint_3, trader=context["promotions_trader"][3][0], amount=1000 * 10**18
-    )
-    networkMod.submit_delegation_trx(
-        context, ersatz_2, trader=context["promotions_trader"][4][0], amount=6000 * 10**18
-    )
+    utils.pause_until_new_epoch()
+    networkMod.log_nodes_scores("node details after delegating 2000 each")
 
-    networkMod.log_nodes_scores("node details after bulk delegations")
+    ersats1_delegate = token.erc20_token_formatter(10000)
+    networkMod.submit_delegation_trx(context, ersatz_1, trader=traders[0], amount=ersats1_delegate)
+    networkMod.self_undelegate(context, ersatz_1, 1000)
+
+    tendermint12_delegate = token.erc20_token_formatter(7000)
+    networkMod.submit_delegation_trx(context, tendermint_1, trader=traders[1], amount=tendermint12_delegate)
+    networkMod.self_undelegate(context, tendermint_1, 500)
+
+    networkMod.submit_delegation_trx(context, tendermint_2, trader=traders[2], amount=tendermint12_delegate)
+    networkMod.self_undelegate(context, tendermint_2, 500)
+
+    tendermint3_delegate = token.erc20_token_formatter(1000)
+    networkMod.submit_delegation_trx(context, tendermint_3, trader=traders[3], amount=tendermint3_delegate)
+
+    ersats2_delegate = token.erc20_token_formatter(6000)
+    networkMod.submit_delegation_trx(context, ersatz_2, trader=traders[4], amount=ersats2_delegate)
 
     utils.pause_until_new_epoch()
+    networkMod.log_nodes_scores("node details after bulk delegations")
 
     networkMod.wait_for_node_status(node_id=ersatz_1, status="VALIDATOR_NODE_STATUS_PENDING")
 
@@ -1047,6 +1049,7 @@ def test_ersatz_validators_ownstake(context, require_five_nodes, new_node_genera
         ersatz_2_status == "VALIDATOR_NODE_STATUS_TENDERMINT"
     ), f"ersatz_1 node with id: {ersatz_2} status is not VALIDATOR_NODE_STATUS_TENDERMINT"
 
+    utils.pause_until_new_epoch()
     networkMod.log_nodes_scores("node details second epoch")
 
 
