@@ -147,7 +147,7 @@ class Proposal:
         self.exception = None
         self.submit_only = False
         self._market_update_type = None
-        
+
     # @property
     # def market_update_type(self):
     #     return self._market_update_type
