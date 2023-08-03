@@ -38,6 +38,7 @@ def setup(context, proposer):
 
 @pytest.mark.network_infra
 @pytest.mark.network_params
+@pytest.mark.troubleshoot
 def test_network_parameters_queried(context):
     """
     All network parameter set in genesis.json can be queried and the values returned are the correct ones
