@@ -1985,19 +1985,12 @@ def traders(
     new_trader_set = new_trader_set
     deposit = deposit and not USE_CACHE
 
-    if isinstance(asset_to_deposit, list):
-        if isinstance(deposit_amount, (int, float)):
-            deposit_amount = [deposit_amount] * len(asset_to_deposit)
-        elif isinstance(deposit_amount, list):
-            assert len(asset_to_deposit) == len(deposit_amount), f"Unequal deposits and assets supplied"
-    # if not list and not None, convert to list
-    else:
-        asset_to_deposit = [asset_to_deposit] if asset_to_deposit is not None else None
-        deposit_amount = [deposit_amount] if deposit_amount is not None else None
+    asset_to_deposit, deposit_amount = convert_to_list(asset_to_deposit, deposit_amount)
 
     # Deposit = None is default, which means deposit if new, don't if old. In that case, leave the default
     # deposit amount.
     deposit_amount = 0 if deposit is False else deposit_amount
+
     if new_trader_set or trader_type not in context:
         logging.info(f"Trader processing - {count} new {trader_type} entities required")
         context[trader_type] = []
@@ -2023,26 +2016,49 @@ def traders(
         [context[trader_type].append(utils.setup_quick_user(context)[0]) for _ in range(create_count)]
 
     traders_to_top_up = context[trader_type][:count]
+
     if deposit and asset_to_deposit:
-        deposit_matrix = [
-            {"trader_id": t, "amount": d, "asset_name": a}
-            for a, d in zip(asset_to_deposit, deposit_amount)
-            for t in traders_to_top_up
-        ]
-
+        deposit_matrix = buid_deposit_matrix(asset_to_deposit, deposit_amount, traders_to_top_up)
         # create distinct assets from matrix if not in context
-        asset_matrix = {"asset_name": row["asset_name"] for row in deposit_matrix if row["asset_name"] not in context}
-        if len(asset_matrix) > 0:
-            asset_ids = utils.submit_to_pool(context, astsMod.create_asset, [asset_matrix])
-            for idx, asset in enumerate([asset_matrix]):
-                context[asset["asset_name"]] = asset_ids[idx]
-
+        create_assets(context, deposit_matrix)
         utils.submit_to_pool(context, astsMod.deposit_asset_by_name, deposit_matrix)
         logging.info(f"Trader processing - {deposit_matrix=}")
     else:
         logging.info(f"No deposit {deposit=} and asset {asset_to_deposit=}")
     logging.info(f"Trader processing - complete")
     return traders_to_top_up
+
+
+def convert_to_list(assets, deposit_amount):
+    if isinstance(assets, list):
+        if isinstance(deposit_amount, (int, float)):
+            deposit_amount = [deposit_amount] * len(assets)
+        elif isinstance(deposit_amount, list):
+            assert len(assets) == len(deposit_amount), f"Unequal deposits and assets supplied"
+    # if not list and not None, convert to list
+    else:
+        assets = [assets] if assets is not None else None
+        deposit_amount = [deposit_amount] if deposit_amount is not None else None
+    return assets, deposit_amount
+
+
+def buid_deposit_matrix(asset_to_deposit, deposit_amount, traders):
+    # create a deposit matrix
+    deposit_matrix = [
+        {"trader_id": t, "amount": d, "asset_name": a}
+        for a, d in zip(asset_to_deposit, deposit_amount)
+        for t in traders
+    ]
+    return deposit_matrix
+
+
+def create_assets(context, deposit_matrix):
+    # create distinct assets from matrix if not in context
+    asset_matrix = {"asset_name": row["asset_name"] for row in deposit_matrix if row["asset_name"] not in context}
+    if len(asset_matrix) > 0:
+        asset_ids = utils.submit_to_pool(context, astsMod.create_asset, [asset_matrix])
+        for idx, asset in enumerate([asset_matrix]):
+            context[asset["asset_name"]] = asset_ids[idx]
 
 
 def get_market_cumulative_trade_volume(market_id):
