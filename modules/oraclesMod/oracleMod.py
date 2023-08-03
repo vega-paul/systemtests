@@ -432,6 +432,9 @@ class EthereumOracle(BaseOracle):
         logging.info(f"Settle initial timestamp {self.eth_call_settle_trigger_initial_timestamp}")
 
         self.assign_signers()
+        self.create_specs()
+
+    def create_specs(self):
         self.settle_data_source_spec_type = "ethereum"
         self.term_data_source_spec_type = "ethereum"
         self.settle_spec = self.create_settlement_spec()
