@@ -791,7 +791,7 @@ def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_ti
             proposal_exception_expected="Spam",
         )
 
-        if "party is banned from submitting proposal until the earlier between" in proposal_response:
+        if "party is banned from submitting proposal until the earlier between" in proposal_response[1]:
             continue
         else:
             break

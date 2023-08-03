@@ -485,7 +485,7 @@ def test_submit_more_proposals_than_spam_protection_max_proposals(context, marke
     )
     logging.info(f"Parallel Proposal submission result is{proposal_results_1}")
     exception_count = sum(
-        "party has already submitted the maximum number of transactions of this type per epoch" in p
+        "party has already submitted the maximum number of transactions of this type per epoch" in p[1]
         for p in proposal_results_1
     )
     logging.info(f"Parallel Proposal submission Exception count is {exception_count}")
@@ -753,7 +753,7 @@ def test_submit_one_less_proposal_than_spam_protection_max_proposals(context, ma
     )
     logging.info(f"Parallel Proposal submission result is{proposal_results_1}")
     exception_count = sum(
-        "party has already submitted the maximum number of transactions of this type per epoch" in p
+        "party has already submitted the maximum number of transactions of this type per epoch" in p[1]
         for p in proposal_results_1
     )
     logging.info(f"Parallel Proposal submission Exception count is {exception_count}")
@@ -768,7 +768,7 @@ def test_submit_one_less_proposal_than_spam_protection_max_proposals(context, ma
     )
     logging.info(f"Parallel Proposal submission result is{proposal_results_1}")
     exception_count = sum(
-        "party has already submitted the maximum number of transactions of this type per epoch" in p
+        "party has already submitted the maximum number of transactions of this type per epoch" in p[1]
         for p in proposal_results_1
     )
     logging.info(f"Parallel Proposal submission Exception count is {exception_count}")
