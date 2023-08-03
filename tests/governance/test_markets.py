@@ -1199,6 +1199,7 @@ def test_parent_rejected_before_child_closes(context, proposer):
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.network_infra
+@pytest.mark.troubleshoot
 def test_successor_markets_snapshots(context, proposer, new_node_generator):
     """
     0081-SUCM-017 - After snapshot restart the successor (child) / parent market state is preserved where applicable inc. the LPs ELS
