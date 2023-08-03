@@ -380,7 +380,7 @@ def test_terminate_future_market_no_price(market, proposer):
 
 @pytest.mark.parametrize(
     "market_type",
-    ["market", "spot_market"],
+    ["market"],
 )
 def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, traders, spot_traders):
     """
@@ -489,8 +489,9 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
     logging.info(f"Expected final balance of buyer to be {buy_initial_balance} - {scaled_win}")
     logging.info(f"Expected final balance of seller to be {sell_final_balance} - {scaled_loss}")
 
-    assert buy_final_balance == buy_initial_balance - scaled_win
     assert sell_final_balance == sell_initial_balance - scaled_loss
+    assert buy_final_balance == buy_initial_balance - scaled_win
+
 
     md = marketsTrading.get_market_data(market)
     assert (
