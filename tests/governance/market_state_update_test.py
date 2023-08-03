@@ -5,6 +5,8 @@ import pytest
 
 import settings
 import tests.conftest
+from modules.acctsMod import accountsMod
+from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.marketTrad.marketsTrading import wait_for_trade
@@ -388,44 +390,68 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
     """
     # Move market state to auction
     if market_type == "market":
+        traders = traders[:-3]
         market = governMod.market(
             settings.context,
             create_new=True,
             price_monitoring_triggers={"horizon": 1, "probability": "0.99", "auctionExtension": 100},
         )
         ordersMod.reset_market(settings.context, market=market, state_reqd="TRADING_MODE_MONITORING_AUCTION")
+        market_details = marketsTrading.get_market(marketId=market)
+        market_settlement_asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+        buy_initial_balance, sell_initial_balance = accountsMod.get_balances(traders, asset=market_settlement_asset, type="General")
+
+        uncrossing_price=987
         _, _ = ordersMod.limit_order_submit(
             settings.context,
             market=market,
             side="Buy",
-            price=987,
+            price=uncrossing_price,
             trader=traders[0],
             tforce="GTC",
         )
         _, gtc_match_id = ordersMod.limit_order_submit(
-            settings.context, market=market, side="Sell", price=987, trader=traders[1], tforce="GTC"
+            settings.context, market=market, side="Sell", price=uncrossing_price, trader=traders[1], tforce="GTC"
         )
 
         marketsTrading.market_check(marketId=market, reqd_state="TRADING_MODE_MONITORING_AUCTION")
+
+
     else:
         spot_proposal = spotMod.SpotMarketProposal(
             price_mon_triggers={"horizon": 5, "auctionExtension": 10, "probability": "0.95"}
         )
         spot_proposal.propose(proposer)
         market = spotMod.SpotMarket.from_proposal(spot_proposal)
+        market.reset_market()
+        priced = 5000
         # submit order outside price mon boundary to force auction
         _, _ = ordersMod.limit_order_submit(
             settings.context,
             market=market.id,
             side="Buy",
-            price=5000,
+            price=priced,
             trader=spot_traders[0],
             tforce="GTC",
         )
         _, gtc_match_id = ordersMod.limit_order_submit(
-            settings.context, market=market.id, side="Sell", price=5000, trader=spot_traders[1], tforce="GTC"
+            settings.context, market=market.id, side="Sell", price=priced, trader=spot_traders[1], tforce="GTC"
         )
         marketsTrading.wait_for_market_state(market.id, "STATE_SUSPENDED")
+
+        priced=987
+        _, _ = ordersMod.limit_order_submit(
+            settings.context,
+            market=market.id,
+            side="Buy",
+            price=priced,
+            trader=spot_traders[0],
+            tforce="GTC",
+        )
+        _, gtc_match_id = ordersMod.limit_order_submit(
+            settings.context, market=market.id, side="Sell", price=priced, trader=spot_traders[1], tforce="GTC"
+        )
+        uncrossing_price = (5000 + 987) / 2
         market = market.id
 
     # now terminate - proceeds to close it using the final price - n/a for spot markets
@@ -439,7 +465,33 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
     market_trades = marketsTrading.GetTradesForMarket(marketId=market)
     trade = next((t for t in market_trades if t["sellOrder"] == gtc_match_id), None)
 
-    assert trade["price"] == str(marketsTrading.apply_market_precision(market=market, price=987))
+    maker_fee = 0
+    liq_fee = 148.05 #int(trade["buyerFee"]["liquidityFee"])
+    infra_fee = 0.4935 # int(trade["buyerFee"]["infrastructureFee"])
+    settle_price = 1000 # int(proposal_state_update.settle_price)
+    taker_fee = infra_fee + maker_fee + liq_fee
+    buy_side_win = 1 * (maker_fee + settle_price - uncrossing_price)
+    sell_side_loss = 1 * (taker_fee + settle_price - uncrossing_price)
+    scaled_win = astsMod.scale_to_asset_decimal_places(asset=market_settlement_asset, amount=buy_side_win)
+    scaled_loss = astsMod.scale_to_asset_decimal_places(asset=market_settlement_asset, amount=sell_side_loss)
+
+    assert trade["price"] == str(marketsTrading.apply_market_precision(market=market, price=uncrossing_price))
+
+    marketsTrading.wait_for_market_state(market, expected_state="STATE_CLOSED")
+
+    buy_final_balance, sell_final_balance = accountsMod.get_balances(traders, asset=market_settlement_asset, type="General")
+
+    logging.info(f"{trade=}")
+    logging.info(f"{buy_side_win=} {scaled_win=}")
+    logging.info(f"{sell_side_loss=} {scaled_loss=}")
+    logging.info(f"starting_balances={buy_initial_balance=}")
+    logging.info(f"ending_balances={sell_final_balance=}")
+    logging.info(f"Expected final balance of buyer to be {buy_initial_balance} - {scaled_win}")
+    logging.info(f"Expected final balance of seller to be {sell_final_balance} - {scaled_loss}")
+
+    assert buy_final_balance == buy_initial_balance - scaled_win
+    assert sell_final_balance == sell_initial_balance - scaled_loss
+
     md = marketsTrading.get_market_data(market)
     assert (
         md["lastTradedPrice"] == str(proposal_state_update.settle_price)

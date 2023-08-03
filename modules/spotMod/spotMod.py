@@ -186,6 +186,7 @@ class SpotMarket(BaseMarket):
         if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
             ordersMod.cancel_all_market_orders(self.context, self.id)
 
+        marketsTrading.market_check(self.id, reqd_state=state_reqd)
 
     def submit_price_orders_volume(self):
         self.auction_traders = marketsTrading.traders(
