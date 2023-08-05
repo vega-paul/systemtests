@@ -2254,7 +2254,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid(context, check_epoch
     _market1 = governMod.Market(
         context,
         market1_creator,
-        lp_provider=markets_lp_provider,
+        sla_provider=markets_lp_provider,
         assetId=context["USDT"],
     )
     _market1.propose(market1_creator)
@@ -2264,7 +2264,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid(context, check_epoch
     _market2 = governMod.Market(
         context,
         market2_creator,
-        lp_provider=markets_lp_provider,
+        sla_provider=markets_lp_provider,
         assetId=context["DAI"],
     )
     _market2.propose(market2_creator)
@@ -2554,7 +2554,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
     _market1 = governMod.Market(
         context,
         market1_creator,
-        lp_provider=markets_lp_provider,
+        sla_provider=markets_lp_provider,
         assetId=context["USDT"],
     )
     _market1.propose(market1_creator)
@@ -2564,7 +2564,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
     _market2 = governMod.Market(
         context,
         market2_creator,
-        lp_provider=markets_lp_provider,
+        sla_provider=markets_lp_provider,
         assetId=context["DAI"],
     )
     _market2.propose(market2_creator)
@@ -2853,7 +2853,7 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
     _market1 = governMod.Market(
         context,
         market1_creator,
-        lp_provider=markets_lp_provider,
+        sla_provider=markets_lp_provider,
         assetId=context["USDT"],
     )
     _market1.propose(market1_creator)
@@ -2862,7 +2862,7 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
     _market2 = governMod.Market(
         context,
         market2_creator,
-        lp_provider=markets_lp_provider,
+        sla_provider=markets_lp_provider,
         assetId=context["DAI"],
     )
     _market2.propose(market2_creator)
@@ -3099,7 +3099,7 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
     _market1 = governMod.Market(
         context,
         market1_creator,
-        lp_provider=markets_lp_provider,
+        sla_provider=markets_lp_provider,
         assetId=context["USDT"],
     )
     _market1.propose(market1_creator)

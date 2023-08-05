@@ -38,7 +38,7 @@ last_order_ref = None
 last_order_time = None
 
 api = apiMod.get_api()
-liq_prov = LiquidityProvider()
+
 
 
 def limit_order_submit(
@@ -339,7 +339,6 @@ def iceberg_order_submit(
     tforce=None,
     expireInSecs=None,
     pegRef=None,
-    pegOffset=None,
     confirm_order=True,
     confirm_status=None,
     confirm_datanode=False,
@@ -1903,9 +1902,9 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
     # ensure market exists on datanode
     marketsTrading.get_market(marketId)
 
-    # check LP state
-    lp = liq_prov.GetLiqProvOrders(context, live=False, marketId=marketId, max_wait=10)
-    liq_prov.log_and_check_lp_status(lp)
+    # # check LP state
+    # lp = LiquidityProvider.GetLiqProvOrders(context, live=False, marketId=marketId, max_wait=10)
+    # LiquidityProvider.log_and_check_lp_status(lp)
 
     logging.info(f"Lets now create orders to price price and liquidity {marketId}")
     order_profile_dict = [
@@ -1959,8 +1958,6 @@ def reset_market(
     keep_orders=False,
     recursive=False,
     asset_to_use="AssetID",
-    top_up_lp=True,
-    cancel_lps=True,
 ):
     md = marketsTrading.get_market_data(marketId=market)
     current_state = md["marketTradingMode"]
@@ -1969,13 +1966,6 @@ def reset_market(
     target_stake = md["targetStake"]
     lp_fee = md["liquidityProviderFeeShare"]
     logging.info(f"Current market data {current_state=} {market_state=} {target_stake=} {supplied_stake=} {lp_fee=}")
-
-    if cancel_lps:
-        # remove all additional LPs if added
-        liq_prov.cancel_additional_lps(context, market)
-
-    if top_up_lp:
-        liq_prov.top_up_default_lp_provider(context, market)
 
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
