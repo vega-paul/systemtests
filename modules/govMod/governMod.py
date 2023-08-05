@@ -21,6 +21,7 @@ import pytest
 from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
 
+from modules.marketMod.marketMod import FuturesMarket
 from modules.oraclesMod import oracleMod
 from vega import (
     governance_pb2 as gov,
@@ -1555,6 +1556,7 @@ class Market(Proposal):
         sla_providers_fee_calculation_time_step=1,
         sla_performance_hysteresis_epochs=1,  # issue with setting to 0
         sla_competition_factor="1",
+        sla_ref=None,
     ):
         super().__init__()
         self.liq_prov_hash = None
