@@ -140,6 +140,7 @@ class LiquidityProvider:
         if self.ref is None:
             self.ref = utils.stringRand(15)
         request_template.reference = self.ref
+
         return request_template
 
     def _get_lps(self, filter: LPOrdersFilter = LPOrdersFilter.MARKET, live=True, expected_count=0, max_wait=5):

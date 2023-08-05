@@ -21,6 +21,7 @@ import pytest
 from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
 
+from modules.marketMod.marketMod import FuturesMarket
 from modules.oraclesMod import oracleMod
 from vega import (
     governance_pb2 as gov,
@@ -1555,11 +1556,13 @@ class Market(Proposal):
         sla_providers_fee_calculation_time_step=1,
         sla_performance_hysteresis_epochs=1,  # issue with setting to 0
         sla_competition_factor="1",
+        sla_ref=None,
     ):
         super().__init__()
         self.liq_prov_hash = None
         self.quadratic_slippage_factor = quadratic_slippage_factor
         self.linear_slippage_factor = linear_slippage_factor
+        self.sla_price_range = sla_price_range
         self.liqProv = liqProv
         self.context = context
         self.closeTimeOffset = closeTimeOffset
@@ -1753,8 +1756,8 @@ class Market(Proposal):
                         quadratic_slippage_factor=str(self.quadratic_slippage_factor),
                         successor=successor,
                         liquidity_sla_parameters=mrkt.LiquiditySLAParameters(
-                            price_range=self.sla_price_range,
-                            commitment_min_time_fraction=self.sla_commitment_min_time_fraction,
+                            price_range=str(self.sla_price_range),
+                            commitment_min_time_fraction=str(self.sla_commitment_min_time_fraction),
                             providers_fee_calculation_time_step=self.sla_providers_fee_calculation_time_step,
                             performance_hysteresis_epochs=self.sla_performance_hysteresis_epochs,
                             sla_competition_factor=self.sla_competition_factor,
