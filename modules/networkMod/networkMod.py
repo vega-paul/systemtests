@@ -374,6 +374,7 @@ def deploy_ethereum_oracle_test_contract(price):
     """
     Deploys a new test contract for ethereum oracles
     """
+
     contract_id, contract_interface, contract_instance, abi = build_contract(contract_name="TestOracle")
     tx_receipt, tx_hash = deploy_contract(contract_instance, price)
     contract = get_w3().eth.contract(address=tx_receipt.contractAddress, abi=abi)

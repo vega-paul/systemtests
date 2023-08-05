@@ -23,6 +23,44 @@ from google.protobuf.struct_pb2 import Value
 api = apiMod.get_api()
 
 
+def test_oracle_split(proposer):
+    # data_source_term = oracleMod.DataSource(
+    #     term_wallet_id=proposer,
+    #     settle_wallet_id=proposer,
+    #     term_type="Internal",
+    #     settle_type="External",
+    # )
+
+    # oracle = oracleMod.EthereumOracle(
+    #     term_wallet_id=proposer,
+    #     settle_filter_value="5",
+    #     term_filter_condition="Integer",
+    #     term_block_trigger_time_increment=15,  # delay termination until contract block+term_block_trigger_increment
+    #     settle_block_trigger_time_increment=25,
+    # )
+    #
+    # term_time = time.time() + 30
+    # oracle = oracleMod.Oracle(
+    #     term_data_source_spec_type="internal",
+    #     term_filter_value=int(term_time),
+    #     term_filter_condition="GtThanEqual",
+    #     term_wallet_id=proposer,
+    #     settle_filter_value="1000",
+    #     settle_filter_condition="GtThanEqual",
+    # )
+    term_internal_data_source = oracleMod.DataSource().internal_term_spec(wallet_id=proposer)
+    data_source_external_settle = oracleMod.DataSource().external_settle_spec(wallet_id=proposer)
+
+
+    m = governMod.Market(
+        settings.context,
+        proposer,
+        data_source_term_spec=term_internal_data_source,
+        data_source_settle_spec=data_source_external_settle,
+    )
+    m.propose(proposer)
+
+
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.ethereum_oracles

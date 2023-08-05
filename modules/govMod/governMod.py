@@ -1706,6 +1706,8 @@ class Market(Proposal):
         linear_slippage_factor=0.01,
         submit_lp=True,
         oracle=None,
+        data_source_term_spec=None,
+        data_source_settle_spec=None,
         rationale_title="Market Proposal",
         rationale_description=f"Proposal submitted to enact a new Market",
         parent_market_id=None,
@@ -1734,21 +1736,30 @@ class Market(Proposal):
         self.price_monitoring_triggers = price_mon_triggers
         self.liq_monitoring_triggers = liq_mon_triggers
         self.maturity = maturity
-        self.oracle = oracle
         self.liq_prov = LiquidityProvider()
 
-        # setup default oracle specs
-        if self.oracle is None:
-            oracle = oracleMod.Oracle(
-                term_key_name="oracle.test.termination" + utils.stringRand(5),
-                term_filter_condition="Equals",
-                settle_key_name="oracle.test.settlement" + utils.stringRand(5),
-                settle_filter_condition="GtThanEqual",
-                settle_filter_value="0",
-                settlement_number_decimal_places=dec,
-                settle_wallet_id=proposer,
-            )
-            self.oracle = oracle
+        if all([spec is None for spec in [data_source_term_spec, data_source_settle_spec]]):
+
+            # setup default data source specs
+            self.term_spec = oracleMod.DataSource().internal_term_spec(wallet_id=proposer)
+            self.settle_spec =  oracleMod.DataSource().external_settle_spec(wallet_id=proposer)
+            # if self.oracle is None:
+            #     oracle = oracleMod.Oracle(
+            #         term_key_name="oracle.test.termination" + utils.stringRand(5),
+            #         term_filter_condition="Equals",
+            #         settle_key_name="oracle.test.settlement" + utils.stringRand(5),
+            #         settle_filter_condition="GtThanEqual",
+            #         settle_filter_value="0",
+            #         settlement_number_decimal_places=dec,
+            #         settle_wallet_id=proposer,
+            #     )
+            #     self.oracle = oracle
+        else:
+            self.term_spec = data_source_term_spec
+            self.settle_spec = data_source_settle_spec
+        self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
+                settlement_data_property=self.settle_spec.key_name, trading_termination_property=self.term_spec.key_name)
+
 
         self.ins_code = ins_code
         self.ins_name = ins_name
@@ -1816,18 +1827,18 @@ class Market(Proposal):
                 self.context,
                 self.assetId,
                 self.ins_quote,
-                settl_spec=oracle.settle_spec,
-                term_spec=oracle.term_spec,
-                binding_spec=oracle.binding_spec,
+                settl_spec=self.settle_spec.spec,
+                term_spec=self.term_spec.spec,
+                binding_spec=self.binding_spec,
             )
         elif self.product == "Future_test":
             self.fut = create_future_product(
                 self.context,
                 None,
                 self.ins_quote,
-                settl_spec=oracle.settle_spec,
-                term_spec=oracle.term_spec,
-                binding_spec=oracle.binding_spec,
+                settl_spec=self.settle_spec.spec,
+                term_spec=self.term_spec.spec,
+                binding_spec=self.binding_spec,
             )
         else:
             self.fut = None
