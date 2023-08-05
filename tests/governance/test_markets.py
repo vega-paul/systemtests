@@ -247,17 +247,17 @@ def test_user_precision_prices(context):
     )
     assert md["suppliedStake"] == str(
         astsMod.scale_to_asset_decimal_places(
-            asset=context["asset_precision_12"], amount=settings.default_lp_commitment
+            asset=context["asset_precision_12"], amount=settings.sla_default_commitment
         )
     )
     assert md["marketValueProxy"] == str(
         astsMod.scale_to_asset_decimal_places(
-            asset=context["asset_precision_12"], amount=settings.default_lp_commitment
+            asset=context["asset_precision_12"], amount=settings.sla_default_commitment
         )
     )
     assert md["liquidityProviderFeeShare"][0]["averageEntryValuation"] == str(
         astsMod.scale_to_asset_decimal_places(
-            asset=context["asset_precision_12"], amount=settings.default_lp_commitment
+            asset=context["asset_precision_12"], amount=settings.sla_default_commitment
         )
     )
 
@@ -1048,7 +1048,7 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
 
     # Propose a child and attempt to enact it
     child1 = Market(
-        context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5, submit_lp=False
+        context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5, sla_submit=False
     )
     child1.propose(proposer, state="Passed")
 
@@ -1063,7 +1063,7 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
         proposer=proposer,
         parent_market_id=parent.id,
         insurance_pool_fraction=0.5,
-        submit_lp=False,
+        sla_submit=False,
         enactTimeOffset=child_enactment_offset,
     )
     child2.propose(proposer, state="Passed")
@@ -1165,7 +1165,7 @@ def test_parent_rejected_before_child_closes(context, proposer):
         proposer=proposer,
         parent_market_id=parent.id,
         insurance_pool_fraction=0.5,
-        submit_lp=False,
+        sla_submit=False,
         closeTimeOffset=11,
         enactTimeOffset=12,
     )
@@ -1175,7 +1175,7 @@ def test_parent_rejected_before_child_closes(context, proposer):
         proposer=proposer,
         parent_market_id=parent.id,
         insurance_pool_fraction=0.5,
-        submit_lp=False,
+        sla_submit=False,
         closeTimeOffset=11,
         enactTimeOffset=12,
     )

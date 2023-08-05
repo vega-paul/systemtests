@@ -21,6 +21,7 @@ import pytest
 from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
 
+from modules.marketMod.marketMod import FuturesMarket
 from modules.oraclesMod import oracleMod
 from vega import (
     governance_pb2 as gov,
@@ -1498,8 +1499,6 @@ class Market(Proposal):
         scaling_factor=5,
         triggering_ratio=0.01,
         auction_extension=1,
-        lp_price_range=1.0,
-        lp_provider=None,
         quadratic_slippage_factor=0,
         linear_slippage_factor=0.01,
         submit_lp=True,
@@ -1508,18 +1507,22 @@ class Market(Proposal):
         rationale_description=f"Proposal submitted to enact a new Market",
         parent_market_id=None,
         insurance_pool_fraction=None,
-        sla_price_range="1",
-        sla_commitment_min_time_fraction="0.5",
+        sla_submit=True,
+        sla_provider=None,
+        sla_price_range=1.0,
+        sla_fee=0.3,
+        sla_commitment=None,
+        sla_commitment_min_time_fraction=0.99,
         sla_providers_fee_calculation_time_step=1,
         sla_performance_hysteresis_epochs=1,  # issue with setting to 0
         sla_competition_factor="1",
+        sla_ref=None,
     ):
         super().__init__()
-        self.submit_lp = submit_lp
         self.liq_prov_hash = None
         self.quadratic_slippage_factor = quadratic_slippage_factor
         self.linear_slippage_factor = linear_slippage_factor
-        self.lp_price_range = lp_price_range
+        self.lp_price_range = sla_price_range
         self.liqProv = liqProv
         self.cmt_amnt = 0
         self.context = context
@@ -1529,7 +1532,6 @@ class Market(Proposal):
         self.enact_time = enact_time
         self.assetId = assetId
         self.proposer = proposer
-        self.lp_provider = lp_provider
         self.rmod_ravp = rmod_ravp
         self.rmodp_r = rmodp_r
         self.rmodp_sgm = rmodp_sgm
@@ -1537,12 +1539,22 @@ class Market(Proposal):
         self.price_monitoring_triggers = price_mon_triggers
         self.liq_monitoring_triggers = liq_mon_triggers
         self.maturity = maturity
-        self.liq_prov = LiquidityProvider()
+        self.oracle = oracle
+        # self.liq_prov = LiquidityProvider()
+
+        self.sla_submit = sla_submit
+        self.sla_provider = sla_provider
         self.sla_price_range = sla_price_range
+        self.sla_fee = sla_fee
         self.sla_commitment_min_time_fraction = sla_commitment_min_time_fraction
         self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
         self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
         self.sla_competition_factor = sla_competition_factor
+        self.sla_ref = sla_ref if not None else utils.stringRand(15)
+        if sla_commitment is None:
+            self.sla_commitment = settings.sla_default_commitment
+        else:
+            self.sla_commitment = sla_commitment
 
         self.perp = None
         self.fut = None
@@ -1583,37 +1595,38 @@ class Market(Proposal):
             # Utility function grabs default asset from context, or creates if necessary.
             self.assetId = astsMod.create_asset(context)
 
-        if self.liqProv is None:
-            logging.info(f"Will build and supply default liqProv")
-            self.liqProv = LiquidityProvider().build_liq_profile(self.assetId)
-        else:
-            # use custom liq profile whatever provided
-            if self.liqProv != {}:
-                logging.info(f"Custom liqProv supplied")
-                lp_keys = ["assetId", "provider", "commitment", "fee", "buy_shape", "sell_shape"]
+        # if self.liqProv is None:
+        #     logging.info(f"Building default SLA")
+        #
+        #     self.liqProv = LiquidityProvider().build_liq_profile(self.assetId)
+        # else:
+        #     # use custom liq profile whatever provided
+        #     if self.liqProv != {}:
+        #         logging.info(f"Custom liqProv supplied")
+        #         lp_keys = ["assetId", "provider", "commitment", "fee", "buy_shape", "sell_shape"]
+        #
+        #         # check structure supplied for unexpected keys
+        #         if not all([key in lp_keys for key in self.liqProv]):
+        #             raise AssertionError(f"Custom liqprov structure incorrect - example {settings.example_liqprov()}")
+        #
+        #         # pass supplied liq_prov therough liqprov formatter to format shapes
+        #         # takes dict and list ->list[list]
+        #
+        #         self.liqProv = self.liq_prov.build_liq_profile(
+        #             self.liqProv.get("assetId", self.assetId),
+        #             commitment=self.liqProv.get("commitment", None),
+        #             fee=self.liqProv.get("fee", None),
+        #             sell_shape=self.liqProv.get("sell_shape", None),
+        #             buy_shape=self.liqProv.get("buy_shape", None),
+        #         )
+        #     else:
+        #         logging.info(f"No liq provision required for this proposal")
 
-                # check structure supplied for unexpected keys
-                if not all([key in lp_keys for key in self.liqProv]):
-                    raise AssertionError(f"Custom liqprov structure incorrect - example {settings.example_liqprov()}")
-
-                # pass supplied liq_prov therough liqprov formatter to format shapes
-                # takes dict and list ->list[list]
-
-                self.liqProv = self.liq_prov.build_liq_profile(
-                    self.liqProv.get("assetId", self.assetId),
-                    commitment=self.liqProv.get("commitment", None),
-                    fee=self.liqProv.get("fee", None),
-                    sell_shape=self.liqProv.get("sell_shape", None),
-                    buy_shape=self.liqProv.get("buy_shape", None),
-                )
-            else:
-                logging.info(f"No liq provision required for this proposal")
-
-        if len(self.liqProv) > 0:
-            self.cmt_amnt = self.liqProv.get("commitment")
-            self.lpfee = self.liqProv.get("fee")
-            self.lp_buys = self.liqProv.get("buy_shape")
-            self.lp_sells = self.liqProv.get("sell_shape")
+        # if len(self.liqProv) > 0:
+        #     self.cmt_amnt = self.liqProv.get("commitment")
+        #     self.lpfee = self.liqProv.get("fee")
+        #     self.lp_buys = self.liqProv.get("buy_shape")
+        #     self.lp_sells = self.liqProv.get("sell_shape")
 
         if self.maturity is None:
             fmt = "%Y-%m-%dT%H:%M:%SZ"
@@ -1700,14 +1713,61 @@ class Market(Proposal):
             vote_exception_expected,
             submit_only,
         )
+
+        # proposal made - build and submit SLA
+
         if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED"] and not self.spam_expected:
             if not self.exception and not self.wallet_exception:
-                if not self.submit_only and self.submit_lp:
-                    logging.info(f"Proposal Enacted - now submitting liquidity provision order")
-                    # only submit liquidity if required state is not a rejection or decline
-                    if self.cmt_amnt > 0:
-                        self.submit_liquidity_provision()
-                    return
+                if not self.submit_only and self.sla_submit:
+                    logging.info(f"Proposal Enacted - submitting SLA")
+                    # only submit SLA if required state is not a rejection or decline
+
+                    futures_market = FuturesMarket(self)
+                    sla_trader = self.sla_provider if self.sla_provider is not None else self.proposer
+                    self.commitment_reqd = settings.sla_default_commitment
+                    liquidity_provider = LiquidityProvider(
+                        asset_id=self.assetId, market_id=self.id, trader=sla_trader, commit_amount=self.commitment_reqd, fee=self.sla_fee
+                    )
+                    liquidity_provider.new_provision()
+                    assert liquidity_provider.get_lp_orders_by_market_reference()["status"] == "STATUS_ACTIVE"
+                    # When LP is committed they are obliged to provide liquidity equal to their commitment size on both sides of the order book
+
+                    order_price = 1
+                    total_size = self.commitment_reqd
+                    minimum_visible_size = int((self.commitment_reqd / order_price) * settings.sla_visible_order_price_percent)
+                    peak_size = int((self.commitment_reqd / order_price) * settings.sla_peak_size_multipler_percent)
+
+                    order_profile_dict = [
+                        {
+                            "market": self.id,
+                            "size": total_size,
+                            "minimum_visible_size": minimum_visible_size,
+                            "peak_size": peak_size,
+                            "price": order_price,
+                            "side": "Buy",
+                            "trader": sla_trader,
+                            "tforce": "GTC",
+                            "already_scaled": False,
+
+                        },
+                        {
+                            "market": self.id,
+                            "size": total_size,
+                            "minimum_visible_size": minimum_visible_size,
+                            "peak_size": peak_size,
+                            "price": order_price,
+                            "side": "Sell",
+                            "trader": sla_trader,
+                            "tforce": "GTC",
+                            "already_scaled": False,
+
+                        },
+                    ]
+                    utils.submit_to_pool(self.context, ordersMod.iceberg_order_submit, order_profile_dict)
+
+                    # if self.cmt_amnt > 0:
+                    #     self.submit_liquidity_provision()
+                    # return
 
     def generate_submission(self):
         successor = None
@@ -1742,8 +1802,8 @@ class Market(Proposal):
                         quadratic_slippage_factor=str(self.quadratic_slippage_factor),
                         successor=successor,
                         liquidity_sla_parameters=mrkt.LiquiditySLAParameters(
-                            price_range=self.sla_price_range,
-                            commitment_min_time_fraction=self.sla_commitment_min_time_fraction,
+                            price_range=str(self.sla_price_range),
+                            commitment_min_time_fraction=str(self.sla_commitment_min_time_fraction),
                             providers_fee_calculation_time_step=self.sla_providers_fee_calculation_time_step,
                             performance_hysteresis_epochs=self.sla_performance_hysteresis_epochs,
                             sla_competition_factor=self.sla_competition_factor,
@@ -1764,8 +1824,8 @@ class Market(Proposal):
         #
         # setup/topup lp_provider if provided
         #
-        if self.lp_provider is not None:
-            lp_provider = self.lp_provider
+        if self.sla_provider is not None:
+            lp_provider = self.sla_provider
         else:
             lp_provider = self.proposer
 

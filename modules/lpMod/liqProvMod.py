@@ -5,6 +5,7 @@ import uuid
 from google.protobuf.json_format import MessageToDict
 from google.protobuf.json_format import MessageToJson
 
+import settings
 from modules.apiMod import apiMod
 from decorators import timefunc
 from modules.assetsMod import astsMod
@@ -17,14 +18,18 @@ from modules.utils.enums import LPOrdersFilter
 from modules.walletMod import walletsMod
 from vega import vega_pb2 as vega
 from vega.commands.v1 import commands_pb2 as cmd
-from settings import peggOrdRef, INVALID_TEST_ASSET_ID, default_lp_commitment, get_context, liqProvisionDict
+from settings import peggOrdRef, INVALID_TEST_ASSET_ID, sla_default_commitment, get_context, liqProvisionDict
 
 
 class LiquidityProvider:
-    def __init__(self, marketId=None, trader=None, commit_amount=None, fee=None, ref=None):
+    def __init__(self, asset_id, market_id=None, trader=None, commit_amount=None, fee=None, ref=None, already_scaled=False):
         self._api = apiMod.get_api()
-        self.marketId = marketId
+        self.marketId = market_id
         self.trader = trader
+        if commit_amount is None:
+            commit_amount = settings.sla_default_commitment
+        if not already_scaled:
+            commit_amount = astsMod.scale_to_asset_decimal_places(asset_id, commit_amount)
         self.commit_amount = str(commit_amount)
         self.fee = str(fee)
         self.ref = ref
@@ -92,8 +97,9 @@ class LiquidityProvider:
         request_template.commitment_amount = self.commit_amount
         request_template.fee = self.fee
 
-        if self.ref is not None:
-            request_template.reference = self.ref
+        if self.ref is None:
+            self.ref = utils.stringRand(15)
+        request_template.reference = self.ref
 
         return request_template
 
@@ -141,11 +147,11 @@ class LiquidityProvider:
         else:
             return lp_orders
 
-    def new_provision(self, ref=None, error_msg=None):
+    def new_provision(self, error_msg=None):
         request_template = cmd.LiquidityProvisionSubmission()
         request = self._build_request(request_template)
         logging.info(
-            f"New liquidity provision request {self.marketId=} {self.trader=} {self.commit_amount=} {self.fee=} {ref=}"
+            f"New liquidity provision request {self.marketId=} {self.trader=} {self.commit_amount=} {self.fee=} {self.ref=}"
         )
 
         req = {"liquidityProvisionSubmission": MessageToDict(request, including_default_value_fields=True)}
@@ -220,7 +226,11 @@ class LiquidityProvider:
         return self._get_lp_orders(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
 
     def get_lp_orders_by_market_reference(self, live=True, expected_count=0, max_wait=5):
-        return self._get_lp_orders(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait)
+        lps = self._get_lp_orders(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait)
+        try:
+            return lps[0]["node"]
+        except KeyError or IndexError:
+            return []
 
     def get_lp_orders_by_market(self, live=True, expected_count=0, max_wait=5):
         return self._get_lp_orders(LPOrdersFilter.MARKET, live, expected_count, max_wait)
@@ -415,7 +425,7 @@ class LiquidityProvider:
     ):
         # shape=proportion, reference, offset
         assert assetId is not None
-        commitment = default_lp_commitment if commitment is None else commitment
+        commitment = sla_default_commitment if commitment is None else commitment
         fee = "0.3" if fee is None else fee
         sell_shape = (
             [{"proportion": 13, "reference": "bestOfferPrice", "offset": 1}] if sell_shape is None else sell_shape
@@ -579,3 +589,12 @@ class LiquidityProvider:
             lp_trader = utils.inverse_trader_lookup(context, lp["partyId"])
             self.LiqProvisionCancellation(context, lp_trader, marketId=marketId)
         return default_lp
+
+
+def min_lp_commitment(asset_id):
+    minLpStakeQuantumMultiple = networkMod.get_network_param(
+        "market.liquidityProvision.minLpStakeQuantumMultiple"
+    ).network_parameter.value
+
+    quantum = astsMod.get_asset_by_id(asset_id)["details"]["quantum"]
+    return int(quantum) * int(minLpStakeQuantumMultiple)
