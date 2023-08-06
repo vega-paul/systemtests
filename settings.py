@@ -46,6 +46,7 @@ MAINNET_GENESIS_FILE = pathlib.Path(f"{ROOT_DIR}/vegacapsule/net_configs/mainnet
 RESUME_CP_DIR = pathlib.Path(f"{NETWORK_HOME_PATH}/checkpoint")
 USE_CACHE = os.getenv("USE_CACHE", "").lower() == "true"
 VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")
+SLOW_BLOCK_LIMIT = float(os.getenv("SLOW_BLOCK_LIMIT", 2))
 VEGA_BIN = os.getenv("VEGA_BIN", f"{NETWORK_HOME_PATH}/../vega")
 VEGATOOLS_BIN = os.getenv("VEGATOOLS_BIN", f"{NETWORK_HOME_PATH}/../vegatools")
 # Details about the wallet-service
