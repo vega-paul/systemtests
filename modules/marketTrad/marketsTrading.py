@@ -2147,7 +2147,7 @@ def wait_for_successor_window_passed(market_id):
     else:
         raise AssertionError(f"Function doesn't know how to measure in current state: {state}")
     close_time_string = utils.get_vegatime_for_block_event(event)
-    close_time = utils.vega_time_to_timetstamp(close_time_string)
+    close_time = utils.vega_time_to_timestamp(close_time_string)
     window_expire_time = close_time + window_length
     logging.info(f"Successor window expires in {int(time.time()-window_expire_time)}. Waiting...")
     assert (
