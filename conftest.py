@@ -111,7 +111,9 @@ def check_for_slow_block_times():
             err_strings.extend([f"{d['block_number']}: {d['date']} ({d['gap']} secs)" for d in block_info])
             return "\n".join(err_strings)
     except:
-        logging.exception(f"Unable to detect slow block times due to exception. Recording exception in failure message instead")
+        logging.exception(
+            f"Unable to detect slow block times due to exception. Recording exception in failure message instead"
+        )
         tb_string = "\n".join(traceback.format_exception(*sys.exc_info()))
         return f"Failed while checking for slow block times. Exception met was:\n{tb_string}"
 
