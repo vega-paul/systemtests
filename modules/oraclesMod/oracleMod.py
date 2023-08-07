@@ -29,7 +29,6 @@ class DataSource:
     def __init__(self):
         super(DataSource, self).__init__()
 
-
     def enrich_signers(self):
         # convert wallets to public keys if keys not supplied
         # can term and settle on diff keys
@@ -215,13 +214,26 @@ class DataSource:
         eth_initial_contract_price: int = 2,
         public_key=None,
         wallet_id=None,
-        **kwargs,
+        abi=None,
+        contract=None,
+        contract_address=None,
+        block=None,
     ):
         self.key_name = eth_key_name
+
         # Build and Deploy contract - only if not already
-        self.abi, self.contract, self.contract_address, self.block = networkMod.deploy_ethereum_oracle_test_contract(
-            eth_initial_contract_price
-        )
+        if abi is not None:
+            self.abi = abi
+            self.contract = contract
+            self.contract_address = contract_address
+            self.block = block
+        else:
+            (
+                self.abi,
+                self.contract,
+                self.contract_address,
+                self.block,
+            ) = networkMod.deploy_ethereum_oracle_test_contract(eth_initial_contract_price)
         self.eth_call_address = self.contract_address
         self.eth_call_abi = json.dumps(self.abi)
         self.eth_call_method = eth_call_method
@@ -295,22 +307,31 @@ class DataSource:
         eth_key_name="ethereum.oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
         eth_filter_condition: str = "GtThanEqual",
         eth_filter_key_type: object = "Integer",
-        eth_filter_value:str = "0",
+        eth_filter_value: str = "0",
         eth_call_method="getPrice",
         eth_call_args: str = None,
         eth_call_confirmations: int = 2,
         eth_call_normalisers: dict = None,
         eth_call_trigger_every: int = 0,
-        block_trigger_time_increment: int = 1,
-        initial_contract_price: int = 2,
+        eth_block_trigger_time_increment: int = 1,
+        eth_initial_contract_price: int = 2,
         settlement_number_decimal_places: int = 3,
+        contract_deployed=False,
+        abi=None,
+        contract=None,
+        contract_address=None,
+        block=None,
         public_key=None,
         wallet_id=None,
-        **kwargs,
     ):
-        self.abi, self.contract, self.contract_address, self.block = networkMod.deploy_ethereum_oracle_test_contract(
-            initial_contract_price
-        )
+
+        if not contract_deployed:
+            self.abi, self.contract, self.contract_address, self.block = networkMod.deploy_ethereum_oracle_test_contract(eth_initial_contract_price)
+        else:
+            self.abi = abi
+            self.contract = contract
+            self.contract_address = contract_address
+            self.block = block
         if eth_call_normalisers is None:
             self.eth_call_normalisers = {eth_key_name: "$[0]"}
         else:
@@ -320,7 +341,7 @@ class DataSource:
         self.eth_call_method = eth_call_method
         self.eth_call_args = eth_call_args
         self.eth_call_confirmations = eth_call_confirmations
-        self.eth_call_settle_trigger_initial_timestamp = self.block.timestamp + block_trigger_time_increment
+        self.eth_call_settle_trigger_initial_timestamp = self.block.timestamp + eth_block_trigger_time_increment
         self.eth_call_trigger_every = eth_call_trigger_every
         self.settlement_filters = None
         self.filter_key_type = eth_filter_key_type
@@ -336,10 +357,6 @@ class DataSource:
         return self
 
 
-
-
-
-
 class Oracle:
     def __init__(
         self,
@@ -350,7 +367,6 @@ class Oracle:
         term_filter_condition: str = "Equals",
         term_filter_key_type="Integer",
         term_filter_value=True,
-
         settle_type="External",
         settle_wallet_id: str = None,
         settle_public_key: str = None,
@@ -361,7 +377,6 @@ class Oracle:
         settlement_number_decimal_places: int = 3,
         open_oracle_keys=None,
         settlement_filters=None,
-
         eth_term_key_name="ethereum.oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10],
         eth_term_call_args: str = None,
         eth_term_call_method="getPrice",
@@ -373,10 +388,8 @@ class Oracle:
         eth_term_filter_value=True,
         eth_term_block_trigger_time_increment: int = 1,  # default terminate contract block + 1
         eth_initial_contract_price: int = 2,
-
-
         eth_settle_key_name="ethereum.oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
-        eth_settle_filter_value:str="0",
+        eth_settle_filter_value: str = "0",
         eth_settle_call_method="getPrice",
         eth_settle_call_args: str = None,
         eth_settle_call_confirmations: int = 2,
@@ -397,6 +410,12 @@ class Oracle:
 
         if type(term_filter_value) == bool:
             term_filter_key_type = "Boolean"
+
+        self.contract_deployed = False
+        self.abi = None
+        self.contract_address = None
+        self.contract = None
+        self.block = None
 
         term_data_source = DataSource()
         match self.term_type.upper():
@@ -433,6 +452,7 @@ class Oracle:
                     eth_block_trigger_time_increment=eth_term_block_trigger_time_increment,
                     eth_initial_contract_price=eth_initial_contract_price,
                 )
+                self.contract_deployed = True
             case _:
                 logging.info("term spec type not matched")
 
@@ -465,6 +485,11 @@ class Oracle:
                     eth_filter_condition=eth_settle_filter_condition,
                     eth_block_trigger_time_increment=eth_settle_block_trigger_time_increment,
                     eth_initial_contract_price=eth_initial_contract_price,
+                    contract_deployed=self.contract_deployed,
+                    abi = term_data_source.abi,
+                    contract = term_data_source.contract,
+                    contract_address = term_data_source.contract_address,
+                    block = term_data_source.block,
                 )
             case _:
                 logging.info("term spec type not matched")
@@ -550,6 +575,7 @@ class Oracle:
             source=source,
             exception_expected=exception_expected,
         )
+
 
 # class BaseOracle:
 #     """

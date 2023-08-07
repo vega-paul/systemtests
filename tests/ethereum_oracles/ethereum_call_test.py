@@ -39,9 +39,7 @@ def test_ethereum_oracle_settlement(proposer, asset):
         eth_settle_block_trigger_time_increment=20,
     )
 
-    _market1 = governMod.Market(
-        settings.context, proposer, oracle=oracle
-    )
+    _market1 = governMod.Market(settings.context, proposer, oracle=oracle)
     _market1.propose(proposer)
     ordersMod.reset_market(settings.context, _market1.id)
     termination_ds, settlement_ds = networkMod.get_data_sources(_market1.id)
@@ -107,16 +105,17 @@ def test_ethererum_oracle_amendment(proposer, asset):
     context = settings.context
     term_key_name = "oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10]
 
-    new_oracle = oracleMod.Oracle(term_type="Ethereum",
-                                  settle_type="Ethereum",
-                              # eth_term_call_trigger_every=1,
-                              # eth_term_block_trigger_time_increment=4,
-                              eth_term_call_normalisers={term_key_name: "false"},
-                              eth_term_key_name=term_key_name,
-                              eth_settle_filter_value="5",
-                              eth_settle_call_trigger_every=2,
-                              eth_settle_block_trigger_time_increment=5)
-
+    new_oracle = oracleMod.Oracle(
+        term_type="Ethereum",
+        settle_type="Ethereum",
+        # eth_term_call_trigger_every=1,
+        # eth_term_block_trigger_time_increment=4,
+        eth_term_call_normalisers={term_key_name: "false"},
+        eth_term_key_name=term_key_name,
+        eth_settle_filter_value="5",
+        eth_settle_call_trigger_every=2,
+        eth_settle_block_trigger_time_increment=5,
+    )
 
     change_oracle = oracleMod.Oracle(
         term_type="Ethereum",

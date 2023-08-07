@@ -1770,7 +1770,6 @@ class Market(Proposal):
             )
             self.oracle = oracle
 
-
         self.ins_code = ins_code
         self.ins_name = ins_name
         self.ins_base = ins_base
