@@ -669,18 +669,6 @@ class UpdateMarket(Proposal):
         rmod_tau=None,
         price_mon_triggers: dict | list = None,
         liq_mon_triggers: dict = None,
-        ds_settlement_data_source_type=None,
-        ds_settlement_key_name=None,
-        ds_settlement_key_type=None,
-        ds_settlement_condition=None,
-        ds_settlement_value=None,
-        ds_settlement_public_key=None,
-        ds_termination_data_source_type=None,
-        ds_termination_key_name=None,
-        ds_termination_condition=None,
-        ds_termination_value=None,
-        ds_termination_key_type=None,
-        ds_termination_public_key=None,
         product="Future",
         ins_quote="USD",
         time_window=None,  # core default
@@ -815,41 +803,52 @@ class UpdateMarket(Proposal):
         elif "insurancePoolFraction" in self.curr_market_details:
             self.insurance_pool_fraction = self.curr_market_details["insurancePoolFraction"]
 
-        # build termination spec from attributes (updated and current)
-        self.ds_settlement_data_source_type = ds_settlement_data_source_type
-        self.ds_settlement_key_name = ds_settlement_key_name
-        self.ds_settlement_key_type = ds_settlement_key_type
-        self.ds_settlement_condition = ds_settlement_condition
-        self.ds_settlement_value = ds_settlement_value
-        self.ds_settlement_public_key = ds_settlement_public_key
-        self.ds_termination_data_source_type = ds_termination_data_source_type
-        self.ds_termination_key_name = ds_termination_key_name
-        self.ds_termination_condition = ds_termination_condition
-        self.ds_termination_value = ds_termination_value
-        self.ds_termination_key_type = ds_termination_key_type
-        self.ds_termination_public_key = ds_termination_public_key
+        # # build termination spec from attributes (updated and current)
+        # self.ds_settlement_data_source_type = ds_settlement_data_source_type
+        # self.ds_settlement_key_name = ds_settlement_key_name
+        # self.ds_settlement_key_type = ds_settlement_key_type
+        # self.ds_settlement_condition = ds_settlement_condition
+        # self.ds_settlement_value = ds_settlement_value
+        # self.ds_settlement_public_key = ds_settlement_public_key
+        # self.ds_termination_data_source_type = ds_termination_data_source_type
+        # self.ds_termination_key_name = ds_termination_key_name
+        # self.ds_termination_condition = ds_termination_condition
+        # self.ds_termination_value = ds_termination_value
+        # self.ds_termination_key_type = ds_termination_key_type
+        # self.ds_termination_public_key = ds_termination_public_key
 
-        # build new specs from current/updated oracle data. If an oracle is supplied, just use that
-        # else use current oracle data and update with any supplied data
-        if oracle is None:
-            self.store_curr_settlement_data()
-            self.store_curr_termination_data()
-            self.apply_oracle_param_updates()
-
-            oracle = oracleMod.Oracle(
-                term_public_key=self.ds_termination_public_key,
-                term_data_source_spec_type=self.ds_termination_data_source_type,
-                term_filter_value=self.ds_termination_value,
-                term_filter_condition=self.ds_termination_condition,
-                term_key_name=self.ds_termination_key_name,
-                settle_public_key=self.ds_settlement_public_key,
-                settle_key_name=self.ds_settlement_key_name,
-                settle_filter_value=self.ds_settlement_value,
-                settle_filter_condition=self.ds_settlement_condition,
-                settle_filter_key_type=self.ds_settlement_key_type,
-                settlement_number_decimal_places=self.ds_settlement_number_decimal_places,
+        # if updated oracle object supplied then propose using contained specs
+        # else create default specs as per Market proposal
+        if oracle is not None:
+            self.oracle = oracle
+        else:
+            self.oracle = oracleMod.Oracle(
+                term_type="External",
+                term_wallet_id=proposer,
+                settle_type="External",
+                settlement_number_decimal_places=self.curr_market_details["decimalPlaces"],
+                settle_wallet_id=proposer,
             )
-        self.oracle = oracle
+
+        #     # self.store_curr_settlement_data()
+        #     # self.store_curr_termination_data()
+        #     # self.apply_oracle_param_updates()
+        #
+        #     oracle = oracleMod.Oracle(
+        #         term_public_key=self.ds_termination_public_key,
+        #         term_type=self.ds_termination_data_source_type,
+        #         term_filter_value=self.ds_termination_value,
+        #         term_filter_condition=self.ds_termination_condition,
+        #         term_key_name=self.ds_termination_key_name,
+        #         settle_type=self.ds_settlement_data_source_type,
+        #         settle_public_key=self.ds_settlement_public_key,
+        #         settle_key_name=self.ds_settlement_key_name,
+        #         settle_filter_value=self.ds_settlement_value,
+        #         settle_filter_condition=self.ds_settlement_condition,
+        #         settle_filter_key_type=self.ds_settlement_key_type,
+        #         settlement_number_decimal_places=self.ds_settlement_number_decimal_places,
+        #     )
+        # self.oracle = oracle
 
         self.ins_code = ins_code
         self.product = product
@@ -859,183 +858,201 @@ class UpdateMarket(Proposal):
             self.fut = update_future_product(
                 self.context,
                 self.ins_quote,
-                self.oracle.settle_spec,
-                self.oracle.term_spec,
+                self.oracle.settle_spec.spec,
+                self.oracle.term_spec.spec,
                 self.oracle.binding_spec,
             )
         else:
             self.fut = None
 
-    def apply_oracle_param_updates(
-        self,
-    ):
-        """
-        Builds class attributes for data source settlement and termination fields from any supplied attributes
-        Else uses current attributes
-        """
-
-        self.set_settlement_condition()
-        self.set_settlement_key_type()
-        self.ds_settlement_key_name = (
-            self.ds_settlement_key_name if self.ds_settlement_key_name is not None else self.curr_ds_settlement_key_name
-        )
-        self.ds_settlement_value = (
-            self.ds_settlement_value if self.ds_settlement_value is not None else self.curr_ds_settlement_value
-        )
-        self.ds_settlement_number_decimal_places = self.curr_ds_settlement_number_dps
-
-        self.ds_settlement_public_key = (
-            self.ds_settlement_public_key
-            if self.ds_settlement_public_key is not None
-            else self.curr_ds_settlement_public_key
-        )
-
-        # process termination spec updates
-
-        if self.ds_termination_data_source_type == "external":
-            self.ds_termination_public_key = (
-                self.ds_termination_public_key
-                if self.ds_termination_public_key is not None
-                else self.curr_ds_termination_public_key
-            )
-        else:
-            self.ds_termination_public_key = None
-
-        self.ds_termination_data_source_type = (
-            self.ds_termination_data_source_type
-            if self.ds_termination_data_source_type is not None
-            else self.curr_ds_termination_type
-        )
-        self.ds_termination_key_name = (
-            self.ds_termination_key_name
-            if self.ds_termination_key_name is not None
-            else self.curr_ds_termination_key_name
-        )
-        self.ds_termination_key_type = (
-            self.ds_termination_key_type
-            if self.ds_termination_key_type is not None
-            else self.curr_ds_termination_key_type
-        )
-        self.ds_termination_value = (
-            self.ds_termination_value
-            if self.ds_termination_value is not None
-            else self.curr_ds_termination_condition_value
-        )
-        self.set_termination_condition()
-
-    def store_curr_settlement_data(self):
-        self.curr_data_source_settlement = self.curr_market_details["tradableInstrument"]["instrument"]["future"][
-            "dataSourceSpecForSettlementData"
-        ]["data"]
-
-        logging.info(f"Current specs {self.curr_data_source_settlement=}")
-
-        # process settlement spec updates
-
-        self.curr_ds_settlement_type = "external" if "external" in self.curr_data_source_settlement else "internal"
-        self.curr_ds_settlement_key_name = self.curr_data_source_settlement["external"]["oracle"]["filters"][0]["key"][
-            "name"
-        ]
-        self.curr_ds_settlement_filters = self.curr_data_source_settlement[self.curr_ds_settlement_type]["oracle"][
-            "filters"
-        ][0]
-        self.curr_ds_settlement_key_type = self.curr_ds_settlement_filters["key"]["type"]
-        self.curr_ds_settlement_condition = self.curr_ds_settlement_filters["conditions"][0]["operator"]
-        self.curr_ds_settlement_value = self.curr_ds_settlement_filters["conditions"][0]["value"]
-        self.curr_ds_settlement_number_dps = self.curr_ds_settlement_filters["key"]["numberDecimalPlaces"]
-        self.curr_ds_settlement_public_key = self.curr_data_source_settlement["external"]["oracle"]["signers"][0][
-            "pubKey"
-        ]["key"]
-
-    def store_curr_termination_data(self):
-        self.curr_data_source_termination = self.curr_market_details["tradableInstrument"]["instrument"]["future"][
-            "dataSourceSpecForTradingTermination"
-        ]["data"]
-
-        logging.info(f"Current specs {self.curr_data_source_termination=}")
-
-        self.curr_ds_termination_type = "external" if "external" in self.curr_data_source_termination else "internal"
-        if self.curr_ds_termination_type == "external":
-            self.curr_ds_termination_filter = self.curr_data_source_termination[self.curr_ds_termination_type]["oracle"]
-            self.curr_ds_termination_key_name = self.curr_ds_termination_filter["filters"][0]["key"]["name"]
-            self.curr_ds_termination_key_type = self.curr_ds_termination_filter["filters"][0]["key"]["type"]
-            self.curr_ds_termination_condition_operator = self.curr_ds_termination_filter["filters"][0]["conditions"][
-                0
-            ]["operator"]
-            self.curr_ds_termination_condition_value = self.curr_ds_termination_filter["filters"][0]["conditions"][0][
-                "value"
-            ]
-            if self.curr_ds_termination_condition_value in ["True", "False"]:
-                self.curr_ds_termination_condition_value = ast.literal_eval(self.curr_ds_termination_condition_value)
-
-            self.curr_ds_termination_public_key = self.curr_data_source_termination["external"]["oracle"]["signers"][0][
-                "pubKey"
-            ]["key"]
-        else:
-            self.curr_ds_termination_key_name = self.curr_market_details["tradableInstrument"]["instrument"]["future"][
-                "dataSourceSpecBinding"
-            ]["tradingTerminationProperty"]
-            self.curr_ds_termination_key_type = "Timestamp"
-            self.curr_ds_termination_condition_operator = self.curr_data_source_termination["internal"]["time"][
-                "conditions"
-            ][0]["operator"]
-            self.curr_ds_termination_condition_value = self.curr_data_source_termination["internal"]["time"][
-                "conditions"
-            ][0]["value"]
-            self.curr_ds_termination_public_key = None  # internal termination pubkey is not applicable.
-
-    def set_settlement_condition(self):
-        if self.ds_settlement_condition is None:
-            check_ds_settlement_condition = self.curr_ds_settlement_condition
-            # find condition key
-            for key, value in oracleCondOper.items():
-                if check_ds_settlement_condition == value["Name"]:
-                    self.ds_settlement_condition = key
-                    break
-        else:
-            check_ds_settlement_condition = self.ds_settlement_condition
-            assert oracleCondOper[
-                check_ds_settlement_condition
-            ], f"Supplied oracle settlement condition is not a known condition {check_ds_settlement_condition}"
-            self.ds_settlement_condition = check_ds_settlement_condition
-
-        if self.ds_settlement_condition is None:
-            raise AssertionError(f"Supplied oracle condition is not a known condition {check_ds_settlement_condition}")
-
-    def set_settlement_key_type(self):
-        # Field Validation
-        assert self.ds_settlement_key_type in ["Timestamp", "Boolean", "Integer", None]
-
-        # convert external key types to internal for submitting
-        self.ds_settlement_key_type = (
-            self.ds_settlement_key_type if self.ds_settlement_key_type is not None else self.curr_ds_settlement_key_type
-        )
-        if self.ds_settlement_key_type == "TYPE_INTEGER":
-            self.ds_settlement_key_type = "Integer"
-        elif self.ds_settlement_key_type == "TYPE_BOOLEAN":
-            self.ds_settlement_key_type = "Boolean"
-        else:
-            raise AssertionError(
-                f"Supplied oracle condition key type cannot be converted to source type {self.ds_settlement_key_type}"
-            )
-
-    def set_termination_condition(self):
-        if self.ds_termination_condition is None:
-            check_ds_termination_condition = self.curr_ds_termination_condition_operator
-            # find condition key
-            for key, value in oracleCondOper.items():
-                if check_ds_termination_condition == value["Name"]:
-                    self.ds_termination_condition = key
-                    break
-        else:
-            check_ds_termination_condition = self.ds_termination_condition
-            assert oracleCondOper[
-                check_ds_termination_condition
-            ], f"Supplied oracle settlement condition is not a known condition {check_ds_termination_condition}"
-            self.ds_termination_condition = check_ds_termination_condition
-
-        if self.ds_termination_condition is None:
-            raise AssertionError(f"Supplied oracle condition is not a known condition {check_ds_termination_condition}")
+    # def apply_oracle_param_updates(
+    #     self,
+    # ):
+    #     """
+    #     Builds class attributes for data source settlement and termination fields from any supplied attributes
+    #     Else uses current attributes
+    #     """
+    #
+    #     self.set_settlement_condition()
+    #     self.set_settlement_key_type()
+    #     self.ds_settlement_key_name = (
+    #         self.ds_settlement_key_name if self.ds_settlement_key_name is not None else self.curr_ds_settlement_key_name
+    #     )
+    #     self.ds_settlement_value = (
+    #         self.ds_settlement_value if self.ds_settlement_value is not None else self.curr_ds_settlement_value
+    #     )
+    #     self.ds_settlement_number_decimal_places = self.curr_ds_settlement_number_dps
+    #
+    #     self.ds_settlement_data_source_type = (
+    #         self.ds_settlement_data_source_type
+    #         if self.ds_settlement_data_source_type is not None
+    #         else self.curr_ds_settlement_type
+    #     )
+    #
+    #     self.ds_settlement_public_key = (
+    #         self.ds_settlement_public_key
+    #         if self.ds_settlement_public_key is not None
+    #         else self.curr_ds_settlement_public_key
+    #     )
+    #
+    #     # process termination spec updates
+    #
+    #     if self.ds_termination_data_source_type == "external":
+    #         self.ds_termination_public_key = (
+    #             self.ds_termination_public_key
+    #             if self.ds_termination_public_key is not None
+    #             else self.curr_ds_termination_public_key
+    #         )
+    #     else:
+    #         self.ds_termination_public_key = None
+    #
+    #     self.ds_termination_data_source_type = (
+    #         self.ds_termination_data_source_type
+    #         if self.ds_termination_data_source_type is not None
+    #         else self.curr_ds_termination_type
+    #     )
+    #     self.ds_termination_key_name = (
+    #         self.ds_termination_key_name
+    #         if self.ds_termination_key_name is not None
+    #         else self.curr_ds_termination_key_name
+    #     )
+    #     self.ds_termination_key_type = (
+    #         self.ds_termination_key_type
+    #         if self.ds_termination_key_type is not None
+    #         else self.curr_ds_termination_key_type
+    #     )
+    #     self.ds_termination_value = (
+    #         self.ds_termination_value
+    #         if self.ds_termination_value is not None
+    #         else self.curr_ds_termination_condition_value
+    #     )
+    #     self.set_termination_condition()
+    #
+    # def store_curr_settlement_data(self):
+    #     self.curr_data_source_settlement = self.curr_market_details["tradableInstrument"]["instrument"]["future"][
+    #         "dataSourceSpecForSettlementData"
+    #     ]["data"]
+    #
+    #     logging.info(f"Current specs {self.curr_data_source_settlement=}")
+    #
+    #     # process settlement spec updates
+    #
+    #     self.curr_ds_settlement_type = "external" if "external" in self.curr_data_source_settlement else "internal"
+    #     if "ethOracle" in self.curr_data_source_settlement["external"]:
+    #         source_type = "ethOracle"
+    #         self.curr_ds_settlement_type = "ethereum"
+    #         self.curr_ds_settlement_public_key = None
+    #     else:
+    #         source_type = "oracle"
+    #         self.curr_ds_settlement_public_key = self.curr_data_source_settlement["external"][source_type]["signers"][
+    #             0
+    #         ]["pubKey"]["key"]
+    #
+    #     self.curr_ds_settlement_key_name = self.curr_data_source_settlement["external"][source_type]["filters"][0][
+    #         "key"
+    #     ]["name"]
+    #     self.curr_ds_settlement_filters = self.curr_data_source_settlement["external"][source_type]["filters"][0]
+    #     self.curr_ds_settlement_key_type = self.curr_ds_settlement_filters["key"]["type"]
+    #     self.curr_ds_settlement_condition = self.curr_ds_settlement_filters["conditions"][0]["operator"]
+    #     self.curr_ds_settlement_value = self.curr_ds_settlement_filters["conditions"][0]["value"]
+    #     self.curr_ds_settlement_number_dps = self.curr_ds_settlement_filters["key"]["numberDecimalPlaces"]
+    #
+    # def store_curr_termination_data(self):
+    #     self.curr_data_source_termination = self.curr_market_details["tradableInstrument"]["instrument"]["future"][
+    #         "dataSourceSpecForTradingTermination"
+    #     ]["data"]
+    #
+    #     logging.info(f"Current specs {self.curr_data_source_termination=}")
+    #
+    #     self.curr_ds_termination_type = "external" if "external" in self.curr_data_source_termination else "internal"
+    #     if self.curr_ds_termination_type == "external":
+    #         if "ethOracle" in self.curr_data_source_termination["external"]:
+    #             source_type = "ethOracle"
+    #             self.curr_ds_termination_type = "ethereum"
+    #             self.curr_ds_termination_public_key = None
+    #         else:
+    #             source_type = "oracle"
+    #             self.curr_ds_termination_public_key = self.curr_data_source_termination["external"][source_type][
+    #                 "signers"
+    #             ][0]["pubKey"]["key"]
+    #
+    #         self.curr_ds_termination_filter = self.curr_data_source_termination["external"][source_type]
+    #         self.curr_ds_termination_key_name = self.curr_ds_termination_filter["filters"][0]["key"]["name"]
+    #         self.curr_ds_termination_key_type = self.curr_ds_termination_filter["filters"][0]["key"]["type"]
+    #         self.curr_ds_termination_condition_operator = self.curr_ds_termination_filter["filters"][0]["conditions"][
+    #             0
+    #         ]["operator"]
+    #         self.curr_ds_termination_condition_value = self.curr_ds_termination_filter["filters"][0]["conditions"][0][
+    #             "value"
+    #         ]
+    #         if self.curr_ds_termination_condition_value in ["True", "False"]:
+    #             self.curr_ds_termination_condition_value = ast.literal_eval(self.curr_ds_termination_condition_value)
+    #
+    #     else:
+    #         self.curr_ds_termination_key_name = self.curr_market_details["tradableInstrument"]["instrument"]["future"][
+    #             "dataSourceSpecBinding"
+    #         ]["tradingTerminationProperty"]
+    #         self.curr_ds_termination_key_type = "Timestamp"
+    #         self.curr_ds_termination_condition_operator = self.curr_data_source_termination["internal"]["time"][
+    #             "conditions"
+    #         ][0]["operator"]
+    #         self.curr_ds_termination_condition_value = self.curr_data_source_termination["internal"]["time"][
+    #             "conditions"
+    #         ][0]["value"]
+    #         self.curr_ds_termination_public_key = None  # internal termination pubkey is not applicable.
+    #
+    # def set_settlement_condition(self):
+    #     if self.ds_settlement_condition is None:
+    #         check_ds_settlement_condition = self.curr_ds_settlement_condition
+    #         # find condition key
+    #         for key, value in oracleCondOper.items():
+    #             if check_ds_settlement_condition == value["Name"]:
+    #                 self.ds_settlement_condition = key
+    #                 break
+    #     else:
+    #         check_ds_settlement_condition = self.ds_settlement_condition
+    #         assert oracleCondOper[
+    #             check_ds_settlement_condition
+    #         ], f"Supplied oracle settlement condition is not a known condition {check_ds_settlement_condition}"
+    #         self.ds_settlement_condition = check_ds_settlement_condition
+    #
+    #     if self.ds_settlement_condition is None:
+    #         raise AssertionError(f"Supplied oracle condition is not a known condition {check_ds_settlement_condition}")
+    #
+    # def set_settlement_key_type(self):
+    #     # Field Validation
+    #     assert self.ds_settlement_key_type in ["Timestamp", "Boolean", "Integer", None]
+    #
+    #     # convert external key types to internal for submitting
+    #     self.ds_settlement_key_type = (
+    #         self.ds_settlement_key_type if self.ds_settlement_key_type is not None else self.curr_ds_settlement_key_type
+    #     )
+    #     if self.ds_settlement_key_type == "TYPE_INTEGER":
+    #         self.ds_settlement_key_type = "Integer"
+    #     elif self.ds_settlement_key_type == "TYPE_BOOLEAN":
+    #         self.ds_settlement_key_type = "Boolean"
+    #     else:
+    #         raise AssertionError(
+    #             f"Supplied oracle condition key type cannot be converted to source type {self.ds_settlement_key_type}"
+    #         )
+    #
+    # def set_termination_condition(self):
+    #     if self.ds_termination_condition is None:
+    #         check_ds_termination_condition = self.curr_ds_termination_condition_operator
+    #         # find condition key
+    #         for key, value in oracleCondOper.items():
+    #             if check_ds_termination_condition == value["Name"]:
+    #                 self.ds_termination_condition = key
+    #                 break
+    #     else:
+    #         check_ds_termination_condition = self.ds_termination_condition
+    #         assert oracleCondOper[
+    #             check_ds_termination_condition
+    #         ], f"Supplied oracle settlement condition is not a known condition {check_ds_termination_condition}"
+    #         self.ds_termination_condition = check_ds_termination_condition
+    #
+    #     if self.ds_termination_condition is None:
+    #         raise AssertionError(f"Supplied oracle condition is not a known condition {check_ds_termination_condition}")
 
     def generate_submission(self):
         submission = cmd.ProposalSubmission(
@@ -1738,27 +1755,20 @@ class Market(Proposal):
         self.maturity = maturity
         self.liq_prov = LiquidityProvider()
 
-        if all([spec is None for spec in [data_source_term_spec, data_source_settle_spec]]):
-
-            # setup default data source specs
-            self.term_spec = oracleMod.DataSource().internal_term_spec(wallet_id=proposer)
-            self.settle_spec =  oracleMod.DataSource().external_settle_spec(wallet_id=proposer)
-            # if self.oracle is None:
-            #     oracle = oracleMod.Oracle(
-            #         term_key_name="oracle.test.termination" + utils.stringRand(5),
-            #         term_filter_condition="Equals",
-            #         settle_key_name="oracle.test.settlement" + utils.stringRand(5),
-            #         settle_filter_condition="GtThanEqual",
-            #         settle_filter_value="0",
-            #         settlement_number_decimal_places=dec,
-            #         settle_wallet_id=proposer,
-            #     )
-            #     self.oracle = oracle
+        if oracle is not None:
+            self.oracle = oracle
+            self.term_spec = self.oracle.term_spec
+            self.settle_spec = self.oracle.settle_spec
+            self.binding_spec = self.oracle.binding_spec
         else:
-            self.term_spec = data_source_term_spec
-            self.settle_spec = data_source_settle_spec
-        self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
-                settlement_data_property=self.settle_spec.key_name, trading_termination_property=self.term_spec.key_name)
+            oracle = oracleMod.Oracle(
+                term_type="External",
+                term_wallet_id=proposer,
+                settle_type="External",
+                settlement_number_decimal_places=dec,
+                settle_wallet_id=proposer,
+            )
+            self.oracle = oracle
 
 
         self.ins_code = ins_code
@@ -1827,18 +1837,18 @@ class Market(Proposal):
                 self.context,
                 self.assetId,
                 self.ins_quote,
-                settl_spec=self.settle_spec.spec,
-                term_spec=self.term_spec.spec,
-                binding_spec=self.binding_spec,
+                settl_spec=self.oracle.settle_spec.spec,
+                term_spec=self.oracle.term_spec.spec,
+                binding_spec=self.oracle.binding_spec,
             )
         elif self.product == "Future_test":
             self.fut = create_future_product(
                 self.context,
                 None,
                 self.ins_quote,
-                settl_spec=self.settle_spec.spec,
-                term_spec=self.term_spec.spec,
-                binding_spec=self.binding_spec,
+                settl_spec=self.oracle.settle_spec.spec,
+                term_spec=self.oracle.term_spec.spec,
+                binding_spec=self.oracle.binding_spec,
             )
         else:
             self.fut = None

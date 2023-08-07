@@ -25,25 +25,10 @@ from vega.data.v1 import spec_pb2 as spec
 api = apiMod.get_api()
 
 
-class DataSourceTypes:
-    def __init__(self):
-        super().__init__()
-
-    def internal(self):
-        pass
-
-    def external(self):
-        pass
-
-    def ethereum(self):
-        pass
-
-
-
 class DataSource:
-
     def __init__(self):
         super(DataSource, self).__init__()
+
 
     def enrich_signers(self):
         # convert wallets to public keys if keys not supplied
@@ -75,12 +60,12 @@ class DataSource:
             normalisers.append(data_source.Normaliser(name=k, expression=v))
 
         eth_call_spec = data_source.EthCallSpec(
-            address=self.settle_eth_call_address,
-            abi=self.settle_eth_call_abi,
-            method=self.settle_eth_call_method,
-            args=self.settle_eth_call_args,
+            address=self.eth_call_address,
+            abi=self.eth_call_abi,
+            method=self.eth_call_method,
+            args=self.eth_call_args,
             trigger=eth_call_trigger,
-            required_confirmations=self.settle_eth_call_confirmations,
+            required_confirmations=self.eth_call_confirmations,
             normalisers=normalisers,
             filters=fltrs,
         )
@@ -95,16 +80,16 @@ class DataSource:
         eth_call_trigger = data_source.EthCallTrigger(time_trigger=eth_time_trigger)
 
         normalisers = []
-        for k, v in self.term_eth_call_normalisers.items():
+        for k, v in self.eth_call_normalisers.items():
             normalisers.append(data_source.Normaliser(name=k, expression=v))
 
         eth_call_spec = data_source.EthCallSpec(
-            address=self.term_eth_call_address,
-            abi=self.term_eth_call_abi,
+            address=self.eth_call_address,
+            abi=self.eth_call_abi,
             method=self.eth_call_method,
             args=self.eth_call_args,
             trigger=eth_call_trigger,
-            required_confirmations=self.term_eth_call_confirmations,
+            required_confirmations=self.eth_call_confirmations,
             normalisers=normalisers,
             filters=fltrs,
         )
@@ -159,12 +144,13 @@ class DataSource:
 
     def internal_term_spec(
         self,
-        wallet_id = None,
-        public_key = None,
+        wallet_id=None,
+        public_key=None,
         key_name: str = "vegaprotocol.builtin.timestamp",
         filter_condition: str = "Equals",
         filter_value=True,
         filter_key_type="Timestamp",
+        **kwargs,
     ):
         self.key_name = key_name
         self.wallet_id = wallet_id
@@ -185,18 +171,18 @@ class DataSource:
         self.spec = data_source.DataSourceDefinition(internal=internal_source_config)
         return self
 
-
-
     def external_term_spec(
         self,
-            wallet_id=None,
-            public_key=None,
+        wallet_id=None,
+        public_key=None,
         key_name: str = "external.test.termination_" + uuid.uuid4().hex.upper()[0:10],
         filter_condition: str = "Equals",
         filter_key_type="Integer",
         filter_value=True,
         open_oracle_keys=None,
+        **kwargs,
     ):
+        self.key_name = key_name
         self.wallet_id = wallet_id
         self.public_key = public_key
         self.enrich_signers()
@@ -211,57 +197,56 @@ class DataSource:
         fltrs = [fltr]
         data_source_spec_config = self.build_signers_for_spec(self.public_key, fltrs, open_oracle_keys)
         external_source_config = data_source.DataSourceDefinitionExternal(oracle=data_source_spec_config)
-        self.spec = orclSpecForTradingTermination = data_source.DataSourceDefinition(external=external_source_config)
+        self.spec = data_source.DataSourceDefinition(external=external_source_config)
         return self
 
     def ethereum_term_spec(
         self,
-            wallet_id=None,
-            public_key=None,
-        term_key_name="oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10],
+        eth_key_name="oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10],
         eth_call_method="getPrice",
         eth_call_args: str = None,
-        term_eth_call_confirmations: int = 2,
+        eth_call_confirmations: int = 2,
         eth_call_trigger_every: int = 0,
-        term_eth_call_normalisers: dict = None,
-        term_filter_key_type="Boolean",
-        term_filter_value=True,
-        term_block_trigger_time_increment: int = 1,  # default terminate contract block + 1
-        initial_contract_price: int = 2,
+        eth_call_normalisers: dict = None,
+        eth_filter_key_type="Boolean",
+        eth_filter_value=True,
+        eth_filter_condition="Equals",
+        eth_block_trigger_time_increment: int = 1,  # default terminate contract block + 1
+        eth_initial_contract_price: int = 2,
+        public_key=None,
+        wallet_id=None,
+        **kwargs,
     ):
-        self.wallet_id = wallet_id
-        self.public_key = public_key
-        self.enrich_signers()
+        self.key_name = eth_key_name
         # Build and Deploy contract - only if not already
         self.abi, self.contract, self.contract_address, self.block = networkMod.deploy_ethereum_oracle_test_contract(
-            initial_contract_price
+            eth_initial_contract_price
         )
-        self.term_eth_call_address = self.contract_address
-        self.term_eth_call_abi = json.dumps(self.abi)
+        self.eth_call_address = self.contract_address
+        self.eth_call_abi = json.dumps(self.abi)
         self.eth_call_method = eth_call_method
         self.eth_call_args = eth_call_args
-        self.term_eth_call_confirmations = term_eth_call_confirmations
-        self.term_filter_key_type = term_filter_key_type
-        self.term_filter_condition = "Equals"
+        self.eth_call_confirmations = eth_call_confirmations
+        self.filter_key_type = eth_filter_key_type
+        self.filter_condition = eth_filter_condition
+        self.filter_value = eth_filter_value
 
-        if term_eth_call_normalisers is None:
-            self.term_eth_call_normalisers = {term_key_name: "true"}
+        if eth_call_normalisers is None:
+            self.eth_call_normalisers = {eth_key_name: "true"}
         else:
-            self.term_eth_call_normalisers = term_eth_call_normalisers
+            self.eth_call_normalisers = eth_call_normalisers
 
         # must not trigger until after the block in which the contract has been deployed
-        self.eth_call_term_trigger_initial_timestamp = self.block.timestamp + term_block_trigger_time_increment
+        self.eth_call_term_trigger_initial_timestamp = self.block.timestamp + eth_block_trigger_time_increment
         self.eth_call_trigger_every = eth_call_trigger_every
 
         logging.info(f"Block timestamp {self.block.timestamp}")
         logging.info(f"Trigger initial timestamp {self.eth_call_term_trigger_initial_timestamp}")
 
-        cond = spec.Condition(
-            value=str(term_filter_value), operator=oracleCondOper.get(self.term_filter_condition)["Val"]
-        )
+        cond = spec.Condition(value=str(eth_filter_value), operator=oracleCondOper.get(self.filter_condition)["Val"])
         fltr = spec.Filter(key=spec.PropertyKey(), conditions=[cond])
-        fltr.key.name = term_key_name
-        fltr.key.type = oraclePropKeyType.get(self.term_filter_key_type)["Val"]
+        fltr.key.name = eth_key_name
+        fltr.key.type = oraclePropKeyType.get(self.filter_key_type)["Val"]
         fltrs = [fltr]
 
         eth_call_spec = self.build_eth_call_termination_spec(fltrs)
@@ -274,16 +259,19 @@ class DataSource:
 
     def external_settle_spec(
         self,
-            wallet_id=None,
-            public_key=None,
+        wallet_id=None,
+        public_key=None,
         filter_condition="GtThanEqual",
         filter_key_type="Integer",
         filter_value="0",
         key_name="oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
         settlement_number_decimal_places: int = 3,
-        open_oracle_keys: list = [],
+        open_oracle_keys=None,
         settlement_filters=None,
+        **kwargs,
     ):
+        if open_oracle_keys is None:
+            open_oracle_keys = []
         self.wallet_id = wallet_id
         self.public_key = public_key
         self.enrich_signers()
@@ -304,49 +292,264 @@ class DataSource:
 
     def ethereum_settle_spec(
         self,
-            wallet_id=None,
-            public_key=None,
-        key_name="ethereum.oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
-        filter_condition: str = "Equals",
-        filter_key_type: object = "Integer",
-        filter_value: object = True,
+        eth_key_name="ethereum.oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
+        eth_filter_condition: str = "GtThanEqual",
+        eth_filter_key_type: object = "Integer",
+        eth_filter_value:str = "0",
         eth_call_method="getPrice",
         eth_call_args: str = None,
         eth_call_confirmations: int = 2,
         eth_call_normalisers: dict = None,
-            eth_call_trigger_every: int = 0,
+        eth_call_trigger_every: int = 0,
         block_trigger_time_increment: int = 1,
         initial_contract_price: int = 2,
         settlement_number_decimal_places: int = 3,
+        public_key=None,
+        wallet_id=None,
+        **kwargs,
     ):
-        self.wallet_id = wallet_id
-        self.public_key = public_key
-        self.enrich_signers()
-        abi, contract, contract_address, block = networkMod.deploy_ethereum_oracle_test_contract(initial_contract_price)
+        self.abi, self.contract, self.contract_address, self.block = networkMod.deploy_ethereum_oracle_test_contract(
+            initial_contract_price
+        )
         if eth_call_normalisers is None:
-            self.eth_call_normalisers = {key_name: "$[0]"}
+            self.eth_call_normalisers = {eth_key_name: "$[0]"}
         else:
             self.eth_call_normalisers = eth_call_normalisers
-        self.settle_eth_call_address = contract_address
-        self.settle_eth_call_abi = json.dumps(abi)
-        self.settle_eth_call_method = eth_call_method
-        self.settle_eth_call_args = eth_call_args
-        self.settle_eth_call_confirmations = eth_call_confirmations
-        self.eth_call_settle_trigger_initial_timestamp = block.timestamp + block_trigger_time_increment
+        self.eth_call_address = self.contract_address
+        self.eth_call_abi = json.dumps(self.abi)
+        self.eth_call_method = eth_call_method
+        self.eth_call_args = eth_call_args
+        self.eth_call_confirmations = eth_call_confirmations
+        self.eth_call_settle_trigger_initial_timestamp = self.block.timestamp + block_trigger_time_increment
         self.eth_call_trigger_every = eth_call_trigger_every
         self.settlement_filters = None
-        self.filter_key_type = filter_key_type
-        self.filter_condition = filter_condition
-        self.filter_value = filter_value
-        self.key_name = key_name
+        self.filter_key_type = eth_filter_key_type
+        self.filter_condition = eth_filter_condition
+        self.filter_value = eth_filter_value
+        self.key_name = eth_key_name
         self.settlement_number_decimal_places = settlement_number_decimal_places
-        logging.info(f"Block timestamp {block.timestamp}")
+        logging.info(f"Block timestamp {self.block.timestamp}")
         logging.info(f"Settle initial timestamp {self.eth_call_settle_trigger_initial_timestamp}")
         eth_call_spec = self.build_eth_call_settle_data_source_spec(self.create_settlement_filters())
         external_source_config = data_source.DataSourceDefinitionExternal(eth_oracle=eth_call_spec)
         self.spec = data_source.DataSourceDefinition(external=external_source_config)
         return self
 
+
+
+
+
+
+class Oracle:
+    def __init__(
+        self,
+        term_type="Internal",
+        term_wallet_id: str = None,
+        term_public_key: str = None,
+        term_key_name: str = "oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10],
+        term_filter_condition: str = "Equals",
+        term_filter_key_type="Integer",
+        term_filter_value=True,
+
+        settle_type="External",
+        settle_wallet_id: str = None,
+        settle_public_key: str = None,
+        settle_filter_condition="GtThanEqual",
+        settle_filter_key_type="Integer",
+        settle_filter_value="0",
+        settle_key_name="oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
+        settlement_number_decimal_places: int = 3,
+        open_oracle_keys=None,
+        settlement_filters=None,
+
+        eth_term_key_name="ethereum.oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10],
+        eth_term_call_args: str = None,
+        eth_term_call_method="getPrice",
+        eth_term_eth_call_confirmations: int = 2,
+        eth_term_call_trigger_every: int = 0,
+        eth_term_filter_condition="Equals",
+        eth_term_call_normalisers: dict = None,
+        eth_term_filter_key_type="Boolean",
+        eth_term_filter_value=True,
+        eth_term_block_trigger_time_increment: int = 1,  # default terminate contract block + 1
+        eth_initial_contract_price: int = 2,
+
+
+        eth_settle_key_name="ethereum.oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
+        eth_settle_filter_value:str="0",
+        eth_settle_call_method="getPrice",
+        eth_settle_call_args: str = None,
+        eth_settle_call_confirmations: int = 2,
+        eth_settle_call_normalisers: dict = None,
+        eth_settle_block_trigger_time_increment: int = 1,
+        eth_settle_call_trigger_every: int = 0,
+        eth_settle_filter_key_type="Integer",
+        eth_settle_filter_condition: str = "GtThanEqual",
+    ):
+        # oracle defines two data sources depending on types
+
+        self.term_type = term_type
+        self.settle_type = settle_type
+        self.term_wallet_id = term_wallet_id
+        self.term_public_key = term_public_key
+        self.settle_wallet_id = settle_wallet_id
+        self.settle_public_key = settle_public_key
+
+        if type(term_filter_value) == bool:
+            term_filter_key_type = "Boolean"
+
+        term_data_source = DataSource()
+        match self.term_type.upper():
+            case "INTERNAL":
+                self.term_spec = term_data_source.internal_term_spec(
+                    wallet_id=term_wallet_id,
+                    public_key=term_public_key,
+                    key_name=term_key_name,
+                    filter_condition=term_filter_condition,
+                    filter_value=term_filter_value,
+                    filter_key_type=term_filter_key_type,
+                )
+            case "EXTERNAL":
+                self.term_spec = term_data_source.external_term_spec(
+                    wallet_id=term_wallet_id,
+                    public_key=None,
+                    key_name=term_key_name,
+                    filter_condition=term_filter_condition,
+                    filter_value=term_filter_value,
+                    filter_key_type=term_filter_key_type,
+                    open_oracle_keys=open_oracle_keys,
+                )
+            case "ETHEREUM":
+                self.term_spec = term_data_source.ethereum_term_spec(
+                    eth_key_name=eth_term_key_name,
+                    eth_call_method=eth_term_call_method,
+                    eth_call_args=eth_term_call_args,
+                    eth_call_confirmations=eth_term_eth_call_confirmations,
+                    eth_call_trigger_every=eth_term_call_trigger_every,
+                    eth_call_normalisers=eth_term_call_normalisers,
+                    eth_filter_key_type=eth_term_filter_key_type,
+                    eth_filter_value=eth_term_filter_value,
+                    eth_filter_condition=eth_term_filter_condition,
+                    eth_block_trigger_time_increment=eth_term_block_trigger_time_increment,
+                    eth_initial_contract_price=eth_initial_contract_price,
+                )
+            case _:
+                logging.info("term spec type not matched")
+
+        settle_data_source = DataSource()
+        match self.settle_type.upper():
+            case "INTERNAL":
+                raise AssertionError("Not supported!")
+            case "EXTERNAL":
+                self.settle_spec = settle_data_source.external_settle_spec(
+                    wallet_id=settle_wallet_id,
+                    public_key=settle_public_key,
+                    key_name=settle_key_name,
+                    filter_condition=settle_filter_condition,
+                    filter_value=settle_filter_value,
+                    filter_key_type=settle_filter_key_type,
+                    settlement_number_decimal_places=settlement_number_decimal_places,
+                    open_oracle_keys=open_oracle_keys,
+                    settlement_filters=settlement_filters,
+                )
+            case "ETHEREUM":
+                self.settle_spec = settle_data_source.ethereum_settle_spec(
+                    eth_key_name=eth_settle_key_name,
+                    eth_call_method=eth_settle_call_method,
+                    eth_call_args=eth_settle_call_args,
+                    eth_call_confirmations=eth_settle_call_confirmations,
+                    eth_call_trigger_every=eth_settle_call_trigger_every,
+                    eth_call_normalisers=eth_settle_call_normalisers,
+                    eth_filter_key_type=eth_settle_filter_key_type,
+                    eth_filter_value=eth_settle_filter_value,
+                    eth_filter_condition=eth_settle_filter_condition,
+                    eth_block_trigger_time_increment=eth_settle_block_trigger_time_increment,
+                    eth_initial_contract_price=eth_initial_contract_price,
+                )
+            case _:
+                logging.info("term spec type not matched")
+
+        self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
+            settlement_data_property=self.settle_spec.key_name,
+            trading_termination_property=self.term_spec.key_name,
+        )
+
+    def send_message(
+        self,
+        message: dict,
+        pubkey: str = None,
+        source=settings.ORACLE_SOURCE_JSON,
+        exception_expected=False,
+        error=None,
+    ):
+        """
+        Source is parametrized, to allow for different oracle sources in the future (open oracle, coinbase, etc)
+        """
+
+        # if pubkey not supplied use settlement then term attributes to derive wallet_id
+        wallet_id = None
+        if not pubkey:
+            if self.settle_public_key is not None:
+                wallet_id = utils.inverse_trader_lookup(settings.get_context(), self.settle_public_key)
+                if wallet_id is None:
+                    if self.term_public_key is not None:
+                        wallet_id = utils.inverse_trader_lookup(settings.get_context(), self.term_public_key)
+        else:
+            wallet_id = utils.inverse_trader_lookup(settings.get_context(), pubkey)
+        assert wallet_id is not None
+
+        # build oracle trx payload
+        payload = bytes(json.dumps(message), "utf-8")
+        msg = orcl.OracleDataSubmission(
+            source=source,
+            payload=payload,
+        )
+
+        req = {"oracleDataSubmission": MessageToDict(msg, including_default_value_fields=True)}
+        logging.info(f"Sending data source data message {source=} {payload=} {error=} {exception_expected=}")
+        resp = walletsMod.wallet_sign_submit_txn_v2(settings.get_context(), wallet_id, req)
+        if error:
+            assert error in resp
+        else:
+            if exception_expected:
+                assert "transactionHash" not in resp
+            else:
+                assert "transactionHash" in resp
+        return resp
+
+    def eth_send_settlement_data(self, price):
+        set_price_transaction = self.settle_spec.contract.functions.setPrice(price).transact(
+            {
+                "from": settings.get_w3().eth.accounts[0],
+            }
+        )
+        tx_receipt_set_price = settings.get_w3().eth.wait_for_transaction_receipt(set_price_transaction)
+        logging.info(f"Receipt for setting price: {tx_receipt_set_price}")
+        assert tx_receipt_set_price.status == 1, f"contract trx to set price failed"
+
+    def send_settlement_data(
+        self,
+        price,
+        precision=None,
+        already_scaled=False,
+        pubkey=None,
+        source=settings.ORACLE_SOURCE_JSON,
+        exception_expected=False,
+    ):
+        if not already_scaled:
+            if precision is None:
+                precision = self.settle_spec.settlement_number_decimal_places
+            scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
+        else:
+            scaled_price = price
+        if pubkey is None:
+            pubkey = self.settle_public_key
+        self.send_message(
+            message={self.settle_spec.key_name: str(scaled_price)},
+            pubkey=pubkey,
+            source=source,
+            exception_expected=exception_expected,
+        )
 
 class BaseOracle:
     """
@@ -403,10 +606,12 @@ class BaseOracle:
         settle_filter_value="0",
         settle_key_name=None,
         settlement_number_decimal_places: int = 3,
-        open_oracle_keys: list = [],
+            open_oracle_keys=None,
         settlement_filters=None,
     ):
         super().__init__()
+        if open_oracle_keys is None:
+            open_oracle_keys = []
         self.term_wallet_id = term_wallet_id
         self.term_public_key = term_public_key
         self.term_data_source_spec_type = term_data_source_spec_type
@@ -544,7 +749,9 @@ class BaseOracle:
         data_source_spec_config = data_source.DataSourceSpecConfiguration(filters=fltrs)
         return data_source_spec_config
 
-    def build_signers_for_spec(self, pubkey, fltrs, open_oracle_keys=[]):
+    def build_signers_for_spec(self, pubkey, fltrs, open_oracle_keys=None):
+        if open_oracle_keys is None:
+            open_oracle_keys = []
         pubkeys = []
 
         if not isinstance(pubkey, list):
@@ -666,7 +873,35 @@ class BaseOracle:
         self.send_message({self.term_key_name: value})
 
 
-class Oracle(BaseOracle):
+# class Oracle(BaseOracle):
+#     def __init__(self, *args, term_key_name: str = "vegaprotocol.builtin.timestamp", **kwargs):
+#         super().__init__(*args, **kwargs)
+#
+#         self.term_key_name = term_key_name
+#         self.assign_signers()
+#
+#         if self.term_key_name != "vegaprotocol.builtin.timestamp" and self.term_data_source_spec_type is None:
+#             self.term_data_source_spec_type = "external"
+#
+#         self.set_term_filter_types()
+#         if not self.settlement_filters:
+#             self.set_source_specs()
+#             self.binding_settle_key_name = self.settle_key_name
+#         else:
+#             # list of settlement filters supplied - have to be unique
+#             # binding key name to always be first key_name (core will store all filters)
+#             key_names = [filter[0] for filter in self.settlement_filters]
+#             if len(key_names) == len(set(key_names)):
+#                 self.binding_settle_key_name = key_names[0]
+#             else:
+#                 raise AssertionError(f"Filter key names must be unique {self.settlement_filters=}")
+#
+#         self.settle_spec = self.create_settlement_spec()
+#         self.term_spec = self.create_termination_spec()
+#         self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
+#             settlement_data_property=self.binding_settle_key_name, trading_termination_property=self.term_key_name
+#         )
+class old_Oracle(BaseOracle):
     def __init__(self, *args, term_key_name: str = "vegaprotocol.builtin.timestamp", **kwargs):
         super().__init__(*args, **kwargs)
 
@@ -696,7 +931,157 @@ class Oracle(BaseOracle):
         )
 
 
-class EthereumOracle(BaseOracle):
+# class EthereumOracle(BaseOracle):
+#     def __init__(
+#         self,
+#         *args,
+#         eth_call_method="getPrice",
+#         eth_call_args: str = None,
+#         term_eth_call_confirmations: int = 2,
+#         eth_call_trigger_every: int = 0,
+#         settle_eth_call_method="getPrice",
+#         settle_eth_call_args: str = None,
+#         settle_eth_call_confirmations: int = 2,
+#         settle_eth_call_normalisers: dict = None,
+#         term_eth_call_normalisers: dict = None,
+#         term_filter_key_type="Boolean",
+#         term_block_trigger_time_increment: int = 1,  # default terminate contract block + 1
+#         settle_block_trigger_time_increment: int = 1,
+#         initial_contract_price: int = 2,
+#         **kwargs,
+#     ):
+#         super().__init__(*args, **kwargs)
+#
+#         self.abi, self.contract, self.contract_address, self.block = networkMod.deploy_ethereum_oracle_test_contract(
+#             initial_contract_price
+#         )
+#         self.term_eth_call_address = self.contract_address
+#         self.term_eth_call_abi = json.dumps(self.abi)
+#         self.eth_call_method = eth_call_method
+#         self.eth_call_args = eth_call_args
+#         self.term_eth_call_confirmations = term_eth_call_confirmations
+#         self.term_filter_key_type = term_filter_key_type
+#         self.term_filter_condition = "Equals"
+#
+#         if term_eth_call_normalisers is None:
+#             self.term_eth_call_normalisers = {self.term_key_name: "true"}
+#         else:
+#             self.term_eth_call_normalisers = term_eth_call_normalisers
+#         if settle_eth_call_normalisers is None:
+#             self.settle_eth_call_normalisers = {self.settle_key_name: "$[0]"}
+#         else:
+#             self.settle_eth_call_normalisers = settle_eth_call_normalisers
+#
+#         # must not trigger until after the block in which the contract has been deployed
+#         self.eth_call_term_trigger_initial_timestamp = self.block.timestamp + term_block_trigger_time_increment
+#         self.eth_call_trigger_every = eth_call_trigger_every
+#
+#         self.settle_eth_call_address = self.contract_address
+#         self.settle_eth_call_abi = json.dumps(self.abi)
+#         self.settle_eth_call_method = settle_eth_call_method
+#         self.settle_eth_call_args = settle_eth_call_args
+#         self.settle_eth_call_confirmations = settle_eth_call_confirmations
+#
+#         self.eth_call_settle_trigger_initial_timestamp = self.block.timestamp + settle_block_trigger_time_increment
+#
+#         logging.info(f"Block timestamp {self.block.timestamp}")
+#         logging.info(f"Trigger initial timestamp {self.eth_call_term_trigger_initial_timestamp}")
+#         logging.info(f"Settle initial timestamp {self.eth_call_settle_trigger_initial_timestamp}")
+#
+#         self.assign_signers()
+#         self.create_specs()
+#
+#     def create_specs(self):
+#         self.settle_data_source_spec_type = "ethereum"
+#         self.term_data_source_spec_type = "ethereum"
+#         self.settle_spec = self.create_settlement_spec()
+#         self.term_spec = self.create_termination_spec()
+#         self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
+#             settlement_data_property=self.settle_key_name, trading_termination_property=self.term_key_name
+#         )
+#
+#     def create_settlement_spec(self):
+#         # create signed spec for settlements
+#         # handle single filter and multiple filters
+#
+#         eth_call_spec = self.build_eth_call_settle_data_source_spec(self.create_settlement_filters())
+#         external_source_config = data_source.DataSourceDefinitionExternal(eth_oracle=eth_call_spec)
+#         return data_source.DataSourceDefinition(external=external_source_config)
+#
+#     def build_eth_call_settle_data_source_spec(self, fltrs):
+#         eth_time_trigger = data_source.EthTimeTrigger(
+#             initial=self.eth_call_settle_trigger_initial_timestamp,
+#             every=self.eth_call_trigger_every,
+#         )
+#
+#         eth_call_trigger = data_source.EthCallTrigger(time_trigger=eth_time_trigger)
+#
+#         normalisers = []
+#         for k, v in self.settle_eth_call_normalisers.items():
+#             normalisers.append(data_source.Normaliser(name=k, expression=v))
+#
+#         eth_call_spec = data_source.EthCallSpec(
+#             address=self.settle_eth_call_address,
+#             abi=self.settle_eth_call_abi,
+#             method=self.settle_eth_call_method,
+#             args=self.settle_eth_call_args,
+#             trigger=eth_call_trigger,
+#             required_confirmations=self.settle_eth_call_confirmations,
+#             normalisers=normalisers,
+#             filters=fltrs,
+#         )
+#         return eth_call_spec
+#
+#     def create_termination_spec(self):
+#         cond = spec.Condition(
+#             value=str(self.term_filter_value), operator=oracleCondOper.get(self.term_filter_condition)["Val"]
+#         )
+#         fltr = spec.Filter(key=spec.PropertyKey(), conditions=[cond])
+#         fltr.key.name = self.term_key_name
+#         fltr.key.type = oraclePropKeyType.get(self.term_filter_key_type)["Val"]
+#         fltrs = [fltr]
+#
+#         eth_call_spec = self.build_eth_call_termination_spec(fltrs)
+#         external_source_config = data_source.DataSourceDefinitionExternal(eth_oracle=eth_call_spec)
+#         return data_source.DataSourceDefinition(external=external_source_config)
+#
+#     def build_eth_call_termination_spec(self, fltrs):
+#         eth_time_trigger = data_source.EthTimeTrigger(
+#             initial=self.eth_call_term_trigger_initial_timestamp,
+#             every=self.eth_call_trigger_every,
+#         )
+#
+#         eth_call_trigger = data_source.EthCallTrigger(time_trigger=eth_time_trigger)
+#
+#         normalisers = []
+#         for k, v in self.term_eth_call_normalisers.items():
+#             normalisers.append(data_source.Normaliser(name=k, expression=v))
+#
+#         eth_call_spec = data_source.EthCallSpec(
+#             address=self.term_eth_call_address,
+#             abi=self.term_eth_call_abi,
+#             method=self.eth_call_method,
+#             args=self.eth_call_args,
+#             trigger=eth_call_trigger,
+#             required_confirmations=self.term_eth_call_confirmations,
+#             normalisers=normalisers,
+#             filters=fltrs,
+#         )
+#         return eth_call_spec
+#
+#     def send_settlement_data(self, price, **kwargs):
+#         set_price_transaction = self.contract.functions.setPrice(price).transact(
+#             {
+#                 "from": settings.get_w3().eth.accounts[0],
+#             }
+#         )
+#         tx_receipt_set_price = settings.get_w3().eth.wait_for_transaction_receipt(set_price_transaction)
+#         logging.info(f"Receipt for setting price: {tx_receipt_set_price}")
+#         assert tx_receipt_set_price.status == 1, f"contract trx to set price failed"
+#
+#     def get_price(self):
+#         return self.contract.functions.getPrice().call()
+class old_EthereumOracle(BaseOracle):
     def __init__(
         self,
         *args,
@@ -852,6 +1237,7 @@ def list_oracle_data(oracle_spec_id):
     request = trd_v2.ListOracleDataRequest(oracle_spec_id=oracle_spec_id)
     try:
         response = api.grpc_stub_trd_data_v2.ListOracleData(request)
+        return [edge.node for edge in response.oracle_data.edges]
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)
@@ -859,16 +1245,3 @@ def list_oracle_data(oracle_spec_id):
             return {}
     except Exception as e:
         raise e
-
-    return [edge.node for edge in response.oracle_data.edges]
-
-
-# class InternalOracle(BaseOracle, Spec):
-#     def __init__(self,
-#                  *args,
-#                  **kwargs):
-#         super().__init__(*args, **kwargs)
-
-
-# @classmethod
-# def term_spec(cls, wallet_id, key_name="vegaprotocol.builtin.timestamp", filter, condition, ):
