@@ -36,7 +36,7 @@ def test_ethereum_oracle_settlement(proposer, asset):
         settle_type="Ethereum",
         eth_settle_filter_value="5",
         eth_term_block_trigger_time_increment=15,  # delay termination until contract block+term_block_trigger_increment
-        eth_settle_block_trigger_time_increment=25,
+        eth_settle_block_trigger_time_increment=20,
     )
 
     _market1 = governMod.Market(
