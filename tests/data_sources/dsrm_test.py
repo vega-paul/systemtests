@@ -294,6 +294,10 @@ def test_reject_duplicated_or_filtered_out_messages(context, proposer):
     oracle.send_message({oracle.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
+    # Check and ensure that the termination data source is deactivated before submitting the duplicate message
+    termination_oracle, settlement_oracle = networkMod.get_data_sources(_market.id)
+    assert termination_oracle["status"] == "STATUS_DEACTIVATED"
+
     # duplicate message, same key. must be ignored, market remains terminated
     oracle.send_message({oracle.term_key_name: "True"}, exception_expected=True)
     marketsTrading.wait_for_market_terminated(_market.id)
