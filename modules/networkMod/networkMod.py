@@ -302,8 +302,8 @@ def confirm_withdraw_success(context, pre_bal, amount, trader, acc_type, erc20_a
 
 def get_erc20_signature_length():
     # First get Node details
-    node_details = get_node_details()
-    node_count = len(node_details)
+    tendermint_nodes, _, _ = utils.get_node_types()
+    node_count = len(tendermint_nodes)
     # Each signature for a validator is 132 bytes, and we only need the leading 0x which is 2 bytes
     erc20_signature_length = ((132 * node_count) - (node_count * 2)) + 2
     return erc20_signature_length
@@ -1017,7 +1017,7 @@ def get_erc20_multisig_signer_added_bundles(node_id, submitter, epoch_seq, confi
         if response:
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             try:
-                if len(jsons["bundles"]["edges"][0]["node"]["signatures"]) > 4:  # ignore just '0x'
+                if len(jsons["bundles"]["edges"][0]["node"]["signatures"]) == get_erc20_signature_length():
                     return jsons
             except IndexError:
                 continue
@@ -1062,7 +1062,7 @@ def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq, con
         if response:
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             try:
-                if len(jsons["bundles"]["edges"][0]["node"]["signatures"]) > 4:  # ignore just '0x'
+                if len(jsons["bundles"]["edges"][0]["node"]["signatures"]) == get_erc20_signature_length():
                     return jsons
             except IndexError:
                 continue
