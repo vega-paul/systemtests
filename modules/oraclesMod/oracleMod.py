@@ -148,9 +148,9 @@ class DataSource:
         filter_condition="Equals",
     ):
         self.key_name = "vegaprotocol.builtin.timestamp"
-        self.filter_key_type=filter_key_type
-        self.filter_value=filter_value
-        self.filter_condition=filter_condition
+        self.filter_key_type = filter_key_type
+        self.filter_value = filter_value
+        self.filter_condition = filter_condition
 
         try:
             condition = oracleCondOper.get(self.filter_condition)["Val"]
@@ -277,7 +277,6 @@ class DataSource:
         settlement_number_decimal_places: int = 3,
         open_oracle_keys=None,
         settlement_filters=None,
-
     ):
         if open_oracle_keys is None:
             open_oracle_keys = []
@@ -309,7 +308,7 @@ class DataSource:
         self,
         eth_key_name="ethereum.oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
         eth_filter_condition: str = "GtThanEqual",
-        eth_filter_key_type: str= "Integer",
+        eth_filter_key_type: str = "Integer",
         eth_filter_value: str = "0",
         eth_call_method="getPrice",
         eth_call_args: list = [],
@@ -327,9 +326,13 @@ class DataSource:
         public_key=None,
         wallet_id=None,
     ):
-
         if not contract_deployed:
-            self.abi, self.contract, self.contract_address, self.block = networkMod.deploy_ethereum_oracle_test_contract(eth_initial_contract_price)
+            (
+                self.abi,
+                self.contract,
+                self.contract_address,
+                self.block,
+            ) = networkMod.deploy_ethereum_oracle_test_contract(eth_initial_contract_price)
         else:
             self.abi = abi
             self.contract = contract
@@ -358,7 +361,6 @@ class DataSource:
         external_source_config = data_source.DataSourceDefinitionExternal(eth_oracle=eth_call_spec)
         self.spec = data_source.DataSourceDefinition(external=external_source_config)
         return self
-
 
 
 class Oracle:
@@ -431,6 +433,7 @@ class Oracle:
 
         if type(term_filter_value) == int or type(term_filter_value) == str:
             term_filter_key_type = "Timestamp"
+            term_key_name = "vegaprotocol.builtin.timestamp"  # all timebased terminations must use this key
 
         term_data_source = DataSource()
         match self.term_type.upper():
@@ -498,10 +501,10 @@ class Oracle:
                     eth_block_trigger_time_increment=eth_settle_block_trigger_time_increment,
                     eth_initial_contract_price=eth_initial_contract_price,
                     contract_deployed=self.contract_deployed,
-                    abi = term_data_source.abi,
-                    contract = term_data_source.contract,
-                    contract_address = term_data_source.contract_address,
-                    block = term_data_source.block,
+                    abi=term_data_source.abi,
+                    contract=term_data_source.contract,
+                    contract_address=term_data_source.contract_address,
+                    block=term_data_source.block,
                 )
             case _:
                 logging.info("term spec type not matched")
@@ -528,7 +531,9 @@ class Oracle:
         if pubkey is None:
             wallet_id = next((item for item in [self.settle_wallet_id, self.term_wallet_id] if item is not None), None)
             if wallet_id is None:
-                pubkey_to_use = next((item for item in [self.settle_public_key, self.term_public_key] if item is not None), None)
+                pubkey_to_use = next(
+                    (item for item in [self.settle_public_key, self.term_public_key] if item is not None), None
+                )
                 if pubkey_to_use is None:
                     raise AssertionError(f"send_message fails - no pubkey/walletIds found in oracle")
                 else:
@@ -593,7 +598,6 @@ class Oracle:
     def send_termination_value(self, value):
         """Sends the oracle termination value"""
         self.send_message({self.term_spec.key_name: value})
-
 
 
 def list_oracle_data(oracle_spec_id):

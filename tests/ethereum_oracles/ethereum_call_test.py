@@ -133,7 +133,6 @@ def test_ethererum_oracle_amendment(proposer, asset):
 
     # deploy a new contract and change a bunch of other stuff too
 
-
     new_oracle = oracleMod.Oracle(
         term_type="Ethereum",
         settle_type="Ethereum",
@@ -206,7 +205,7 @@ def test_ethererum_oracle_validation(proposer, asset):
 
     # test that we can't create a market with an invalid ethereum address
     oracle = oracleMod.Oracle(term_type="Ethereum", settle_type="Ethereum")
-    oracle.term_spec.spec.external.eth_oracle.address  = "badcontractaddress"
+    oracle.term_spec.spec.external.eth_oracle.address = "badcontractaddress"
     market = governMod.Market(context=context, proposer=proposer, oracle=oracle)
     market.propose(proposer, wallet_exception_expected=True)
     assert "not a valid ethereum address" in market.wallet_exception
@@ -222,12 +221,13 @@ def test_ethererum_oracle_validation(proposer, asset):
     oracle = oracleMod.Oracle(term_type="Ethereum", settle_type="Ethereum")
     oracle.term_spec.spec.external.eth_oracle.method = "notamethod"
     market = governMod.Market(context=context, proposer=proposer, oracle=oracle)
-    market.propose(proposer,wallet_exception_expected=True)
+    market.propose(proposer, wallet_exception_expected=True)
     assert "ethereum call spec is not valid" in market.wallet_exception
 
     # try calling method with wrong args
-    oracle = oracleMod.Oracle(term_type="Ethereum", settle_type="Ethereum",
-                              eth_term_call_args=[Value(string_value="badarg")])
+    oracle = oracleMod.Oracle(
+        term_type="Ethereum", settle_type="Ethereum", eth_term_call_args=[Value(string_value="badarg")]
+    )
     market = governMod.Market(context=context, proposer=proposer, oracle=oracle)
     market.propose(proposer, wallet_exception_expected=True)
     assert "ethereum call spec is not valid" in market.wallet_exception
@@ -277,7 +277,7 @@ def test_ethereum_oracle_confirmation_heights(proposer, asset):
         eth_settle_call_confirmations=50,
         eth_settle_block_trigger_time_increment=2,
         eth_settle_filter_value="5",
-        eth_initial_contract_price=settle_price
+        eth_initial_contract_price=settle_price,
     )
 
     _market1 = governMod.Market(context=context, proposer=proposer, oracle=oracle)

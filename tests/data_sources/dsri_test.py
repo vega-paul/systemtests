@@ -280,12 +280,7 @@ def test_termination_oracle_update_after_market_terminates(context, proposer):
         settle_filter_value="120",
         settle_filter_condition="GtThan",
     )
-    update = governMod.UpdateMarket(
-        context,
-        marketId=market.id,
-        proposer=proposer,
-        oracle=updated_oracle
-    )
+    update = governMod.UpdateMarket(context, marketId=market.id, proposer=proposer, oracle=updated_oracle)
     update.propose(proposer)
 
     # update the market to have an earlier time based termination
@@ -298,12 +293,7 @@ def test_termination_oracle_update_after_market_terminates(context, proposer):
         settle_filter_value="120",
         settle_filter_condition="GtThan",
     )
-    update = governMod.UpdateMarket(
-        context,
-        marketId=market.id,
-        proposer=proposer,
-        oracle=updated_oracle
-    )
+    update = governMod.UpdateMarket(context, marketId=market.id, proposer=proposer, oracle=updated_oracle)
     update.propose(proposer)
 
     # wait until the first timer to tick and settle the market
