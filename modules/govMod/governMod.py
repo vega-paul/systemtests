@@ -803,7 +803,6 @@ class UpdateMarket(Proposal):
         elif "insurancePoolFraction" in self.curr_market_details:
             self.insurance_pool_fraction = self.curr_market_details["insurancePoolFraction"]
 
-
         # if updated oracle object supplied then propose using contained specs
         # else create default specs as per Market proposal
         if oracle is not None:
@@ -831,7 +830,6 @@ class UpdateMarket(Proposal):
             )
         else:
             self.fut = None
-
 
     def generate_submission(self):
         submission = cmd.ProposalSubmission(

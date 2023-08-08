@@ -371,7 +371,7 @@ class Oracle:
         term_filter_key_type="Boolean",
         term_filter_value=True,
         settle_type="External",
-        settle_wallet_id = None,
+        settle_wallet_id=None,
         settle_public_key: str = None,
         settle_filter_condition="GtThanEqual",
         settle_filter_key_type="Integer",

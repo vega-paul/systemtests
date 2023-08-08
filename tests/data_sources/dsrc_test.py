@@ -427,12 +427,7 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
         settle_filter_condition="LessThan",
     )
 
-    updated_market = UpdateMarket(
-        context,
-        _market.id,
-        proposer,
-        oracle=new_oracle
-    )
+    updated_market = UpdateMarket(context, _market.id, proposer, oracle=new_oracle)
     updated_market.propose(proposer)
     # make sure no settlement happens retrospectively
     with pytest.raises(AssertionError):
