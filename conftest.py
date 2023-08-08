@@ -79,7 +79,6 @@ def pytest_runtest_makereport(item, call):
 
 def check_for_slow_block_times():
     try:
-        raise AssertionError(f"Enormous problems!")
         # Get all blocks for the current test
         block_events = utils.scan_events(
             busEventTypeDict.get("BeginBlock")["Name"],
