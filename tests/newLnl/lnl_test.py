@@ -1014,7 +1014,7 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     logging.info(f"{pre_restart_global_insurance_balance=} {pre_restart_treasury_balance=}")
 
     # Terminate and settle market
-    market.oracle.send_message({market.oracle.term_key_name: "True"})
+    market.oracle.send_message({market.oracle.term_spec.key_name: "True"})
     marketsTrading.wait_for_market_terminated(market.id)
 
     if settled:
@@ -1125,7 +1125,7 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
 
     accountsMod.check_account_balances(traders, starting_balances, [-355770704, -1916797216], wait=15, asset=asset)
     # Send oracle message to cause the market to enter Trading Terminated
-    market.oracle.send_message({market.oracle.term_key_name: "True"})
+    market.oracle.send_message({market.oracle.term_spec.key_name: "True"})
     marketsTrading.wait_for_market_terminated(market.id)
 
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)
@@ -1176,7 +1176,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     trading_stamp = str(int(time.time()) + time_delta)
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
+        term_type="external",
         term_filter_value=trading_stamp,
         term_filter_condition="GtThanEqual",
         term_key_name="vegaprotocol.builtin.timestamp",
@@ -1306,7 +1306,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
         o["tx_err"] = "Invalid Market ID"
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
-    oracle.send_message({oracle.settle_key_name: "130"}, exception_expected=True)
+    oracle.send_message({oracle.settle_spec.key_name: "130"}, exception_expected=True)
 
 
 @pytest.mark.parametrize("offset", [pytest.param(-10, id="next_epoch"), pytest.param(59, id="same_epoch")])

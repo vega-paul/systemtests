@@ -72,7 +72,7 @@ def test_full_balance_restored_if_no_position_exists(context, proposer, settleme
     randomstring = utils.stringRand(5)
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
+        term_type="external",
         term_key_name="oracle.test.termination" + randomstring,
         settle_wallet_id=proposer,
         settle_filter_value="0",
@@ -108,7 +108,7 @@ def test_full_balance_restored_if_no_position_exists(context, proposer, settleme
     buy_general_pre_trade, sell_general_pre_trade = get_balances(traders, asset=asset, type="General")
 
     # Send oracle message to cause the market to enter Trading Terminated
-    oracle.send_message({oracle.term_key_name: "True"})
+    oracle.send_message({oracle.term_spec.key_name: "True"})
     wait_for_market_terminated(_market.id)
     # make sure there are no changes to balances since no trade has happened
     buy_margin_post_trade, sell_margin_post_trade = get_balances(traders, asset=asset, type="Margin", market=_market.id)
@@ -119,7 +119,7 @@ def test_full_balance_restored_if_no_position_exists(context, proposer, settleme
     assert sell_general_pre_trade == sell_general_post_trade
 
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)
-    oracle.send_message({oracle.settle_key_name: "1100"})
+    oracle.send_message({oracle.settle_spec.key_name: "1100"})
     wait_for_market_settled(_market.id)
     wait_for_balances_greater(traders, [buy_general_post_trade, sell_general_post_trade], type="General", asset=asset)
 
@@ -158,7 +158,7 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
     randomstring = utils.stringRand(5)
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
+        term_type="external",
         term_key_name="oracle.test.termination" + randomstring,
         term_filter_value=True,
         settle_key_name="oracle.test.settlement" + randomstring,
@@ -225,7 +225,7 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
         ordersMod.reset_market(context, _market.id, keep_orders=True, state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
     # Send oracle message to cause the market to enter Trading Terminated
-    oracle.send_message({oracle.term_key_name: "True"})
+    oracle.send_message({oracle.term_spec.key_name: "True"})
     wait_for_market_terminated(_market.id)
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
@@ -290,7 +290,7 @@ def test_settlement_before_termination(context, proposer, settlement_traders, as
     randomstring = utils.stringRand(5)
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
+        term_type="external",
         term_key_name="oracle.test.termination" + randomstring,
         term_filter_value=True,
         settle_key_name="oracle.test.settlement" + randomstring,
@@ -354,7 +354,7 @@ def test_settlement_before_termination(context, proposer, settlement_traders, as
     marketsTrading.wait_for_party_positions(context, traders[1], openVolume=-200000)
 
     # terminate market
-    oracle.send_message({oracle.term_key_name: "True"})
+    oracle.send_message({oracle.term_spec.key_name: "True"})
     # automatic settlement should occur
     wait_for_market_settled(_market.id)
 
@@ -416,7 +416,7 @@ def test_collateral_taken_from(context, proposer, settlement_traders, asset, sou
     randomstring = utils.stringRand(5)
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
+        term_type="external",
         term_key_name="oracle.test.termination" + randomstring,
         term_filter_value=True,
         settle_key_name="oracle.test.settlement" + randomstring,
@@ -472,7 +472,7 @@ def test_collateral_taken_from(context, proposer, settlement_traders, asset, sou
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
     # Send oracle message to cause the market to enter Trading Terminated
-    oracle.send_message({oracle.term_key_name: "True"})
+    oracle.send_message({oracle.term_spec.key_name: "True"})
     wait_for_market_terminated(_market.id)
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 

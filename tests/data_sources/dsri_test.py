@@ -56,7 +56,7 @@ def test_internal_oracle_filters(context, proposer, traders, filter_condition, t
     trading_stamp = str(int(time.time()) + time_delta)
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="internal",
+        term_type="internal",
         term_filter_value=trading_stamp,
         term_filter_condition=filter_condition,
         settle_wallet_id=proposer,
@@ -115,7 +115,7 @@ def test_update_term_future_trigger(context, dsri_proposer, dsri_traders):
     trading_stamp = str(int(time.time()) + 500)
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
+        term_type="external",
         term_filter_value=trading_stamp,
         term_filter_condition="GtThanEqual",
         settle_key_name="price.BTC.value",
@@ -179,10 +179,10 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context, d
     proposer = dsri_proposer
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
+        term_type="external",
         term_key_name="trading.termination",
         settle_key_name="price.BTC.value",
-        settle_wallet_id=proposer,
+        wallet_id=proposer,
         settle_filter_value="120",
         settle_filter_condition="GtThan",
     )
@@ -198,23 +198,24 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context, d
 
     # update market to internal oracle with a vega time termination trigger
     termination_timestamp = str(int(time.time()) + time_delta)
-    _update = governMod.UpdateMarket(
-        context,
-        marketId=_market.id,
-        proposer=proposer,
-        ds_settlement_condition="Equals",
-        ds_settlement_value="110",
-        ds_settlement_key_name="price.BTC.value2",
-        ds_termination_value=termination_timestamp,
-        ds_termination_data_source_type="internal",
-        ds_termination_key_type="Timestamp",
-        ds_termination_condition="GtThan",
-        ds_termination_key_name="vegaprotocol.builtin.timestamp",
+
+    _update_oracle = oracleMod.Oracle(
+        wallet_id=proposer,
+        settle_filter_condition="Equals",
+        settle_filter_value="110",
+        settle_key_name="price.BTC.value2",
+        term_filter_value=termination_timestamp,
+        term_type="internal",
+        term_filter_key_type="Timestamp",
+        term_filter_condition="GtThan",
+        term_key_name="vegaprotocol.builtin.timestamp",
     )
+
     # Second filter happens at delta_time seconds in the future
+    _update = governMod.UpdateMarket(context, _market.id, proposer, oracle=_update_oracle)
     _update.propose(proposer)
     # try and fail to terminate immediately with a boolean
-    oracle.send_message({oracle.term_key_name: "True"}, exception_expected=True)
+    oracle.send_message({oracle.term_spec.key_name: "True"}, exception_expected=True)
 
     # wait for the first 10/20 seconds to make sure termination failed
     if time_delta > 0:
@@ -225,10 +226,10 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context, d
     marketsTrading.wait_for_market_terminated(_market.id, timeout=20)
 
     # now attempt to settle the market with a price matching the first settlement_filter
-    oracle.send_message({_update.oracle.settle_key_name: "121"}, exception_expected=True)
+    oracle.send_message({_update.oracle.settle_spec.key_name: "121"}, exception_expected=True)
 
     # send the updated filter value and settle the market
-    oracle.send_message({_update.oracle.settle_key_name: "110"})
+    oracle.send_message({_update.oracle.settle_spec.key_name: "110"})
     marketsTrading.wait_for_market_settled(_market.id)
 
 
@@ -249,10 +250,10 @@ def test_termination_oracle_update_after_market_terminates(context, proposer):
     # setup one market with a boolean termination
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
+        wallet_id=proposer,
+        term_type="external",
         term_key_name="trading.termination",
         settle_key_name="price.BTC.value",
-        settle_wallet_id=proposer,
         settle_filter_value="120",
         settle_filter_condition="GtThan",
     )
@@ -266,37 +267,47 @@ def test_termination_oracle_update_after_market_terminates(context, proposer):
     # Take market into continuous trading
     ordersMod.reset_market(context, market.id, keep_orders=True)
     # terminate the market (but do not settle it)
-    oracle.send_message({oracle.term_key_name: "True"})
+    oracle.send_message({oracle.term_spec.key_name: "True"})
     marketsTrading.wait_for_market_terminated(market.id)
 
     #  update the market to have a time based termination
     termination_timestamp = str(int(time.time() + 60))
+    updated_oracle = oracleMod.Oracle(
+        wallet_id=proposer,
+        term_type="internal",
+        term_filter_value=termination_timestamp,
+        settle_key_name="price.BTC.value",
+        settle_filter_value="120",
+        settle_filter_condition="GtThan",
+    )
     update = governMod.UpdateMarket(
         context,
         marketId=market.id,
         proposer=proposer,
-        ds_termination_value=termination_timestamp,
-        ds_termination_data_source_type="internal",
-        ds_termination_key_type="Timestamp",
-        ds_termination_key_name="vegaprotocol.builtin.timestamp",
+        oracle=updated_oracle
     )
     update.propose(proposer)
 
     # update the market to have an earlier time based termination
     termination_timestamp2 = str(int(time.time() + 30))
+    updated_oracle = oracleMod.Oracle(
+        wallet_id=proposer,
+        term_type="internal",
+        term_filter_value=termination_timestamp2,
+        settle_key_name="price.BTC.value",
+        settle_filter_value="120",
+        settle_filter_condition="GtThan",
+    )
     update = governMod.UpdateMarket(
         context,
         marketId=market.id,
         proposer=proposer,
-        ds_termination_value=termination_timestamp2,
-        ds_termination_data_source_type="internal",
-        ds_termination_key_type="Timestamp",
-        ds_termination_key_name="vegaprotocol.builtin.timestamp",
+        oracle=updated_oracle
     )
     update.propose(proposer)
 
     # wait until the first timer to tick and settle the market
     while time.time() < int(termination_timestamp2):
         time.sleep(1)
-    oracle.send_message({oracle.settle_key_name: "150"})
+    oracle.send_message({oracle.settle_spec.key_name: "150"})
     marketsTrading.wait_for_market_settled(market.id)

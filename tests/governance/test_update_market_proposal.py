@@ -137,7 +137,7 @@ def test_upd_mkt_oracle(context):
     term_key_name = "oracle.test.termination" + randomstring
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
+        term_type="external",
         term_filter_value=False,
         term_key_name=term_key_name,
         term_wallet_id=proposer,
@@ -164,7 +164,7 @@ def test_upd_mkt_oracle(context):
 
     # send termination trx from oracle - it should fail
     # wait full timeout length to ensure doesnt terminate
-    oracle.send_message(message={oracle.term_key_name: "True"}, exception_expected=True)
+    oracle.send_message(message={oracle.term_spec.key_name: "True"}, exception_expected=True)
     marketsTrading.wait_for_market_state(_market.id, "STATE_ACTIVE", timeout=10, wait_timeout=True)
 
     # submit some orders to cross to create position
@@ -216,7 +216,7 @@ def test_upd_mkt_oracle(context):
 
     updated_market.propose(proposer)
 
-    oracle.send_message(message={oracle.term_key_name: "True"})
+    oracle.send_message(message={oracle.term_spec.key_name: "True"})
     marketsTrading.wait_for_market_terminated(_market.id)
 
     # proposer attempts settlement with price exceeding updated settlement condition
@@ -260,7 +260,7 @@ def test_update_oracle_after_termination(context):
 
     term_time = time.time() + 30
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="internal",
+        term_type="internal",
         term_filter_value=int(term_time),
         term_filter_condition="GtThanEqual",
         term_wallet_id=proposer,

@@ -1806,7 +1806,7 @@ def test_oracle_terminate_during_protocol_upgrade(context):
 
     oracle = oracleMod.Oracle(
         term_wallet_id=proposer,
-        term_data_source_spec_type="internal",
+        term_type="internal",
         term_filter_condition="GtThanEqual",
         term_filter_value=trading_stamp,
         settle_filter_condition="GtThanEqual",

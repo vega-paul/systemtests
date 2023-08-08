@@ -248,7 +248,7 @@ def test_load_proposal(context, proposer):
     oracle = oracleMod.Oracle(
         context,
         settle_public_key=utils.trader_lookup(proposer),
-        term_data_source_spec_type="open",
+        term_type="open",
         term_filter_value=timestamp_termination,
         settle_data_source_spec_type="external",
         settlement_filters=sttl_spec_filters,

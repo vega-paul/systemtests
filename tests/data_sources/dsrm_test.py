@@ -48,7 +48,7 @@ def test_invalid_oracle_fails_proposal(context, proposer, traders):
     timestamp = str(int(time.time()) - 10)
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="internal",
+        term_type="internal",
         term_filter_value=timestamp,
         settle_wallet_id=traders[0],
         settle_filter_value="-40",
@@ -82,7 +82,7 @@ def test_oracle_invalid_data(context, proposer, traders):
     """
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
+        term_type="external",
         term_key_name="oracle.test.termination",
         settle_wallet_id=proposer,
         settle_filter_value="130",
@@ -96,16 +96,16 @@ def test_oracle_invalid_data(context, proposer, traders):
     ordersMod.reset_market(context, _market.id)
 
     # check invalid termination message
-    oracle.send_message({oracle.term_key_name: "invalid"}, error="error parsing boolean")
+    oracle.send_message({oracle.term_spec.key_name: "invalid"}, error="error parsing boolean")
 
     wait_for_market_state(_market.id, "STATE_ACTIVE")
 
     # terminate the market with valid message
-    oracle.send_message({oracle.term_key_name: "True"})
+    oracle.send_message({oracle.term_spec.key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     # check invalid settlement message
-    oracle.send_message({oracle.settle_key_name: "invalid"}, error="is not a valid integer")
+    oracle.send_message({oracle.settle_spec.key_name: "invalid"}, error="is not a valid integer")
     wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED")
 
 
@@ -128,7 +128,7 @@ def test_ignore_data_source_tx_not_required(
     """
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
+        term_type="external",
         term_key_name="oracle.test.termination_market1",
         settle_wallet_id=proposer,
         settle_filter_value="130",
@@ -141,15 +141,15 @@ def test_ignore_data_source_tx_not_required(
     _market.propose(proposer, state="Open")
 
     # attemp term/settle before passing vote - both should  be ignored
-    oracle.send_message({oracle.term_key_name: "True"})
-    oracle.send_message({oracle.settle_key_name: "130"})
+    oracle.send_message({oracle.term_spec.key_name: "True"})
+    oracle.send_message({oracle.settle_spec.key_name: "130"})
 
     governMod.just_submit_vote(context, _market.id, proposer, "Yes")
     governMod.wait_for_proposal_state(prop_id=_market.id, state="STATE_PASSED", wait=10)
 
     # attempt term/settle before enactment - both should  be ignored
-    oracle.send_message({oracle.term_key_name: "True"})
-    oracle.send_message({oracle.settle_key_name: "130"})
+    oracle.send_message({oracle.term_spec.key_name: "True"})
+    oracle.send_message({oracle.settle_spec.key_name: "130"})
     governMod.wait_for_proposal_state(prop_id=_market.id, state="STATE_ENACTED", wait=15)
 
 
@@ -175,7 +175,7 @@ def test_oracles_can_be_signed_with_multiple_keys(context, dsrm_available_stakeh
 
     oracle = oracleMod.Oracle(
         term_wallet_id=oracle_signers,
-        term_data_source_spec_type="external",
+        term_type="external",
         term_key_name=term_key_name,
         settle_wallet_id=oracle_signers,
         settle_key_name=settl_key_name,
@@ -198,16 +198,16 @@ def test_oracles_can_be_signed_with_multiple_keys(context, dsrm_available_stakeh
 
     # attempt to terminate trading with an oracle message signed by a key never used in an oracle
     oracle.send_message(
-        pubkey=utils.trader_lookup(trader_bad), message={oracle.term_key_name: "True"}, exception_expected=True
+        pubkey=utils.trader_lookup(trader_bad), message={oracle.term_spec.key_name: "True"}, exception_expected=True
     )
 
     # terminate trading using one oracle key from the set and recheck oracle status
-    oracle.send_message(pubkey=utils.trader_lookup(trader_good_1), message={oracle.term_key_name: "True"})
+    oracle.send_message(pubkey=utils.trader_lookup(trader_good_1), message={oracle.term_spec.key_name: "True"})
     wait_for_market_terminated(_market1.id)
     marketsTrading.wait_for_oracle_spec_deactivation(_market1.id)
 
     # settle using another oracle key from the set and wait until oracle deactivates
-    oracle.send_message(pubkey=utils.trader_lookup(trader_good_2), message={oracle.settle_key_name: "90"})
+    oracle.send_message(pubkey=utils.trader_lookup(trader_good_2), message={oracle.settle_spec.key_name: "90"})
     wait_for_market_settled(_market1.id)
     marketsTrading.wait_for_oracle_spec_deactivation(_market1.id, including_settlement=True)
 
@@ -225,7 +225,7 @@ def test_oracle_messages_signed_with_wrong_key_are_rejected(context, proposer, t
     """
     oracle = oracleMod.Oracle(
         term_wallet_id=proposer,
-        term_data_source_spec_type="external",
+        term_type="external",
         term_key_name="oracle.test.termination",
         settle_wallet_id=proposer,
         settle_filter_value="130",
@@ -249,7 +249,7 @@ def test_oracle_messages_signed_with_wrong_key_are_rejected(context, proposer, t
     # try to terminate market and catch the error from wallet
     oracle.send_message(
         pubkey=utils.trader_lookup(traders[1]),
-        message={oracle.term_key_name: "True"},
+        message={oracle.term_spec.key_name: "True"},
         error="no one listens to the public keys that signed this oracle data",
     )
     # make sure market is still active
@@ -274,7 +274,7 @@ def test_reject_duplicated_or_filtered_out_messages(context, proposer):
 
     oracle = oracleMod.Oracle(
         term_wallet_id=proposer,
-        term_data_source_spec_type="external",
+        term_type="external",
         term_key_name="oracle.test.termination",
         settle_wallet_id=proposer,
         settle_filter_value="130",
@@ -291,14 +291,14 @@ def test_reject_duplicated_or_filtered_out_messages(context, proposer):
     # Take market into continuous trading
     ordersMod.reset_market(context, _market.id)
 
-    oracle.send_message({oracle.term_key_name: "True"})
+    oracle.send_message({oracle.term_spec.key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     # duplicate message, same key. must be ignored, market remains terminated
-    oracle.send_message({oracle.term_key_name: "True"}, exception_expected=True)
+    oracle.send_message({oracle.term_spec.key_name: "True"}, exception_expected=True)
     marketsTrading.wait_for_market_terminated(_market.id)
     # filtered out settlement price. must be ignored, market remains terminated
-    oracle.send_message({oracle.settle_key_name: "70"}, exception_expected=True)
+    oracle.send_message({oracle.settle_spec.key_name: "70"}, exception_expected=True)
     logging.info("Market remains terminated, as expected")
     wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED")
 
@@ -386,12 +386,12 @@ def test_open_oracle(context, proposer, condition):
 
     # open oracles are determined by submitting an ethereum address filter
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="open",
+        term_type="external",
+        term_wallet_id=proposer,
         term_filter_condition=condition,
         term_filter_value=timestamp_termination,
-        term_key_name="vegaprotocol.builtin.timestamp",
         open_oracle_keys=[COINBASE_KEY],
-        settle_data_source_spec_type="external",
+        settle_type="external",
         settle_public_key=utils.trader_lookup(proposer),
         settlement_filters=sttl_spec_filters,
         settlement_number_decimal_places=3,

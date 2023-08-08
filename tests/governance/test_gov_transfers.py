@@ -350,7 +350,7 @@ def test_governance_transfers_market_types(proposer, treasury_funding):
     ordersMod.reset_market(settings.context, _market.id, asset_to_use="gov_transfer_asset")
 
     # terminated
-    _market.oracle.send_message(pubkey=_market.oracle.term_public_key, message={_market.oracle.term_key_name: "True"})
+    _market.oracle.send_message(pubkey=_market.oracle.term_public_key, message={_market.oracle.term_spec.key_name: "True"})
     marketsTrading.wait_for_market_terminated(_market.id, 5)
 
     _transfer = GovernanceTransfer(

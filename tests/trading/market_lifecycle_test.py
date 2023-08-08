@@ -144,7 +144,7 @@ def test_market_lifecycle(context, proposer, asset, unusual_price, tradeprice):
     assert get_market(marketId=_market.id)["tradingMode"] == "TRADING_MODE_CONTINUOUS"
 
     logging.info("Terminate trading")
-    _market.oracle.send_message({_market.oracle.term_key_name: "True"})
+    _market.oracle.send_message({_market.oracle.term_spec.key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     logging.info("Settle the market")
@@ -239,7 +239,7 @@ def test_market_cancelled(
     assert get_market(marketId=market.id)["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
 
     # terminate the market prematurely to get it cancelled
-    market.oracle.send_message(pubkey=utils.trader_lookup(ruser), message={market.oracle.term_key_name: "True"})
+    market.oracle.send_message(pubkey=utils.trader_lookup(ruser), message={market.oracle.term_spec.key_name: "True"})
 
     # wait for the market to get cancelled
     wait_for_market_state(market.id, "STATE_CANCELLED", timeout=10)
@@ -282,7 +282,7 @@ def test_market_termination_before_voting(
     # the market is in proposed state and the proposal is open
     # now let's terminate the market - we expect this to be ignored
     # terminate the market prematurely to get it cancelled
-    market.oracle.send_message({market.oracle.term_key_name: "True"})
+    market.oracle.send_message({market.oracle.term_spec.key_name: "True"})
 
     # nothing should happen
     wait_for_market_state(market.id, "STATE_PROPOSED")

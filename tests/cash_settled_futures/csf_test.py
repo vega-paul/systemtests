@@ -73,7 +73,7 @@ def market_oracle(context, csf_proposer, csf_asset):
     proposer_pubkey = utils.trader_lookup(csf_proposer)
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
+        term_type="external",
         term_filter_value=True,
         term_key_name=term_key_name,
         term_public_key=proposer_pubkey,
@@ -215,13 +215,13 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
         # send two consecutive messages where the SECOND one is expected to match
         oracle.send_settlement_data(str(bad_settle_value), exception_expected=True)
         oracle.send_settlement_data(str(good_settle_value))
-        oracle.send_message(pubkey=oracle.term_public_key, message={oracle.term_key_name: "True"})
+        oracle.send_message(pubkey=oracle.term_public_key, message={oracle.term_spec.key_name: "True"})
         # no need to wait for termination, market will settle immediately
         wait_for_market_settled(market_id)
 
     # 0016-PFUT-008
     if settlement_sent == "after_termination":
-        oracle.send_message(pubkey=oracle.term_public_key, message={oracle.term_key_name: "True"})
+        oracle.send_message(pubkey=oracle.term_public_key, message={oracle.term_spec.key_name: "True"})
         wait_for_market_terminated(market_id)
         # send two consecutive messages where the FIRST one is expected to match
         oracle.send_settlement_data(str(good_settle_value))

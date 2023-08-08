@@ -46,8 +46,8 @@ def test_mixed_oracles(context, proposer, traders):
     """
 
     oracle1 = oracleMod.Oracle(
-        term_wallet_id=proposer,
-        term_data_source_spec_type="external",
+        wallet_id=proposer,
+        term_type="external",
         term_key_name="oracle.test.termination",
         settle_filter_value="130",
         settle_key_name="test_mixed_oracles",
@@ -85,10 +85,10 @@ def test_mixed_oracles(context, proposer, traders):
     trading_stamp = str(int(time.time()) + time_delta)
 
     oracle2 = oracleMod.Oracle(
-        term_data_source_spec_type="internal",
+        term_type="internal",
+        wallet_id=proposer,
         term_filter_value=trading_stamp,
         term_filter_condition="GtThanEqual",
-        settle_wallet_id=proposer,
         settle_filter_value="130",
         settle_key_name="test_mixed_oracles",
         settle_filter_condition="GtThanEqual",
@@ -121,13 +121,13 @@ def test_mixed_oracles(context, proposer, traders):
     WaitOrderFilled(order4ref)
 
     # terminate market1.
-    oracle1.send_message({oracle1.term_key_name: "True"})
+    oracle1.send_message({oracle1.term_spec.key_name: "True"})
     wait_for_market_terminated(_market1.id)
     # trading termination on market2 happens automatically at specified time. no need for oracle message
     wait_for_market_terminated(_market2.id, time_delta)
 
     # DSRF-001 - send a value the filter will ignore on both markets
-    oracle1.send_message({oracle1.settle_key_name: "100"}, exception_expected=True)
+    oracle1.send_message({oracle1.settle_spec.key_name: "100"}, exception_expected=True)
     for market in [_market1.id, _market2.id]:
         try:
             wait_for_market_settled(market.id)

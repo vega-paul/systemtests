@@ -371,7 +371,7 @@ def test_mark_price_calculation(context, proposer, traders):
     """
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
+        term_type="external",
         term_filter_value=True,
         term_key_name="oracle.test.termination",
         term_wallet_id=proposer,
@@ -433,14 +433,14 @@ def test_mark_price_calculation(context, proposer, traders):
     )
     utils.pause_until_new_epoch()
 
-    oracle.send_message(message={oracle.term_key_name: "True"})
+    oracle.send_message(message={oracle.term_spec.key_name: "True"})
     wait_for_market_terminated(cont_m.id)
 
     current_market_data = marketsTrading.get_market_data(cont_m.id)
     logging.info(f"Current market data: {current_market_data}")
     assert current_market_data.get("markPrice") == "95000000"
 
-    oracle.send_message(message={oracle.settle_key_name: "1100"})
+    oracle.send_message(message={oracle.settle_spec.key_name: "1100"})
 
     # send the final settlement price which will be used
     settle_price = 1100

@@ -968,7 +968,7 @@ def test_order_market_closed(context, proposer):
     tr1 = context["order_status_traders"][0]
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
+        term_type="external",
         term_key_name="oracle.test.termination",
         term_filter_value=True,
         settle_wallet_id=proposer,
@@ -986,7 +986,7 @@ def test_order_market_closed(context, proposer):
 
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
-    oracle.send_message({oracle.term_key_name: "True"})
+    oracle.send_message({oracle.term_spec.key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     order_ref = f"market_closed-{utils.stringRand(10)}"

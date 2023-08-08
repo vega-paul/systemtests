@@ -52,7 +52,7 @@ def test_settlement_with_simple_oracle(context, proposer, asset, settlement_trad
     randomstring = utils.stringRand(5)
 
     oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
+        term_type="external",
         term_key_name="oracle.test.termination" + randomstring,
         term_filter_value=True,
         settle_wallet_id=proposer,
@@ -98,7 +98,7 @@ def test_settlement_with_simple_oracle(context, proposer, asset, settlement_trad
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
     # Send oracle message to cause the market to enter Trading Terminated
-    oracle.send_message({oracle.term_key_name: "True"})
+    oracle.send_message({oracle.term_spec.key_name: "True"})
     marketsTrading.wait_for_market_terminated(_market.id)
 
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)
