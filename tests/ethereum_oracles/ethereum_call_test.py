@@ -19,6 +19,7 @@ from modules.oraclesMod.oracleMod import list_oracle_data
 from modules.orderMod import ordersMod
 from vega import data_source_pb2 as dspb
 from google.protobuf.struct_pb2 import Value
+from modules.utils import utils
 
 api = apiMod.get_api()
 
@@ -297,3 +298,63 @@ def test_ethereum_oracle_confirmation_heights(proposer, asset):
     # As both termination and settlement calls are set to fire at the same time we expect these to be equal
     assert term_eth_block_height == settle_eth_block_height
     assert term_eth_block_time == settle_eth_block_time
+
+
+@pytest.mark.full
+@pytest.mark.ethereum_oracles
+def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
+    """
+    0082-ETHD-017 - New network parameter - ethereum.oracles.enabled.
+    Setting this to 0 should NOT allow market creation and market updates with ethereum oracles.
+    0082-ETHD-018 - New network parameter - ethereum.oracles.enabled. Setting this to 1 should allow market
+    creation amd market updates with ethereum oracles.
+    """
+    context = settings.context
+    governMod.param_change(context, "ethereum.oracles.enabled", "0")
+
+    randomstring = utils.stringRand(5)
+    oracle = oracleMod.EthereumOracle(
+        term_wallet_id=proposer,
+        term_filter_condition="Integer",
+        settle_filter_value="79",
+        settle_filter_condition="GtThanEqual",
+        term_key_name="oracle.test.termination" + randomstring,
+        settle_key_name="oracle.test.settlement" + randomstring,
+        term_block_trigger_time_increment=90,
+        settle_block_trigger_time_increment=120,
+    )
+
+    market = governMod.Market(
+        context=context,
+        proposer=proposer,
+        assetId=asset,
+        liqProv={"assetId": asset},
+        oracle=oracle,
+    )
+
+    market.propose(proposer, state="Rejected", wallet_exception_expected=True)
+    assert "ethereum oracles disabled" in market.wallet_exception
+
+    # Now enable ethereum oracles functionality by setting the network parameter to 1
+    governMod.param_change(context, "ethereum.oracles.enabled", "1")
+
+    market.propose(proposer, state="Enacted")
+    ordersMod.reset_market(context, market.id)
+
+    termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    updated_market = governMod.UpdateMarket(
+        context,
+        market.id,
+        proposer,
+        oracle=oracle,
+    )
+
+    governMod.param_change(context, "ethereum.oracles.enabled", "0")
+    updated_market.propose(proposer, wallet_exception_expected=True)
+    assert "ethereum oracles disabled" in updated_market.wallet_exception
+
+    governMod.param_change(context, "ethereum.oracles.enabled", "1")
+    updated_market.propose(proposer)
