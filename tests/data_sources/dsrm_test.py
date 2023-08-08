@@ -55,7 +55,7 @@ def test_invalid_oracle_fails_proposal(context, proposer, traders):
         settle_filter_condition="LessThan",
     )
 
-    market = governMod.Market(
+    governMod.Market(
         context=context,
         proposer=proposer,
         oracle=oracle,
@@ -84,7 +84,7 @@ def test_oracle_invalid_data(context, proposer, traders):
     oracle = oracleMod.Oracle(
         term_type="external",
         term_key_name="oracle.test.termination",
-        settle_wallet_id=proposer,
+        wallet_id=proposer,
         settle_filter_value="130",
         settle_filter_condition="GtThanEqual",
     )

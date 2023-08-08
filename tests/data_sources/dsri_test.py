@@ -116,10 +116,10 @@ def test_update_term_future_trigger(context, dsri_proposer, dsri_traders):
 
     oracle = oracleMod.Oracle(
         term_type="external",
+        wallet_id=proposer,
         term_filter_value=trading_stamp,
         term_filter_condition="GtThanEqual",
         settle_key_name="price.BTC.value",
-        settle_wallet_id=proposer,
         settle_filter_value="120",
         settle_filter_condition="GtThan",
     )
@@ -136,12 +136,22 @@ def test_update_term_future_trigger(context, dsri_proposer, dsri_traders):
 
     # update market termination trigger to a future time
     updated_trading_stamp = str(int(time.time()) + 20)
+
+    _updated_oracle = oracleMod.Oracle(
+        term_type="external",
+        term_filter_value=updated_trading_stamp,
+        term_filter_condition="GtThanEqual",
+        settle_key_name="price.BTC.value",
+        wallet_id=proposer,
+        settle_filter_value="120",
+        settle_filter_condition="GtThanEqual",
+    )
+
     _update = governMod.UpdateMarket(
         context,
         marketId=_market.id,
         proposer=proposer,
-        ds_termination_value=updated_trading_stamp,
-        ds_settlement_condition="GtThanEqual",
+        oracle=_updated_oracle,
     )
     _update.propose(proposer)
     # wait for termination (include term condition)

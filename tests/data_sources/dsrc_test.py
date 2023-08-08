@@ -324,13 +324,20 @@ def test_oracle_update(context, o_proposer, o_traders, oracle_asset):
     a = list(context.keys())[list(context.values()).index(oracle_asset)]
     networkMod.top_up_asset_balance(stakeholders=[proposer2], asset=a)
 
-    # update market with a different key and filter
+    new_oracle = oracleMod.Oracle(
+        wallet_id=proposer,
+        term_type="external",
+        term_key_name="oracle.test.termination" + randomstring,
+        settle_key_name="oracle.test.settlement" + randomstring,
+        settle_filter_value="100",
+        settle_filter_condition="LessThan",
+    )
+
     updated_market = UpdateMarket(
         context,
         _market.id,
         proposer2,
-        ds_settlement_condition="LessThan",
-        ds_settlement_value="100",
+        oracle=new_oracle,
     )
     updated_market.propose(proposer2)
     # todo: add waiting for market update
@@ -350,7 +357,7 @@ def test_oracle_update(context, o_proposer, o_traders, oracle_asset):
     assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
 
     # send the message matching the new filter and settle the market
-    oracle.send_message({oracle.settle_spec.key_name: "80"})
+    oracle.send_message({new_oracle.settle_spec.key_name: "80"})
     wait_for_market_settled(_market.id)
 
 
@@ -411,12 +418,20 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
     assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
 
     # update market with a different filter
+    new_oracle = oracleMod.Oracle(
+        wallet_id=proposer,
+        term_type="external",
+        term_key_name="oracle.test.termination" + randomstring,
+        settle_key_name="oracle.test.settlement" + randomstring,
+        settle_filter_value="100",
+        settle_filter_condition="LessThan",
+    )
+
     updated_market = UpdateMarket(
         context,
         _market.id,
         proposer,
-        ds_settlement_condition="LessThan",
-        ds_settlement_value="100",
+        oracle=new_oracle
     )
     updated_market.propose(proposer)
     # make sure no settlement happens retrospectively
@@ -858,7 +873,7 @@ def test_two_markets_with_same_datasource_with_different_termination_but_same_se
     with pytest.raises(AssertionError):
         wait_for_market_settled(market2.id)
     # now send termination and settlement for the second market and make sure both happen
-    oracle2.send_message({oracle2.term_key_name: "True", oracle2.settle_spec.key_name: "135"})
+    oracle2.send_message({oracle2.term_spec.key_name: "True", oracle2.settle_spec.key_name: "135"})
     wait_for_market_settled(market2.id)
     assert marketsTrading.get_market_data(market1.id)["markPrice"] == "12500"
     assert marketsTrading.get_market_data(market2.id)["markPrice"] == "13500"

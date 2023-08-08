@@ -176,7 +176,6 @@ class DataSource:
         filter_key_type="Integer",
         filter_value=True,
         open_oracle_keys=None,
-        **kwargs,
     ):
         self.key_name = key_name
         self.wallet_id = wallet_id
@@ -198,25 +197,23 @@ class DataSource:
 
     def ethereum_term_spec(
         self,
-        eth_key_name="oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10],
+        key_name="ethereum_oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10],
         eth_call_method="getPrice",
         eth_call_args: list = [],
         eth_call_confirmations: int = 2,
         eth_call_trigger_every: int = 0,
         eth_call_normalisers: dict = None,
         eth_filter_key_type="Boolean",
-        eth_filter_value=True,
-        eth_filter_condition="Equals",
+        term_filter_value=True,
+        term_filter_condition="GtThanEqual",
         eth_block_trigger_time_increment: int = 1,  # default terminate contract block + 1
         eth_initial_contract_price: int = 2,
-        public_key=None,
-        wallet_id=None,
         abi=None,
         contract=None,
         contract_address=None,
         block=None,
     ):
-        self.key_name = eth_key_name
+        self.key_name = key_name
 
         # Build and Deploy contract - only if not already
         if abi is not None:
@@ -237,11 +234,11 @@ class DataSource:
         self.eth_call_args = eth_call_args
         self.eth_call_confirmations = eth_call_confirmations
         self.filter_key_type = eth_filter_key_type
-        self.filter_condition = eth_filter_condition
-        self.filter_value = eth_filter_value
+        self.filter_condition = term_filter_condition
+        self.filter_value = term_filter_value
 
         if eth_call_normalisers is None:
-            self.eth_call_normalisers = {eth_key_name: "true"}
+            self.eth_call_normalisers = {key_name: "true"}
         else:
             self.eth_call_normalisers = eth_call_normalisers
 
@@ -252,9 +249,9 @@ class DataSource:
         logging.info(f"Block timestamp {self.block.timestamp}")
         logging.info(f"Trigger initial timestamp {self.eth_call_term_trigger_initial_timestamp}")
 
-        cond = spec.Condition(value=str(eth_filter_value), operator=oracleCondOper.get(self.filter_condition)["Val"])
+        cond = spec.Condition(value=str(term_filter_value), operator=oracleCondOper.get(self.filter_condition)["Val"])
         fltr = spec.Filter(key=spec.PropertyKey(), conditions=[cond])
-        fltr.key.name = eth_key_name
+        fltr.key.name = key_name
         fltr.key.type = oraclePropKeyType.get(self.filter_key_type)["Val"]
         fltrs = [fltr]
 
@@ -306,10 +303,10 @@ class DataSource:
 
     def ethereum_settle_spec(
         self,
-        eth_key_name="ethereum.oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
-        eth_filter_condition: str = "GtThanEqual",
-        eth_filter_key_type: str = "Integer",
-        eth_filter_value: str = "0",
+        key_name="ethereum.oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
+        filter_condition: str = "GtThanEqual",
+        filter_key_type: str = "Integer",
+        filter_value: str = "0",
         eth_call_method="getPrice",
         eth_call_args: list = [],
         eth_call_confirmations: int = 2,
@@ -318,15 +315,13 @@ class DataSource:
         eth_block_trigger_time_increment: int = 1,
         eth_initial_contract_price: int = 2,
         settlement_number_decimal_places: int = 3,
-        contract_deployed=False,
+        eth_contract_deployed=False,
         abi=None,
         contract=None,
         contract_address=None,
         block=None,
-        public_key=None,
-        wallet_id=None,
     ):
-        if not contract_deployed:
+        if not eth_contract_deployed:
             (
                 self.abi,
                 self.contract,
@@ -339,7 +334,7 @@ class DataSource:
             self.contract_address = contract_address
             self.block = block
         if eth_call_normalisers is None:
-            self.eth_call_normalisers = {eth_key_name: "$[0]"}
+            self.eth_call_normalisers = {key_name: "$[0]"}
         else:
             self.eth_call_normalisers = eth_call_normalisers
         self.eth_call_address = self.contract_address
@@ -350,10 +345,10 @@ class DataSource:
         self.eth_call_settle_trigger_initial_timestamp = self.block.timestamp + eth_block_trigger_time_increment
         self.eth_call_trigger_every = eth_call_trigger_every
         self.settlement_filters = None
-        self.filter_key_type = eth_filter_key_type
-        self.filter_condition = eth_filter_condition
-        self.filter_value = eth_filter_value
-        self.key_name = eth_key_name
+        self.filter_key_type = filter_key_type
+        self.filter_condition = filter_condition
+        self.filter_value = filter_value
+        self.key_name = key_name
         self.settlement_number_decimal_places = settlement_number_decimal_places
         logging.info(f"Block timestamp {self.block.timestamp}")
         logging.info(f"Settle initial timestamp {self.eth_call_settle_trigger_initial_timestamp}")
@@ -369,14 +364,14 @@ class Oracle:
         term_type="Internal",
         wallet_id: str = None,
         public_key: str = None,
-        term_wallet_id: str = None,
+        term_wallet_id=None,
         term_public_key: str = None,
         term_key_name: str = "oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10],
         term_filter_condition: str = "Equals",
         term_filter_key_type="Boolean",
         term_filter_value=True,
         settle_type="External",
-        settle_wallet_id: str = None,
+        settle_wallet_id = None,
         settle_public_key: str = None,
         settle_filter_condition="GtThanEqual",
         settle_filter_key_type="Integer",
@@ -385,27 +380,19 @@ class Oracle:
         settlement_number_decimal_places: int = 3,
         open_oracle_keys=None,
         settlement_filters=None,
-        eth_term_key_name="ethereum.oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10],
         eth_term_call_args: list = [],
         eth_term_call_method="getPrice",
         eth_term_eth_call_confirmations: int = 2,
         eth_term_call_trigger_every: int = 1,
-        eth_term_filter_condition="Equals",
         eth_term_call_normalisers: dict = None,
-        eth_term_filter_key_type="Timestamp",
-        eth_term_filter_value=True,
         eth_term_block_trigger_time_increment: int = 1,  # default terminate contract block + 1
         eth_initial_contract_price: int = 2,
-        eth_settle_key_name="ethereum.oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
-        eth_settle_filter_value: str = "0",
         eth_settle_call_method="getPrice",
         eth_settle_call_args: list = [],
         eth_settle_call_confirmations: int = 2,
         eth_settle_call_normalisers: dict = None,
         eth_settle_block_trigger_time_increment: int = 1,
         eth_settle_call_trigger_every: int = 1,
-        eth_settle_filter_key_type="Integer",
-        eth_settle_filter_condition: str = "GtThanEqual",
     ):
         # oracle defines two data sources depending on types
 
@@ -425,7 +412,7 @@ class Oracle:
         if type(term_filter_value) == bool:
             term_filter_key_type = "Boolean"
 
-        self.contract_deployed = False
+        self.eth_contract_deployed = False
         self.abi = None
         self.contract_address = None
         self.contract = None
@@ -455,19 +442,19 @@ class Oracle:
                 )
             case "ETHEREUM":
                 self.term_spec = term_data_source.ethereum_term_spec(
-                    eth_key_name=eth_term_key_name,
+                    key_name=term_key_name,
                     eth_call_method=eth_term_call_method,
                     eth_call_args=eth_term_call_args,
                     eth_call_confirmations=eth_term_eth_call_confirmations,
                     eth_call_trigger_every=eth_term_call_trigger_every,
                     eth_call_normalisers=eth_term_call_normalisers,
-                    eth_filter_key_type=eth_term_filter_key_type,
-                    eth_filter_value=eth_term_filter_value,
-                    eth_filter_condition=eth_term_filter_condition,
+                    eth_filter_key_type=term_filter_key_type,
+                    term_filter_value=term_filter_value,
+                    term_filter_condition=term_filter_condition,
                     eth_block_trigger_time_increment=eth_term_block_trigger_time_increment,
                     eth_initial_contract_price=eth_initial_contract_price,
                 )
-                self.contract_deployed = True
+                self.eth_contract_deployed = True
             case _:
                 logging.info("term spec type not matched")
 
@@ -489,18 +476,18 @@ class Oracle:
                 )
             case "ETHEREUM":
                 self.settle_spec = settle_data_source.ethereum_settle_spec(
-                    eth_key_name=eth_settle_key_name,
+                    key_name=settle_key_name,
                     eth_call_method=eth_settle_call_method,
                     eth_call_args=eth_settle_call_args,
                     eth_call_confirmations=eth_settle_call_confirmations,
                     eth_call_trigger_every=eth_settle_call_trigger_every,
                     eth_call_normalisers=eth_settle_call_normalisers,
-                    eth_filter_key_type=eth_settle_filter_key_type,
-                    eth_filter_value=eth_settle_filter_value,
-                    eth_filter_condition=eth_settle_filter_condition,
+                    filter_key_type=settle_filter_key_type,
+                    filter_value=settle_filter_value,
+                    filter_condition=settle_filter_condition,
                     eth_block_trigger_time_increment=eth_settle_block_trigger_time_increment,
                     eth_initial_contract_price=eth_initial_contract_price,
-                    contract_deployed=self.contract_deployed,
+                    eth_contract_deployed=self.eth_contract_deployed,
                     abi=term_data_source.abi,
                     contract=term_data_source.contract,
                     contract_address=term_data_source.contract_address,
