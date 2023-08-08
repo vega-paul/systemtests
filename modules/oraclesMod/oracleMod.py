@@ -277,7 +277,7 @@ class DataSource:
         settlement_number_decimal_places: int = 3,
         open_oracle_keys=None,
         settlement_filters=None,
-        **kwargs,
+
     ):
         if open_oracle_keys is None:
             open_oracle_keys = []
@@ -291,6 +291,12 @@ class DataSource:
         self.settlement_number_decimal_places = settlement_number_decimal_places
         self.open_oracle_keys = open_oracle_keys
         self.settlement_filters = settlement_filters
+
+        # if settlement_filters provided this contains key_name, type, condition, value
+        # overwrite binding key_name with first filter key_name
+        # Need to confirm how we should handle multiple filters
+        if self.settlement_filters is not None:
+            self.key_name = self.settlement_filters[0][0]
 
         data_source_spec_config = self.build_signers_for_spec(
             self.public_key, self.create_settlement_filters(), self.open_oracle_keys
@@ -365,7 +371,7 @@ class Oracle:
         term_public_key: str = None,
         term_key_name: str = "oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10],
         term_filter_condition: str = "Equals",
-        term_filter_key_type="Integer",
+        term_filter_key_type="Boolean",
         term_filter_value=True,
         settle_type="External",
         settle_wallet_id: str = None,
@@ -423,13 +429,12 @@ class Oracle:
         self.contract = None
         self.block = None
 
+        if type(term_filter_value) == int or type(term_filter_value) == str:
+            term_filter_key_type = "Timestamp"
+
         term_data_source = DataSource()
         match self.term_type.upper():
             case "INTERNAL":
-                if type(term_filter_value) == int or type(term_filter_value) == str:
-                    term_filter_key_type = "Timestamp"
-                else:
-                    term_filter_key_type = "Boolean"
                 self.term_spec = term_data_source.internal_term_spec(
                     filter_value=term_filter_value,
                     filter_key_type=term_filter_key_type,
