@@ -1037,3 +1037,13 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
     marketsTrading.wait_for_market_settled(markets[0].id)
     marketsTrading.wait_for_market_settled(markets[1].id)
     marketsTrading.wait_for_market_settled(markets[2].id)
+
+
+@pytest.mark.full
+@pytest.mark.oracles
+def test_data_source_build_and_supply(context, proposer):
+    data_source_term = oracleMod.DataSource().external_term_spec(wallet_id=proposer)
+    data_source_settle = oracleMod.DataSource().ethereum_settle_spec()
+
+    m = governMod.Market(context, proposer, data_source_term=data_source_term, data_source_settle=data_source_settle)
+    m.propose(proposer)

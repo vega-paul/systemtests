@@ -173,7 +173,7 @@ class DataSource:
         public_key=None,
         key_name: str = "external.test.termination_" + uuid.uuid4().hex.upper()[0:10],
         filter_condition: str = "Equals",
-        filter_key_type="Integer",
+        filter_key_type="Boolean",
         filter_value=True,
         open_oracle_keys=None,
     ):
@@ -374,7 +374,7 @@ class Oracle:
         settle_wallet_id=None,
         settle_public_key: str = None,
         settle_filter_condition="GtThanEqual",
-        settle_filter_key_type="Integer",
+        settle_filter_key_type="Boolean",
         settle_filter_value="0",
         settle_key_name="oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
         settlement_number_decimal_places: int = 3,

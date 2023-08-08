@@ -1500,6 +1500,8 @@ class Market(Proposal):
         linear_slippage_factor=0.01,
         submit_lp=True,
         oracle=None,
+        data_source_term=None,
+        data_source_settle=None,
         rationale_title="Market Proposal",
         rationale_description=f"Proposal submitted to enact a new Market",
         parent_market_id=None,
@@ -1536,14 +1538,27 @@ class Market(Proposal):
             self.settle_spec = self.oracle.settle_spec
             self.binding_spec = self.oracle.binding_spec
         else:
-            oracle = oracleMod.Oracle(
-                term_type="External",
-                term_wallet_id=proposer,
-                settle_type="External",
-                settlement_number_decimal_places=dec,
-                settle_wallet_id=proposer,
-            )
-            self.oracle = oracle
+            # if datasources supplied use both of them and bind
+            if data_source_term is not None and data_source_settle is not None:
+                self.term_spec = data_source_term
+                self.settle_spec = data_source_settle
+                self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
+                    settlement_data_property=self.settle_spec.key_name,
+                    trading_termination_property=self.term_spec.key_name,
+                )
+
+            else:
+                oracle = oracleMod.Oracle(
+                    term_type="External",
+                    term_wallet_id=proposer,
+                    settle_type="External",
+                    settlement_number_decimal_places=dec,
+                    settle_wallet_id=proposer,
+                )
+                self.oracle = oracle
+                self.term_spec = self.oracle.term_spec
+                self.settle_spec = self.oracle.settle_spec
+                self.binding_spec = self.oracle.binding_spec
 
         self.ins_code = ins_code
         self.ins_name = ins_name
@@ -1611,18 +1626,18 @@ class Market(Proposal):
                 self.context,
                 self.assetId,
                 self.ins_quote,
-                settl_spec=self.oracle.settle_spec.spec,
-                term_spec=self.oracle.term_spec.spec,
-                binding_spec=self.oracle.binding_spec,
+                settl_spec=self.settle_spec.spec,
+                term_spec=self.term_spec.spec,
+                binding_spec=self.binding_spec,
             )
         elif self.product == "Future_test":
             self.fut = create_future_product(
                 self.context,
                 None,
                 self.ins_quote,
-                settl_spec=self.oracle.settle_spec.spec,
-                term_spec=self.oracle.term_spec.spec,
-                binding_spec=self.oracle.binding_spec,
+                settl_spec=self.settle_spec.spec,
+                term_spec=self.term_spec.spec,
+                binding_spec=self.binding_spec,
             )
         else:
             self.fut = None
