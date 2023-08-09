@@ -107,6 +107,11 @@ def deposit_internal_asset(
     add_precision=True,
 ):
     pre_balance = accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id)
+    # if we are using an existing trader and they have a position, margin top-up during
+    # the asset funding is a possibility so take it in to consideration when 
+    # asserting general account balance post funding
+    pre_margin = accountsMod.GetPartyAccountBal(context, trader_id, "Margin", asset_id)
+    pre_balance = pre_balance + pre_margin
     if add_precision:
         expected_final_bal = scale_to_asset_decimal_places(asset=asset_id, amount=amount) + pre_balance
     else:
@@ -126,6 +131,8 @@ def deposit_internal_asset(
                 trader_id = utils.inverse_trader_lookup(context, pubkey=pubKey)
             while accBal != expected_final_bal and now + 60 > time.time():
                 accBal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id))
+                margin_acc_bal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, trader_id, "Margin", asset_id))
+                accBal = accBal + margin_acc_bal
             assert (
                 accBal == expected_final_bal
             ), f"Unable to verify deposit of {amount}, {accBal=} != {expected_final_bal=} {pubKey=}"
