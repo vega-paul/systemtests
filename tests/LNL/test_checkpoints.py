@@ -214,6 +214,10 @@ def check_network_params(network_params):
         "referralProgram.maxPartyNotionalVolumeByQuantumPerEpoch",
         "referralProgram.minStakedVegaTokens",
         # END: https://github.com/vegaprotocol/vega/pull/9006
+        # START: https://github.com/vegaprotocol/vega/pull/9008
+        "rewards.vesting.baseRate",
+        "rewards.vesting.minimumTransfer",
+        # END: https://github.com/vegaprotocol/vega/pull/9008
     ]
 
     # With that done, we can compare, and keep a list of the different params
