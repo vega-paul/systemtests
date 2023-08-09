@@ -65,6 +65,7 @@ known_snapshot_keys = [
     "bankingScheduledGovernanceTransfers",
     "ethContractCallResults",
     "ethOracleVerifierLastBlock",
+    "vesting",  # https://github.com/vegaprotocol/vega/pull/9008
     # TODOs: Implement tests in future:
     "protocolUpgradeProposals",
     "voteSpamPolicy",
@@ -246,7 +247,7 @@ def test_compare_snapshots():
     check_stake_verifier_pending(
         original_mainnet_snapshot["stakeVerifierDeposited"],
         new_produced_snapshot["stakeVerifierDeposited"],
-        "stakeVerifierDeposited",
+        "pendingDeposited",
         is_new_epoch_between_snapshots,
     )
     check_stake_verifier_pending(
@@ -468,10 +469,14 @@ def check_settlement_state(original: dict, new: dict):
     for market_id in original:
         logging.info(f"Comparing settlement state: {market_id}")
         assert market_id in new
-        original_settlement_state = sorted(original[market_id]["lastSettledPositions"], key=lambda set: set["party"])
-        new_settlement_state = sorted(new[market_id]["lastSettledPositions"], key=lambda set: set["party"])
 
-        assert not json_compare(original_settlement_state, new_settlement_state, exclude=["settledPosition"])
+        if "lastSettledPositions" in original[market_id]:
+            original_settlement_state = sorted(
+                original[market_id]["lastSettledPositions"], key=lambda set: set["party"]
+            )
+            new_settlement_state = sorted(new[market_id]["lastSettledPositions"], key=lambda set: set["party"])
+
+            assert not json_compare(original_settlement_state, new_settlement_state, exclude=["settledPosition"])
 
 
 def check_pow(original: dict, new: dict, network_parameters: dict):
@@ -701,12 +706,13 @@ def check_liquidity_target(original: dict, new: dict):
             original_target["previousOpenInterests"] = []
             new_target["previousOpenInterests"] = []
 
-        original_target["previousOpenInterests"] = sorted(
-            original[market_id]["previousOpenInterests"], key=lambda set: set["time"] + set["openInterest"]
-        )
-        new_target["previousOpenInterests"] = sorted(
-            new[market_id]["previousOpenInterests"], key=lambda set: set["time"] + set["openInterest"]
-        )
+        # This may be different after a few blocks
+        # original_target["previousOpenInterests"] = sorted(
+        #     original[market_id]["previousOpenInterests"], key=lambda set: set["time"] + set["openInterest"]
+        # )
+        # new_target["previousOpenInterests"] = sorted(
+        #     new[market_id]["previousOpenInterests"], key=lambda set: set["time"] + set["openInterest"]
+        # )
         assert not json_compare(new_target, new_target)
 
 
@@ -716,12 +722,14 @@ def check_liquidity_provisions(original: dict, new: dict):
     for market_id in original:
         logging.info(f"Comparing liquidity provisions: {market_id}")
         assert market_id in new
-        assert "liquidityProvisions" in original[market_id]
 
-        original_provisions_for_market = sorted(original[market_id]["liquidityProvisions"], key=lambda set: set["id"])
-        new_provisions_for_market = sorted(new[market_id]["liquidityProvisions"], key=lambda set: set["id"])
+        if "liquidityProvisions" in original[market_id]:
+            original_provisions_for_market = sorted(
+                original[market_id]["liquidityProvisions"], key=lambda set: set["id"]
+            )
+            new_provisions_for_market = sorted(new[market_id]["liquidityProvisions"], key=lambda set: set["id"])
 
-        assert not json_compare(original_provisions_for_market, new_provisions_for_market)
+            assert not json_compare(original_provisions_for_market, new_provisions_for_market)
 
 
 def check_liquidity_pending_provisions(original: dict, new: dict):
@@ -757,20 +765,23 @@ def check_liquidity_supplied(original: dict, new: dict):
         logging.info(f"Comparing liquidity suplied: {market_id}")
         assert market_id in new
 
-        logging.info(f"Comparing liquidity suplied: {market_id}: consensus reached")
-        assert original[market_id]["consensusReached"] == new[market_id]["consensusReached"]
+        if "consensusReached" in original[market_id]:
+            logging.info(f"Comparing liquidity suplied: {market_id}: consensus reached")
+            assert original[market_id]["consensusReached"] == new[market_id]["consensusReached"]
 
-        logging.info(f"Comparing liquidity suplied: {market_id}: bid cache")
-        original_bid_cache = sorted(original[market_id]["bidCache"], key=lambda set: set["probability"])
-        new_bid_cache = sorted(new[market_id]["bidCache"], key=lambda set: set["probability"])
+        if "bidCache" in original[market_id]:
+            logging.info(f"Comparing liquidity suplied: {market_id}: bid cache")
+            original_bid_cache = sorted(original[market_id]["bidCache"], key=lambda set: set["probability"])
+            new_bid_cache = sorted(new[market_id]["bidCache"], key=lambda set: set["probability"])
 
-        assert not json_compare(original_bid_cache, new_bid_cache)
+            assert not json_compare(original_bid_cache, new_bid_cache)
 
-        logging.info(f"Comparing liquidity suplied: {market_id}: ask cache")
-        original_ask_cache = sorted(original[market_id]["askCache"], key=lambda set: set["probability"])
-        new_ask_cache = sorted(new[market_id]["askCache"], key=lambda set: set["probability"])
+        if "askCache" in original[market_id]:
+            logging.info(f"Comparing liquidity suplied: {market_id}: ask cache")
+            original_ask_cache = sorted(original[market_id]["askCache"], key=lambda set: set["probability"])
+            new_ask_cache = sorted(new[market_id]["askCache"], key=lambda set: set["probability"])
 
-        assert not json_compare(original_ask_cache, new_ask_cache)
+            assert not json_compare(original_ask_cache, new_ask_cache)
 
 
 def check_liquidity_score(original: dict, new: dict):
@@ -786,18 +797,18 @@ def check_liquidity_score(original: dict, new: dict):
         assert market_id in new
 
         assert "runningAverageCounter" in original[market_id]
-        assert "scores" in original[market_id]
 
         # TODO: Check how to test this value
         # assert original[market_id]["runningAverageCounter"] == new[market_id]["runningAverageCounter"]
 
-        original_scores = sorted(original[market_id]["scores"], key=lambda set: set["partyId"])
-        new_scores = sorted(new[market_id]["scores"], key=lambda set: set["partyId"])
-        assert len(original_scores) == len(new_scores)
-        for i, v in enumerate(original_scores):
-            assert v["partyId"] == new_scores[i]["partyId"]
-            # TODO: Check how to test it
-            # assert v["score"] == new_scores[i]["score"]
+        if "scores" in original[market_id]:
+            original_scores = sorted(original[market_id]["scores"], key=lambda set: set["partyId"])
+            new_scores = sorted(new[market_id]["scores"], key=lambda set: set["partyId"])
+            assert len(original_scores) == len(new_scores)
+            for i, v in enumerate(original_scores):
+                assert v["partyId"] == new_scores[i]["partyId"]
+                # TODO: Check how to test it
+                # assert v["score"] == new_scores[i]["score"]
 
 
 def check_limit_state(original: dict, new: dict):

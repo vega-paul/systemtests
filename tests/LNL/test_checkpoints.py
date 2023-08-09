@@ -207,6 +207,13 @@ def check_network_params(network_params):
         "limits.markets.proposeSpotEnabled",  # https://github.com/vegaprotocol/vega/pull/8416
         "ethereum.oracles.enabled",  # https://github.com/vegaprotocol/vega/pull/8742
         "limits.markets.proposePerpetualEnabled",  # https://github.com/vegaprotocol/vega/pull/8958
+        # START: https://github.com/vegaprotocol/vega/pull/9006
+        "referralProgram.maxBenefitTiers",
+        "referralProgram.maxReferralRewardFactor",
+        "referralProgram.maxReferralDiscountFactor",
+        "referralProgram.maxPartyNotionalVolumeByQuantumPerEpoch",
+        "referralProgram.minStakedVegaTokens",
+        # END: https://github.com/vegaprotocol/vega/pull/9006
     ]
 
     # With that done, we can compare, and keep a list of the different params
