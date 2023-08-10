@@ -163,7 +163,6 @@ class DataSource:
         filter_value=True,
         open_oracle_keys=None,
     ):
-
         self.term_public_key = public_key
 
         if type(filter_value) in [int, str]:
@@ -201,9 +200,8 @@ class DataSource:
         filter_condition="Equals",
         eth_block_trigger_time_increment: int = 1,  # default terminate contract block + 1
         eth_initial_contract_price: int = 2,
-        eth_contract_name = None,
+        eth_contract_name=None,
     ):
-
         # if contract not yet deployed we must deploy one
         if self.settle_abi is None and self.term_abi is None:
             eth_contract_name = settings.TEST_ORACLE_SOL_SOURCE
@@ -254,7 +252,6 @@ class DataSource:
         eth_call_spec = self.build_eth_call_termination_spec(fltrs)
         external_source_config = data_source.DataSourceDefinitionExternal(eth_oracle=eth_call_spec)
         self.term_spec = data_source.DataSourceDefinition(external=external_source_config)
-
 
     def internal_settle_spec(self):
         raise AssertionError("Not supported!")
@@ -308,7 +305,7 @@ class DataSource:
         eth_block_trigger_time_increment: int = 1,
         eth_initial_contract_price: int = 2,
         settlement_number_decimal_places: int = 3,
-        eth_contract_name = None,
+        eth_contract_name=None,
     ):
         # if contract not yet deployed we must deploy one
         if self.settle_abi is None and self.term_abi is None:
@@ -353,7 +350,6 @@ class DataSource:
         eth_call_spec = self.build_eth_call_settle_data_source_spec(self.create_settlement_filters())
         external_source_config = data_source.DataSourceDefinitionExternal(eth_oracle=eth_call_spec)
         self.settle_spec = data_source.DataSourceDefinition(external=external_source_config)
-
 
     def send_message(
         self,

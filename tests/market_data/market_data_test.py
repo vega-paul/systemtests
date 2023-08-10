@@ -369,15 +369,15 @@ def test_mark_price_calculation(context, proposer, traders):
     """
 
     data_sources = oracleMod.DataSource()
-    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
-                                      key_name="oracle.test.settlement",
-                                      filter_value="0",
-                                      filter_condition="GtThanEqual"
-                                      )
-    data_sources.external_term_spec(public_key=utils.trader_lookup(proposer),
-                                    key_name="oracle.test.termination",
-                                    filter_value=True)
-
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        key_name="oracle.test.settlement",
+        filter_value="0",
+        filter_condition="GtThanEqual",
+    )
+    data_sources.external_term_spec(
+        public_key=utils.trader_lookup(proposer), key_name="oracle.test.termination", filter_value=True
+    )
 
     # Create the market
     market_id = governMod.market(

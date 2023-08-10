@@ -52,17 +52,16 @@ def test_settlement_with_simple_oracle(context, proposer, asset, settlement_trad
     randomstring = utils.stringRand(5)
 
     data_sources = oracleMod.DataSource()
-    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
-                                      filter_value="0",
-                                      filter_condition="GtThanEqual",
-                                      key_name="oracle.test.settlement" + randomstring,
-                                      settlement_number_decimal_places=5
-                                      )
-    data_sources.external_term_spec(public_key=utils.trader_lookup(proposer),
-                                    filter_value=True,
-                                    key_name="oracle.test.termination" + randomstring)
-
-
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        filter_value="0",
+        filter_condition="GtThanEqual",
+        key_name="oracle.test.settlement" + randomstring,
+        settlement_number_decimal_places=5,
+    )
+    data_sources.external_term_spec(
+        public_key=utils.trader_lookup(proposer), filter_value=True, key_name="oracle.test.termination" + randomstring
+    )
 
     # 2/3 create a market
     _market = governMod.Market(

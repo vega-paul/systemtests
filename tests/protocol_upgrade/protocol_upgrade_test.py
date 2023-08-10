@@ -1805,14 +1805,13 @@ def test_oracle_terminate_during_protocol_upgrade(context):
     trading_stamp = str(int(time.time()) + time_delta)
 
     data_sources = oracleMod.DataSource()
-    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
-                                      key_name="oracle.test.settlement",
-                                      filter_value="130",
-                                      filter_condition="GtThanEqual"
-                                      )
-    data_sources.internal_term_spec(filter_value=trading_stamp,
-                                    filter_condition="GtThanEqual")
-
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        key_name="oracle.test.settlement",
+        filter_value="130",
+        filter_condition="GtThanEqual",
+    )
+    data_sources.internal_term_spec(filter_value=trading_stamp, filter_condition="GtThanEqual")
 
     market = governMod.Market(context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer)

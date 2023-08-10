@@ -50,11 +50,7 @@ def test_invalid_oracle_fails_proposal(context, proposer, traders):
     data_sources = oracleMod.DataSource()
     public_key = context["pubkeys"][traders[0]]
     data_sources.internal_term_spec(filter_value=timestamp)
-    data_sources.external_settle_spec(
-        public_key=public_key,
-        filter_value="-40",
-        filter_condition="LessThan"
-    )
+    data_sources.external_settle_spec(public_key=public_key, filter_value="-40", filter_condition="LessThan")
 
     _market = governMod.Market(
         context,
@@ -78,13 +74,8 @@ def test_oracle_invalid_data(context, proposer, traders):
 
     data_sources = oracleMod.DataSource()
     public_key = context["pubkeys"][proposer]
-    data_sources.external_term_spec(public_key=public_key,
-                                    key_name="oracle.test.termination")
-    data_sources.external_settle_spec(
-        public_key=public_key,
-        filter_value="130",
-        filter_condition="GtThanEqual"
-    )
+    data_sources.external_term_spec(public_key=public_key, key_name="oracle.test.termination")
+    data_sources.external_settle_spec(public_key=public_key, filter_value="130", filter_condition="GtThanEqual")
 
     _market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     _market.propose(proposer, state="Enacted")
@@ -126,13 +117,8 @@ def test_ignore_data_source_tx_not_required(
 
     data_sources = oracleMod.DataSource()
     public_key = context["pubkeys"][proposer]
-    data_sources.external_term_spec(public_key=public_key,
-                                    key_name="oracle.test.termination_market1")
-    data_sources.external_settle_spec(
-        public_key=public_key,
-        filter_value="130",
-        filter_condition="GtThanEqual"
-    )
+    data_sources.external_term_spec(public_key=public_key, key_name="oracle.test.termination_market1")
+    data_sources.external_settle_spec(public_key=public_key, filter_value="130", filter_condition="GtThanEqual")
 
     # propose, terminate and settle first market
     _market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources, enactTimeOffset=18)
@@ -173,13 +159,14 @@ def test_oracles_can_be_signed_with_multiple_keys(context, dsrm_available_stakeh
     term_key_name = "oracle.test.termination" + randomstring
 
     data_sources = oracleMod.DataSource()
-    data_sources.external_term_spec(public_key=[utils.trader_lookup(signer) for signer in oracle_signers],
-                                    key_name=term_key_name)
+    data_sources.external_term_spec(
+        public_key=[utils.trader_lookup(signer) for signer in oracle_signers], key_name=term_key_name
+    )
     data_sources.external_settle_spec(
         public_key=[utils.trader_lookup(signer) for signer in oracle_signers],
         filter_value="0",
         filter_condition="GtThanEqual",
-        key_name=settl_key_name
+        key_name=settl_key_name,
     )
 
     # propose, terminate and settle first market
@@ -226,11 +213,7 @@ def test_oracle_messages_signed_with_wrong_key_are_rejected(context, proposer, t
     data_sources = oracleMod.DataSource()
     public_key = context["pubkeys"][proposer]
     data_sources.external_term_spec(public_key=public_key)
-    data_sources.external_settle_spec(
-        public_key=public_key,
-        filter_value="130",
-        filter_condition="GtThanEqual"
-    )
+    data_sources.external_settle_spec(public_key=public_key, filter_value="130", filter_condition="GtThanEqual")
 
     _market = governMod.Market(
         context,
@@ -271,12 +254,7 @@ def test_reject_duplicated_or_filtered_out_messages(context, proposer):
     data_sources = oracleMod.DataSource()
     public_key = context["pubkeys"][proposer]
     data_sources.external_term_spec(public_key=public_key)
-    data_sources.external_settle_spec(
-        public_key=public_key,
-        filter_value="130",
-        filter_condition="GtThanEqual"
-    )
-
+    data_sources.external_settle_spec(public_key=public_key, filter_value="130", filter_condition="GtThanEqual")
 
     _market = governMod.Market(
         context=context,
@@ -389,18 +367,17 @@ def test_open_data_source(context, proposer, condition):
 
     data_sources = oracleMod.DataSource()
     public_key = context["pubkeys"][proposer]
-    data_sources.external_term_spec(public_key=public_key,
-                                    filter_condition=condition,
-                                    filter_value=timestamp_termination)
+    data_sources.external_term_spec(
+        public_key=public_key, filter_condition=condition, filter_value=timestamp_termination
+    )
     data_sources.external_settle_spec(
         public_key=public_key,
         filter_value="130",
         filter_condition="GtThanEqual",
         open_oracle_keys=[COINBASE_KEY],
         settlement_filters=sttl_spec_filters,
-        settlement_number_decimal_places=3
+        settlement_number_decimal_places=3,
     )
-
 
     _market = governMod.Market(
         context,

@@ -181,14 +181,12 @@ def test_common_roots_with_different_filters(
     randomstring = utils.stringRand(5)
     public_key = context["pubkeys"][proposer]
     data_sources1 = oracleMod.DataSource()
-    data_sources1.external_term_spec(public_key=public_key, 
-                                    key_name="oracle.test.termination" + randomstring)
+    data_sources1.external_term_spec(public_key=public_key, key_name="oracle.test.termination" + randomstring)
     data_sources1.external_settle_spec(
         public_key=public_key,
         filter_value=oracle_GtThanEqual,
         filter_condition="GtThanEqual",
     )
-    
 
     _market1 = governMod.Market(
         context=context,
@@ -216,23 +214,15 @@ def test_common_roots_with_different_filters(
     )
     WaitOrderFilled(order2ref)
 
-
     data_sources2 = oracleMod.DataSource()
-    data_sources2.external_term_spec(public_key=public_key, 
-                                    key_name="oracle.test.termination" + randomstring)
+    data_sources2.external_term_spec(public_key=public_key, key_name="oracle.test.termination" + randomstring)
     data_sources2.external_settle_spec(
         public_key=public_key,
         filter_value=oracle_LessThan,
         filter_condition="LessThan",
     )
-    
 
-    _market2 = governMod.Market(
-        context=context,
-        proposer=proposer,
-        assetId=oracle_asset,
-        data_sources=data_sources2
-    )
+    _market2 = governMod.Market(context=context, proposer=proposer, assetId=oracle_asset, data_sources=data_sources2)
     _market2.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
     ordersMod.reset_market(context, _market2.id, keep_orders=True)
@@ -294,10 +284,7 @@ def test_oracle_update(context, o_proposer, o_traders, oracle_asset):
         filter_condition="GtThanEqual",
     )
 
-
-    _market = governMod.Market(
-        context=context, proposer=proposer, assetId=oracle_asset, data_sources=data_sources
-    )
+    _market = governMod.Market(context=context, proposer=proposer, assetId=oracle_asset, data_sources=data_sources)
     _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
@@ -331,7 +318,7 @@ def test_oracle_update(context, o_proposer, o_traders, oracle_asset):
         filter_value="100",
         filter_condition="LessThan",
     )
-    
+
     updated_market = UpdateMarket(
         context,
         _market.id,
@@ -341,7 +328,9 @@ def test_oracle_update(context, o_proposer, o_traders, oracle_asset):
     updated_market.propose(proposer2)
     # todo: add waiting for market update
     # terminate trading
-    new_data_sources.send_message(pubkey=new_data_sources.term_public_key, message={new_data_sources.term_key_name: "True"})
+    new_data_sources.send_message(
+        pubkey=new_data_sources.term_public_key, message={new_data_sources.term_key_name: "True"}
+    )
     wait_for_market_terminated(_market.id)
 
     # send the message matching the old filter and attempt settle the market
@@ -378,9 +367,7 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
         filter_condition="GtThanEqual",
     )
 
-    _market = governMod.Market(
-        context=context, proposer=proposer, assetId=oracle_asset, data_sources=data_sources
-    )
+    _market = governMod.Market(context=context, proposer=proposer, assetId=oracle_asset, data_sources=data_sources)
     _market.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for two traders.
@@ -453,7 +440,6 @@ def test_oracles_available_through_api(context, o_available_stakeholders, o_prop
     proposer = o_proposer
     public_key = context["pubkeys"][proposer]
 
-
     data_sources = oracleMod.DataSource()
     data_sources.external_term_spec(public_key=public_key)
     data_sources.external_settle_spec(
@@ -462,10 +448,7 @@ def test_oracles_available_through_api(context, o_available_stakeholders, o_prop
         filter_condition="GtThanEqual",
     )
 
-
-    _market1 = governMod.Market(
-        context=context, proposer=proposer, assetId=oracle_asset, data_sources=data_sources
-    )
+    _market1 = governMod.Market(context=context, proposer=proposer, assetId=oracle_asset, data_sources=data_sources)
     _market1.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, _market1.id)
     termination_ds, settlement_ds = networkMod.get_data_sources(_market1.id)
@@ -500,7 +483,7 @@ def test_oracle_decimals_conversion(
     """
     proposer = o_proposer
     public_key = context["pubkeys"][proposer]
-    
+
     traders = o_traders[:2]
     init_bal_buy, init_bal_sell = get_balances(traders, asset=oracle_asset)
 
@@ -510,7 +493,7 @@ def test_oracle_decimals_conversion(
         public_key=public_key,
         filter_value="0",
         filter_condition="GtThanEqual",
-        settlement_number_decimal_places=oracle_precision
+        settlement_number_decimal_places=oracle_precision,
     )
 
     _market = governMod.Market(
@@ -586,14 +569,7 @@ def test_reject_data_source_without_active_references(context, o_proposer, oracl
         filter_condition="GtThanEqual",
     )
 
-
-
-    _market = governMod.Market(
-        context,
-        proposer,
-        assetId=oracle_asset,
-        data_sources=data_sources
-    )
+    _market = governMod.Market(context, proposer, assetId=oracle_asset, data_sources=data_sources)
 
     _market.propose(proposer, state="Enacted")
 
@@ -718,7 +694,6 @@ def test_oracle_spec_unregisters_after_trading_termination(context, o_proposer, 
         key_name="price.BTC.value",
     )
 
-
     _market = governMod.Market(
         context,
         proposer,
@@ -833,7 +808,6 @@ def test_two_markets_with_same_datasource_with_different_termination_but_same_se
         filter_condition="GtThan",
     )
 
-
     # create two markets
     market1 = governMod.Market(
         context=context,
@@ -884,7 +858,6 @@ def test_zero_balance_trader_can_terminate_and_settle_market(context, o_proposer
     proposer = o_proposer
     # Test the case with external data source that uses the standard "trading.termination" key name for termination
 
-
     datasource_pubkey = context["pubkeys"][trader[0]]
 
     data_sources = oracleMod.DataSource()
@@ -922,19 +895,17 @@ def test_zero_balance_trader_can_terminate_with_ext_source_using_key_for_interna
     time_delta = 50
     termination_timestamp = str(int(time.time()) + time_delta)
 
-
     datasource_pubkey = context["pubkeys"][trader[0]]
 
     data_sources = oracleMod.DataSource()
-    data_sources.external_term_spec(public_key=datasource_pubkey,
-                                    filter_value=termination_timestamp,
-                                    filter_condition="GtThan")
+    data_sources.external_term_spec(
+        public_key=datasource_pubkey, filter_value=termination_timestamp, filter_condition="GtThan"
+    )
     data_sources.external_settle_spec(
         public_key=datasource_pubkey,
         filter_value="100",
         filter_condition="GtThan",
     )
-
 
     # attempt term and settle using an external timestamp based trigger
 
@@ -952,8 +923,7 @@ def test_zero_balance_trader_can_terminate_with_ext_source_using_key_for_interna
 
     # attempt term and settle using an external boolean based trigger
 
-    data_sources.external_term_spec(public_key=datasource_pubkey,
-                                    filter_value=True)
+    data_sources.external_term_spec(public_key=datasource_pubkey, filter_value=True)
     data_sources.external_settle_spec(
         public_key=datasource_pubkey,
         filter_value="100",
@@ -1016,8 +986,7 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
         logging.info(f"Proposing market {m}")
         settl_key_name = "oracle.test.settlement" + utils.stringRand(5)
         pubkey = utils.trader_lookup(traders[m])
-        data_source = oracleMod.DataSource().external_term_spec(public_key=pubkey,
-                                     filter_value=str(time_interval[m]))
+        data_source = oracleMod.DataSource().external_term_spec(public_key=pubkey, filter_value=str(time_interval[m]))
         data_source.external_settle_spec(
             key_name=settl_key_name,
             public_key=pubkey,
@@ -1047,4 +1016,3 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
     marketsTrading.wait_for_market_settled(markets[0].id)
     marketsTrading.wait_for_market_settled(markets[1].id)
     marketsTrading.wait_for_market_settled(markets[2].id)
-

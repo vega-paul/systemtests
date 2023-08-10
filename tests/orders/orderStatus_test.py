@@ -968,14 +968,15 @@ def test_order_market_closed(context, proposer):
     tr1 = context["order_status_traders"][0]
 
     data_sources = oracleMod.DataSource()
-    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
-                                      key_name="oracle.test.settlement",
-                                      filter_value="130",
-                                      filter_condition="GtThanEqual"
-                                      )
-    data_sources.external_term_spec(public_key=utils.trader_lookup(proposer),
-                                    key_name="oracle.test.termination",
-                                    filter_value=True)
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        key_name="oracle.test.settlement",
+        filter_value="130",
+        filter_condition="GtThanEqual",
+    )
+    data_sources.external_term_spec(
+        public_key=utils.trader_lookup(proposer), key_name="oracle.test.termination", filter_value=True
+    )
 
     _market = governMod.Market(
         context=context,

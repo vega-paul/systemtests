@@ -58,11 +58,7 @@ def test_internal_oracle_filters(context, proposer, traders, filter_condition, t
     public_key = context["pubkeys"][proposer]
     data_sources = oracleMod.DataSource()
     data_sources.internal_term_spec(filter_value=trading_stamp, filter_condition=filter_condition)
-    data_sources.external_settle_spec(
-        public_key=public_key,
-        filter_value="60",
-        filter_condition=filter_condition
-    )
+    data_sources.external_settle_spec(public_key=public_key, filter_value="60", filter_condition=filter_condition)
 
     # Create market with internal termination
     _market = governMod.Market(
@@ -116,13 +112,8 @@ def test_update_term_future_trigger(context, dsri_proposer, dsri_traders):
 
     data_sources = oracleMod.DataSource()
     public_key = context["pubkeys"][proposer]
-    data_sources.external_term_spec(public_key=public_key,
-                                     filter_value=trading_stamp)
-    data_sources.external_settle_spec(
-        public_key=public_key,
-        filter_value="120",
-        filter_condition="GtThan"
-    )
+    data_sources.external_term_spec(public_key=public_key, filter_value=trading_stamp)
+    data_sources.external_settle_spec(public_key=public_key, filter_value="120", filter_condition="GtThan")
 
     _market = governMod.Market(
         context,
@@ -137,13 +128,8 @@ def test_update_term_future_trigger(context, dsri_proposer, dsri_traders):
     # update market termination trigger to a future time
     updated_trading_stamp = str(int(time.time()) + 20)
 
-    data_sources.external_term_spec(public_key=public_key,
-                                     filter_value=updated_trading_stamp)
-    data_sources.external_settle_spec(
-        public_key=public_key,
-        filter_value="120",
-        filter_condition="GtThanEqual"
-    )
+    data_sources.external_term_spec(public_key=public_key, filter_value=updated_trading_stamp)
+    data_sources.external_settle_spec(public_key=public_key, filter_value="120", filter_condition="GtThanEqual")
 
     _update = governMod.UpdateMarket(
         context,
@@ -190,13 +176,8 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context, d
     public_key = context["pubkeys"][proposer]
     data_sources.external_term_spec(public_key=public_key)
     data_sources.external_settle_spec(
-        public_key=public_key,
-        filter_value="120",
-        filter_condition="GtThan",
-        key_name="price.BTC.value"
+        public_key=public_key, filter_value="120", filter_condition="GtThan", key_name="price.BTC.value"
     )
-
-
 
     _market = governMod.Market(
         context,
@@ -211,17 +192,15 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context, d
     termination_timestamp = str(int(time.time()) + time_delta)
 
     data_sources = oracleMod.DataSource()
-    data_sources.external_term_spec(public_key=public_key,
-                                    filter_key_type="Timestamp",
-                                    filter_condition="GtThan",
-                                    filter_value=termination_timestamp)
-    data_sources.external_settle_spec(
+    data_sources.external_term_spec(
         public_key=public_key,
-        filter_value="110",
-        filter_condition="Equals",
-        key_name="price.BTC.value2"
+        filter_key_type="Timestamp",
+        filter_condition="GtThan",
+        filter_value=termination_timestamp,
     )
-
+    data_sources.external_settle_spec(
+        public_key=public_key, filter_value="110", filter_condition="Equals", key_name="price.BTC.value2"
+    )
 
     # Second filter happens at delta_time seconds in the future
     _update = governMod.UpdateMarket(context, _market.id, proposer, data_sources=data_sources)
@@ -263,15 +242,10 @@ def test_termination_oracle_update_after_market_terminates(context, proposer):
 
     data_sources = oracleMod.DataSource()
     public_key = context["pubkeys"][proposer]
-    data_sources.external_term_spec(public_key=public_key,
-                                    key_name="trading.termination")
+    data_sources.external_term_spec(public_key=public_key, key_name="trading.termination")
     data_sources.external_settle_spec(
-        public_key=public_key,
-        filter_value="120",
-        filter_condition="GtThan",
-        key_name="price.BTC.value"
+        public_key=public_key, filter_value="120", filter_condition="GtThan", key_name="price.BTC.value"
     )
-
 
     market = governMod.Market(
         context=context,

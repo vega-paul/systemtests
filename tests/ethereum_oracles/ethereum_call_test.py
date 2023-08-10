@@ -33,12 +33,10 @@ def test_ethereum_oracle_settlement(proposer, asset):
     """
 
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec(eth_block_trigger_time_increment=20)  # delay termination until contract block+term_block_trigger_increment
-    data_sources.ethereum_settle_spec(
-        filter_value="5",
-        eth_block_trigger_time_increment=30
-    )
-
+    data_sources.ethereum_term_spec(
+        eth_block_trigger_time_increment=20
+    )  # delay termination until contract block+term_block_trigger_increment
+    data_sources.ethereum_settle_spec(filter_value="5", eth_block_trigger_time_increment=30)
 
     _market1 = governMod.Market(settings.context, proposer, data_sources=data_sources)
     _market1.propose(proposer)
@@ -109,14 +107,13 @@ def test_ethererum_oracle_amendment(proposer, asset):
     term_key_name = "oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10]
 
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec(key_name=term_key_name,
-                                    eth_call_trigger_every=2,
-                                    eth_block_trigger_time_increment=0,
-                                    eth_call_normalisers={term_key_name: "false"})  # delay termination until contract block+term_block_trigger_increment
-    data_sources.ethereum_settle_spec(
-        filter_value="6",
-        eth_block_trigger_time_increment=40
-    )
+    data_sources.ethereum_term_spec(
+        key_name=term_key_name,
+        eth_call_trigger_every=2,
+        eth_block_trigger_time_increment=0,
+        eth_call_normalisers={term_key_name: "false"},
+    )  # delay termination until contract block+term_block_trigger_increment
+    data_sources.ethereum_settle_spec(filter_value="6", eth_block_trigger_time_increment=40)
 
     market = governMod.Market(
         context=context,
@@ -136,13 +133,10 @@ def test_ethererum_oracle_amendment(proposer, asset):
     # deploy a new contract and change a bunch of other stuff too
 
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec(key_name=term_key_name,
-                                    eth_call_trigger_every=2,
-                                    eth_block_trigger_time_increment=4)  # delay termination until contract block+term_block_trigger_increment
-    data_sources.ethereum_settle_spec(
-        filter_value="5",
-        eth_block_trigger_time_increment=10
-    )
+    data_sources.ethereum_term_spec(
+        key_name=term_key_name, eth_call_trigger_every=2, eth_block_trigger_time_increment=4
+    )  # delay termination until contract block+term_block_trigger_increment
+    data_sources.ethereum_settle_spec(filter_value="5", eth_block_trigger_time_increment=10)
 
     update_proposal = governMod.UpdateMarket(
         context=context,
@@ -254,13 +248,15 @@ def test_ethereum_oracle_confirmation_heights(proposer, asset):
     # that should ensure that settlement event occurs after the termination event
 
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_settle_spec(eth_call_confirmations=50,
-                                      eth_block_trigger_time_increment=2,
-                                      eth_initial_contract_price=settle_price,
-                                      filter_value="5")
-    data_sources.ethereum_term_spec(eth_block_trigger_time_increment=2,
-                                    eth_call_confirmations=40)  # delay termination until contract block+term_block_trigger_increment
-
+    data_sources.ethereum_settle_spec(
+        eth_call_confirmations=50,
+        eth_block_trigger_time_increment=2,
+        eth_initial_contract_price=settle_price,
+        filter_value="5",
+    )
+    data_sources.ethereum_term_spec(
+        eth_block_trigger_time_increment=2, eth_call_confirmations=40
+    )  # delay termination until contract block+term_block_trigger_increment
 
     _market1 = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     _market1.propose(proposer, state="Enacted")
@@ -317,11 +313,15 @@ def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
     randomstring = utils.stringRand(5)
 
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec(key_name="oracle.test.termination" + randomstring, eth_block_trigger_time_increment=90)
-    data_sources.ethereum_settle_spec(filter_value="79",
-                                      filter_condition="GtThanEqual",
-                                      key_name="oracle.test.settlement" + randomstring,
-                                      eth_block_trigger_time_increment=120)
+    data_sources.ethereum_term_spec(
+        key_name="oracle.test.termination" + randomstring, eth_block_trigger_time_increment=90
+    )
+    data_sources.ethereum_settle_spec(
+        filter_value="79",
+        filter_condition="GtThanEqual",
+        key_name="oracle.test.settlement" + randomstring,
+        eth_block_trigger_time_increment=120,
+    )
 
     market = governMod.Market(
         context=context,
@@ -362,17 +362,14 @@ def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
 
     # attempt update with non-oracle specs - should be allowed
 
-    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
-                                      filter_value="79",
-                                      filter_condition="GtThanEqual",
-                                      key_name="oracle.test.settlement" + randomstring)
-    data_sources.external_term_spec(public_key=utils.trader_lookup(proposer))
-    updated_market = governMod.UpdateMarket(
-        context,
-        market.id,
-        proposer,
-        data_sources=data_sources
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        filter_value="79",
+        filter_condition="GtThanEqual",
+        key_name="oracle.test.settlement" + randomstring,
     )
+    data_sources.external_term_spec(public_key=utils.trader_lookup(proposer))
+    updated_market = governMod.UpdateMarket(context, market.id, proposer, data_sources=data_sources)
     updated_market.propose(proposer)
 
     governMod.param_change(context, "ethereum.oracles.enabled", "1")

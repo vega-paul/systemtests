@@ -72,13 +72,12 @@ def test_full_balance_restored_if_no_position_exists(context, proposer, settleme
     randomstring = utils.stringRand(5)
 
     data_sources = oracleMod.DataSource()
-    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
-                                      filter_value="0",
-                                      filter_condition="GtThanEqual"
-                                      )
-    data_sources.external_term_spec(public_key=utils.trader_lookup(proposer),
-                                    key_name="oracle.test.termination" + randomstring)
-
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer), filter_value="0", filter_condition="GtThanEqual"
+    )
+    data_sources.external_term_spec(
+        public_key=utils.trader_lookup(proposer), key_name="oracle.test.termination" + randomstring
+    )
 
     # 2/3 create a market
     _market = governMod.Market(
@@ -159,16 +158,16 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
     randomstring = utils.stringRand(5)
 
     data_sources = oracleMod.DataSource()
-    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
-                                      filter_value="0",
-                                      filter_condition="GtThanEqual",
-                                      key_name="oracle.test.settlement" + randomstring,
-                                      settlement_number_decimal_places=5
-                                      )
-    data_sources.external_term_spec(public_key=utils.trader_lookup(proposer),
-                                    filter_value=True,
-                                    key_name="oracle.test.termination" + randomstring)
-
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        filter_value="0",
+        filter_condition="GtThanEqual",
+        key_name="oracle.test.settlement" + randomstring,
+        settlement_number_decimal_places=5,
+    )
+    data_sources.external_term_spec(
+        public_key=utils.trader_lookup(proposer), filter_value=True, key_name="oracle.test.termination" + randomstring
+    )
 
     # 2/3 create a market
     _market = governMod.Market(
@@ -264,7 +263,9 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
 
         buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="General")
     # Settle the market. Market requires information about a fair settlement price
-    data_sources.send_settlement_data(str(settlement_data), precision=data_sources.settle_spec.settlement_number_decimal_places)
+    data_sources.send_settlement_data(
+        str(settlement_data), precision=data_sources.settle_spec.settlement_number_decimal_places
+    )
     wait_for_market_settled(_market.id)
 
     # calculate trade outcomes, scale values and convert to int
@@ -292,16 +293,16 @@ def test_settlement_before_termination(context, proposer, settlement_traders, as
     randomstring = utils.stringRand(5)
 
     data_sources = oracleMod.DataSource()
-    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
-                                      filter_value="0",
-                                      filter_condition="GtThanEqual",
-                                      key_name="oracle.test.settlement" + randomstring,
-                                      settlement_number_decimal_places=5
-                                      )
-    data_sources.external_term_spec(public_key=utils.trader_lookup(proposer),
-                                    filter_value=True,
-                                    key_name="oracle.test.termination" + randomstring)
-
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        filter_value="0",
+        filter_condition="GtThanEqual",
+        key_name="oracle.test.settlement" + randomstring,
+        settlement_number_decimal_places=5,
+    )
+    data_sources.external_term_spec(
+        public_key=utils.trader_lookup(proposer), filter_value=True, key_name="oracle.test.termination" + randomstring
+    )
 
     # 2/3 create a market
     _market = governMod.Market(context, proposer, assetId=asset, data_sources=data_sources)
@@ -419,16 +420,16 @@ def test_collateral_taken_from(context, proposer, settlement_traders, asset, sou
     randomstring = utils.stringRand(5)
 
     data_sources = oracleMod.DataSource()
-    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
-                                      filter_value="0",
-                                      filter_condition="GtThanEqual",
-                                      key_name="oracle.test.settlement" + randomstring,
-                                      settlement_number_decimal_places=5
-                                      )
-    data_sources.external_term_spec(public_key=utils.trader_lookup(proposer),
-                                    filter_value=True,
-                                    key_name="oracle.test.termination" + randomstring)
-
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        filter_value="0",
+        filter_condition="GtThanEqual",
+        key_name="oracle.test.settlement" + randomstring,
+        settlement_number_decimal_places=5,
+    )
+    data_sources.external_term_spec(
+        public_key=utils.trader_lookup(proposer), filter_value=True, key_name="oracle.test.termination" + randomstring
+    )
 
     # 2/3 create a market
     _market = governMod.Market(

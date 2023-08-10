@@ -46,23 +46,13 @@ def test_mixed_oracles(context, proposer, traders):
     """
     data_sources1 = oracleMod.DataSource()
     public_key = context["pubkeys"][proposer]
-    data_sources1.external_term_spec(public_key=public_key,
-                                    key_name="oracle.test.termination")
+    data_sources1.external_term_spec(public_key=public_key, key_name="oracle.test.termination")
     data_sources1.external_settle_spec(
-        public_key=public_key,
-        filter_value="130",
-        filter_condition="GtThanEqual",
-        key_name="test_mixed_oracles"
+        public_key=public_key, filter_value="130", filter_condition="GtThanEqual", key_name="test_mixed_oracles"
     )
-
 
     # propose market
-    _market1 = governMod.Market(
-        context=context,
-        proposer=proposer,
-        data_sources=data_sources1,
-        submit_lp=False
-    )
+    _market1 = governMod.Market(context=context, proposer=proposer, data_sources=data_sources1, submit_lp=False)
     _market1.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
@@ -91,10 +81,7 @@ def test_mixed_oracles(context, proposer, traders):
     public_key = context["pubkeys"][proposer]
     data_sources2.internal_term_spec(filter_value=trading_stamp)
     data_sources2.external_settle_spec(
-        public_key=public_key,
-        filter_value="130",
-        filter_condition="GtThanEqual",
-        key_name="test_mixed_oracles"
+        public_key=public_key, filter_value="130", filter_condition="GtThanEqual", key_name="test_mixed_oracles"
     )
 
     # propose market

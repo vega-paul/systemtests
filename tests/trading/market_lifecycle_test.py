@@ -239,7 +239,9 @@ def test_market_cancelled(
     assert get_market(marketId=market.id)["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
 
     # terminate the market prematurely to get it cancelled
-    market.data_sources.send_message(pubkey=utils.trader_lookup(ruser), message={market.data_sources.term_key_name: "True"})
+    market.data_sources.send_message(
+        pubkey=utils.trader_lookup(ruser), message={market.data_sources.term_key_name: "True"}
+    )
 
     # wait for the market to get cancelled
     wait_for_market_state(market.id, "STATE_CANCELLED", timeout=10)

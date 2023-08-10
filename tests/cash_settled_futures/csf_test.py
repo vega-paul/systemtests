@@ -73,18 +73,14 @@ def market_oracle(context, csf_proposer, csf_asset):
     proposer_pubkey = utils.trader_lookup(csf_proposer)
 
     data_sources = oracleMod.DataSource()
-    data_sources.external_term_spec(public_key=proposer_pubkey,
-                                    filter_value=True,
-                                    key_name=term_key_name)
+    data_sources.external_term_spec(public_key=proposer_pubkey, filter_value=True, key_name=term_key_name)
     data_sources.external_settle_spec(
         public_key=proposer_pubkey,
         filter_value="950",
         filter_condition="GtThanEqual",
         key_name=settl_key_name,
-        settlement_number_decimal_places=0
+        settlement_number_decimal_places=0,
     )
-
-
 
     _market = governMod.Market(
         context,

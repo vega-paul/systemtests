@@ -138,17 +138,10 @@ def test_upd_mkt_oracle(context):
 
     data_sources = oracleMod.DataSource()
     public_key = context["pubkeys"][proposer]
-    data_sources.external_term_spec(public_key=public_key,
-                                    filter_value=False,
-                                    key_name=term_key_name)
+    data_sources.external_term_spec(public_key=public_key, filter_value=False, key_name=term_key_name)
     data_sources.external_settle_spec(
-        public_key=public_key,
-        filter_value="1000",
-        filter_condition="GtThanEqual",
-        key_name=settle_key_name
+        public_key=public_key, filter_value="1000", filter_condition="GtThanEqual", key_name=settle_key_name
     )
-
-
 
     # propose, terminate and settle first market
     _market = governMod.Market(
@@ -207,24 +200,17 @@ def test_upd_mkt_oracle(context):
 
     # proposer changes oracle spec condition
 
-    data_sources.external_term_spec(public_key=public_key,
-                                    filter_value=True,
-                                    key_name=term_key_name)
+    data_sources.external_term_spec(public_key=public_key, filter_value=True, key_name=term_key_name)
     data_sources.external_settle_spec(
         public_key=public_key,
         filter_value=marketsTrading.apply_market_precision(
             override_market_precision=_market.dec, price=settlement_data
         ),
         filter_condition="Equals",
-        key_name=settle_key_name
+        key_name=settle_key_name,
     )
 
-    updated_market = UpdateMarket(
-        context,
-        _market.id,
-        proposer,
-        data_sources=data_sources
-    )
+    updated_market = UpdateMarket(context, _market.id, proposer, data_sources=data_sources)
 
     updated_market.propose(proposer)
 
@@ -272,14 +258,13 @@ def test_update_oracle_after_termination(context):
 
     term_time = time.time() + 30
     data_sources = oracleMod.DataSource()
-    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
-                                      key_name=settle_key_name,
-                                      filter_value="1000",
-                                      filter_condition="GtThanEqual"
-                                      )
-    data_sources.internal_term_spec(
-                                    filter_value=int(term_time),
-                                    filter_condition="GtThanEqual")
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        key_name=settle_key_name,
+        filter_value="1000",
+        filter_condition="GtThanEqual",
+    )
+    data_sources.internal_term_spec(filter_value=int(term_time), filter_condition="GtThanEqual")
 
     # propose, terminate and settle first market
     _market = governMod.Market(
@@ -295,22 +280,18 @@ def test_update_oracle_after_termination(context):
     marketsTrading.wait_for_market_terminated(_market.id, timeout=50)
 
     # proposer changes oracle spec condition
-    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
-                                      key_name=settle_key_name,
-                                      filter_value=marketsTrading.apply_market_precision(override_market_precision=_market.dec, price="100"),
-                                      filter_condition="Equals"
-                                      )
-    data_sources.internal_term_spec(
-                                    filter_value=int(term_time), # the internal timestamp is kept the same but it is now in the past
-                                    filter_condition="GtThanEqual")
-
-
-    updated_market = UpdateMarket(
-        context,
-        _market.id,
-        proposer,
-        data_sources=data_sources
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        key_name=settle_key_name,
+        filter_value=marketsTrading.apply_market_precision(override_market_precision=_market.dec, price="100"),
+        filter_condition="Equals",
     )
+    data_sources.internal_term_spec(
+        filter_value=int(term_time),  # the internal timestamp is kept the same but it is now in the past
+        filter_condition="GtThanEqual",
+    )
+
+    updated_market = UpdateMarket(context, _market.id, proposer, data_sources=data_sources)
 
     updated_market.propose(proposer)
 
