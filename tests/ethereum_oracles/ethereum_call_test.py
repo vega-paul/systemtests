@@ -136,7 +136,7 @@ def test_ethererum_oracle_amendment(proposer, asset):
     data_sources.ethereum_term_spec(
         key_name=term_key_name, eth_call_trigger_every=2, eth_block_trigger_time_increment=4
     )  # delay termination until contract block+term_block_trigger_increment
-    data_sources.ethereum_settle_spec(filter_value="5", eth_block_trigger_time_increment=10)
+    data_sources.ethereum_settle_spec(filter_value="5", eth_block_trigger_time_increment=20)
 
     update_proposal = governMod.UpdateMarket(
         context=context,

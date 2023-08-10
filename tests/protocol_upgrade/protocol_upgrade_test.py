@@ -2116,8 +2116,8 @@ def test_successor_markets_protocol_upgrade(context, proposer, new_node_generato
     ordersMod.reset_market(context, parent.id)
     parent_equity_like_share = marketsTrading.wait_for_equity_like_share_greater(parent.id, 0)
 
-    parent.term_spec.send_termination_value("True")
-    parent.settle_spec.send_settlement_data(500)
+    parent.data_sources.term_spec.send_termination_value("True")
+    parent.data_sources.settle_spec.send_settlement_data(500)
     marketsTrading.wait_for_market_settled(parent.id)
 
     # Send propose transaction for all nodes for upgrade

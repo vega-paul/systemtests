@@ -312,7 +312,7 @@ class DataSource:
         eth_contract_name=None,
     ):
         if key_name is None:
-            key_name = ("ethereum.oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],)
+            key_name = "ethereum.oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10]
         # if contract not yet deployed we must deploy one
         if self.settle_abi is None and self.term_abi is None:
             eth_contract_name = settings.TEST_ORACLE_SOL_SOURCE
