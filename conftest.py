@@ -1,3 +1,4 @@
+import traceback
 from datetime import datetime
 import glob
 import inspect
@@ -77,36 +78,43 @@ def pytest_runtest_makereport(item, call):
 
 
 def check_for_slow_block_times():
-    # Get all blocks for the current test
-    block_events = utils.scan_events(
-        busEventTypeDict.get("BeginBlock")["Name"],
-        tmout=time.time() + 0.1,
-    )
-    block_info = []
-    for block in block_events:
-        block_dict = eval(block)  # Safely convert string to dictionary
-        block_number = block_dict["beginBlock"]["height"]
-        date = utils.get_vegatime_for_block_event(block)
-        block_info.append({"block_number": block_number, "date": date})
-    # Add in the gaps
-    this_block_timestamp = utils.vega_time_to_timestamp(block_info[0]["date"])
-    next_block_timestamp = None
-    for i in range(len(block_info)):
-        if i >= len(block_info) - 1:
-            # Behave For last block, add nothing.
-            block_info[i]["gap"] = "NA - (Stopped looking here)"
-            break
-        next_block_timestamp = utils.vega_time_to_timestamp(block_info[i + 1]["date"])
-        block_info[i]["gap"] = next_block_timestamp - this_block_timestamp
-        this_block_timestamp = next_block_timestamp
+    try:
+        # Get all blocks for the current test
+        block_events = utils.scan_events(
+            busEventTypeDict.get("BeginBlock")["Name"],
+            tmout=time.time() + 0.1,
+        )
+        block_info = []
+        for block in block_events:
+            block_dict = eval(block)  # Safely convert string to dictionary
+            block_number = block_dict["beginBlock"]["height"]
+            date = utils.get_vegatime_for_block_event(block)
+            block_info.append({"block_number": block_number, "date": date})
+        # Add in the gaps
+        this_block_timestamp = utils.vega_time_to_timestamp(block_info[0]["date"])
+        next_block_timestamp = None
+        for i in range(len(block_info)):
+            if i >= len(block_info) - 1:
+                # Behave For last block, add nothing.
+                block_info[i]["gap"] = "NA - (Stopped looking here)"
+                break
+            next_block_timestamp = utils.vega_time_to_timestamp(block_info[i + 1]["date"])
+            block_info[i]["gap"] = next_block_timestamp - this_block_timestamp
+            this_block_timestamp = next_block_timestamp
 
-    # Calculate if any have high diff. Ignore last block, which doesn't have a gap.
-    max_block_time = max([b["gap"] for b in block_info[:-1]])
-    slow_blocks = max_block_time > SLOW_BLOCK_LIMIT
-    if slow_blocks:
-        err_strings = [f"Longest measured block time: {max_block_time}"]
-        err_strings.extend([f"{d['block_number']}: {d['date']} ({d['gap']} secs)" for d in block_info])
-        return "\n".join(err_strings)
+        # Calculate if any have high diff. Ignore last block, which doesn't have a gap.
+        max_block_time = max([b["gap"] for b in block_info[:-1]])
+        slow_blocks = max_block_time > SLOW_BLOCK_LIMIT
+        if slow_blocks:
+            err_strings = [f"Longest measured block time: {max_block_time}"]
+            err_strings.extend([f"{d['block_number']}: {d['date']} ({d['gap']} secs)" for d in block_info])
+            return "\n".join(err_strings)
+    except:
+        logging.exception(
+            f"Unable to detect slow block times due to exception. Recording exception in failure message instead"
+        )
+        tb_string = "\n".join(traceback.format_exception(*sys.exc_info()))
+        return f"Failed while checking for slow block times. Exception met was:\n{tb_string}"
 
 
 def check_for_network_errors():
