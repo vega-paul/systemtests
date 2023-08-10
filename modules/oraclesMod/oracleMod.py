@@ -157,7 +157,7 @@ class DataSource:
     def external_term_spec(
         self,
         public_key,
-        key_name: str = "external.test.termination_" + uuid.uuid4().hex.upper()[0:10],
+        key_name: str = None,
         filter_condition: str = "Equals",
         filter_key_type="Boolean",
         filter_value=True,
@@ -165,6 +165,8 @@ class DataSource:
     ):
         self.term_public_key = public_key
 
+        if key_name is None:
+            key_name = "external.test.termination_" + uuid.uuid4().hex.upper()[0:10]
         if type(filter_value) in [int, str]:
             filter_key_type = "Timestamp"
             key_name = "vegaprotocol.builtin.timestamp"
@@ -262,11 +264,13 @@ class DataSource:
         filter_condition="GtThanEqual",
         filter_key_type="Integer",
         filter_value="0",
-        key_name="oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
+        key_name: str = None,
         settlement_number_decimal_places: int = 3,
         open_oracle_keys=None,
         settlement_filters=None,
     ):
+        if key_name is None:
+            key_name = "external.test.settlement_" + uuid.uuid4().hex.upper()[0:10]
         if open_oracle_keys is None:
             open_oracle_keys = []
         self.settle_public_key = public_key
@@ -293,7 +297,7 @@ class DataSource:
 
     def ethereum_settle_spec(
         self,
-        key_name="ethereum.oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],
+        key_name: str = None,
         filter_condition: str = "GtThanEqual",
         filter_key_type: str = "Integer",
         filter_value: str = "0",
@@ -307,6 +311,8 @@ class DataSource:
         settlement_number_decimal_places: int = 3,
         eth_contract_name=None,
     ):
+        if key_name is None:
+            key_name = ("ethereum.oracle.test.settlement_" + uuid.uuid4().hex.upper()[0:10],)
         # if contract not yet deployed we must deploy one
         if self.settle_abi is None and self.term_abi is None:
             eth_contract_name = settings.TEST_ORACLE_SOL_SOURCE

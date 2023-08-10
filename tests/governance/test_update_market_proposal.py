@@ -60,7 +60,7 @@ def test_update_market(context):
     new_market = marketsTrading.get_market(market.id)
     logging.info(f"market before {new_market}")
 
-    updated_market = UpdateMarket(context, market.id, proposer)
+    updated_market = UpdateMarket(context, market.id, proposer, data_sources=market.data_sources)
     updated_market.propose(proposer)
     no_update_market = marketsTrading.get_market(market.id)
     logging.info(f"market after {no_update_market}")

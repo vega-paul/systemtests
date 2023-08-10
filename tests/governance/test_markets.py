@@ -495,12 +495,12 @@ def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
     assert api_successor["parentMarketId"] == parent.id
 
     # Terminate parent
-    parent.term_spec.send_termination_value("True")
+    parent.data_sources.send_termination_value("True")
     marketsTrading.wait_for_market_terminated(parent.id)
     # Check child is still active.
     marketsTrading.wait_for_market_state(market_id=child.id, expected_state="STATE_ACTIVE")
     # Terminate child
-    child.term_spec.send_termination_value("True")
+    child.data_sources.send_termination_value("True")
     marketsTrading.wait_for_market_terminated(child.id)
 
 
