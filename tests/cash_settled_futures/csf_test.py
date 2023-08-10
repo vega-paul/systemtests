@@ -180,7 +180,7 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
     0016-PFUT-011 - Once a market is settled, the mark price is equal to the settlement data and this is exposed on
     event bus and market data APIs
     """
-    oracle, market_id = market_oracle
+    data_sources, market_id = market_oracle
     traders = csf_traders
     buy_general_pre_trade, sell_general_pre_trade = get_balances(csf_traders, asset=csf_asset, type="General")
     bid = ask = 1000
@@ -213,13 +213,13 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
         # send two consecutive messages where the SECOND one is expected to match
         data_sources.send_settlement_data(str(bad_settle_value), exception_expected=True)
         data_sources.send_settlement_data(str(good_settle_value))
-        data_sources.send_message(pubkey=oracle.term_public_key, message={data_sources.term_key_name: "True"})
+        data_sources.send_message(pubkey=data_sources.term_public_key, message={data_sources.term_key_name: "True"})
         # no need to wait for termination, market will settle immediately
         wait_for_market_settled(market_id)
 
     # 0016-PFUT-008
     if settlement_sent == "after_termination":
-        data_sources.send_message(pubkey=oracle.term_public_key, message={data_sources.term_key_name: "True"})
+        data_sources.send_message(pubkey=data_sources.term_public_key, message={data_sources.term_key_name: "True"})
         wait_for_market_terminated(market_id)
         # send two consecutive messages where the FIRST one is expected to match
         data_sources.send_settlement_data(str(good_settle_value))

@@ -5,7 +5,7 @@ import time
 import pytest
 from web3.exceptions import ContractLogicError
 
-import settings
+
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
@@ -988,7 +988,7 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     asset_name = "AssetID"
     # supply current market oracle to insurance market allowing termination of both markets from one trx
     ins_market, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
-        context, proposer, asset_name, oracle=market.oracle
+        context, proposer, asset_name, data_sources=market.data_sources
     )
     pre_restart_insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Insurance", asset=asset)
     logging.info(f"{pre_restart_insurance_pool_bal=} {ins_pre_restart_insurance_pool_bal=}")
@@ -1183,7 +1183,10 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
         filter_condition="GtThanEqual",
     )
     data_sources.external_term_spec(
-        public_key=utils.trader_lookup(proposer), key_name="vegaprotocol.builtin.timestamp", filter_value=trading_stamp
+        public_key=utils.trader_lookup(proposer),
+        key_name="vegaprotocol.builtin.timestamp",
+        filter_value=trading_stamp,
+        filter_condition="GtThanEqual"
     )
 
     market = governMod.Market(context, proposer=proposer, data_sources=data_sources)

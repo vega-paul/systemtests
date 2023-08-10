@@ -34,9 +34,9 @@ def test_ethereum_oracle_settlement(proposer, asset):
 
     data_sources = oracleMod.DataSource()
     data_sources.ethereum_term_spec(
-        eth_block_trigger_time_increment=20
+        eth_block_trigger_time_increment=15
     )  # delay termination until contract block+term_block_trigger_increment
-    data_sources.ethereum_settle_spec(filter_value="5", eth_block_trigger_time_increment=30)
+    data_sources.ethereum_settle_spec(filter_value="5", eth_block_trigger_time_increment=25)
 
     _market1 = governMod.Market(settings.context, proposer, data_sources=data_sources)
     _market1.propose(proposer)

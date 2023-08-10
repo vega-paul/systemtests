@@ -1536,16 +1536,8 @@ class Market(Proposal):
         self.liq_monitoring_triggers = liq_mon_triggers
         self.maturity = maturity
         self.liq_prov = LiquidityProvider()
+        self.data_sources = data_sources
 
-        # if oracle is not None:
-        #     self.oracle = oracle
-        #     self.term_spec = self.oracle.term_spec
-        #     self.settle_spec = self.oracle.settle_spec
-        #     self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
-        #         settlement_data_property=self.settle_spec.key_name,
-        #         trading_termination_property=self.term_spec.key_name,
-        #     )
-        # else:
         # if datasources supplied use both of them and bind
         if data_sources is not None:
             self.term_spec = data_sources.term_spec

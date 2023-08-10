@@ -351,7 +351,7 @@ def test_governance_transfers_market_types(proposer, treasury_funding):
 
     # terminated
     _market.data_sources.send_message(
-        pubkey=_market.oracle.term_public_key, message={_market.data_sources.term_key_name: "True"}
+        pubkey=_market.data_sources.term_public_key, message={_market.data_sources.term_key_name: "True"}
     )
     marketsTrading.wait_for_market_terminated(_market.id, 5)
 
