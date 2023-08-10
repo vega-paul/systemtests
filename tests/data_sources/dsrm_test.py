@@ -306,7 +306,7 @@ def test_open_data_source(context, proposer, condition):
 
     COINBASE_KEY = "0xfCEAdAFab14d46e20144F48824d0C09B1a03F2BC"
 
-    timestamp_termination = str(int(time.time() + 20))
+    timestamp_termination = str(int(time.time() + 30))
 
     MESSAGE = {
         "timestamp": "1660832460",
