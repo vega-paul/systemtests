@@ -1537,7 +1537,6 @@ class Market(Proposal):
         self.maturity = maturity
         self.liq_prov = LiquidityProvider()
 
-
         # if datasources supplied use both of them and bind
         if data_sources is not None:
             self.term_spec = data_sources.term_spec

@@ -1186,7 +1186,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
         public_key=utils.trader_lookup(proposer),
         key_name="vegaprotocol.builtin.timestamp",
         filter_value=trading_stamp,
-        filter_condition="GtThanEqual"
+        filter_condition="GtThanEqual",
     )
 
     market = governMod.Market(context, proposer=proposer, data_sources=data_sources)
