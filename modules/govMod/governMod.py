@@ -1536,7 +1536,7 @@ class Market(Proposal):
         self.liq_monitoring_triggers = liq_mon_triggers
         self.maturity = maturity
         self.liq_prov = LiquidityProvider()
-        self.data_sources = data_sources
+
 
         # if datasources supplied use both of them and bind
         if data_sources is not None:
@@ -1559,6 +1559,8 @@ class Market(Proposal):
             settlement_data_property=self.settle_spec_key_name,
             trading_termination_property=self.term_spec_key_name,
         )
+
+        self.data_sources = data_sources
 
         self.ins_code = ins_code
         self.ins_name = ins_name
