@@ -245,16 +245,16 @@ def test_load_proposal(context, proposer):
     timestamp_termination = str(int(time.time()) + 60)
     s = time.time()
     logging.info(f"start={s}")
-    oracle = oracleMod.Oracle(
-        context,
-        settle_public_key=utils.trader_lookup(proposer),
-        term_type="open",
-        term_filter_value=timestamp_termination,
-        settle_data_source_spec_type="external",
-        settlement_filters=sttl_spec_filters,
-        settlement_number_decimal_places=int(dps),
-        open_oracle_keys=[COINBASE_KEY],
-    )
+
+    data_sources = oracleMod.DataSource()
+    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
+                                      settlement_filters=sttl_spec_filters,
+                                      settlement_number_decimal_places=int(dps),
+                                      open_oracle_keys=[COINBASE_KEY]
+                                      )
+    data_sources.external_term_spec(public_key=utils.trader_lookup(proposer),
+                                    filter_value=timestamp_termination)
+
 
     _market = governMod.Market(
         context,

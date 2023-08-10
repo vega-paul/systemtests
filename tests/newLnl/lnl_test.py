@@ -1175,16 +1175,16 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     time_delta = 230
     trading_stamp = str(int(time.time()) + time_delta)
 
-    oracle = oracleMod.Oracle(
-        term_type="external",
-        term_filter_value=trading_stamp,
-        term_filter_condition="GtThanEqual",
-        term_key_name="vegaprotocol.builtin.timestamp",
-        term_wallet_id=proposer,
-        settle_key_name="prices.BTC.value",
-        settle_filter_value="130",
-        settle_filter_condition="GtThanEqual",
-    )
+    data_sources = oracleMod.DataSource()
+    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
+                                      key_name="prices.BTC.value",
+                                      filter_value="130",
+                                      filter_condition="GtThanEqual"
+                                      )
+    data_sources.external_term_spec(public_key=utils.trader_lookup(proposer),
+                                    key_name="vegaprotocol.builtin.timestamp",
+                                    filter_value=trading_stamp)
+
 
     market = governMod.Market(context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer)

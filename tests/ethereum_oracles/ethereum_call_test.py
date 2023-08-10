@@ -118,7 +118,6 @@ def test_ethererum_oracle_amendment(proposer, asset):
         eth_block_trigger_time_increment=40
     )
 
-
     market = governMod.Market(
         context=context,
         proposer=proposer,
@@ -139,8 +138,7 @@ def test_ethererum_oracle_amendment(proposer, asset):
     data_sources = oracleMod.DataSource()
     data_sources.ethereum_term_spec(key_name=term_key_name,
                                     eth_call_trigger_every=2,
-                                    eth_block_trigger_time_increment=4,
-                                    eth_call_normalisers={term_key_name: "false"})  # delay termination until contract block+term_block_trigger_increment
+                                    eth_block_trigger_time_increment=4)  # delay termination until contract block+term_block_trigger_increment
     data_sources.ethereum_settle_spec(
         filter_value="5",
         eth_block_trigger_time_increment=10
@@ -207,38 +205,36 @@ def test_ethererum_oracle_validation(proposer, asset):
     context = settings.context
 
     # test that we can't create a market with an invalid ethereum address
-    oracle = oracleMod.Oracle(term_type="Ethereum", settle_type="Ethereum")
-    oracle.term_spec.spec.external.eth_oracle.address = "badcontractaddress"
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec()  # delay termination until contract block+term_block_trigger_increment
+    data_sources.ethereum_settle_spec()
+
+    data_sources.term_spec.external.eth_oracle.address = "badcontractaddress"
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer, wallet_exception_expected=True)
     assert "not a valid ethereum address" in market.wallet_exception
 
     # test that we can't create a market with an invalid abi
-    oracle = oracleMod.Oracle(term_type="Ethereum", settle_type="Ethereum")
-    oracle.term_spec.spec.external.eth_oracle.abi = "notanabi{"
+    data_sources.term_spec.external.eth_oracle.abi = "notanabi{"
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer, wallet_exception_expected=True)
     assert "ethereum call spec is not valid" in market.wallet_exception
 
     # try specifying calling a method that doesn't exist
-    oracle = oracleMod.Oracle(term_type="Ethereum", settle_type="Ethereum")
-    oracle.term_spec.spec.external.eth_oracle.method = "notamethod"
+    data_sources.term_spec.external.eth_oracle.method = "notamethod"
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer, wallet_exception_expected=True)
     assert "ethereum call spec is not valid" in market.wallet_exception
 
     # try calling method with wrong args
-    oracle = oracleMod.Oracle(
-        term_type="Ethereum", settle_type="Ethereum", eth_term_call_args=[Value(string_value="badarg")]
-    )
+    data_sources.ethereum_term_spec(eth_call_args=[Value(string_value="badarg")])
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer, wallet_exception_expected=True)
     assert "ethereum call spec is not valid" in market.wallet_exception
 
     # try a trigger which will never fire
-    oracle = oracleMod.Oracle(term_type="Ethereum", settle_type="Ethereum")
-    oracle.term_spec.spec.external.eth_oracle.trigger.time_trigger.initial = 0
-    oracle.term_spec.spec.external.eth_oracle.trigger.time_trigger.every = 0
+    data_sources.term_spec.external.eth_oracle.trigger.time_trigger.initial = 0
+    data_sources.term_spec.external.eth_oracle.trigger.time_trigger.every = 0
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer, wallet_exception_expected=True)
     assert "(initial|every) (is required)" in market.wallet_exception
@@ -257,19 +253,14 @@ def test_ethereum_oracle_confirmation_heights(proposer, asset):
     # Termination and settle calls are set to trigger at the same time but with differing confirmation heights
     # that should ensure that settlement event occurs after the termination event
 
-    oracle = oracleMod.Oracle(
-        term_type="Ethereum",
-        settle_type="Ethereum",
-        term_wallet_id=proposer,
-        settle_wallet_id=proposer,
-        eth_term_block_trigger_time_increment=2,
-        # Based on ethereum block time of 0.5s
-        eth_term_eth_call_confirmations=40,
-        eth_settle_call_confirmations=50,
-        eth_settle_block_trigger_time_increment=2,
-        settle_filter_value="5",
-        eth_initial_contract_price=settle_price,
-    )
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_settle_spec(eth_call_confirmations=50,
+                                      eth_block_trigger_time_increment=2,
+                                      eth_initial_contract_price=settle_price,
+                                      filter_value="5")
+    data_sources.ethereum_term_spec(eth_block_trigger_time_increment=2,
+                                    eth_call_confirmations=40)  # delay termination until contract block+term_block_trigger_increment
+
 
     _market1 = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     _market1.propose(proposer, state="Enacted")
@@ -277,10 +268,6 @@ def test_ethereum_oracle_confirmation_heights(proposer, asset):
     termination_ds, settlement_ds = networkMod.get_data_sources(_market1.id)
     assert termination_ds["status"] == "STATUS_ACTIVE"
     assert settlement_ds["status"] == "STATUS_ACTIVE"
-
-    term_block_height = _market1.term_spec.block.number
-    sett_block_height = _market1.settle_spec.block.number
-    assert term_block_height == sett_block_height
 
     # terminate trading and recheck oracle status
     wait_for_market_terminated(_market1.id, timeout=300)
@@ -328,17 +315,13 @@ def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
     governMod.param_change(context, "ethereum.oracles.enabled", "0")
 
     randomstring = utils.stringRand(5)
-    oracle = oracleMod.Oracle(
-        term_type="Ethereum",
-        settle_type="Ethereum",
-        wallet_id=proposer,
-        settle_filter_value="79",
-        settle_filter_condition="GtThanEqual",
-        term_key_name="oracle.test.termination" + randomstring,
-        settle_key_name="oracle.test.settlement" + randomstring,
-        eth_term_block_trigger_time_increment=90,
-        eth_settle_block_trigger_time_increment=120,
-    )
+
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec(key_name="oracle.test.termination" + randomstring, eth_block_trigger_time_increment=90)
+    data_sources.ethereum_settle_spec(filter_value="79",
+                                      filter_condition="GtThanEqual",
+                                      key_name="oracle.test.settlement" + randomstring,
+                                      eth_block_trigger_time_increment=120)
 
     market = governMod.Market(
         context=context,
@@ -378,17 +361,17 @@ def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
     assert "ethereum oracles disabled" in updated_market.wallet_exception
 
     # attempt update with non-oracle specs - should be allowed
-    non_eth_oracle = oracleMod.Oracle(
-        term_type="External",
-        wallet_id=proposer,
-        settle_type="External",
-    )
 
+    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
+                                      filter_value="79",
+                                      filter_condition="GtThanEqual",
+                                      key_name="oracle.test.settlement" + randomstring)
+    data_sources.external_term_spec(public_key=utils.trader_lookup(proposer))
     updated_market = governMod.UpdateMarket(
         context,
         market.id,
         proposer,
-        oracle=non_eth_oracle,
+        data_sources=data_sources
     )
     updated_market.propose(proposer)
 

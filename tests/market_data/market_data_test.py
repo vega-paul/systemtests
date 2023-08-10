@@ -359,9 +359,7 @@ def test_market_data_pegged_and_dynamic_orders(context, traders):
     )
 
 
-pytest.mark.full
-
-
+@pytest.mark.full
 @pytest.mark.market_data
 def test_mark_price_calculation(context, proposer, traders):
     """
@@ -370,15 +368,16 @@ def test_mark_price_calculation(context, proposer, traders):
     (for example market in opening auction that's not seen any trades yet). (0021-MDAT-007)
     """
 
-    oracle = oracleMod.Oracle(
-        term_type="external",
-        term_filter_value=True,
-        term_key_name="oracle.test.termination",
-        term_wallet_id=proposer,
-        settle_key_name="oracle.test.settlement",
-        settle_filter_value="0",
-        settle_filter_condition="GtThanEqual",
-    )
+    data_sources = oracleMod.DataSource()
+    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
+                                      key_name="oracle.test.settlement",
+                                      filter_value="0",
+                                      filter_condition="GtThanEqual"
+                                      )
+    data_sources.external_term_spec(public_key=utils.trader_lookup(proposer),
+                                    key_name="oracle.test.termination",
+                                    filter_value=True)
+
 
     # Create the market
     market_id = governMod.market(

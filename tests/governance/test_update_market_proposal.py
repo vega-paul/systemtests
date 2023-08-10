@@ -271,15 +271,15 @@ def test_update_oracle_after_termination(context):
     term_key_name = "oracle.test.termination" + randomstring
 
     term_time = time.time() + 30
-    oracle = oracleMod.Oracle(
-        term_type="internal",
-        term_filter_value=int(term_time),
-        term_filter_condition="GtThanEqual",
-        term_wallet_id=proposer,
-        settle_key_name=settle_key_name,
-        settle_filter_value="1000",
-        settle_filter_condition="GtThanEqual",
-    )
+    data_sources = oracleMod.DataSource()
+    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
+                                      key_name=settle_key_name,
+                                      filter_value="1000",
+                                      filter_condition="GtThanEqual"
+                                      )
+    data_sources.internal_term_spec(
+                                    filter_value=int(term_time),
+                                    filter_condition="GtThanEqual")
 
     # propose, terminate and settle first market
     _market = governMod.Market(
@@ -291,20 +291,25 @@ def test_update_oracle_after_termination(context):
         data_sources=data_sources,
     )
     _market.propose(proposer)
-    market_details = marketsTrading.get_market(marketId=_market.id)
     ordersMod.reset_market(context, _market.id)
     marketsTrading.wait_for_market_terminated(_market.id, timeout=50)
 
     # proposer changes oracle spec condition
+    data_sources.external_settle_spec(public_key=utils.trader_lookup(proposer),
+                                      key_name=settle_key_name,
+                                      filter_value=marketsTrading.apply_market_precision(override_market_precision=_market.dec, price="100"),
+                                      filter_condition="Equals"
+                                      )
+    data_sources.internal_term_spec(
+                                    filter_value=int(term_time), # the internal timestamp is kept the same but it is now in the past
+                                    filter_condition="GtThanEqual")
+
+
     updated_market = UpdateMarket(
         context,
         _market.id,
         proposer,
-        ds_settlement_condition="Equals",
-        ds_settlement_value=marketsTrading.apply_market_precision(override_market_precision=_market.dec, price="100"),
-        ds_termination_data_source_type="internal",
-        ds_termination_value=int(term_time),  # the internal timestamp is kept the same but it is now in the past
-        ds_termination_condition="GtThanEqual",
+        data_sources=data_sources
     )
 
     updated_market.propose(proposer)

@@ -3031,9 +3031,7 @@ def market(
     reset=False,
     price_monitoring_triggers: dict | list = None,
     proposal_exception_expected=None,
-    termination_data_source_type="external",
-    oracle=None,
-    lp_provider=None,
+    data_sources=None,
 ):
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"
