@@ -72,27 +72,29 @@ def market_oracle(context, csf_proposer, csf_asset):
     settl_key_name = "oracle.test.settlement" + utils.stringRand(5)
     proposer_pubkey = utils.trader_lookup(csf_proposer)
 
-    oracle = oracleMod.Oracle(
-        term_type="external",
-        term_filter_value=True,
-        term_key_name=term_key_name,
-        term_public_key=proposer_pubkey,
-        settle_key_name=settl_key_name,
-        settle_public_key=proposer_pubkey,
-        settle_filter_value="950",
-        settle_filter_condition="GtThanEqual",
-        settlement_number_decimal_places=0,
+    data_sources = oracleMod.DataSource()
+    data_sources.external_term_spec(public_key=proposer_pubkey,
+                                    filter_value=True,
+                                    key_name=term_key_name)
+    data_sources.external_settle_spec(
+        public_key=proposer_pubkey,
+        filter_value="950",
+        filter_condition="GtThanEqual",
+        key_name=settl_key_name,
+        settlement_number_decimal_places=0
     )
+
+
 
     _market = governMod.Market(
         context,
         proposer=csf_proposer,
         assetId=csf_asset,
-        oracle=oracle,
+        data_sources=data_sources,
     )
     _market.propose(csf_proposer, state="Enacted")
     ordersMod.reset_market(context, _market.id)
-    return oracle, _market.id
+    return data_sources, _market.id
 
 
 @pytest.mark.full
@@ -103,7 +105,7 @@ def test_mark_to_market_settlement(market_oracle, csf_traders, context, csf_asse
     Also covers:
     003-MTMK-0013 - Market to market settlement with position decimal places > 0 works correctly
     """
-    oracle, market_id = market_oracle
+    data_sources, market_id = market_oracle
     traders = csf_traders
     buy_general_pre_trade, sell_general_pre_trade = get_balances(traders, asset=csf_asset, type="General")
     ask = bid = 1000
@@ -213,19 +215,19 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
     # 0016-PFUT-010
     if settlement_sent == "before_termination":
         # send two consecutive messages where the SECOND one is expected to match
-        oracle.send_settlement_data(str(bad_settle_value), exception_expected=True)
-        oracle.send_settlement_data(str(good_settle_value))
-        oracle.send_message(pubkey=oracle.term_public_key, message={oracle.term_spec.key_name: "True"})
+        data_sources.send_settlement_data(str(bad_settle_value), exception_expected=True)
+        data_sources.send_settlement_data(str(good_settle_value))
+        data_sources.send_message(pubkey=oracle.term_public_key, message={data_sources.term_key_name: "True"})
         # no need to wait for termination, market will settle immediately
         wait_for_market_settled(market_id)
 
     # 0016-PFUT-008
     if settlement_sent == "after_termination":
-        oracle.send_message(pubkey=oracle.term_public_key, message={oracle.term_spec.key_name: "True"})
+        data_sources.send_message(pubkey=oracle.term_public_key, message={data_sources.term_key_name: "True"})
         wait_for_market_terminated(market_id)
         # send two consecutive messages where the FIRST one is expected to match
-        oracle.send_settlement_data(str(good_settle_value))
-        oracle.send_settlement_data(str(bad_settle_value), exception_expected=True)
+        data_sources.send_settlement_data(str(good_settle_value))
+        data_sources.send_settlement_data(str(bad_settle_value), exception_expected=True)
         wait_for_market_settled(market_id)
 
     # 0016-PFUT-011

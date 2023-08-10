@@ -267,7 +267,7 @@ def test_load_proposal(context, proposer):
         price_mon_triggers=new_market_changes["priceMonitoringParameters"]["triggers"],
         liq_mon_triggers=liq_mon_formatted,
         maturity=None,
-        oracle=oracle,
+        data_sources=data_sources,
         product="Future",
         dec=int(new_market_changes["decimalPlaces"]),
         pos_dec=int(new_market_changes["positionDecimalPlaces"]),
@@ -306,7 +306,7 @@ def test_load_proposal(context, proposer):
     logging.info(f"Time left before market termination {delta_time} and Max wait time is {wait_time}")
     marketsTrading.wait_for_market_terminated(_market.id, timeout=wait_time)
 
-    oracle.send_message(source="ORACLE_SOURCE_OPEN_ORACLE", message=MESSAGE)
+    data_sources.send_message(source="ORACLE_SOURCE_OPEN_ORACLE", message=MESSAGE)
     marketsTrading.wait_for_market_settled(_market.id)
 
     return

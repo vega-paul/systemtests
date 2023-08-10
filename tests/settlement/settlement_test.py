@@ -67,7 +67,7 @@ def test_settlement_with_simple_oracle(context, proposer, asset, settlement_trad
         context,
         proposer,
         assetId=context["settlement_asset"],
-        oracle=oracle,
+        data_sources=data_sources,
     )
     _market.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
@@ -98,11 +98,11 @@ def test_settlement_with_simple_oracle(context, proposer, asset, settlement_trad
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
     # Send oracle message to cause the market to enter Trading Terminated
-    oracle.send_message({oracle.term_spec.key_name: "True"})
+    data_sources.send_message({data_sources.term_key_name: "True"})
     marketsTrading.wait_for_market_terminated(_market.id)
 
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)
-    oracle.send_settlement_data(500)
+    data_sources.send_settlement_data(500)
     marketsTrading.wait_for_market_settled(_market.id)
     # Original trade at 5 * 1000. Market settles outstanding positions.
     # Trader 1: Loses 500 * 5. = -2500. However, receives "makerFee" as passive party, so overall: -2480.

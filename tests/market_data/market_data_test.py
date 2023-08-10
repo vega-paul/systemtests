@@ -386,7 +386,7 @@ def test_mark_price_calculation(context, proposer, traders):
         create_new=True,
         reset=True,
         continuous=False,
-        oracle=oracle,
+        data_sources=data_sources,
         prefix="test_mark_price_calculation_auction",
     )
     auction_m = context["test_mark_price_calculation_auction"]
@@ -398,7 +398,7 @@ def test_mark_price_calculation(context, proposer, traders):
     # The returned object makes clear if the mark price has not yet been set
     assert current_market_data.get("markPrice") == "0"
 
-    cont_m = governMod.Market(context, proposer, oracle=oracle)
+    cont_m = governMod.Market(context, proposer, data_sources=data_sources)
     cont_m.propose(proposer)
     ordersMod.reset_market(context, cont_m.id)
 
@@ -433,18 +433,18 @@ def test_mark_price_calculation(context, proposer, traders):
     )
     utils.pause_until_new_epoch()
 
-    oracle.send_message(message={oracle.term_spec.key_name: "True"})
+    data_sources.send_message(message={data_sources.term_key_name: "True"})
     wait_for_market_terminated(cont_m.id)
 
     current_market_data = marketsTrading.get_market_data(cont_m.id)
     logging.info(f"Current market data: {current_market_data}")
     assert current_market_data.get("markPrice") == "95000000"
 
-    oracle.send_message(message={oracle.settle_spec.key_name: "1100"})
+    data_sources.send_message(message={data_sources.settle_key_name: "1100"})
 
     # send the final settlement price which will be used
     settle_price = 1100
-    oracle.send_settlement_data(price=settle_price)
+    data_sources.send_settlement_data(price=settle_price)
     wait_for_market_settled(cont_m.id)
 
     current_market_data = marketsTrading.get_market_data(cont_m.id)

@@ -835,7 +835,7 @@ def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, 
 
     # Now terminate/settle
     parent2.oracle.send_termination_value("True")
-    parent2.oracle.send_settlement_data(price=500)
+    parent2.data_sources.send_settlement_data(price=500)
     marketsTrading.wait_for_market_settled(parent2.id)
     settled_at = time.time()
 
@@ -894,7 +894,7 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
 
     # Now terminate/settle
     parent.oracle.send_termination_value("True")
-    parent.oracle.send_settlement_data(price=500)
+    parent.data_sources.send_settlement_data(price=500)
     marketsTrading.wait_for_market_settled(parent.id)
 
     marketsTrading.wait_for_successor_window_passed(parent.id)
@@ -941,7 +941,7 @@ def test_expired_settled_market_not_saved_in_checkpoint(context, proposer, trade
 
     # Now terminate/settle
     parent.oracle.send_termination_value("True")
-    parent.oracle.send_settlement_data(price=500)
+    parent.data_sources.send_settlement_data(price=500)
     marketsTrading.wait_for_market_settled(parent.id)
 
     marketsTrading.wait_for_successor_window_passed(parent.id)
@@ -1113,7 +1113,7 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
 
     # Terminate and settle market
     parent.oracle.send_termination_value("True")
-    parent.oracle.send_settlement_data(500)
+    parent.data_sources.send_settlement_data(500)
 
     if not continuous_case:
         marketsTrading.wait_for_market_state(parent.id, expected_state="STATE_CANCELLED")
@@ -1218,7 +1218,7 @@ def test_successor_markets_snapshots(context, proposer, new_node_generator):
     parent_equity_like_share = marketsTrading.wait_for_equity_like_share_greater(parent.id, 0)
 
     parent.oracle.send_termination_value("True")
-    parent.oracle.send_settlement_data(500)
+    parent.data_sources.send_settlement_data(500)
     marketsTrading.wait_for_market_settled(parent.id)
 
     # wait for next snapshot then restart the node from that snapshot

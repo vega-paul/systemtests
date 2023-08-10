@@ -1014,11 +1014,11 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     logging.info(f"{pre_restart_global_insurance_balance=} {pre_restart_treasury_balance=}")
 
     # Terminate and settle market
-    market.oracle.send_message({market.oracle.term_spec.key_name: "True"})
+    market.data_sources.send_message({market.data_sources.term_key_name: "True"})
     marketsTrading.wait_for_market_terminated(market.id)
 
     if settled:
-        market.oracle.send_settlement_data(500)
+        market.data_sources.send_settlement_data(500)
         marketsTrading.wait_for_market_settled(market.id)
         accountsMod.wait_for_balance_not(new_general_balances[0], traders[0], asset=asset)
         accountsMod.wait_for_balance_not(new_general_balances[1], traders[1], asset=asset)
@@ -1125,11 +1125,11 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
 
     accountsMod.check_account_balances(traders, starting_balances, [-355770704, -1916797216], wait=15, asset=asset)
     # Send oracle message to cause the market to enter Trading Terminated
-    market.oracle.send_message({market.oracle.term_spec.key_name: "True"})
+    market.data_sources.send_message({market.data_sources.term_key_name: "True"})
     marketsTrading.wait_for_market_terminated(market.id)
 
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)
-    market.oracle.send_settlement_data(500)
+    market.data_sources.send_settlement_data(500)
     marketsTrading.wait_for_market_settled(market.id)
     # Original trade at 5 * 1000. Market settles outstanding positions.
 
@@ -1186,7 +1186,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
         settle_filter_condition="GtThanEqual",
     )
 
-    market = governMod.Market(context, proposer=proposer, oracle=oracle)
+    market = governMod.Market(context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer)
     asset_name = "AssetID"
     # Take market into continuous trading so that we can open a position for some traders.
@@ -1194,7 +1194,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
 
     # supply current market oracle to insurance market allowing termination of both markets from one trx
     ins_market, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
-        context, proposer, asset_name, oracle=oracle
+        context, proposer, asset_name, data_sources=data_sources
     )
     logging.info(f"{ins_market.id=} {ins_pre_restart_insurance_pool_bal=}")
 
@@ -1306,7 +1306,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
         o["tx_err"] = "Invalid Market ID"
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
-    oracle.send_message({oracle.settle_spec.key_name: "130"}, exception_expected=True)
+    data_sources.send_message({data_sources.settle_key_name: "130"}, exception_expected=True)
 
 
 @pytest.mark.parametrize("offset", [pytest.param(-10, id="next_epoch"), pytest.param(59, id="same_epoch")])

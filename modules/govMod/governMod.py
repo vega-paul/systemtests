@@ -684,7 +684,7 @@ class UpdateMarket(Proposal):
         linear_slippage_factor=None,
         parent_market_id=None,
         insurance_pool_fraction=None,
-        oracle=None,
+        data_sources=None,
     ):
         super().__init__()
 
@@ -803,18 +803,24 @@ class UpdateMarket(Proposal):
         elif "insurancePoolFraction" in self.curr_market_details:
             self.insurance_pool_fraction = self.curr_market_details["insurancePoolFraction"]
 
-        # if updated oracle object supplied then propose using contained specs
+        # if updated data_sources object supplied then propose using contained specs
         # else create default specs as per Market proposal
-        if oracle is not None:
-            self.oracle = oracle
-        else:
-            self.oracle = oracleMod.Oracle(
-                term_type="External",
-                term_wallet_id=proposer,
-                settle_type="External",
-                settlement_number_decimal_places=self.curr_market_details["decimalPlaces"],
-                settle_wallet_id=proposer,
-            )
+        if data_sources is None:
+            public_key = context["pubkeys"][proposer]
+            data_sources = oracleMod.DataSource()
+            data_sources.external_term_spec(public_key=public_key)
+            data_sources.external_settle_spec(public_key=public_key,
+                                              settlement_number_decimal_places=self.curr_market_details["decimalPlaces"])
+
+        self.term_spec = data_sources.term_spec
+        self.term_spec_key_name = data_sources.term_key_name
+        self.settle_spec = data_sources.settle_spec
+        self.settle_spec_key_name = data_sources.settle_key_name
+
+        self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
+            settlement_data_property=self.settle_spec_key_name,
+            trading_termination_property=self.term_spec_key_name,
+        )
 
         self.ins_code = ins_code
         self.product = product
@@ -824,9 +830,9 @@ class UpdateMarket(Proposal):
             self.fut = update_future_product(
                 self.context,
                 self.ins_quote,
-                self.oracle.settle_spec.spec,
-                self.oracle.term_spec.spec,
-                self.oracle.binding_spec,
+                settl_spec=self.settle_spec,
+                term_spec=self.term_spec,
+                binding_spec=self.binding_spec,
             )
         else:
             self.fut = None
@@ -1499,9 +1505,7 @@ class Market(Proposal):
         quadratic_slippage_factor=0,
         linear_slippage_factor=0.01,
         submit_lp=True,
-        oracle=None,
-        data_source_term=None,
-        data_source_settle=None,
+        data_sources=None,
         rationale_title="Market Proposal",
         rationale_description=f"Proposal submitted to enact a new Market",
         parent_market_id=None,
@@ -1532,33 +1536,36 @@ class Market(Proposal):
         self.maturity = maturity
         self.liq_prov = LiquidityProvider()
 
-        if oracle is not None:
-            self.oracle = oracle
-            self.term_spec = self.oracle.term_spec
-            self.settle_spec = self.oracle.settle_spec
-            self.binding_spec = self.oracle.binding_spec
+        # if oracle is not None:
+        #     self.oracle = oracle
+        #     self.term_spec = self.oracle.term_spec
+        #     self.settle_spec = self.oracle.settle_spec
+        #     self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
+        #         settlement_data_property=self.settle_spec.key_name,
+        #         trading_termination_property=self.term_spec.key_name,
+        #     )
+        # else:
+        # if datasources supplied use both of them and bind
+        if data_sources is not None:
+            self.term_spec = data_sources.term_spec
+            self.term_spec_key_name = data_sources.term_key_name
+            self.settle_spec = data_sources.settle_spec
+            self.settle_spec_key_name = data_sources.settle_key_name
         else:
-            # if datasources supplied use both of them and bind
-            if data_source_term is not None and data_source_settle is not None:
-                self.term_spec = data_source_term
-                self.settle_spec = data_source_settle
-                self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
-                    settlement_data_property=self.settle_spec.key_name,
-                    trading_termination_property=self.term_spec.key_name,
-                )
+            public_key = context["pubkeys"][proposer]
+            data_sources = oracleMod.DataSource()
+            data_sources.external_term_spec(public_key=public_key)
+            data_sources.external_settle_spec(public_key=public_key)
 
-            else:
-                oracle = oracleMod.Oracle(
-                    term_type="External",
-                    term_wallet_id=proposer,
-                    settle_type="External",
-                    settlement_number_decimal_places=dec,
-                    settle_wallet_id=proposer,
-                )
-                self.oracle = oracle
-                self.term_spec = self.oracle.term_spec
-                self.settle_spec = self.oracle.settle_spec
-                self.binding_spec = self.oracle.binding_spec
+            self.term_spec = data_sources.term_spec
+            self.term_spec_key_name = data_sources.term_key_name
+            self.settle_spec = data_sources.settle_spec
+            self.settle_spec_key_name = data_sources.settle_key_name
+
+        self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
+            settlement_data_property=self.settle_spec_key_name,
+            trading_termination_property=self.term_spec_key_name,
+        )
 
         self.ins_code = ins_code
         self.ins_name = ins_name
@@ -1626,8 +1633,8 @@ class Market(Proposal):
                 self.context,
                 self.assetId,
                 self.ins_quote,
-                settl_spec=self.settle_spec.spec,
-                term_spec=self.term_spec.spec,
+                settl_spec=self.settle_spec,
+                term_spec=self.term_spec,
                 binding_spec=self.binding_spec,
             )
         elif self.product == "Future_test":
@@ -3056,7 +3063,7 @@ def market(
             assetId=context[asset_to_use],
             rmodp_sgm=sgm,
             price_mon_triggers=price_mon_triggers,
-            oracle=oracle,
+            data_sources=data_sources,
         )
         _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
         assert (

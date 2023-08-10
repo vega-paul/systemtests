@@ -980,13 +980,13 @@ def test_order_market_closed(context, proposer):
     _market = governMod.Market(
         context=context,
         proposer=proposer,
-        oracle=oracle,
+        data_sources=data_sources,
     )
     _market.propose(proposer, state="Enacted")
 
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
-    oracle.send_message({oracle.term_spec.key_name: "True"})
+    data_sources.send_message({data_sources.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     order_ref = f"market_closed-{utils.stringRand(10)}"
