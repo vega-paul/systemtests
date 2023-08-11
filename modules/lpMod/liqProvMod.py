@@ -252,7 +252,6 @@ class LiquidityProvider:
         return self._get_lp_orders(LPOrdersFilter.MARKET, live, expected_count, max_wait)
 
     def submit_sla(self):
-
         logging.info(f"Proposal Enacted - submitting liquidity provision {self.commit_amount=} {self.trader=}")
         self.new_provision()
         assert self.get_lp_orders_by_market_reference()["status"] == "STATUS_ACTIVE"
@@ -270,7 +269,6 @@ class LiquidityProvider:
                 "trader": self.trader,
                 "tforce": "GTC",
                 "already_scaled": True,
-
             },
             {
                 "market": self.market_id,
@@ -280,11 +278,9 @@ class LiquidityProvider:
                 "trader": self.trader,
                 "tforce": "GTC",
                 "already_scaled": True,
-
             },
         ]
         utils.submit_to_pool(self._context, ordersMod.limit_order_submit, order_profile_dict)
-
 
     #  -------------------------- OLD LP ------------------------------
     #  This can all be removed and replaced with the above methods

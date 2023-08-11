@@ -21,7 +21,6 @@ import pytest
 from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
 
-from modules.marketMod.marketMod import FuturesMarket
 from modules.oraclesMod import oracleMod
 from vega import (
     governance_pb2 as gov,
@@ -712,31 +711,36 @@ class UpdateMarket(Proposal):
         # name
         # oracle setlement number_decimal_places
 
-
         if sla_price_range is not None:
             self.sla_price_range = sla_price_range
         else:
-            self.sla_price_range = self.curr_market_details['liquiditySlaParams']['priceRange']
+            self.sla_price_range = self.curr_market_details["liquiditySlaParams"]["priceRange"]
 
         if sla_commitment_min_time_fraction is not None:
             self.sla_commitment_min_time_fraction = sla_commitment_min_time_fraction
         else:
-            self.sla_commitment_min_time_fraction = self.curr_market_details['liquiditySlaParams']["commitmentMinTimeFraction"]
+            self.sla_commitment_min_time_fraction = self.curr_market_details["liquiditySlaParams"][
+                "commitmentMinTimeFraction"
+            ]
 
         if sla_providers_fee_calculation_time_step is not None:
             self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
         else:
-            self.sla_providers_fee_calculation_time_step = self.curr_market_details['liquiditySlaParams']["providersFeeCalculationTimeStep"]
+            self.sla_providers_fee_calculation_time_step = self.curr_market_details["liquiditySlaParams"][
+                "providersFeeCalculationTimeStep"
+            ]
 
         if sla_performance_hysteresis_epochs is not None:
             self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
         else:
-            self.sla_performance_hysteresis_epochs = self.curr_market_details['liquiditySlaParams']["performanceHysteresisEpochs"]
+            self.sla_performance_hysteresis_epochs = self.curr_market_details["liquiditySlaParams"][
+                "performanceHysteresisEpochs"
+            ]
 
         if sla_competition_factor is not None:
             self.sla_competition_factor = sla_competition_factor
         else:
-            self.sla_competition_factor = self.curr_market_details['liquiditySlaParams']['slaCompetitionFactor']
+            self.sla_competition_factor = self.curr_market_details["liquiditySlaParams"]["slaCompetitionFactor"]
 
         if lp_price_range is not None:
             self.lp_price_range = lp_price_range
