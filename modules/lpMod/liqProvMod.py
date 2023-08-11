@@ -23,16 +23,7 @@ from settings import peggOrdRef, INVALID_TEST_ASSET_ID, sla_default_commitment, 
 
 
 class LiquidityProvider:
-    def __init__(
-        self,
-        market_id=None,
-        asset_id=None,
-        sla_provider=None,
-        commit_amount=None,
-        fee=0.3,
-        ref=None,
-        already_scaled=False,
-    ):
+    def __init__(self, asset_id, market_id=None, trader=None, commit_amount=None, fee=None, ref=None, already_scaled=False):
         self._api = apiMod.get_api()
         self.market_id = market_id
         self.commit_amount = commit_amount
@@ -249,27 +240,11 @@ class LiquidityProvider:
     def get_lp_orders_by_market(self, live=True, expected_count=0, max_wait=5):
         return self._get_lp_orders(LPOrdersFilter.MARKET, live, expected_count, max_wait)
 
-    def submit_sla(
-        self, submit_orders=True, buy_price=None, sell_price=None, order_size=None, error_msg=None, already_scaled=False
-    ):
-        logging.info(f"[{type(self).__name__.upper()}] SLA setup...")
+    def submit_sla(self):
 
-        self.new_provision(error_msg)
-        if error_msg is not None:
-            assert self.get_lps_by_market_reference()["status"] == "STATUS_ACTIVE"
-
-        if not submit_orders:
-            return
-
-        if order_size is None:
-            total_order_size = self.raw_commit_amount
-        else:
-            total_order_size = order_size
-        if not already_scaled:
-            total_order_size = marketsTrading.apply_position_precision(self.market_id, size=total_order_size)
-
-        buy_price = 1 if buy_price is None else buy_price
-        sell_price = 10000 if sell_price is None else sell_price
+        logging.info(f"Proposal Enacted - submitting liquidity provision {self.commit_amount=} {self.trader=}")
+        self.new_provision()
+        assert self.get_lp_orders_by_market_reference()["status"] == "STATUS_ACTIVE"
 
         # use un scaled commitment
         if not already_scaled:
