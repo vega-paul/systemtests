@@ -1309,7 +1309,6 @@ rest_bindings_file = "grpc-rest-bindings.yml"
 bindings_url = f"https://raw.github.com/vegaprotocol/vega/develop/protos/sources/data-node/{rest_bindings_file}"
 
 # unscaled SLA defaults for orders/LP
-sla_visible_order_price_percent = 0.01
-sla_peak_size_multipler_percent = 0.10
 sla_default_commitment = 390500
+
 
