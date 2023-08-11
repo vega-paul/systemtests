@@ -38,9 +38,7 @@ class LiquidityProvider:
         self.commit_amount = commit_amount
         self.fee = str(fee)
         self.ref = ref
-        self.asset_id = asset_id
-        self.sla_provider = sla_provider
-        self.already_scaled = already_scaled
+
         self._new_prov_wallet_response = None
         self._amend_prov_wallet_response = None
         self._context = get_context()
@@ -124,17 +122,8 @@ class LiquidityProvider:
             logging.info(f"LP API returns empty response - no data to log")
 
     def _build_request(self, request_template):
-        assert self.market_id is not None
-        request_template.market_id = self.market_id
-        if self.asset_id is None:
-            market_details = marketsTrading.get_market(marketId=self.market_id)
-            self.asset_id = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
-        if self.commit_amount is None:
-            self.commit_amount = settings.sla_default_commitment
-        self.raw_commit_amount = self.commit_amount
-        if not self.already_scaled:
-            self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.raw_commit_amount)
-        request_template.commitment_amount = str(self.commit_amount)
+        request_template.market_id = self.marketId
+        request_template.commitment_amount = self.commit_amount
         request_template.fee = self.fee
 
         if self.ref is None:
@@ -245,7 +234,6 @@ class LiquidityProvider:
         for lp_nodes in lps:
             lp = lp_nodes["node"]
             lp_trader = utils.inverse_trader_lookup(self._context, lp["partyId"])
-            self.LiqProvisionCancellation(self._context, lp_trader, marketId=self.market_id)
             # cancel LPs orders
             ordersMod.cancel_traders_orders(settings.context, [lp_trader])
         return
@@ -260,57 +248,40 @@ class LiquidityProvider:
         except KeyError or IndexError:
             return []
 
-    def get_lps_by_market(self, live=True, expected_count=0, max_wait=5):
-        return self._get_lps(LPOrdersFilter.MARKET, live, expected_count, max_wait)
+    def get_lp_orders_by_market(self, live=True, expected_count=0, max_wait=5):
+        return self._get_lp_orders(LPOrdersFilter.MARKET, live, expected_count, max_wait)
 
-    def submit_sla(
-        self, submit_orders=True, buy_price=None, sell_price=None, order_size=None, error_msg=None, already_scaled=False
-    ):
-        logging.info(f"[{type(self).__name__.upper()}] SLA setup...")
+    def submit_sla(self):
 
-        self.new_provision(error_msg)
-        if error_msg is not None:
-            assert self.get_lps_by_market_reference()["status"] == "STATUS_ACTIVE"
+        logging.info(f"Proposal Enacted - submitting liquidity provision {self.commit_amount=} {self.trader=}")
+        self.new_provision()
+        assert self.get_lp_orders_by_market_reference()["status"] == "STATUS_ACTIVE"
 
-        if not submit_orders:
-            return
-
-        if order_size is None:
-            total_order_size = self.raw_commit_amount
-        else:
-            total_order_size = order_size
-        if not already_scaled:
-            total_order_size = marketsTrading.apply_position_precision(self.market_id, size=total_order_size)
-
-        buy_price = 1 if buy_price is None else buy_price
-        sell_price = 10000 if sell_price is None else sell_price
-
-        # use un scaled commitment
-        if not already_scaled:
-            buy_price = marketsTrading.apply_market_precision(self.market_id, price=buy_price)
-            sell_price = marketsTrading.apply_market_precision(self.market_id, price=sell_price)
-
+        total_order_size = self.commit_amount
         order_profile_dict = [
             {
                 "market": self.market_id,
                 "size": total_order_size,
-                "price": buy_price,
+                "price": 1,
                 "side": "Buy",
-                "trader": self.sla_provider,
+                "trader": self.trader,
                 "tforce": "GTC",
-                "already_scaled": True,
+                "already_scaled": False,
+
             },
             {
                 "market": self.market_id,
                 "size": 1,
-                "price": sell_price,
+                "price": 10000,
                 "side": "Sell",
-                "trader": self.sla_provider,
+                "trader": self.trader,
                 "tforce": "GTC",
-                "already_scaled": True,
+                "already_scaled": False,
+
             },
         ]
         utils.submit_to_pool(self._context, ordersMod.limit_order_submit, order_profile_dict)
+
 
     #  -------------------------- OLD LP ------------------------------
     #  This can all be removed and replaced with the above methods
