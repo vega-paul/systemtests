@@ -461,8 +461,8 @@ def test_successor_market_with_invalid_parent_fails(context, proposer):
 def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
     """
     Ensure a market can be proposed, specifying a parent market.
-    001-MKTF-006 The parent market is visible via APIs in the form of the MarketID of the parent market.
-    001-MKTF-007 The success market is visible via APIs in the form of the MarketID of the successor market.
+    0001-MKTF-006 The parent market is visible via APIs in the form of the MarketID of the parent market.
+    0001-MKTF-007 The success market is visible via APIs in the form of the MarketID of the successor market.
     0081-SUCM-003 - It is possible for the successor to specify different trading termination and settlement oracle data
     """
     tr1 = traders[0]
