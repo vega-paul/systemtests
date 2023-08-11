@@ -23,7 +23,9 @@ from settings import peggOrdRef, INVALID_TEST_ASSET_ID, sla_default_commitment, 
 
 
 class LiquidityProvider:
-    def __init__(self, asset_id, market_id=None, trader=None, commit_amount=None, fee=None, ref=None, already_scaled=False):
+    def __init__(
+        self, asset_id, market_id=None, trader=None, commit_amount=None, fee=None, ref=None, already_scaled=False
+    ):
         self._api = apiMod.get_api()
         self.market_id = market_id
         self.trader = trader
@@ -37,7 +39,7 @@ class LiquidityProvider:
         self.raw_commit_amount = raw_commit_amount
         self.fee = str(fee)
         self.ref = ref
-        self.asset_id = asset_id,
+        self.asset_id = (asset_id,)
 
         self._new_prov_wallet_response = None
         self._amend_prov_wallet_response = None
@@ -241,7 +243,6 @@ class LiquidityProvider:
         return self._get_lp_orders(LPOrdersFilter.MARKET, live, expected_count, max_wait)
 
     def submit_sla(self):
-
         logging.info(f"Proposal Enacted - submitting liquidity provision {self.commit_amount=} {self.trader=}")
         self.new_provision()
         assert self.get_lp_orders_by_market_reference()["status"] == "STATUS_ACTIVE"
@@ -259,7 +260,6 @@ class LiquidityProvider:
                 "trader": self.trader,
                 "tforce": "GTC",
                 "already_scaled": True,
-
             },
             {
                 "market": self.market_id,
@@ -269,11 +269,9 @@ class LiquidityProvider:
                 "trader": self.trader,
                 "tforce": "GTC",
                 "already_scaled": True,
-
             },
         ]
         utils.submit_to_pool(self._context, ordersMod.limit_order_submit, order_profile_dict)
-
 
     #  -------------------------- OLD LP ------------------------------
     #  This can all be removed and replaced with the above methods

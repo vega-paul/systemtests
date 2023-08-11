@@ -1274,8 +1274,6 @@ def get_restored_datanode_url(datanode_index=None, service_type="graphql"):
     return restored_datanode_url
 
 
-
-
 def example_liqprov():
     return {
         "provider": "2DBFA8E113",
@@ -1312,5 +1310,3 @@ bindings_url = f"https://raw.github.com/vegaprotocol/vega/develop/protos/sources
 # unscaled SLA defaults for orders/LP
 sla_default_commitment = 390500
 sla_party = "sla_party"
-
-

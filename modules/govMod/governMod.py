@@ -21,7 +21,6 @@ import pytest
 from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
 
-from modules.marketMod.marketMod import FuturesMarket
 from modules.oraclesMod import oracleMod
 from vega import (
     governance_pb2 as gov,
@@ -147,7 +146,6 @@ class Proposal:
         self.event_wait_time = None
         self.exception = None
         self.submit_only = False
-
 
     @property
     def closing_time(self):
@@ -712,31 +710,36 @@ class UpdateMarket(Proposal):
         # name
         # oracle setlement number_decimal_places
 
-
         if sla_price_range is not None:
             self.sla_price_range = sla_price_range
         else:
-            self.sla_price_range = self.curr_market_details['liquiditySlaParams']['priceRange']
+            self.sla_price_range = self.curr_market_details["liquiditySlaParams"]["priceRange"]
 
         if sla_commitment_min_time_fraction is not None:
             self.sla_commitment_min_time_fraction = sla_commitment_min_time_fraction
         else:
-            self.sla_commitment_min_time_fraction = self.curr_market_details['liquiditySlaParams']["commitmentMinTimeFraction"]
+            self.sla_commitment_min_time_fraction = self.curr_market_details["liquiditySlaParams"][
+                "commitmentMinTimeFraction"
+            ]
 
         if sla_providers_fee_calculation_time_step is not None:
             self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
         else:
-            self.sla_providers_fee_calculation_time_step = self.curr_market_details['liquiditySlaParams']["providersFeeCalculationTimeStep"]
+            self.sla_providers_fee_calculation_time_step = self.curr_market_details["liquiditySlaParams"][
+                "providersFeeCalculationTimeStep"
+            ]
 
         if sla_performance_hysteresis_epochs is not None:
             self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
         else:
-            self.sla_performance_hysteresis_epochs = self.curr_market_details['liquiditySlaParams']["performanceHysteresisEpochs"]
+            self.sla_performance_hysteresis_epochs = self.curr_market_details["liquiditySlaParams"][
+                "performanceHysteresisEpochs"
+            ]
 
         if sla_competition_factor is not None:
             self.sla_competition_factor = sla_competition_factor
         else:
-            self.sla_competition_factor = self.curr_market_details['liquiditySlaParams']['slaCompetitionFactor']
+            self.sla_competition_factor = self.curr_market_details["liquiditySlaParams"]["slaCompetitionFactor"]
 
         if lp_price_range is not None:
             self.lp_price_range = lp_price_range
@@ -1719,7 +1722,9 @@ class Market(Proposal):
         if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED"] and not self.spam_expected:
             if not self.exception and not self.wallet_exception:
                 if not self.submit_only and self.sla_submit:
-                    commitment_amount = self.sla_commitment if self.sla_commitment is not None else settings.sla_default_commitment
+                    commitment_amount = (
+                        self.sla_commitment if self.sla_commitment is not None else settings.sla_default_commitment
+                    )
                     self.submit_sla(commitment_amount, self.sla_fee)
 
     def generate_submission(self):
@@ -1775,12 +1780,14 @@ class Market(Proposal):
         if self.sla_provider is None:
             asset_name = next((key for key, value in self.context.items() if value == self.assetId))
             if self.context.get(settings.sla_party, None) is None:
-                sla_provider = marketsTrading.traders(self.context,
-                            count=1,
-                            deposit=True,
-                            update_balance=False,
-                            asset_to_deposit=asset_name,
-                            trader_type=settings.sla_party)[0]
+                sla_provider = marketsTrading.traders(
+                    self.context,
+                    count=1,
+                    deposit=True,
+                    update_balance=False,
+                    asset_to_deposit=asset_name,
+                    trader_type=settings.sla_party,
+                )[0]
             else:
                 sla_provider = self.context[settings.sla_party]
                 networkMod.top_up_asset_balance([sla_provider], asset=asset_name)
@@ -1790,16 +1797,10 @@ class Market(Proposal):
             sla_provider = self.sla_provider
             utils.trader_lookup(self.sla_provider)
 
-        liq_prov = LiquidityProvider(market_id=self.id,
-                                     trader=sla_provider,
-                                     asset_id=self.assetId,
-                                     commit_amount=commitment_amount,
-                                     fee=sla_fee)
+        liq_prov = LiquidityProvider(
+            market_id=self.id, trader=sla_provider, asset_id=self.assetId, commit_amount=commitment_amount, fee=sla_fee
+        )
         liq_prov.submit_sla()
-
-        asset_name = next((key for key, value in self.context.items() if value == self.assetId))
-        networkMod.top_up_asset_balance([sla_provider], asset=asset_name)
-
 
 
 class BaseAssetProposal(Proposal):
