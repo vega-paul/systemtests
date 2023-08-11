@@ -30,7 +30,7 @@ def setup_transaction_gas_market(context, proposer):
 
     # we use the non-standard LP because we want at least two shapes on each side
     liquidity_provider = dict()
-    liquidity_provider["commitment"] = default_lp_commitment
+    liquidity_provider["commitment"] = sla_default_commitment
     liquidity_provider["fee"] = "0.3"
     liquidity_provider["buy_shape"] = [
         [2, "bestBidPrice", 1],
