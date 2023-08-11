@@ -147,7 +147,7 @@ class Proposal:
         self.event_wait_time = None
         self.exception = None
         self.submit_only = False
-        self._market_update_type = None
+
 
     @property
     def closing_time(self):
@@ -186,8 +186,6 @@ class Proposal:
         vote_wallet_exception=None,
         vote_exception_expected=None,
         submit_only=False,
-        market_update_type=None,
-        **kwargs,
     ):
         if vote_exception_expected is None:
             vote_exception_expected = {}
@@ -715,7 +713,6 @@ class UpdateMarket(Proposal):
         # oracle setlement number_decimal_places
 
 
-
         if sla_price_range is not None:
             self.sla_price_range = sla_price_range
         else:
@@ -889,8 +886,8 @@ class UpdateMarket(Proposal):
                         liquidity_sla_parameters=mrkt.LiquiditySLAParameters(
                             price_range=str(self.sla_price_range),
                             commitment_min_time_fraction=str(self.sla_commitment_min_time_fraction),
-                            providers_fee_calculation_time_step=self.sla_providers_fee_calculation_time_step,
-                            performance_hysteresis_epochs=self.sla_performance_hysteresis_epochs,
+                            providers_fee_calculation_time_step=int(self.sla_providers_fee_calculation_time_step),
+                            performance_hysteresis_epochs=int(self.sla_performance_hysteresis_epochs),
                             sla_competition_factor=self.sla_competition_factor,
                         ),
                     ),
