@@ -698,6 +698,11 @@ class UpdateMarket(Proposal):
         parent_market_id=None,
         insurance_pool_fraction=None,
         oracle=None,
+            sla_price_range=0,
+            sla_commitment_min_time_fraction=None,
+            sla_providers_fee_calculation_time_step=None,
+            sla_performance_hysteresis_epochs=None,
+            sla_competition_factor=None,
     ):
         super().__init__()
 
@@ -723,6 +728,33 @@ class UpdateMarket(Proposal):
         # settlementAsset
         # name
         # oracle setlement number_decimal_places
+
+
+
+        if sla_price_range is not None:
+            self.sla_price_range = sla_price_range
+        else:
+            self.sla_price_range = self.curr_market_details['liquiditySlaParams']['priceRange']
+
+        if sla_commitment_min_time_fraction is not None:
+            self.sla_commitment_min_time_fraction = sla_commitment_min_time_fraction
+        else:
+            self.sla_commitment_min_time_fraction = self.curr_market_details['liquiditySlaParams']["commitmentMinTimeFraction"]
+
+        if sla_providers_fee_calculation_time_step is not None:
+            self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
+        else:
+            self.sla_providers_fee_calculation_time_step = self.curr_market_details['liquiditySlaParams']["providersFeeCalculationTimeStep"]
+
+        if sla_performance_hysteresis_epochs is not None:
+            self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
+        else:
+            self.sla_performance_hysteresis_epochs = self.curr_market_details['liquiditySlaParams']["performanceHysteresisEpochs"]
+
+        if sla_competition_factor is not None:
+            self.sla_competition_factor = sla_competition_factor
+        else:
+            self.sla_competition_factor = self.curr_market_details['liquiditySlaParams']['slaCompetitionFactor']
 
         if lp_price_range is not None:
             self.lp_price_range = lp_price_range
@@ -1056,6 +1088,13 @@ class UpdateMarket(Proposal):
                         lp_price_range=str(self.lp_price_range),
                         linear_slippage_factor=str(self.linear_slippage_factor),
                         quadratic_slippage_factor=str(self.quadratic_slippage_factor),
+                        liquidity_sla_parameters=mrkt.LiquiditySLAParameters(
+                            price_range=str(self.sla_price_range),
+                            commitment_min_time_fraction=str(self.sla_commitment_min_time_fraction),
+                            providers_fee_calculation_time_step=self.sla_providers_fee_calculation_time_step,
+                            performance_hysteresis_epochs=self.sla_performance_hysteresis_epochs,
+                            sla_competition_factor=self.sla_competition_factor,
+                        ),
                     ),
                 ),
             ),
@@ -1717,7 +1756,6 @@ class Market(Proposal):
         sla_providers_fee_calculation_time_step=1,
         sla_performance_hysteresis_epochs=1,  # issue with setting to 0
         sla_competition_factor="1",
-        sla_ref=None,
     ):
         super().__init__()
         self.liq_prov_hash = None
@@ -1751,7 +1789,6 @@ class Market(Proposal):
         self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
         self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
         self.sla_competition_factor = sla_competition_factor
-        self.sla_ref = sla_ref if not None else utils.stringRand(15)
         if sla_commitment is None:
             self.sla_commitment = settings.sla_default_commitment
         else:
@@ -1890,6 +1927,7 @@ class Market(Proposal):
                             "trader": sla_trader,
                             "tforce": "GTC",
                             "already_scaled": False,
+
 
                         },
                         {
