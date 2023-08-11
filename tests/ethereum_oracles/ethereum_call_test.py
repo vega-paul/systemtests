@@ -240,7 +240,7 @@ def test_ethererum_oracle_validation(proposer):
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_confirmation_heights(proposer):
     """
-    0082-ETHD-046 Tests that confirmation heights on the termination and settlement spec are honoured
+    0082-ETHD-020 Tests that confirmation heights on the termination and settlement spec are honoured
     """
 
     context = settings.context
