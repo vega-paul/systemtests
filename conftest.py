@@ -79,17 +79,17 @@ def pytest_runtest_makereport(item, call):
 
 def check_for_slow_block_times():
     try:
-        # Get all blocks for the current test
-        block_events = utils.scan_events(
-            busEventTypeDict.get("BeginBlock")["Name"],
-            tmout=time.time() + 0.1,
-        )
-        block_info = []
-        for block in block_events:
-            block_dict = eval(block)  # Safely convert string to dictionary
-            block_number = block_dict["beginBlock"]["height"]
-            date = utils.get_vegatime_for_block_event(block)
-            block_info.append({"block_number": block_number, "date": date})
+        err_strings = []
+        # Generate a list of blocks and times from the test so that we can calculate gaps.
+        block_info, err_msg = _get_block_and_time_dict()
+        # Sometimes we'll fail to retrieve some block times due to checkpoints or other reasons. Make a note if so.
+        if err_msg:
+            err_strings.append(err_msg)
+
+        if len(block_info) == 0:
+            err_strings.append("Error checking for slow blocks: No block info found")
+            return "\n".join(err_strings)
+
         # Add in the gaps
         this_block_timestamp = utils.vega_time_to_timestamp(block_info[0]["date"])
         next_block_timestamp = None
@@ -106,7 +106,7 @@ def check_for_slow_block_times():
         max_block_time = max([b["gap"] for b in block_info[:-1]])
         slow_blocks = max_block_time > SLOW_BLOCK_LIMIT
         if slow_blocks:
-            err_strings = [f"Longest measured block time: {max_block_time}"]
+            err_strings.append(f"Longest measured block time: {max_block_time}")
             err_strings.extend([f"{d['block_number']}: {d['date']} ({d['gap']} secs)" for d in block_info])
             return "\n".join(err_strings)
     except:
@@ -115,6 +115,33 @@ def check_for_slow_block_times():
         )
         tb_string = "\n".join(traceback.format_exception(*sys.exc_info()))
         return f"Failed while checking for slow block times. Exception met was:\n{tb_string}"
+
+
+def _get_block_and_time_dict():
+    block_info = []
+    # Get all blocks for the current test
+    block_events = utils.scan_events(
+        busEventTypeDict.get("BeginBlock")["Name"],
+        tmout=time.time() + 0.1,
+    )
+    err_message = None
+    for block in block_events:
+        block_dict = eval(block)  # Safely convert string to dictionary
+        block_number = block_dict["beginBlock"]["height"]
+        try:
+            date = utils.get_vegatime_for_block_event(block)
+            block_info.append({"block_number": block_number, "date": date})
+        except AssertionError as e:
+            if f"height {block_number} must be less than or equal to the current blockchain height" in str(e):
+                logging.info(
+                    f"Skipping block {block_number} which could not be found. Believe this is due to checkpoint restart."
+                )
+            else:
+                logging.exception(f"Error getting blocktime for {block_number}!")
+            if not err_message:
+                err_message = f"Error retrieving some block times! Check logs. If there was a checkpoint restart, this is expected. TODO: Fix by calculating from old events!"
+            continue
+    return block_info, err_message
 
 
 def check_for_network_errors():
