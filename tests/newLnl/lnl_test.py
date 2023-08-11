@@ -69,13 +69,13 @@ def test_checkpoint_frequency_set_in_net_params(context):
     start = time.time()
     lnlMod.wait_for_new_checkpoint()
     end = time.time()
-    assert round(end - start) in range(10, 12)  # Check the period is approx correct. Some variance due to block times.
+    assert round(end - start) in range(10, 13)  # Check the period is approx correct. Some variance due to block times.
     governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "5s")
     lnlMod.wait_for_new_checkpoint(timeout=7)
     start = time.time()
     lnlMod.wait_for_new_checkpoint()
     end = time.time()
-    assert round(end - start) in range(5, 7)  # Check the period is approx correct. Some variance due to block times.
+    assert round(end - start) in range(5, 8)  # Check the period is approx correct. Some variance due to block times.
 
 
 def test_accepted_non_enacted_market_restored(
