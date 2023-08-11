@@ -99,8 +99,8 @@ def test_ethererum_oracle_amendment(proposer, asset):
     Tests amending a market with an ethereum oracle call as both the termination and
     settlement oracle to one with different parameters and a different contract as a source.
     Covers:
-        0082-ETHD-005
-        0082-ETHD-006
+        0082-ETHD-002
+        0082-ETHD-003
     """
 
     context = settings.context
