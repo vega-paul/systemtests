@@ -1636,8 +1636,8 @@ class Market(Proposal):
                 self.context,
                 None,
                 self.ins_quote,
-                settl_spec=self.settle_spec.spec,
-                term_spec=self.term_spec.spec,
+                settl_spec=self.settle_spec,
+                term_spec=self.term_spec,
                 binding_spec=self.binding_spec,
             )
         else:

@@ -184,6 +184,7 @@ def test_common_roots_with_different_filters(
     data_sources1.external_term_spec(public_key=public_key, key_name="oracle.test.termination" + randomstring)
     data_sources1.external_settle_spec(
         public_key=public_key,
+        key_name="oracle.test.settlement" + randomstring,
         filter_value=oracle_GtThanEqual,
         filter_condition="GtThanEqual",
     )
@@ -218,6 +219,7 @@ def test_common_roots_with_different_filters(
     data_sources2.external_term_spec(public_key=public_key, key_name="oracle.test.termination" + randomstring)
     data_sources2.external_settle_spec(
         public_key=public_key,
+        key_name="oracle.test.settlement" + randomstring,
         filter_value=oracle_LessThan,
         filter_condition="LessThan",
     )

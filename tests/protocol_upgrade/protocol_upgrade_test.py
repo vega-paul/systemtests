@@ -1939,7 +1939,7 @@ def test_oracle_terminate_during_protocol_upgrade(context):
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     # Now settle the market and check that works as expected.
-    market.settle_spec.send_settlement_data(str(1000))
+    market.data_sources.send_settlement_data(str(1000))
     marketsTrading.wait_for_market_settled(market.id)
 
     # Account for settling. Remaining orders are effectively nulled. Positions make profit/loss
@@ -2116,8 +2116,8 @@ def test_successor_markets_protocol_upgrade(context, proposer, new_node_generato
     ordersMod.reset_market(context, parent.id)
     parent_equity_like_share = marketsTrading.wait_for_equity_like_share_greater(parent.id, 0)
 
-    parent.data_sources.term_spec.send_termination_value("True")
-    parent.data_sources.settle_spec.send_settlement_data(500)
+    parent.data_sources.send_termination_value("True")
+    parent.data_sources.send_settlement_data(500)
     marketsTrading.wait_for_market_settled(parent.id)
 
     # Send propose transaction for all nodes for upgrade

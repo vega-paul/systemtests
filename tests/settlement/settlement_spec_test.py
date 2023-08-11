@@ -263,9 +263,7 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
 
         buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="General")
     # Settle the market. Market requires information about a fair settlement price
-    data_sources.send_settlement_data(
-        str(settlement_data), precision=data_sources.settle_spec.settlement_number_decimal_places
-    )
+    data_sources.send_settlement_data(str(settlement_data), precision=data_sources.settlement_number_decimal_places)
     wait_for_market_settled(_market.id)
 
     # calculate trade outcomes, scale values and convert to int
