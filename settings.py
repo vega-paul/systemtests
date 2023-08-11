@@ -1311,5 +1311,6 @@ bindings_url = f"https://raw.github.com/vegaprotocol/vega/develop/protos/sources
 
 # unscaled SLA defaults for orders/LP
 sla_default_commitment = 390500
+sla_party = "sla_party"
 
 

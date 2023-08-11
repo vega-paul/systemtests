@@ -29,9 +29,12 @@ class LiquidityProvider:
         self.trader = trader
         if commit_amount is None:
             commit_amount = settings.sla_default_commitment
+            raw_commit_amount = commit_amount
         if not already_scaled:
+            raw_commit_amount = commit_amount
             commit_amount = astsMod.scale_to_asset_decimal_places(asset_id, commit_amount)
         self.commit_amount = str(commit_amount)
+        self.raw_commit_amount = raw_commit_amount
         self.fee = str(fee)
         self.ref = ref
         self.asset_id = asset_id,
@@ -243,26 +246,29 @@ class LiquidityProvider:
         self.new_provision()
         assert self.get_lp_orders_by_market_reference()["status"] == "STATUS_ACTIVE"
 
-        total_order_size = self.commit_amount
+        # use un scaled commitment
+        total_order_size = self.raw_commit_amount
+        buy_price = marketsTrading.apply_market_precision(self.market_id, price=1)
+        sell_price = marketsTrading.apply_market_precision(self.market_id, price=10000)
         order_profile_dict = [
             {
                 "market": self.market_id,
                 "size": total_order_size,
-                "price": 1,
+                "price": buy_price,
                 "side": "Buy",
                 "trader": self.trader,
                 "tforce": "GTC",
-                "already_scaled": False,
+                "already_scaled": True,
 
             },
             {
                 "market": self.market_id,
                 "size": 1,
-                "price": 10000,
+                "price": sell_price,
                 "side": "Sell",
                 "trader": self.trader,
                 "tforce": "GTC",
-                "already_scaled": False,
+                "already_scaled": True,
 
             },
         ]

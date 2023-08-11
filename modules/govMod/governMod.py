@@ -675,7 +675,7 @@ class UpdateMarket(Proposal):
         linear_slippage_factor=None,
         parent_market_id=None,
         insurance_pool_fraction=None,
-        sla_price_range=0,
+        sla_price_range=None,
         sla_commitment_min_time_fraction=None,
         sla_providers_fee_calculation_time_step=None,
         sla_performance_hysteresis_epochs=None,
@@ -1551,9 +1551,7 @@ class Market(Proposal):
         self.liq_prov_hash = None
         self.quadratic_slippage_factor = quadratic_slippage_factor
         self.linear_slippage_factor = linear_slippage_factor
-        self.lp_price_range = sla_price_range
         self.liqProv = liqProv
-        self.commitment_amount = 0
         self.context = context
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
@@ -1569,6 +1567,7 @@ class Market(Proposal):
         self.liq_monitoring_triggers = liq_mon_triggers
         self.maturity = maturity
         self.sla_submit = sla_submit
+        self.sla_commitment = sla_commitment
         self.sla_provider = sla_provider
         self.sla_price_range = sla_price_range
         self.sla_fee = sla_fee
@@ -1576,10 +1575,6 @@ class Market(Proposal):
         self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
         self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
         self.sla_competition_factor = sla_competition_factor
-        if sla_commitment is None:
-            self.sla_commitment = settings.sla_default_commitment
-        else:
-            self.sla_commitment = sla_commitment
 
         # if datasources supplied use both of them and bind
         if data_sources is not None:
@@ -1704,8 +1699,8 @@ class Market(Proposal):
         if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED"] and not self.spam_expected:
             if not self.exception and not self.wallet_exception:
                 if not self.submit_only and self.sla_submit:
-                    commitment_amount = self.commitment_amount if self.commitment_amount is not None else settings.sla_default_commitment
-                    self.submit_sla(commitment_amount)
+                    commitment_amount = self.sla_commitment if self.sla_commitment is not None else settings.sla_default_commitment
+                    self.submit_sla(commitment_amount, self.sla_fee)
 
     def generate_submission(self):
         successor = None
@@ -1753,15 +1748,21 @@ class Market(Proposal):
             ),
         )
 
-    def submit_sla(self, commitment_amount):
+    def submit_sla(self, commitment_amount, sla_fee):
         logging.info(f"[{type(self).__name__.upper()}] SLA setup...")
         if self.sla_provider is None:
-            sla_provider = marketsTrading.traders(self.context,
-                        count=1,
-                        deposit=True,
-                        update_balance=False,
-                        asset_to_deposit=self.assetId,
-                        trader_type="sla_party")
+            asset_name = next((key for key, value in self.context.items() if value == self.assetId))
+            if self.context.get(settings.sla_party, None) is None:
+                sla_provider = marketsTrading.traders(self.context,
+                            count=1,
+                            deposit=True,
+                            update_balance=False,
+                            asset_to_deposit=asset_name,
+                            trader_type=settings.sla_party)[0]
+            else:
+                sla_provider = self.context[settings.sla_party]
+                networkMod.top_up_asset_balance([sla_provider], asset=asset_name)
+
         else:
             assert len(self.sla_provider) == 10, f"SLA provider needs to be a trader Id"
             sla_provider = self.sla_provider
@@ -1770,11 +1771,11 @@ class Market(Proposal):
         liq_prov = LiquidityProvider(market_id=self.id,
                                      trader=sla_provider,
                                      asset_id=self.assetId,
-                                     commit_amount=commitment_amount)
+                                     commit_amount=commitment_amount,
+                                     fee=sla_fee)
         liq_prov.submit_sla()
 
-        asset_name = next((key for key, value in self.context.items() if value == self.assetId))
-        networkMod.top_up_asset_balance([sla_provider], asset=asset_name)
+
 
 
 
