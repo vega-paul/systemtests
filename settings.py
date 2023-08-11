@@ -46,6 +46,7 @@ MAINNET_GENESIS_FILE = pathlib.Path(f"{ROOT_DIR}/vegacapsule/net_configs/mainnet
 RESUME_CP_DIR = pathlib.Path(f"{NETWORK_HOME_PATH}/checkpoint")
 USE_CACHE = os.getenv("USE_CACHE", "").lower() == "true"
 VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")
+SLOW_BLOCK_LIMIT = float(os.getenv("SLOW_BLOCK_LIMIT", 2))
 VEGA_BIN = os.getenv("VEGA_BIN", f"{NETWORK_HOME_PATH}/../vega")
 VEGATOOLS_BIN = os.getenv("VEGATOOLS_BIN", f"{NETWORK_HOME_PATH}/../vegatools")
 # Details about the wallet-service
@@ -60,7 +61,7 @@ INVALID_TEST_PROPOSAL_ID = "b87b72b13c426cabb4fe929586dfd5eb3dd3b30ed0461269afc1
 VEGAWALLET_BIN = f"{NETWORK_HOME_PATH}/.."
 GLOBAL_REWARDS_ACCOUNT_NUMBER = "0000000000000000000000000000000000000000000000000000000000000000"
 PROPOSAL_BASE_TIME = int(os.getenv("PROPOSAL_BASE_TIME", 4))
-TEST_ORACLE_SOL_SOURCE = pathlib.Path(f"{ROOT_DIR}/modules/networkMod", "TestOracle.sol")
+TEST_ORACLE_SOL_SOURCE = "TestOracle"
 DATANODE_HISTORY_TABLES = [
     "blocks",
     "balances",

@@ -3252,16 +3252,24 @@ def test_graphql_queries(context, traders, proposer):
     networkMod.get_history_segments_of_all_datanodes()
 
     # Place an order for a trader , for the orders related graph ql queries to return data
-    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
+    iceberg_ord_ref, iceberg_order_id = ordersMod.iceberg_order_submit(
         context,
         market=context["MarketID"],
-        size=1,
         price=960,
+        size=5,
         side="Buy",
         trader=context["traders"][0],
         tforce="GTC",
+        expireInSecs=0,
+        confirm_order=True,
+        confirm_status=True,
+        peak_size=2,
+        minimum_visible_size=1,
+        post_only=False,
+        reduce_only=False,
     )
-    context["order_id"] = ord_id_buy
+
+    context["order_id"] = iceberg_order_id
     context["oracle_spec_id"] = marketsTrading.get_market(marketId=context["MarketID"])["tradableInstrument"][
         "instrument"
     ]["future"]["dataSourceSpecForSettlementData"]["id"]
@@ -3272,6 +3280,22 @@ def test_graphql_queries(context, traders, proposer):
     context["erc20_asset_id"] = erc20_asset.id
     context["erc20_update_asset_id"] = erc20_updated_asset.id
     context["erc20_update_proposal_id"] = erc20_updated_asset.current_proposal.id
+
+    # Place a stop order for the trader so that the stop orders related graphql queries return valid data
+    stop_ord_ref, stop_ord_id = ordersMod.stop_order_submit(
+        market_id=context["MarketID"],
+        price=1300,
+        size=10,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="FOK",
+        expire_in_secs=300,
+        rises_above_price=None,
+        falls_below_price=None,
+        post_only=False,
+        reduce_only=True,
+    )
+    context["stop_order_id"] = stop_ord_id[0]
 
     input_params = apiMod.get_graphlql_input_parameters(context=context)
 

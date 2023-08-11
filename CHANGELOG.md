@@ -109,6 +109,7 @@
 - [1824](https://github.com/vegaprotocol/system-tests/pull/1824) - Add extended LNL pipeline with protocol upgrade
 - [2345](https://github.com/vegaprotocol/system-tests/pull/2345) - Add `Ethereum` call oracle amendment tests
 - [1868](https://github.com/vegaprotocol/system-tests/pull/1868) - Separate internal and external data sources for termination
+- [2386](https://github.com/vegaprotocol/system-tests/pull/2386) - Add tests for Ethereum oracle validation
 - [2171](https://github.com/vegaprotocol/system-tests/pull/2171) - Added initial happy path tests for successor markets.
 
 ### 🔨 Chores
@@ -287,3 +288,4 @@
 - [2304](https://github.com/vegaprotocol/system-tests/pull/2304) - Add more successor markets tests: `0081-SUCM`
 - [2382](https://github.com/vegaprotocol/system-tests/pull/2382) - Add more successor markets tests: `0081-SUCM`
 - [2368](https://github.com/vegaprotocol/system-tests/issues/2368) - skip test for `0069-VCBS-073` until vega bug is resolved
+- [2440](https://github.com/vegaprotocol/system-tests/pull/2440) - Single oracle class handling all combinations using `DataSource` class for building the specifications

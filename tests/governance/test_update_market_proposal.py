@@ -60,7 +60,7 @@ def test_update_market(context):
     new_market = marketsTrading.get_market(market.id)
     logging.info(f"market before {new_market}")
 
-    updated_market = UpdateMarket(context, market.id, proposer)
+    updated_market = UpdateMarket(context, market.id, proposer, data_sources=market.data_sources)
     updated_market.propose(proposer)
     no_update_market = marketsTrading.get_market(market.id)
     logging.info(f"market after {no_update_market}")
@@ -136,14 +136,11 @@ def test_upd_mkt_oracle(context):
     settle_key_name = "oracle.test.settlement" + randomstring
     term_key_name = "oracle.test.termination" + randomstring
 
-    oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
-        term_filter_value=False,
-        term_key_name=term_key_name,
-        term_wallet_id=proposer,
-        settle_key_name=settle_key_name,
-        settle_filter_value="1000",
-        settle_filter_condition="GtThanEqual",
+    data_sources = oracleMod.DataSource()
+    public_key = context["pubkeys"][proposer]
+    data_sources.external_term_spec(public_key=public_key, filter_value=False, key_name=term_key_name)
+    data_sources.external_settle_spec(
+        public_key=public_key, filter_value="1000", filter_condition="GtThanEqual", key_name=settle_key_name
     )
 
     # propose, terminate and settle first market
@@ -153,7 +150,7 @@ def test_upd_mkt_oracle(context):
         assetId=assetId,
         dec=3,
         pos_dec=3,
-        oracle=oracle,
+        data_sources=data_sources,
     )
     _market.propose(proposer)
     market_details = marketsTrading.get_market(marketId=_market.id)
@@ -164,7 +161,7 @@ def test_upd_mkt_oracle(context):
 
     # send termination trx from oracle - it should fail
     # wait full timeout length to ensure doesnt terminate
-    oracle.send_message(message={oracle.term_key_name: "True"}, exception_expected=True)
+    data_sources.send_message(message={data_sources.term_key_name: "True"}, exception_expected=True)
     marketsTrading.wait_for_market_state(_market.id, "STATE_ACTIVE", timeout=10, wait_timeout=True)
 
     # submit some orders to cross to create position
@@ -202,30 +199,31 @@ def test_upd_mkt_oracle(context):
     ordersMod.WaitOrderFilled(order_ref=ord_ref_buy)
 
     # proposer changes oracle spec condition
-    updated_market = UpdateMarket(
-        context,
-        _market.id,
-        proposer,
-        ds_settlement_condition="Equals",
-        ds_settlement_value=marketsTrading.apply_market_precision(
+
+    data_sources.external_term_spec(public_key=public_key, filter_value=True, key_name=term_key_name)
+    data_sources.external_settle_spec(
+        public_key=public_key,
+        filter_value=marketsTrading.apply_market_precision(
             override_market_precision=_market.dec, price=settlement_data
         ),
-        # We should pay attention to all settlement values from this oracle which equal 1
-        ds_termination_value=True,
+        filter_condition="Equals",
+        key_name=settle_key_name,
     )
+
+    updated_market = UpdateMarket(context, _market.id, proposer, data_sources=data_sources)
 
     updated_market.propose(proposer)
 
-    oracle.send_message(message={oracle.term_key_name: "True"})
+    data_sources.send_message(message={data_sources.term_key_name: "True"})
     marketsTrading.wait_for_market_terminated(_market.id)
 
     # proposer attempts settlement with price exceeding updated settlement condition
-    oracle.send_settlement_data(price=wrong_price, exception_expected=True)
+    data_sources.send_settlement_data(price=wrong_price, exception_expected=True)
 
     with pytest.raises(AssertionError):
         marketsTrading.wait_for_market_settled(_market.id, timeout=10)
     # now send the proper settlement message
-    oracle.send_settlement_data(price=settlement_data)
+    data_sources.send_settlement_data(price=settlement_data)
     # Market settles and balances/fees transferred - confirms settlement was successful
     marketsTrading.wait_for_market_settled(_market.id)
     trade = json.loads(
@@ -259,15 +257,14 @@ def test_update_oracle_after_termination(context):
     term_key_name = "oracle.test.termination" + randomstring
 
     term_time = time.time() + 30
-    oracle = oracleMod.Oracle(
-        term_data_source_spec_type="internal",
-        term_filter_value=int(term_time),
-        term_filter_condition="GtThanEqual",
-        term_wallet_id=proposer,
-        settle_key_name=settle_key_name,
-        settle_filter_value="1000",
-        settle_filter_condition="GtThanEqual",
+    data_sources = oracleMod.DataSource()
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        key_name=settle_key_name,
+        filter_value="1000",
+        filter_condition="GtThanEqual",
     )
+    data_sources.internal_term_spec(filter_value=int(term_time), filter_condition="GtThanEqual")
 
     # propose, terminate and settle first market
     _market = governMod.Market(
@@ -276,24 +273,25 @@ def test_update_oracle_after_termination(context):
         assetId=assetId,
         dec=3,
         pos_dec=3,
-        oracle=oracle,
+        data_sources=data_sources,
     )
     _market.propose(proposer)
-    market_details = marketsTrading.get_market(marketId=_market.id)
     ordersMod.reset_market(context, _market.id)
     marketsTrading.wait_for_market_terminated(_market.id, timeout=50)
 
     # proposer changes oracle spec condition
-    updated_market = UpdateMarket(
-        context,
-        _market.id,
-        proposer,
-        ds_settlement_condition="Equals",
-        ds_settlement_value=marketsTrading.apply_market_precision(override_market_precision=_market.dec, price="100"),
-        ds_termination_data_source_type="internal",
-        ds_termination_value=int(term_time),  # the internal timestamp is kept the same but it is now in the past
-        ds_termination_condition="GtThanEqual",
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        key_name=settle_key_name,
+        filter_value=marketsTrading.apply_market_precision(override_market_precision=_market.dec, price="100"),
+        filter_condition="Equals",
     )
+    data_sources.internal_term_spec(
+        filter_value=int(term_time),  # the internal timestamp is kept the same but it is now in the past
+        filter_condition="GtThanEqual",
+    )
+
+    updated_market = UpdateMarket(context, _market.id, proposer, data_sources=data_sources)
 
     updated_market.propose(proposer)
 
@@ -301,12 +299,12 @@ def test_update_oracle_after_termination(context):
     marketsTrading.wait_for_market_terminated(_market.id)
 
     # would have settled with the old oracle filter, check it doesn't
-    oracle.send_settlement_data(price="2000", exception_expected=True)
+    data_sources.send_settlement_data(price="2000", exception_expected=True)
     with pytest.raises(AssertionError):
         marketsTrading.wait_for_market_settled(_market.id, timeout=10)
 
     # now send a message that would work with the new filter
-    oracle.send_settlement_data(price="100")
+    data_sources.send_settlement_data(price="100")
     marketsTrading.wait_for_market_settled(_market.id)
 
 

@@ -1804,16 +1804,16 @@ def test_oracle_terminate_during_protocol_upgrade(context):
     time_delta = 120
     trading_stamp = str(int(time.time()) + time_delta)
 
-    oracle = oracleMod.Oracle(
-        term_wallet_id=proposer,
-        term_data_source_spec_type="internal",
-        term_filter_condition="GtThanEqual",
-        term_filter_value=trading_stamp,
-        settle_filter_condition="GtThanEqual",
-        settle_filter_value="130",
+    data_sources = oracleMod.DataSource()
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        key_name="oracle.test.settlement",
+        filter_value="130",
+        filter_condition="GtThanEqual",
     )
+    data_sources.internal_term_spec(filter_value=trading_stamp, filter_condition="GtThanEqual")
 
-    market = governMod.Market(context, proposer=proposer, oracle=oracle)
+    market = governMod.Market(context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for some traders.
@@ -1939,7 +1939,7 @@ def test_oracle_terminate_during_protocol_upgrade(context):
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     # Now settle the market and check that works as expected.
-    market.oracle.send_settlement_data(str(1000))
+    market.data_sources.send_settlement_data(str(1000))
     marketsTrading.wait_for_market_settled(market.id)
 
     # Account for settling. Remaining orders are effectively nulled. Positions make profit/loss
@@ -2116,8 +2116,8 @@ def test_successor_markets_protocol_upgrade(context, proposer, new_node_generato
     ordersMod.reset_market(context, parent.id)
     parent_equity_like_share = marketsTrading.wait_for_equity_like_share_greater(parent.id, 0)
 
-    parent.oracle.send_termination_value("True")
-    parent.oracle.send_settlement_data(500)
+    parent.data_sources.send_termination_value("True")
+    parent.data_sources.send_settlement_data(500)
     marketsTrading.wait_for_market_settled(parent.id)
 
     # Send propose transaction for all nodes for upgrade

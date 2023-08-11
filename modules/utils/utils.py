@@ -787,6 +787,12 @@ def scan_events(
                             ):
                                 continue
                             add_row = True
+                        if event_type == "BUS_EVENT_TYPE_BEGIN_BLOCK":
+                            if len(search_list) != 0 and not all(
+                                [search_string in row for search_string in search_list]
+                            ):
+                                continue
+                            add_row = True
 
                     if add_row:
                         events_selected.append(row)
@@ -862,7 +868,7 @@ def get_vegatime_for_block_event(event):
     return details["block"]["header"]["time"]
 
 
-def vega_time_to_timetstamp(vega_time):
+def vega_time_to_timestamp(vega_time):
     """Converts a vega time string to a python datettime timestamp"""
     desired_date_precision = 26  # Vega sometimes strips/adds precision
     from_zone = tz.tzutc()

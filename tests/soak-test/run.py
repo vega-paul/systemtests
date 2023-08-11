@@ -621,11 +621,11 @@ def run_soak_test(watcher, vega_tool):
             continue
 
         if res.fail_mode == FailureMode.CHECKPOINT_STATE_MISMATCH:
-            # get the good snapshot state for the height we fell out of consensus
-            out_file = None
+            # get the good checkpoint state for the height we fell out of consensus
+            out_file = "checkpoint-fail-0" + "-" + str(res.fail_height) + ".json"
             if vega_tool.write_checkpoint_state(res.fail_height, out_file):
                 print(
-                    f"snapshot failure restore block: {res.restore_height}, fell out of consensus on: {res.fail_height}"
+                    f"checkpoint failure restore block: {res.restore_height}, fell out of consensus on: {res.fail_height}"
                 )
                 print("checkpoint state diff:")
                 print(get_diff(out_file, res.state_file))
