@@ -289,3 +289,4 @@
 - [2382](https://github.com/vegaprotocol/system-tests/pull/2382) - Add more successor markets tests: `0081-SUCM`
 - [2368](https://github.com/vegaprotocol/system-tests/issues/2368) - skip test for `0069-VCBS-073` until vega bug is resolved
 - [2440](https://github.com/vegaprotocol/system-tests/pull/2440) - Single oracle class handling all combinations using `DataSource` class for building the specifications
+- [2325](https://github.com/vegaprotocol/system-tests/issues/2325) - Support for SLA default market
