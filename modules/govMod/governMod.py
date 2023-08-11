@@ -1532,7 +1532,6 @@ class Market(Proposal):
         auction_extension=1,
         quadratic_slippage_factor=0,
         linear_slippage_factor=0.01,
-        submit_lp=True,
         data_sources=None,
         rationale_title="Market Proposal",
         rationale_description=f"Proposal submitted to enact a new Market",
@@ -1554,7 +1553,7 @@ class Market(Proposal):
         self.linear_slippage_factor = linear_slippage_factor
         self.lp_price_range = sla_price_range
         self.liqProv = liqProv
-        self.cmt_amnt = 0
+        self.commitment_amount = 0
         self.context = context
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
@@ -1699,52 +1698,14 @@ class Market(Proposal):
             submit_only,
         )
 
-        # proposal made - build and submit SLA
+        # proposal made - submit SLA
 
+        # only submit SLA if required state is not a rejection or decline
         if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED"] and not self.spam_expected:
             if not self.exception and not self.wallet_exception:
                 if not self.submit_only and self.sla_submit:
-                    logging.info(f"Proposal Enacted - submitting SLA")
-                    # only submit SLA if required state is not a rejection or decline
-
-                    futures_market = FuturesMarket(self)
-                    sla_trader = self.sla_provider if self.sla_provider is not None else self.proposer
-                    self.commitment_reqd = settings.sla_default_commitment
-                    liquidity_provider = LiquidityProvider(
-                        asset_id=self.assetId, market_id=self.id, trader=sla_trader, commit_amount=self.commitment_reqd, fee=self.sla_fee
-                    )
-                    liquidity_provider.new_provision()
-                    assert liquidity_provider.get_lp_orders_by_market_reference()["status"] == "STATUS_ACTIVE"
-
-                    total_size = self.commitment_reqd
-                    order_profile_dict = [
-                        {
-                            "market": self.id,
-                            "size": total_size,
-                            "price": 1,
-                            "side": "Buy",
-                            "trader": sla_trader,
-                            "tforce": "GTC",
-                            "already_scaled": False,
-
-
-                        },
-                        {
-                            "market": self.id,
-                            "size": 1,
-                            "price": 10000,
-                            "side": "Sell",
-                            "trader": sla_trader,
-                            "tforce": "GTC",
-                            "already_scaled": False,
-
-                        },
-                    ]
-                    utils.submit_to_pool(self.context, ordersMod.limit_order_submit, order_profile_dict)
-
-                    # if self.cmt_amnt > 0:
-                    #     self.submit_liquidity_provision()
-                    # return
+                    commitment_amount = self.commitment_amount if self.commitment_amount is not None else settings.sla_default_commitment
+                    self.submit_sla(commitment_amount)
 
     def generate_submission(self):
         successor = None
@@ -1792,46 +1753,29 @@ class Market(Proposal):
             ),
         )
 
-    def submit_liquidity_provision(self):
-        logging.info(f"[{type(self).__name__.upper()}] submitting liquidity provision {self.id}")
+    def submit_sla(self, commitment_amount):
+        logging.info(f"[{type(self).__name__.upper()}] SLA setup...")
+        if self.sla_provider is None:
+            sla_provider = marketsTrading.traders(self.context,
+                        count=1,
+                        deposit=True,
+                        update_balance=False,
+                        asset_to_deposit=self.assetId,
+                        trader_type="sla_party")
+        else:
+            assert len(self.sla_provider) == 10, f"SLA provider needs to be a trader Id"
+            sla_provider = self.sla_provider
+            utils.trader_lookup(self.sla_provider)
+
+        liq_prov = LiquidityProvider(market_id=self.id,
+                                     trader=sla_provider,
+                                     asset_id=self.assetId,
+                                     commit_amount=commitment_amount)
+        liq_prov.submit_sla()
 
         asset_name = next((key for key, value in self.context.items() if value == self.assetId))
-        #
-        # setup/topup lp_provider if provided
-        #
-        if self.sla_provider is not None:
-            lp_provider = self.sla_provider
-        else:
-            lp_provider = self.proposer
+        networkMod.top_up_asset_balance([sla_provider], asset=asset_name)
 
-        networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
-
-        liq_prov = self.liq_prov.ProvideLiquidity(
-            context=self.context,
-            marketId=self.id,
-            trader=lp_provider,
-            commitment=str(self.cmt_amnt),
-            fee=self.lpfee,
-            buyshape=self.lp_buys,
-            sellshape=self.lp_sells,
-            ref="default_market_lp",
-            already_scaled=True,
-        )
-        try:
-            self.liq_prov_hash = liq_prov["transactionHash"]
-            assert (
-                len(
-                    utils.scan_events(
-                        "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
-                        marketId=self.id,
-                        tx_hash=liq_prov["transactionHash"],
-                        rows_reqd=1,
-                    )
-                )
-                == 1
-            )
-        except KeyError:
-            raise AssertionError(f"Liquidity Provision failed - no hash {liq_prov}")
 
 
 class BaseAssetProposal(Proposal):
