@@ -912,8 +912,8 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
     assert not lnlMod.json_compare(family_tree, new_family_tree, exclude=["cursor", "marketTimestamps"])
 
     # Resubmit liquidity for parent and child
-    parent.submit_liquidity_provision()
-    child.submit_liquidity_provision()
+    parent.submit_sla()
+    child.submit_sla()
 
     # Check the els of the first child and parent
     marketsTrading.wait_for_equity_like_share(parent.id, parent_els)
