@@ -1512,7 +1512,7 @@ class Market(Proposal):
         sla_price_range=1.0,
         sla_fee=0.3,
         sla_commitment=None,
-        sla_commitment_min_time_fraction=0.99,
+        sla_commitment_min_time_fraction=0,
         sla_providers_fee_calculation_time_step=1,
         sla_performance_hysteresis_epochs=1,  # issue with setting to 0
         sla_competition_factor="1",
@@ -1594,39 +1594,6 @@ class Market(Proposal):
         if self.assetId is None:
             # Utility function grabs default asset from context, or creates if necessary.
             self.assetId = astsMod.create_asset(context)
-
-        # if self.liqProv is None:
-        #     logging.info(f"Building default SLA")
-        #
-        #     self.liqProv = LiquidityProvider().build_liq_profile(self.assetId)
-        # else:
-        #     # use custom liq profile whatever provided
-        #     if self.liqProv != {}:
-        #         logging.info(f"Custom liqProv supplied")
-        #         lp_keys = ["assetId", "provider", "commitment", "fee", "buy_shape", "sell_shape"]
-        #
-        #         # check structure supplied for unexpected keys
-        #         if not all([key in lp_keys for key in self.liqProv]):
-        #             raise AssertionError(f"Custom liqprov structure incorrect - example {settings.example_liqprov()}")
-        #
-        #         # pass supplied liq_prov therough liqprov formatter to format shapes
-        #         # takes dict and list ->list[list]
-        #
-        #         self.liqProv = self.liq_prov.build_liq_profile(
-        #             self.liqProv.get("assetId", self.assetId),
-        #             commitment=self.liqProv.get("commitment", None),
-        #             fee=self.liqProv.get("fee", None),
-        #             sell_shape=self.liqProv.get("sell_shape", None),
-        #             buy_shape=self.liqProv.get("buy_shape", None),
-        #         )
-        #     else:
-        #         logging.info(f"No liq provision required for this proposal")
-
-        # if len(self.liqProv) > 0:
-        #     self.cmt_amnt = self.liqProv.get("commitment")
-        #     self.lpfee = self.liqProv.get("fee")
-        #     self.lp_buys = self.liqProv.get("buy_shape")
-        #     self.lp_sells = self.liqProv.get("sell_shape")
 
         if self.maturity is None:
             fmt = "%Y-%m-%dT%H:%M:%SZ"
@@ -1730,20 +1697,13 @@ class Market(Proposal):
                     )
                     liquidity_provider.new_provision()
                     assert liquidity_provider.get_lp_orders_by_market_reference()["status"] == "STATUS_ACTIVE"
-                    # When LP is committed they are obliged to provide liquidity equal to their commitment size on both sides of the order book
 
-                    order_price = 1
                     total_size = self.commitment_reqd
-                    minimum_visible_size = int((self.commitment_reqd / order_price) * settings.sla_visible_order_price_percent)
-                    peak_size = int((self.commitment_reqd / order_price) * settings.sla_peak_size_multipler_percent)
-
                     order_profile_dict = [
                         {
                             "market": self.id,
                             "size": total_size,
-                            "minimum_visible_size": minimum_visible_size,
-                            "peak_size": peak_size,
-                            "price": order_price,
+                            "price": 1,
                             "side": "Buy",
                             "trader": sla_trader,
                             "tforce": "GTC",
@@ -1752,10 +1712,8 @@ class Market(Proposal):
                         },
                         {
                             "market": self.id,
-                            "size": total_size,
-                            "minimum_visible_size": minimum_visible_size,
-                            "peak_size": peak_size,
-                            "price": order_price,
+                            "size": 1,
+                            "price": 10000,
                             "side": "Sell",
                             "trader": sla_trader,
                             "tforce": "GTC",
@@ -1763,7 +1721,7 @@ class Market(Proposal):
 
                         },
                     ]
-                    utils.submit_to_pool(self.context, ordersMod.iceberg_order_submit, order_profile_dict)
+                    utils.submit_to_pool(self.context, ordersMod.limit_order_submit, order_profile_dict)
 
                     # if self.cmt_amnt > 0:
                     #     self.submit_liquidity_provision()
