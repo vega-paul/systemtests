@@ -192,15 +192,15 @@ class DataSource:
     def ethereum_term_spec(
         self,
         key_name="ethereum_oracle.test.termination_" + uuid.uuid4().hex.upper()[0:10],
-        eth_call_method="getPrice",
+        eth_call_method="isTerminated",
         eth_call_args: list = [],
         eth_call_confirmations: int = 2,
-        eth_call_trigger_every: int = 0,
+        eth_call_trigger_every: int = 1,
         eth_call_normalisers: dict = None,
         filter_key_type="Boolean",
         filter_value=True,
         filter_condition="Equals",
-        eth_block_trigger_time_increment: int = 1,  # default terminate contract block + 1
+        eth_block_trigger_time_increment: int = 0,
         eth_initial_contract_price: int = 2,
         eth_contract_name=None,
     ):
@@ -231,24 +231,30 @@ class DataSource:
         self.term_filter_key_type = filter_key_type
         self.term_filter_condition = filter_condition
         self.term_filter_value = filter_value
-
         self.term_key_name = key_name
+
         if eth_call_normalisers is None:
-            self.term_eth_call_normalisers = {key_name: "true"}
+            self.term_eth_call_normalisers = {key_name: "$[0]"}
         else:
             self.term_eth_call_normalisers = eth_call_normalisers
 
         # must not trigger until after the block in which the contract has been deployed
-        self.term_eth_call_trigger_initial_timestamp = self.term_block.timestamp + eth_block_trigger_time_increment
+        # if the increment is 0, set the timestamp to 0 which means don't do an inital trigger at all
+        if eth_block_trigger_time_increment > 0:
+            self.term_eth_call_trigger_initial_timestamp = self.term_block.timestamp + eth_block_trigger_time_increment
+        else:
+            self.term_eth_call_trigger_initial_timestamp = 0
         self.term_eth_call_trigger_every = eth_call_trigger_every
 
         logging.info(f"Block timestamp {self.term_block.timestamp}")
         logging.info(f"Trigger initial timestamp {self.term_eth_call_trigger_initial_timestamp}")
 
-        cond = spec.Condition(value=str(filter_value), operator=oracleCondOper.get(filter_condition)["Val"])
+        cond = spec.Condition(
+            value=str(self.term_filter_value), operator=oracleCondOper.get(self.term_filter_condition)["Val"]
+        )
         fltr = spec.Filter(key=spec.PropertyKey(), conditions=[cond])
-        fltr.key.name = key_name
-        fltr.key.type = oraclePropKeyType.get(filter_key_type)["Val"]
+        fltr.key.name = self.term_key_name
+        fltr.key.type = oraclePropKeyType.get(self.term_filter_key_type)["Val"]
         fltrs = [fltr]
 
         eth_call_spec = self.build_eth_call_termination_spec(fltrs)
@@ -305,8 +311,8 @@ class DataSource:
         eth_call_args: list = [],
         eth_call_confirmations: int = 2,
         eth_call_normalisers: dict = None,
-        eth_call_trigger_every: int = 0,
-        eth_block_trigger_time_increment: int = 1,
+        eth_call_trigger_every: int = 1,
+        eth_block_trigger_time_increment: int = 0,
         eth_initial_contract_price: int = 2,
         settlement_number_decimal_places: int = 3,
         eth_contract_name=None,
@@ -337,19 +343,28 @@ class DataSource:
         self.settle_eth_call_method = eth_call_method
         self.settle_eth_call_args = eth_call_args
         self.settle_eth_call_confirmations = eth_call_confirmations
-        self.settle_eth_call_trigger_initial_timestamp = self.settle_block.timestamp + eth_block_trigger_time_increment
-        self.settle_eth_call_trigger_every = eth_call_trigger_every
+
         self.settlement_filters = None
         self.settle_filter_key_type = filter_key_type
         self.settle_filter_condition = filter_condition
         self.settle_filter_value = filter_value
+        self.settle_key_name = key_name
 
         if eth_call_normalisers is None:
             self.settle_eth_call_normalisers = {key_name: "$[0]"}
         else:
             self.settle_eth_call_normalisers = eth_call_normalisers
 
-        self.settle_key_name = key_name
+        # must not trigger until after the block in which the contract has been deployed
+        # if the increment is 0, set the timestamp to 0 which means don't do an inital trigger at all
+        if eth_block_trigger_time_increment > 0:
+            self.settle_eth_call_trigger_initial_timestamp = (
+                self.self.settle_block.timestamp + eth_block_trigger_time_increment
+            )
+        else:
+            self.settle_eth_call_trigger_initial_timestamp = 0
+        self.settle_eth_call_trigger_every = eth_call_trigger_every
+
         self.settlement_number_decimal_places = settlement_number_decimal_places
         logging.info(f"Block timestamp {self.settle_block.timestamp}")
         logging.info(f"Settle initial timestamp {self.settle_eth_call_trigger_initial_timestamp}")
@@ -403,8 +418,13 @@ class DataSource:
                 assert "transactionHash" in resp
         return resp
 
-    def eth_send_settlement_data(self, price):
-        set_price_transaction = self.settle_contract.functions.setPrice(price).transact(
+    def eth_send_settlement_data(self, price, terminate=False):
+        method = (
+            self.settle_contract.functions.setPriceAndTerminate(price)
+            if terminate
+            else self.settle_contract.functions.setPrice(price)
+        )
+        set_price_transaction = method.transact(
             {
                 "from": settings.get_w3().eth.accounts[0],
             }
@@ -440,6 +460,17 @@ class DataSource:
     def send_termination_value(self, value):
         """Sends the oracle termination value"""
         self.send_message({self.term_key_name: value})
+
+    def eth_send_termination_value(self, value):
+        """tell our test smart contract to report it is terminated"""
+        transaction = self.term_contract.functions.setTerminated(value).transact(
+            {
+                "from": settings.get_w3().eth.accounts[0],
+            }
+        )
+        receipt = settings.get_w3().eth.wait_for_transaction_receipt(transaction)
+        logging.info(f"Receipt for setting price: {receipt}")
+        assert receipt.status == 1, f"contract trx to set price failed"
 
 
 def list_oracle_data(oracle_spec_id):
