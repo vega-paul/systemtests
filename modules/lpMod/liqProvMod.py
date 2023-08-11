@@ -38,9 +38,7 @@ class LiquidityProvider:
         self.commit_amount = commit_amount
         self.fee = str(fee)
         self.ref = ref
-        self.asset_id = asset_id
-        self.sla_provider = sla_provider
-        self.already_scaled = already_scaled
+
         self._new_prov_wallet_response = None
         self._amend_prov_wallet_response = None
         self._context = get_context()
@@ -124,17 +122,8 @@ class LiquidityProvider:
             logging.info(f"LP API returns empty response - no data to log")
 
     def _build_request(self, request_template):
-        assert self.market_id is not None
-        request_template.market_id = self.market_id
-        if self.asset_id is None:
-            market_details = marketsTrading.get_market(marketId=self.market_id)
-            self.asset_id = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
-        if self.commit_amount is None:
-            self.commit_amount = settings.sla_default_commitment
-        self.raw_commit_amount = self.commit_amount
-        if not self.already_scaled:
-            self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.raw_commit_amount)
-        request_template.commitment_amount = str(self.commit_amount)
+        request_template.market_id = self.marketId
+        request_template.commitment_amount = self.commit_amount
         request_template.fee = self.fee
 
         if self.ref is None:
@@ -244,10 +233,8 @@ class LiquidityProvider:
         for lp_nodes in lps:
             lp = lp_nodes["node"]
             lp_trader = utils.inverse_trader_lookup(self._context, lp["partyId"])
-            self.LiqProvisionCancellation(self._context, lp_trader, marketId=self.market_id)
-            # cancel LPs orders
-            ordersMod.cancel_traders_orders(settings.context, [lp_trader])
-        return
+            self.LiqProvisionCancellation(self._context, lp_trader, marketId=self.marketId)
+        return default_lp
 
     def get_lps_by_market_trader(self, live=True, expected_count=0, max_wait=5):
         return self._get_lps(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
@@ -259,8 +246,8 @@ class LiquidityProvider:
         except KeyError or IndexError:
             return []
 
-    def get_lps_by_market(self, live=True, expected_count=0, max_wait=5):
-        return self._get_lps(LPOrdersFilter.MARKET, live, expected_count, max_wait)
+    def get_lp_orders_by_market(self, live=True, expected_count=0, max_wait=5):
+        return self._get_lp_orders(LPOrdersFilter.MARKET, live, expected_count, max_wait)
 
     def submit_sla(
         self, submit_orders=True, buy_price=None, sell_price=None, order_size=None, error_msg=None, already_scaled=False
