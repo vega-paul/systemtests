@@ -40,7 +40,6 @@ last_order_time = None
 api = apiMod.get_api()
 
 
-
 def limit_order_submit(
     context,
     market,
@@ -1902,9 +1901,7 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
     # ensure market exists on datanode
     marketsTrading.get_market(marketId)
 
-    # # check LP state
-    # lp = LiquidityProvider.GetLiqProvOrders(context, live=False, marketId=marketId, max_wait=10)
-    # LiquidityProvider.log_and_check_lp_status(lp)
+    # check LP state
 
     logging.info(f"Lets now create orders to price price and liquidity {marketId}")
     order_profile_dict = [

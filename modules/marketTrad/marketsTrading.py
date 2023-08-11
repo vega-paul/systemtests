@@ -1983,7 +1983,7 @@ def traders(
         )
     # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
 
-    assert len(asset_to_deposit) <20, f"Are you using an asset_id here?"
+    assert len(asset_to_deposit) < 20, f"Are you using an asset_id here?"
     new_trader_set = new_trader_set
     deposit = deposit and not USE_CACHE
     if deposit is False:
