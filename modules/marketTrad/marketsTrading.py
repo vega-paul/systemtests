@@ -1987,6 +1987,8 @@ def traders(
             "-----------------CACHE IS ENABLED--------------- This is faster, but may break your tests. Turn off if you don't know what you're doing."
         )
     # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
+
+    assert len(asset_to_deposit) <20, f"Are you using an asset_id here?"
     new_trader_set = new_trader_set
     deposit = deposit and not USE_CACHE
 
