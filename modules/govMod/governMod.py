@@ -1556,7 +1556,6 @@ class Market(Proposal):
         sla_providers_fee_calculation_time_step=1,
         sla_performance_hysteresis_epochs=1,  # issue with setting to 0
         sla_competition_factor="1",
-        sla_ref=None,
     ):
         super().__init__()
         self.liq_prov_hash = None
