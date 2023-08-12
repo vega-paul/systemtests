@@ -188,7 +188,9 @@ def test_ethererum_oracle_validation(proposer):
         0082-ETHD-011
         0082-ETHD-013
         0082-ETHD-014
-        0082-ETHD-016
+        0082-ETHD-034
+        0082-ETHD-010
+        0082-ETHD-030
     """
     context = settings.context
 
