@@ -1780,7 +1780,7 @@ class Market(Proposal):
         if self.sla_provider is None:
             asset_name = next((key for key, value in self.context.items() if value == self.assetId))
             if self.context.get(settings.sla_party, None) is None:
-                sla_provider = marketsTrading.traders(
+               self.sla_provider = marketsTrading.traders(
                     self.context,
                     count=1,
                     deposit=True,
@@ -1789,16 +1789,16 @@ class Market(Proposal):
                     trader_type=settings.sla_party,
                 )[0]
             else:
-                sla_provider = self.context[settings.sla_party]
-                networkMod.top_up_asset_balance([sla_provider], asset=asset_name)
+                self.sla_provider = self.context[settings.sla_party][0]
+                networkMod.top_up_asset_balance([self.sla_provider], asset=asset_name)
 
         else:
             assert len(self.sla_provider) == 10, f"SLA provider needs to be a trader Id"
-            sla_provider = self.sla_provider
+
             utils.trader_lookup(self.sla_provider)
 
         liq_prov = LiquidityProvider(
-            market_id=self.id, trader=sla_provider, asset_id=self.assetId, commit_amount=commitment_amount, fee=sla_fee
+            market_id=self.id, trader=self.sla_provider, asset_id=self.assetId, commit_amount=commitment_amount, fee=sla_fee
         )
         liq_prov.submit_sla()
 
