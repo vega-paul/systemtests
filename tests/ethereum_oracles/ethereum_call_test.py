@@ -24,15 +24,7 @@ from modules.utils import utils
 api = apiMod.get_api()
 
 
-def default_eth_datasources():
-    data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec()
-    data_sources.ethereum_settle_spec()
-    return data_sources
-
-
 @pytest.mark.full
-@pytest.mark.smoke
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_settlement(proposer):
     """
@@ -201,35 +193,35 @@ def test_ethererum_oracle_validation(proposer):
     context = settings.context
 
     # test that we can't create a market with an invalid ethereum address
-    data_sources = default_eth_datasources()
+    data_sources = oracleMod.DataSource.default_eth()
     data_sources.term_spec.external.eth_oracle.address = "badcontractaddress"
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer, wallet_exception_expected=True)
     assert "not a valid ethereum address" in market.wallet_exception
 
     # test that we can't create a market with an invalid abi
-    data_sources = default_eth_datasources()
+    data_sources = oracleMod.DataSource.default_eth()
     data_sources.term_spec.external.eth_oracle.abi = "notanabi{"
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer, wallet_exception_expected=True)
     assert "is not a valid ethereum abi definition" in market.wallet_exception
 
     # try specifying calling a method that doesn't exist
-    data_sources = default_eth_datasources()
+    data_sources = oracleMod.DataSource.default_eth()
     data_sources.term_spec.external.eth_oracle.method = "notamethod"
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer, wallet_exception_expected=True)
     assert "ethereum call arguments not valid" in market.wallet_exception
 
     # try calling method with wrong args
-    data_sources = default_eth_datasources()
+    data_sources = oracleMod.DataSource.default_eth()
     data_sources.ethereum_term_spec(eth_call_args=[Value(string_value="badarg")])
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer, wallet_exception_expected=True)
     assert "ethereum call arguments not valid" in market.wallet_exception
 
     # try a trigger which will never fire
-    data_sources = default_eth_datasources()
+    data_sources = oracleMod.DataSource.default_eth()
     data_sources.term_spec.external.eth_oracle.trigger.time_trigger.initial = 0
     data_sources.term_spec.external.eth_oracle.trigger.time_trigger.every = 0
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
@@ -312,7 +304,7 @@ def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
     governMod.param_change(context, "ethereum.oracles.enabled", "0")
 
     randomstring = utils.stringRand(5)
-    data_sources = default_eth_datasources()
+    data_sources = oracleMod.DataSource.default_eth()
     market = governMod.Market(
         context=context,
         proposer=proposer,

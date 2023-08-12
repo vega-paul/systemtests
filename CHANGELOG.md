@@ -290,3 +290,5 @@
 - [2382](https://github.com/vegaprotocol/system-tests/pull/2382) - Add more successor markets tests: `0081-SUCM`
 - [2368](https://github.com/vegaprotocol/system-tests/issues/2368) - skip test for `0069-VCBS-073` until vega bug is resolved
 - [2440](https://github.com/vegaprotocol/system-tests/pull/2440) - Single oracle class handling all combinations using `DataSource` class for building the specifications
+- [210](https://github.com/vegaprotocol/OctoberACs/issues/210) - Amend market to use `DataSource` from a different market
+- [211](https://github.com/vegaprotocol/OctoberACs/issues/211) - Amend market to use `DataSource` of different type
