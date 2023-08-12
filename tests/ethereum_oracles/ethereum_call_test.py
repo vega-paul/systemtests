@@ -358,3 +358,41 @@ def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
 
     governMod.param_change(context, "ethereum.oracles.enabled", "1")
     updated_market.propose(proposer)
+
+
+@pytest.mark.full
+@pytest.mark.ethereum_oracles
+def test_ethereum_oracle_deactivation(proposer, asset):
+    """
+    0082-ETHD-007 - Aligned with the existing logic, when no market listens to a data source, whatever
+    that source is, it is automatically disregarded by the engine and the status of the data source
+    is set to DEACTIVATED. Same applies for ethereum oracles.
+    """
+
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec()
+    data_sources.ethereum_settle_spec(filter_value="15")
+
+    market = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    market.propose(proposer)
+    ordersMod.reset_market(settings.context, market.id)
+
+    termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # terminate trading and recheck oracle status
+    data_sources.eth_send_termination_value(True)
+    wait_for_market_terminated(market.id, timeout=85)
+    marketsTrading.wait_for_oracle_spec_deactivation(market.id)
+
+    # settle and check status again
+    settle_price = 30
+    data_sources.eth_send_settlement_data(price=settle_price)
+
+    wait_for_market_settled(market.id, timeout=60)
+    marketsTrading.wait_for_oracle_spec_deactivation(market.id, including_settlement=True)
+
+    termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
+    assert termination_ds["status"] == "STATUS_DEACTIVATED"
+    assert settlement_ds["status"] == "STATUS_DEACTIVATED"
