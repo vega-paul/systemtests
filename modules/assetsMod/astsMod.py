@@ -128,11 +128,11 @@ def deposit_internal_asset(
             while accBal != expected_final_bal and now + 60 > time.time():
                 accBal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id))
 
-            if accBal != expected_final_bal:
+            #if accBal != expected_final_bal:
                 # if pre/post balance dont match check the ledger entries
                 # for pre/post balance
-                logging.info(f"Checking ledger entries for pre/post balance of General account")
-                check_general_account_balance_from_ledger(context, trader_id, accBal, asset_id, amount)
+            logging.info(f"Checking ledger entries for pre/post balance of General account")
+            check_general_account_balance_from_ledger(context, trader_id, pre_balance, accBal, asset_id, amount)
             logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
             return f"Deposit asset: {asset_id} failed {response.text}"
@@ -140,8 +140,7 @@ def deposit_internal_asset(
     return pubKey, asset_id, amount
 
 
-def check_general_account_balance_from_ledger(context, trader_id, new_balance, asset_id, top_up):
-    all_balances = []
+def check_general_account_balance_from_ledger(context, trader_id, prev_balance, new_balance, asset_id, top_up):
     pre_top_up_balance = None
     track_balances = False
     scaled_top_up = scale_to_asset_decimal_places(asset_id, top_up)
@@ -151,7 +150,6 @@ def check_general_account_balance_from_ledger(context, trader_id, new_balance, a
 
     party_id = context["pubkeys"][trader_id]
     ledger_events = utils.scan_events(evt_type, search_list=[party_id, general_account_type])
-    json_event = json.loads(ledger_events[0])
     # start from the latest entry
     for event in ledger_events[::-1]:
         json_event = json.loads(event)
@@ -161,8 +159,13 @@ def check_general_account_balance_from_ledger(context, trader_id, new_balance, a
                 and row["entries"][0]["fromAccount"]["type"] == external_account_type
                 and Decimal(row["entries"][0]["toAccountBalance"]) == new_balance
             ):
-                # found the topped up balance
-                # work backwards to get the pre-topup balance
+                # found ledger for the topped up balance
+                if prev_balance == 0:
+                   pre_top_up_balance = 0
+                   break
+                
+                # work backwards to get the pre-topup general account balance
+                logging.info(f"Found ledger for topped up general account balance {new_balance=}, looking for the previous balance")
                 track_balances = True
                 continue
 
@@ -173,6 +176,7 @@ def check_general_account_balance_from_ledger(context, trader_id, new_balance, a
                     and row["entries"][0]["fromAccount"]["owner"] == party_id
                 ):
                     pre_top_up_balance = row["entries"][0]["fromAccountBalance"]
+                    logging.info(f"Found previous general account balance post deduction {pre_top_up_balance=}")
                     break
 
                 elif (
@@ -181,6 +185,7 @@ def check_general_account_balance_from_ledger(context, trader_id, new_balance, a
                     and row["entries"][0]["toAccount"]["owner"] == party_id
                 ):
                     pre_top_up_balance = row["entries"][0]["toAccountBalance"]
+                    logging.info(f"Found previous general account balance post reward {pre_top_up_balance=}")
                     break
 
     assert pre_top_up_balance is not None, "From Ledger entries did not find the general account balance before top up"
