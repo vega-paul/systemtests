@@ -370,11 +370,12 @@ def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_
     return token, tx_receipt
 
 
-def deploy_ethereum_oracle_test_contract(price):
+def deploy_ethereum_oracle_test_contract(eth_contract_name, price=0):
     """
     Deploys a new test contract for ethereum oracles
     """
-    contract_id, contract_interface, contract_instance, abi = build_contract(contract_name="TestOracle")
+
+    contract_id, contract_interface, contract_instance, abi = build_contract(contract_name=eth_contract_name)
     tx_receipt, tx_hash = deploy_contract(contract_instance, price)
     contract = get_w3().eth.contract(address=tx_receipt.contractAddress, abi=abi)
     contract_address = tx_receipt.contractAddress

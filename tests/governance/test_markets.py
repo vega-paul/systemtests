@@ -18,16 +18,10 @@ from modules.vegacapsule.network import Network
 from settings import busEventTypeDict, INVALID_TEST_ASSET_ID
 from modules.apiMod import apiMod
 from modules.lnlMod import lnlMod
-from google.protobuf.json_format import MessageToDict
+
 
 context = None
 
-
-# num = 974858347
-# num2 = 977142641
-# minValidPrice = marketsTrading.remove_market_precision(market=None, precision_amount=num, override_market_precision=6)
-# maxValidPrice = marketsTrading.remove_market_precision(market=None, precision_amount=num2, override_market_precision=6)
-# print(minValidPrice, maxValidPrice)
 
 api = apiMod.get_api()
 
@@ -461,9 +455,10 @@ def test_successor_market_with_invalid_parent_fails(context, proposer):
 def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
     """
     Ensure a market can be proposed, specifying a parent market.
-    001-MKTF-006 The parent market is visible via APIs in the form of the MarketID of the parent market.
-    001-MKTF-007 The success market is visible via APIs in the form of the MarketID of the successor market.
+    0001-MKTF-006 The parent market is visible via APIs in the form of the MarketID of the parent market.
+    0001-MKTF-007 The success market is visible via APIs in the form of the MarketID of the successor market.
     0081-SUCM-003 - It is possible for the successor to specify different trading termination and settlement oracle data
+
     """
     tr1 = traders[0]
     tr2 = traders[1]
@@ -501,12 +496,12 @@ def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
     assert api_successor["parentMarketId"] == parent.id
 
     # Terminate parent
-    parent.oracle.send_termination_value("True")
+    parent.data_sources.send_termination_value("True")
     marketsTrading.wait_for_market_terminated(parent.id)
     # Check child is still active.
     marketsTrading.wait_for_market_state(market_id=child.id, expected_state="STATE_ACTIVE")
     # Terminate child
-    child.oracle.send_termination_value("True")
+    child.data_sources.send_termination_value("True")
     marketsTrading.wait_for_market_terminated(child.id)
 
 
@@ -834,8 +829,8 @@ def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, 
     ordersMod.reset_market(context, parent2.id)
 
     # Now terminate/settle
-    parent2.oracle.send_termination_value("True")
-    parent2.oracle.send_settlement_data(price=500)
+    parent2.data_sources.send_termination_value("True")
+    parent2.data_sources.send_settlement_data(price=500)
     marketsTrading.wait_for_market_settled(parent2.id)
     settled_at = time.time()
 
@@ -893,8 +888,8 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
     ordersMod.reset_market(context, child.id)
 
     # Now terminate/settle
-    parent.oracle.send_termination_value("True")
-    parent.oracle.send_settlement_data(price=500)
+    parent.data_sources.send_termination_value("True")
+    parent.data_sources.send_settlement_data(price=500)
     marketsTrading.wait_for_market_settled(parent.id)
 
     marketsTrading.wait_for_successor_window_passed(parent.id)
@@ -917,8 +912,8 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
     assert not lnlMod.json_compare(family_tree, new_family_tree, exclude=["cursor", "marketTimestamps"])
 
     # Resubmit liquidity for parent and child
-    parent.submit_liquidity_provision()
-    child.submit_liquidity_provision()
+    parent.submit_sla()
+    child.submit_sla()
 
     # Check the els of the first child and parent
     marketsTrading.wait_for_equity_like_share(parent.id, parent_els)
@@ -940,8 +935,8 @@ def test_expired_settled_market_not_saved_in_checkpoint(context, proposer, trade
     ordersMod.reset_market(context, parent.id)
 
     # Now terminate/settle
-    parent.oracle.send_termination_value("True")
-    parent.oracle.send_settlement_data(price=500)
+    parent.data_sources.send_termination_value("True")
+    parent.data_sources.send_settlement_data(price=500)
     marketsTrading.wait_for_market_settled(parent.id)
 
     marketsTrading.wait_for_successor_window_passed(parent.id)
@@ -1112,8 +1107,8 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
         ordersMod.reset_market(context, parent.id)
 
     # Terminate and settle market
-    parent.oracle.send_termination_value("True")
-    parent.oracle.send_settlement_data(500)
+    parent.data_sources.send_termination_value("True")
+    parent.data_sources.send_settlement_data(500)
 
     if not continuous_case:
         marketsTrading.wait_for_market_state(parent.id, expected_state="STATE_CANCELLED")
@@ -1217,8 +1212,8 @@ def test_successor_markets_snapshots(context, proposer, new_node_generator):
     ordersMod.reset_market(context, parent.id)
     parent_equity_like_share = marketsTrading.wait_for_equity_like_share_greater(parent.id, 0)
 
-    parent.oracle.send_termination_value("True")
-    parent.oracle.send_settlement_data(500)
+    parent.data_sources.send_termination_value("True")
+    parent.data_sources.send_settlement_data(500)
     marketsTrading.wait_for_market_settled(parent.id)
 
     # wait for next snapshot then restart the node from that snapshot

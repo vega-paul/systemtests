@@ -21,7 +21,6 @@ import pytest
 from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
 
-from modules.marketMod.marketMod import FuturesMarket
 from modules.oraclesMod import oracleMod
 from vega import (
     governance_pb2 as gov,
@@ -147,15 +146,6 @@ class Proposal:
         self.event_wait_time = None
         self.exception = None
         self.submit_only = False
-        self._market_update_type = None
-
-    # @property
-    # def market_update_type(self):
-    #     return self._market_update_type
-    #
-    # @market_update_type.setter
-    # def market_update_type(self, type):
-    #     self._market_update_type = type
 
     @property
     def closing_time(self):
@@ -194,8 +184,6 @@ class Proposal:
         vote_wallet_exception=None,
         vote_exception_expected=None,
         submit_only=False,
-        market_update_type=None,
-        **kwargs,
     ):
         if vote_exception_expected is None:
             vote_exception_expected = {}
@@ -670,18 +658,6 @@ class UpdateMarket(Proposal):
         rmod_tau=None,
         price_mon_triggers: dict | list = None,
         liq_mon_triggers: dict = None,
-        ds_settlement_data_source_type=None,
-        ds_settlement_key_name=None,
-        ds_settlement_key_type=None,
-        ds_settlement_condition=None,
-        ds_settlement_value=None,
-        ds_settlement_public_key=None,
-        ds_termination_data_source_type=None,
-        ds_termination_key_name=None,
-        ds_termination_condition=None,
-        ds_termination_value=None,
-        ds_termination_key_type=None,
-        ds_termination_public_key=None,
         product="Future",
         ins_quote="USD",
         time_window=None,  # core default
@@ -697,7 +673,12 @@ class UpdateMarket(Proposal):
         linear_slippage_factor=None,
         parent_market_id=None,
         insurance_pool_fraction=None,
-        oracle=None,
+        sla_price_range=None,
+        sla_commitment_min_time_fraction=None,
+        sla_providers_fee_calculation_time_step=None,
+        sla_performance_hysteresis_epochs=None,
+        sla_competition_factor=None,
+        data_sources=None,
     ):
         super().__init__()
 
@@ -723,6 +704,37 @@ class UpdateMarket(Proposal):
         # settlementAsset
         # name
         # oracle setlement number_decimal_places
+
+        if sla_price_range is not None:
+            self.sla_price_range = sla_price_range
+        else:
+            self.sla_price_range = self.curr_market_details["liquiditySlaParams"]["priceRange"]
+
+        if sla_commitment_min_time_fraction is not None:
+            self.sla_commitment_min_time_fraction = sla_commitment_min_time_fraction
+        else:
+            self.sla_commitment_min_time_fraction = self.curr_market_details["liquiditySlaParams"][
+                "commitmentMinTimeFraction"
+            ]
+
+        if sla_providers_fee_calculation_time_step is not None:
+            self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
+        else:
+            self.sla_providers_fee_calculation_time_step = self.curr_market_details["liquiditySlaParams"][
+                "providersFeeCalculationTimeStep"
+            ]
+
+        if sla_performance_hysteresis_epochs is not None:
+            self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
+        else:
+            self.sla_performance_hysteresis_epochs = self.curr_market_details["liquiditySlaParams"][
+                "performanceHysteresisEpochs"
+            ]
+
+        if sla_competition_factor is not None:
+            self.sla_competition_factor = sla_competition_factor
+        else:
+            self.sla_competition_factor = self.curr_market_details["liquiditySlaParams"]["slaCompetitionFactor"]
 
         if lp_price_range is not None:
             self.lp_price_range = lp_price_range
@@ -816,41 +828,25 @@ class UpdateMarket(Proposal):
         elif "insurancePoolFraction" in self.curr_market_details:
             self.insurance_pool_fraction = self.curr_market_details["insurancePoolFraction"]
 
-        # build termination spec from attributes (updated and current)
-        self.ds_settlement_data_source_type = ds_settlement_data_source_type
-        self.ds_settlement_key_name = ds_settlement_key_name
-        self.ds_settlement_key_type = ds_settlement_key_type
-        self.ds_settlement_condition = ds_settlement_condition
-        self.ds_settlement_value = ds_settlement_value
-        self.ds_settlement_public_key = ds_settlement_public_key
-        self.ds_termination_data_source_type = ds_termination_data_source_type
-        self.ds_termination_key_name = ds_termination_key_name
-        self.ds_termination_condition = ds_termination_condition
-        self.ds_termination_value = ds_termination_value
-        self.ds_termination_key_type = ds_termination_key_type
-        self.ds_termination_public_key = ds_termination_public_key
-
-        # build new specs from current/updated oracle data. If an oracle is supplied, just use that
-        # else use current oracle data and update with any supplied data
-        if oracle is None:
-            self.store_curr_settlement_data()
-            self.store_curr_termination_data()
-            self.apply_oracle_param_updates()
-
-            oracle = oracleMod.Oracle(
-                term_public_key=self.ds_termination_public_key,
-                term_data_source_spec_type=self.ds_termination_data_source_type,
-                term_filter_value=self.ds_termination_value,
-                term_filter_condition=self.ds_termination_condition,
-                term_key_name=self.ds_termination_key_name,
-                settle_public_key=self.ds_settlement_public_key,
-                settle_key_name=self.ds_settlement_key_name,
-                settle_filter_value=self.ds_settlement_value,
-                settle_filter_condition=self.ds_settlement_condition,
-                settle_filter_key_type=self.ds_settlement_key_type,
-                settlement_number_decimal_places=self.ds_settlement_number_decimal_places,
+        # if updated data_sources object supplied then propose using contained specs
+        # else create default specs as per Market proposal
+        if data_sources is None:
+            public_key = context["pubkeys"][proposer]
+            data_sources = oracleMod.DataSource()
+            data_sources.external_term_spec(public_key=public_key)
+            data_sources.external_settle_spec(
+                public_key=public_key, settlement_number_decimal_places=self.curr_market_details["decimalPlaces"]
             )
-        self.oracle = oracle
+
+        self.term_spec = data_sources.term_spec
+        self.term_spec_key_name = data_sources.term_key_name
+        self.settle_spec = data_sources.settle_spec
+        self.settle_spec_key_name = data_sources.settle_key_name
+
+        self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
+            settlement_data_property=self.settle_spec_key_name,
+            trading_termination_property=self.term_spec_key_name,
+        )
 
         self.ins_code = ins_code
         self.product = product
@@ -860,183 +856,12 @@ class UpdateMarket(Proposal):
             self.fut = update_future_product(
                 self.context,
                 self.ins_quote,
-                self.oracle.settle_spec,
-                self.oracle.term_spec,
-                self.oracle.binding_spec,
+                settl_spec=self.settle_spec,
+                term_spec=self.term_spec,
+                binding_spec=self.binding_spec,
             )
         else:
             self.fut = None
-
-    def apply_oracle_param_updates(
-        self,
-    ):
-        """
-        Builds class attributes for data source settlement and termination fields from any supplied attributes
-        Else uses current attributes
-        """
-
-        self.set_settlement_condition()
-        self.set_settlement_key_type()
-        self.ds_settlement_key_name = (
-            self.ds_settlement_key_name if self.ds_settlement_key_name is not None else self.curr_ds_settlement_key_name
-        )
-        self.ds_settlement_value = (
-            self.ds_settlement_value if self.ds_settlement_value is not None else self.curr_ds_settlement_value
-        )
-        self.ds_settlement_number_decimal_places = self.curr_ds_settlement_number_dps
-
-        self.ds_settlement_public_key = (
-            self.ds_settlement_public_key
-            if self.ds_settlement_public_key is not None
-            else self.curr_ds_settlement_public_key
-        )
-
-        # process termination spec updates
-
-        if self.ds_termination_data_source_type == "external":
-            self.ds_termination_public_key = (
-                self.ds_termination_public_key
-                if self.ds_termination_public_key is not None
-                else self.curr_ds_termination_public_key
-            )
-        else:
-            self.ds_termination_public_key = None
-
-        self.ds_termination_data_source_type = (
-            self.ds_termination_data_source_type
-            if self.ds_termination_data_source_type is not None
-            else self.curr_ds_termination_type
-        )
-        self.ds_termination_key_name = (
-            self.ds_termination_key_name
-            if self.ds_termination_key_name is not None
-            else self.curr_ds_termination_key_name
-        )
-        self.ds_termination_key_type = (
-            self.ds_termination_key_type
-            if self.ds_termination_key_type is not None
-            else self.curr_ds_termination_key_type
-        )
-        self.ds_termination_value = (
-            self.ds_termination_value
-            if self.ds_termination_value is not None
-            else self.curr_ds_termination_condition_value
-        )
-        self.set_termination_condition()
-
-    def store_curr_settlement_data(self):
-        self.curr_data_source_settlement = self.curr_market_details["tradableInstrument"]["instrument"]["future"][
-            "dataSourceSpecForSettlementData"
-        ]["data"]
-
-        logging.info(f"Current specs {self.curr_data_source_settlement=}")
-
-        # process settlement spec updates
-
-        self.curr_ds_settlement_type = "external" if "external" in self.curr_data_source_settlement else "internal"
-        self.curr_ds_settlement_key_name = self.curr_data_source_settlement["external"]["oracle"]["filters"][0]["key"][
-            "name"
-        ]
-        self.curr_ds_settlement_filters = self.curr_data_source_settlement[self.curr_ds_settlement_type]["oracle"][
-            "filters"
-        ][0]
-        self.curr_ds_settlement_key_type = self.curr_ds_settlement_filters["key"]["type"]
-        self.curr_ds_settlement_condition = self.curr_ds_settlement_filters["conditions"][0]["operator"]
-        self.curr_ds_settlement_value = self.curr_ds_settlement_filters["conditions"][0]["value"]
-        self.curr_ds_settlement_number_dps = self.curr_ds_settlement_filters["key"]["numberDecimalPlaces"]
-        self.curr_ds_settlement_public_key = self.curr_data_source_settlement["external"]["oracle"]["signers"][0][
-            "pubKey"
-        ]["key"]
-
-    def store_curr_termination_data(self):
-        self.curr_data_source_termination = self.curr_market_details["tradableInstrument"]["instrument"]["future"][
-            "dataSourceSpecForTradingTermination"
-        ]["data"]
-
-        logging.info(f"Current specs {self.curr_data_source_termination=}")
-
-        self.curr_ds_termination_type = "external" if "external" in self.curr_data_source_termination else "internal"
-        if self.curr_ds_termination_type == "external":
-            self.curr_ds_termination_filter = self.curr_data_source_termination[self.curr_ds_termination_type]["oracle"]
-            self.curr_ds_termination_key_name = self.curr_ds_termination_filter["filters"][0]["key"]["name"]
-            self.curr_ds_termination_key_type = self.curr_ds_termination_filter["filters"][0]["key"]["type"]
-            self.curr_ds_termination_condition_operator = self.curr_ds_termination_filter["filters"][0]["conditions"][
-                0
-            ]["operator"]
-            self.curr_ds_termination_condition_value = self.curr_ds_termination_filter["filters"][0]["conditions"][0][
-                "value"
-            ]
-            if self.curr_ds_termination_condition_value in ["True", "False"]:
-                self.curr_ds_termination_condition_value = ast.literal_eval(self.curr_ds_termination_condition_value)
-
-            self.curr_ds_termination_public_key = self.curr_data_source_termination["external"]["oracle"]["signers"][0][
-                "pubKey"
-            ]["key"]
-        else:
-            self.curr_ds_termination_key_name = self.curr_market_details["tradableInstrument"]["instrument"]["future"][
-                "dataSourceSpecBinding"
-            ]["tradingTerminationProperty"]
-            self.curr_ds_termination_key_type = "Timestamp"
-            self.curr_ds_termination_condition_operator = self.curr_data_source_termination["internal"]["time"][
-                "conditions"
-            ][0]["operator"]
-            self.curr_ds_termination_condition_value = self.curr_data_source_termination["internal"]["time"][
-                "conditions"
-            ][0]["value"]
-            self.curr_ds_termination_public_key = None  # internal termination pubkey is not applicable.
-
-    def set_settlement_condition(self):
-        if self.ds_settlement_condition is None:
-            check_ds_settlement_condition = self.curr_ds_settlement_condition
-            # find condition key
-            for key, value in oracleCondOper.items():
-                if check_ds_settlement_condition == value["Name"]:
-                    self.ds_settlement_condition = key
-                    break
-        else:
-            check_ds_settlement_condition = self.ds_settlement_condition
-            assert oracleCondOper[
-                check_ds_settlement_condition
-            ], f"Supplied oracle settlement condition is not a known condition {check_ds_settlement_condition}"
-            self.ds_settlement_condition = check_ds_settlement_condition
-
-        if self.ds_settlement_condition is None:
-            raise AssertionError(f"Supplied oracle condition is not a known condition {check_ds_settlement_condition}")
-
-    def set_settlement_key_type(self):
-        # Field Validation
-        assert self.ds_settlement_key_type in ["Timestamp", "Boolean", "Integer", None]
-
-        # convert external key types to internal for submitting
-        self.ds_settlement_key_type = (
-            self.ds_settlement_key_type if self.ds_settlement_key_type is not None else self.curr_ds_settlement_key_type
-        )
-        if self.ds_settlement_key_type == "TYPE_INTEGER":
-            self.ds_settlement_key_type = "Integer"
-        elif self.ds_settlement_key_type == "TYPE_BOOLEAN":
-            self.ds_settlement_key_type = "Boolean"
-        else:
-            raise AssertionError(
-                f"Supplied oracle condition key type cannot be converted to source type {self.ds_settlement_key_type}"
-            )
-
-    def set_termination_condition(self):
-        if self.ds_termination_condition is None:
-            check_ds_termination_condition = self.curr_ds_termination_condition_operator
-            # find condition key
-            for key, value in oracleCondOper.items():
-                if check_ds_termination_condition == value["Name"]:
-                    self.ds_termination_condition = key
-                    break
-        else:
-            check_ds_termination_condition = self.ds_termination_condition
-            assert oracleCondOper[
-                check_ds_termination_condition
-            ], f"Supplied oracle settlement condition is not a known condition {check_ds_termination_condition}"
-            self.ds_termination_condition = check_ds_termination_condition
-
-        if self.ds_termination_condition is None:
-            raise AssertionError(f"Supplied oracle condition is not a known condition {check_ds_termination_condition}")
 
     def generate_submission(self):
         submission = cmd.ProposalSubmission(
@@ -1056,6 +881,13 @@ class UpdateMarket(Proposal):
                         lp_price_range=str(self.lp_price_range),
                         linear_slippage_factor=str(self.linear_slippage_factor),
                         quadratic_slippage_factor=str(self.quadratic_slippage_factor),
+                        liquidity_sla_parameters=mrkt.LiquiditySLAParameters(
+                            price_range=str(self.sla_price_range),
+                            commitment_min_time_fraction=str(self.sla_commitment_min_time_fraction),
+                            providers_fee_calculation_time_step=int(self.sla_providers_fee_calculation_time_step),
+                            performance_hysteresis_epochs=int(self.sla_performance_hysteresis_epochs),
+                            sla_competition_factor=self.sla_competition_factor,
+                        ),
                     ),
                 ),
             ),
@@ -1703,7 +1535,7 @@ class Market(Proposal):
         auction_extension=1,
         quadratic_slippage_factor=0,
         linear_slippage_factor=0.01,
-        oracle=None,
+        data_sources=None,
         rationale_title="Market Proposal",
         rationale_description=f"Proposal submitted to enact a new Market",
         parent_market_id=None,
@@ -1713,19 +1545,16 @@ class Market(Proposal):
         sla_price_range=1.0,
         sla_fee=0.3,
         sla_commitment=None,
-        sla_commitment_min_time_fraction=0.99,
+        sla_commitment_min_time_fraction=0,
         sla_providers_fee_calculation_time_step=1,
         sla_performance_hysteresis_epochs=1,  # issue with setting to 0
         sla_competition_factor="1",
-        sla_ref=None,
     ):
         super().__init__()
         self.liq_prov_hash = None
         self.quadratic_slippage_factor = quadratic_slippage_factor
         self.linear_slippage_factor = linear_slippage_factor
-        self.lp_price_range = sla_price_range
         self.liqProv = liqProv
-        self.cmt_amnt = 0
         self.context = context
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
@@ -1740,10 +1569,8 @@ class Market(Proposal):
         self.price_monitoring_triggers = price_mon_triggers
         self.liq_monitoring_triggers = liq_mon_triggers
         self.maturity = maturity
-        self.oracle = oracle
-        # self.liq_prov = LiquidityProvider()
-
         self.sla_submit = sla_submit
+        self.sla_commitment = sla_commitment
         self.sla_provider = sla_provider
         self.sla_price_range = sla_price_range
         self.sla_fee = sla_fee
@@ -1751,24 +1578,30 @@ class Market(Proposal):
         self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
         self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
         self.sla_competition_factor = sla_competition_factor
-        self.sla_ref = sla_ref if not None else utils.stringRand(15)
-        if sla_commitment is None:
-            self.sla_commitment = settings.sla_default_commitment
-        else:
-            self.sla_commitment = sla_commitment
 
-        # setup default oracle specs
-        if self.oracle is None:
-            oracle = oracleMod.Oracle(
-                term_key_name="oracle.test.termination" + utils.stringRand(5),
-                term_filter_condition="Equals",
-                settle_key_name="oracle.test.settlement" + utils.stringRand(5),
-                settle_filter_condition="GtThanEqual",
-                settle_filter_value="0",
-                settlement_number_decimal_places=dec,
-                settle_wallet_id=proposer,
-            )
-            self.oracle = oracle
+        # if datasources supplied use both of them and bind
+        if data_sources is not None:
+            self.term_spec = data_sources.term_spec
+            self.term_spec_key_name = data_sources.term_key_name
+            self.settle_spec = data_sources.settle_spec
+            self.settle_spec_key_name = data_sources.settle_key_name
+        else:
+            public_key = context["pubkeys"][proposer]
+            data_sources = oracleMod.DataSource()
+            data_sources.external_term_spec(public_key=public_key)
+            data_sources.external_settle_spec(public_key=public_key)
+
+            self.term_spec = data_sources.term_spec
+            self.term_spec_key_name = data_sources.term_key_name
+            self.settle_spec = data_sources.settle_spec
+            self.settle_spec_key_name = data_sources.settle_key_name
+
+        self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
+            settlement_data_property=self.settle_spec_key_name,
+            trading_termination_property=self.term_spec_key_name,
+        )
+
+        self.data_sources = data_sources
 
         self.ins_code = ins_code
         self.ins_name = ins_name
@@ -1781,39 +1614,6 @@ class Market(Proposal):
         if self.assetId is None:
             # Utility function grabs default asset from context, or creates if necessary.
             self.assetId = astsMod.create_asset(context)
-
-        # if self.liqProv is None:
-        #     logging.info(f"Building default SLA")
-        #
-        #     self.liqProv = LiquidityProvider().build_liq_profile(self.assetId)
-        # else:
-        #     # use custom liq profile whatever provided
-        #     if self.liqProv != {}:
-        #         logging.info(f"Custom liqProv supplied")
-        #         lp_keys = ["assetId", "provider", "commitment", "fee", "buy_shape", "sell_shape"]
-        #
-        #         # check structure supplied for unexpected keys
-        #         if not all([key in lp_keys for key in self.liqProv]):
-        #             raise AssertionError(f"Custom liqprov structure incorrect - example {settings.example_liqprov()}")
-        #
-        #         # pass supplied liq_prov therough liqprov formatter to format shapes
-        #         # takes dict and list ->list[list]
-        #
-        #         self.liqProv = self.liq_prov.build_liq_profile(
-        #             self.liqProv.get("assetId", self.assetId),
-        #             commitment=self.liqProv.get("commitment", None),
-        #             fee=self.liqProv.get("fee", None),
-        #             sell_shape=self.liqProv.get("sell_shape", None),
-        #             buy_shape=self.liqProv.get("buy_shape", None),
-        #         )
-        #     else:
-        #         logging.info(f"No liq provision required for this proposal")
-
-        # if len(self.liqProv) > 0:
-        #     self.cmt_amnt = self.liqProv.get("commitment")
-        #     self.lpfee = self.liqProv.get("fee")
-        #     self.lp_buys = self.liqProv.get("buy_shape")
-        #     self.lp_sells = self.liqProv.get("sell_shape")
 
         if self.maturity is None:
             fmt = "%Y-%m-%dT%H:%M:%SZ"
@@ -1837,18 +1637,18 @@ class Market(Proposal):
                 self.context,
                 self.assetId,
                 self.ins_quote,
-                settl_spec=oracle.settle_spec,
-                term_spec=oracle.term_spec,
-                binding_spec=oracle.binding_spec,
+                settl_spec=self.settle_spec,
+                term_spec=self.term_spec,
+                binding_spec=self.binding_spec,
             )
         elif self.product == "Future_test":
             self.fut = create_future_product(
                 self.context,
                 None,
                 self.ins_quote,
-                settl_spec=oracle.settle_spec,
-                term_spec=oracle.term_spec,
-                binding_spec=oracle.binding_spec,
+                settl_spec=self.settle_spec,
+                term_spec=self.term_spec,
+                binding_spec=self.binding_spec,
             )
         else:
             self.fut = None
@@ -1896,60 +1696,16 @@ class Market(Proposal):
             submit_only,
         )
 
-        # proposal made - build and submit SLA
+        # proposal made - submit SLA
 
+        # only submit SLA if required state is not a rejection or decline
         if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED"] and not self.spam_expected:
             if not self.exception and not self.wallet_exception:
                 if not self.submit_only and self.sla_submit:
-                    logging.info(f"Proposal Enacted - submitting SLA")
-                    # only submit SLA if required state is not a rejection or decline
-
-                    futures_market = FuturesMarket(self)
-                    sla_trader = self.sla_provider if self.sla_provider is not None else self.proposer
-                    self.commitment_reqd = settings.sla_default_commitment
-                    liquidity_provider = LiquidityProvider(
-                        asset_id=self.assetId, market_id=self.id, trader=sla_trader, commit_amount=self.commitment_reqd, fee=self.sla_fee
+                    commitment_amount = (
+                        self.sla_commitment if self.sla_commitment is not None else settings.sla_default_commitment
                     )
-                    liquidity_provider.new_provision()
-                    assert liquidity_provider.get_lp_orders_by_market_reference()["status"] == "STATUS_ACTIVE"
-                    # When LP is committed they are obliged to provide liquidity equal to their commitment size on both sides of the order book
-
-                    order_price = 1
-                    total_size = self.commitment_reqd
-                    minimum_visible_size = int((self.commitment_reqd / order_price) * settings.sla_visible_order_price_percent)
-                    peak_size = int((self.commitment_reqd / order_price) * settings.sla_peak_size_multipler_percent)
-
-                    order_profile_dict = [
-                        {
-                            "market": self.id,
-                            "size": total_size,
-                            "minimum_visible_size": minimum_visible_size,
-                            "peak_size": peak_size,
-                            "price": order_price,
-                            "side": "Buy",
-                            "trader": sla_trader,
-                            "tforce": "GTC",
-                            "already_scaled": False,
-
-                        },
-                        {
-                            "market": self.id,
-                            "size": total_size,
-                            "minimum_visible_size": minimum_visible_size,
-                            "peak_size": peak_size,
-                            "price": order_price,
-                            "side": "Sell",
-                            "trader": sla_trader,
-                            "tforce": "GTC",
-                            "already_scaled": False,
-
-                        },
-                    ]
-                    utils.submit_to_pool(self.context, ordersMod.iceberg_order_submit, order_profile_dict)
-
-                    # if self.cmt_amnt > 0:
-                    #     self.submit_liquidity_provision()
-                    # return
+                    self.submit_sla(commitment_amount, self.sla_fee)
 
     def generate_submission(self):
         successor = None
@@ -1997,46 +1753,32 @@ class Market(Proposal):
             ),
         )
 
-    def submit_liquidity_provision(self):
-        logging.info(f"[{type(self).__name__.upper()}] submitting liquidity provision {self.id}")
+    def submit_sla(self, commitment_amount, sla_fee):
+        logging.info(f"[{type(self).__name__.upper()}] SLA setup...")
+        if self.sla_provider is None:
+            asset_name = next((key for key, value in self.context.items() if value == self.assetId))
+            if self.context.get(settings.sla_party, None) is None:
+               self.sla_provider = marketsTrading.traders(
+                    self.context,
+                    count=1,
+                    deposit=True,
+                    update_balance=False,
+                    asset_to_deposit=asset_name,
+                    trader_type=settings.sla_party,
+                )[0]
+            else:
+                self.sla_provider = self.context[settings.sla_party][0]
+                networkMod.top_up_asset_balance([self.sla_provider], asset=asset_name)
 
-        asset_name = next((key for key, value in self.context.items() if value == self.assetId))
-        #
-        # setup/topup lp_provider if provided
-        #
-        if self.sla_provider is not None:
-            lp_provider = self.sla_provider
         else:
-            lp_provider = self.proposer
+            assert len(self.sla_provider) == 10, f"SLA provider needs to be a trader Id"
 
-        networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
+            utils.trader_lookup(self.sla_provider)
 
-        liq_prov = self.liq_prov.ProvideLiquidity(
-            context=self.context,
-            marketId=self.id,
-            trader=lp_provider,
-            commitment=str(self.cmt_amnt),
-            fee=self.lpfee,
-            buyshape=self.lp_buys,
-            sellshape=self.lp_sells,
-            ref="default_market_lp",
-            already_scaled=True,
+        liq_prov = LiquidityProvider(
+            market_id=self.id, trader=self.sla_provider, asset_id=self.assetId, commit_amount=commitment_amount, fee=sla_fee
         )
-        try:
-            self.liq_prov_hash = liq_prov["transactionHash"]
-            assert (
-                len(
-                    utils.scan_events(
-                        "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
-                        marketId=self.id,
-                        tx_hash=liq_prov["transactionHash"],
-                        rows_reqd=1,
-                    )
-                )
-                == 1
-            )
-        except KeyError:
-            raise AssertionError(f"Liquidity Provision failed - no hash {liq_prov}")
+        liq_prov.submit_sla()
 
 
 class BaseAssetProposal(Proposal):
@@ -3288,9 +3030,7 @@ def market(
     reset=False,
     price_monitoring_triggers: dict | list = None,
     proposal_exception_expected=None,
-    termination_data_source_type="external",
-    oracle=None,
-    lp_provider=None,
+    data_sources=None,
 ):
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"
@@ -3320,7 +3060,7 @@ def market(
             assetId=context[asset_to_use],
             rmodp_sgm=sgm,
             price_mon_triggers=price_mon_triggers,
-            oracle=oracle,
+            data_sources=data_sources,
         )
         _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
         assert (

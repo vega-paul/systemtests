@@ -61,7 +61,7 @@ INVALID_TEST_PROPOSAL_ID = "b87b72b13c426cabb4fe929586dfd5eb3dd3b30ed0461269afc1
 VEGAWALLET_BIN = f"{NETWORK_HOME_PATH}/.."
 GLOBAL_REWARDS_ACCOUNT_NUMBER = "0000000000000000000000000000000000000000000000000000000000000000"
 PROPOSAL_BASE_TIME = int(os.getenv("PROPOSAL_BASE_TIME", 4))
-TEST_ORACLE_SOL_SOURCE = pathlib.Path(f"{ROOT_DIR}/modules/networkMod", "TestOracle.sol")
+TEST_ORACLE_SOL_SOURCE = "TestOracle"
 DATANODE_HISTORY_TABLES = [
     "blocks",
     "balances",
@@ -1274,8 +1274,6 @@ def get_restored_datanode_url(datanode_index=None, service_type="graphql"):
     return restored_datanode_url
 
 
-
-
 def example_liqprov():
     return {
         "provider": "2DBFA8E113",
@@ -1310,7 +1308,5 @@ rest_bindings_file = "grpc-rest-bindings.yml"
 bindings_url = f"https://raw.github.com/vegaprotocol/vega/develop/protos/sources/data-node/{rest_bindings_file}"
 
 # unscaled SLA defaults for orders/LP
-sla_visible_order_price_percent = 0.01
-sla_peak_size_multipler_percent = 0.10
 sla_default_commitment = 390500
-
+sla_party = "sla_party"
