@@ -118,11 +118,11 @@ class LiquidityProvider:
         request_template.reference = self.ref
         return request_template
 
-    def _get_lp_orders(self, filter: LPOrdersFilter = LPOrdersFilter.MARKET, live=True, expected_count=0, max_wait=5):
+    def _get_lps(self, filter: LPOrdersFilter = LPOrdersFilter.MARKET, live=True, expected_count=0, max_wait=5):
         match filter:
             case LPOrdersFilter.TRADER_AND_MARKET:
                 request = trd_v2.ListLiquidityProvisionsRequest(
-                    market_id=self.market_id, party_id=self._context["pubkeys"][self.trader], live=live
+                    market_id=self.market_id, party_id=self._context["pubkeys"][self.sla_provider], live=live
                 )
             case LPOrdersFilter.REFERENCE_AND_MARKET:
                 request = trd_v2.ListLiquidityProvisionsRequest(market_id=self.market_id, reference=self.ref, live=live)
@@ -135,12 +135,12 @@ class LiquidityProvider:
         while time.time() - start <= max_wait:
             response = self._api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-            lp_orders = jsons["liquidityProvisions"]["edges"]
+            lps = jsons["liquidityProvisions"]["edges"]
             if expected_count > 0:
-                total_lps = len(lp_orders)
+                total_lps = len(lps)
                 if total_lps == expected_count:
                     logging.info(f"Found expected number of LPs")
-                    return lp_orders
+                    return lps
                 elif total_lps < expected_count:
                     if not logged_found_less_expected:
                         logging.info(f"Not yet found expected number of LPs")
@@ -148,19 +148,19 @@ class LiquidityProvider:
                     continue
                 else:
                     logging.info(f"Found more {total_lps} lp orders than expected {expected_count}!")
-                    return lp_orders
+                    return lps
             else:
-                if len(lp_orders) == 0:
+                if len(lps) == 0:
                     time.sleep(0.2)
                 else:
-                    return lp_orders
+                    return lps
 
         if expected_count > 0:
             raise AssertionError(
-                f"Did not find expected LPs for market {self.market_id=} {self.trader=} {self.ref=} {expected_count=}"
+                f"Did not find expected LPs for market {self.market_id=} {self.sla_provider=} {self.ref=} {expected_count=}"
             )
         else:
-            return lp_orders
+            return lps
 
     def new_provision(self, error_msg=None):
         request_template = cmd.LiquidityProvisionSubmission()
@@ -216,7 +216,7 @@ class LiquidityProvider:
         Cancel all lps and LP orders
         """
         logging.info(f"Cancel all lps and LP orders on {self.market_id=}")
-        lps = self.get_lp_orders_by_market(max_wait=1)
+        lps = self.get_lps_by_market(max_wait=1)
 
         for lp_nodes in lps:
             lp = lp_nodes["node"]
@@ -226,18 +226,18 @@ class LiquidityProvider:
             ordersMod.cancel_traders_orders(settings.context, [lp_trader])
         return
 
-    def get_lp_orders_by_market_trader(self, live=True, expected_count=0, max_wait=5):
-        return self._get_lp_orders(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
+    def get_lps_by_market_trader(self, live=True, expected_count=0, max_wait=5):
+        return self._get_lps(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
 
-    def get_lp_orders_by_market_reference(self, live=True, expected_count=0, max_wait=5):
-        lps = self._get_lp_orders(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait)
+    def get_lps_by_market_reference(self, live=True, expected_count=0, max_wait=5):
+        lps = self._get_lps(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait)
         try:
             return lps[0]["node"]
         except KeyError or IndexError:
             return []
 
-    def get_lp_orders_by_market(self, live=True, expected_count=0, max_wait=5):
-        return self._get_lp_orders(LPOrdersFilter.MARKET, live, expected_count, max_wait)
+    def get_lps_by_market(self, live=True, expected_count=0, max_wait=5):
+        return self._get_lps(LPOrdersFilter.MARKET, live, expected_count, max_wait)
 
     def submit_sla(self, error_msg=None):
         logging.info(f"[{type(self).__name__.upper()}] SLA setup...")
@@ -267,7 +267,7 @@ class LiquidityProvider:
 
         self.new_provision(error_msg)
         if error_msg is not None:
-            assert self.get_lp_orders_by_market_reference()["status"] == "STATUS_ACTIVE"
+            assert self.get_lps_by_market_reference()["status"] == "STATUS_ACTIVE"
 
         # use un scaled commitment
         total_order_size = self.raw_commit_amount
@@ -301,7 +301,7 @@ class LiquidityProvider:
     #  LiqProvisionSubmission > new_provision
     #  LiqProvisionCancellation > cancel_provision
     #  LiqProvisionAmendment > amend_provision
-    #  GetLiqProvOrders > get_lp_orders
+    #  GetLiqProvOrders > get_lps
     #  cancel_additional_lps > cancel_additional_lps (single input param)
     #
     #  The methods below will be removed. LP orders are treated as regular orders and OrdersMod

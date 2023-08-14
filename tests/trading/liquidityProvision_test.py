@@ -376,8 +376,7 @@ def test_OpenAuctLPPegged(context):
         pegOffset=-50,
     )
     ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
-    # allevts = marketsTrading.EBusGetAllEvents(ebus)
-    # print(allevts)
+
     lp = LiquidityProvider().GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
     lpdict = marketsTrading.GetLPResponseData(lp)
     assert "" not in lpdict.get("sells")
