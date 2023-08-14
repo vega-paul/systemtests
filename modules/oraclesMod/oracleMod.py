@@ -33,6 +33,13 @@ class DataSource:
         self.settle_abi = None
         self.term_abi = None
 
+    @classmethod
+    def default_eth(cls):
+        data_sources = cls()
+        data_sources.ethereum_term_spec()
+        data_sources.ethereum_settle_spec()
+        return data_sources
+
     def build_eth_call_settle_data_source_spec(self, fltrs):
         eth_time_trigger = data_source.EthTimeTrigger(
             initial=self.settle_eth_call_trigger_initial_timestamp,
@@ -201,7 +208,7 @@ class DataSource:
         filter_value=True,
         filter_condition="Equals",
         eth_block_trigger_time_increment: int = 0,
-        eth_initial_contract_price: int = 2,
+        eth_initial_contract_price: int = 0,
         eth_contract_name=None,
     ):
         # if contract not yet deployed we must deploy one
@@ -306,14 +313,14 @@ class DataSource:
         key_name: str = None,
         filter_condition: str = "GtThanEqual",
         filter_key_type: str = "Integer",
-        filter_value: str = "0",
+        filter_value: str = "1",
         eth_call_method="getPrice",
         eth_call_args: list = [],
         eth_call_confirmations: int = 2,
         eth_call_normalisers: dict = None,
         eth_call_trigger_every: int = 1,
         eth_block_trigger_time_increment: int = 0,
-        eth_initial_contract_price: int = 2,
+        eth_initial_contract_price: int = 0,
         settlement_number_decimal_places: int = 3,
         eth_contract_name=None,
     ):
@@ -385,17 +392,12 @@ class DataSource:
         """
 
         if pubkey is None:
-            try:
-                if self.settle_public_key is not None:
-                    pubkey = self.settle_public_key
-                elif self.term_public_key is not None:
-                    pubkey = self.term_public_key
-                else:
-                    raise AssertionError("no attribute public keys to use to send message")
-            except AttributeError:
-                pass
+            pubkey = getattr(self, "settle_public_key", None)
 
-            assert pubkey is not None
+        if pubkey is None:
+            pubkey = getattr(self, "term_public_key", None)
+
+        assert pubkey is not None
 
         wallet_id = utils.inverse_trader_lookup(settings.context, pubkey)
 

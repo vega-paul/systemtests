@@ -24,19 +24,11 @@ from modules.utils import utils
 api = apiMod.get_api()
 
 
-def default_eth_datasources():
-    data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec()
-    data_sources.ethereum_settle_spec()
-    return data_sources
-
-
 @pytest.mark.full
-@pytest.mark.smoke
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_settlement(proposer):
     """
-    Tests settling a market against an ethereum oracle call
+    Tests settling a market against an ethereum oracle call. Covers: 0082-ETHD-001
     """
 
     data_sources = oracleMod.DataSource()
@@ -196,40 +188,42 @@ def test_ethererum_oracle_validation(proposer):
         0082-ETHD-011
         0082-ETHD-013
         0082-ETHD-014
-        0082-ETHD-016
+        0082-ETHD-034
+        0082-ETHD-010
+        0082-ETHD-030
     """
     context = settings.context
 
     # test that we can't create a market with an invalid ethereum address
-    data_sources = default_eth_datasources()
+    data_sources = oracleMod.DataSource.default_eth()
     data_sources.term_spec.external.eth_oracle.address = "badcontractaddress"
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer, wallet_exception_expected=True)
     assert "not a valid ethereum address" in market.wallet_exception
 
     # test that we can't create a market with an invalid abi
-    data_sources = default_eth_datasources()
+    data_sources = oracleMod.DataSource.default_eth()
     data_sources.term_spec.external.eth_oracle.abi = "notanabi{"
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer, wallet_exception_expected=True)
     assert "is not a valid ethereum abi definition" in market.wallet_exception
 
     # try specifying calling a method that doesn't exist
-    data_sources = default_eth_datasources()
+    data_sources = oracleMod.DataSource.default_eth()
     data_sources.term_spec.external.eth_oracle.method = "notamethod"
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer, wallet_exception_expected=True)
     assert "ethereum call arguments not valid" in market.wallet_exception
 
     # try calling method with wrong args
-    data_sources = default_eth_datasources()
+    data_sources = oracleMod.DataSource.default_eth()
     data_sources.ethereum_term_spec(eth_call_args=[Value(string_value="badarg")])
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer, wallet_exception_expected=True)
     assert "ethereum call arguments not valid" in market.wallet_exception
 
     # try a trigger which will never fire
-    data_sources = default_eth_datasources()
+    data_sources = oracleMod.DataSource.default_eth()
     data_sources.term_spec.external.eth_oracle.trigger.time_trigger.initial = 0
     data_sources.term_spec.external.eth_oracle.trigger.time_trigger.every = 0
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
@@ -312,7 +306,7 @@ def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
     governMod.param_change(context, "ethereum.oracles.enabled", "0")
 
     randomstring = utils.stringRand(5)
-    data_sources = default_eth_datasources()
+    data_sources = oracleMod.DataSource.default_eth()
     market = governMod.Market(
         context=context,
         proposer=proposer,
@@ -364,3 +358,41 @@ def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
 
     governMod.param_change(context, "ethereum.oracles.enabled", "1")
     updated_market.propose(proposer)
+
+
+@pytest.mark.full
+@pytest.mark.ethereum_oracles
+def test_ethereum_oracle_deactivation(proposer, asset):
+    """
+    0082-ETHD-007 - Aligned with the existing logic, when no market listens to a data source, whatever
+    that source is, it is automatically disregarded by the engine and the status of the data source
+    is set to DEACTIVATED. Same applies for ethereum oracles.
+    """
+
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec()
+    data_sources.ethereum_settle_spec(filter_value="15")
+
+    market = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    market.propose(proposer)
+    ordersMod.reset_market(settings.context, market.id)
+
+    termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # terminate trading and recheck oracle status
+    data_sources.eth_send_termination_value(True)
+    wait_for_market_terminated(market.id, timeout=85)
+    marketsTrading.wait_for_oracle_spec_deactivation(market.id)
+
+    # settle and check status again
+    settle_price = 30
+    data_sources.eth_send_settlement_data(price=settle_price)
+
+    wait_for_market_settled(market.id, timeout=60)
+    marketsTrading.wait_for_oracle_spec_deactivation(market.id, including_settlement=True)
+
+    termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
+    assert termination_ds["status"] == "STATUS_DEACTIVATED"
+    assert settlement_ds["status"] == "STATUS_DEACTIVATED"
