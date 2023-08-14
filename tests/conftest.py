@@ -237,7 +237,7 @@ def market(context):
 
 @pytest.fixture(scope="function")
 def auction_market(context):
-    return governMod.market(context, prefix="MarketAuction", continuous=False, reset=True)
+    return governMod.market(context, prefix="MarketAuction", continuous=False, reset=True, submit_lp=False)
 
 
 @pytest.fixture(scope="module")
