@@ -288,9 +288,7 @@ def test_PeggedParkedIntoAuction(context, traders, market):
         ordtype="Limit",
     )
 
-    ordersMod.reset_market(
-        context, market=market, state_reqd="TRADING_MODE_MONITORING_AUCTION", keep_orders=True
-    )
+    ordersMod.reset_market(context, market=market, state_reqd="TRADING_MODE_MONITORING_AUCTION", keep_orders=True)
 
     assert ordersMod.find_and_verify_order_event(
         context,
@@ -319,9 +317,7 @@ def test_GFN_OrdersCancelledIntoAuction(context, traders, market):
         context, market=market, side="Sell", price=960, trader=traders[1], tforce="GFN"
     )
 
-    ordersMod.reset_market(
-        context, market=market, state_reqd="TRADING_MODE_MONITORING_AUCTION", keep_orders=True
-    )
+    ordersMod.reset_market(context, market=market, state_reqd="TRADING_MODE_MONITORING_AUCTION", keep_orders=True)
 
     assert ordersMod.find_and_verify_order_event(
         context,
@@ -358,9 +354,7 @@ def test_GTC_GTT_OrdersActiveIntoAuction(context, market, traders):
         context, market=market, side="Sell", price=960, trader=traders[0], tforce="GTC"
     )
 
-    ordersMod.reset_market(
-        context, market=market, state_reqd="TRADING_MODE_MONITORING_AUCTION", keep_orders=True
-    )
+    ordersMod.reset_market(context, market=market, state_reqd="TRADING_MODE_MONITORING_AUCTION", keep_orders=True)
 
     assert ordersMod.find_and_verify_order_event(
         context,
@@ -498,7 +492,7 @@ def test_amend_price_persistent_orders_in_auction(context, auction_market, trade
         price=971,
         confirm_amendment=True,
     )
-    ordersMod.amend_order(context, auction_market,  trader=traders[0], orderId=GTT_id, price=971)
+    ordersMod.amend_order(context, auction_market, trader=traders[0], orderId=GTT_id, price=971)
     ordersMod.amend_order(
         context,
         market=auction_market,
@@ -576,7 +570,7 @@ def test_amend_size_persistent_orders_in_auction(context, auction_market, trader
 
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_amend_tif_persistent_orders_in_auction(context, auction_market , traders):
+def test_amend_tif_persistent_orders_in_auction(context, auction_market, traders):
     """
     0068-MATC-036
     Changing the TIF can only occur between GTC and GTT.
@@ -649,7 +643,6 @@ def test_update_cancelled_orders_rejected_auction(context, auction_market, trade
     0068-MATC-037
     An update to an order that is not ACTIVE or PARKED (Stopped, Cancelled, Expired, Filled) will be rejected
     """
-
 
     limit_cancelled, limit_cancelled_id = ordersMod.limit_order_submit(
         context,
@@ -801,7 +794,6 @@ def test_update_cancelled_orders_rejected_auction(context, auction_market, trade
         },
     ]
     utils.submit_to_pool(context, auction_market, ordersMod.amend_order, profile_dict)
-
 
 
 @pytest.mark.full
@@ -973,7 +965,9 @@ def test_opening_auction_opens_after_enactment(context, auction_market):
     """
 
     enactTimeOffset = 45
-    _market = governMod.Market(context, auction_market, context["valid_proposer"][0][0], enactTimeOffset=enactTimeOffset)
+    _market = governMod.Market(
+        context, auction_market, context["valid_proposer"][0][0], enactTimeOffset=enactTimeOffset
+    )
     _market.propose(context["valid_proposer"][0][0], state="Passed")
 
     expected_auction_start = _market.closing_time
@@ -1042,4 +1036,3 @@ def test_opening_auction_opens_after_enactment(context, auction_market):
     update_time = tendermint.block_details(update_block)["block"]["header"]["time"]
     diff = abs(dateutil.parser.parse(enacted_time) - dateutil.parser.parse(update_time))
     assert diff.seconds < 1, f"expected events to be within a second: {update_time} {enacted_time} "
-

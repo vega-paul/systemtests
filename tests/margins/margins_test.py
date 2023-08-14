@@ -535,12 +535,14 @@ def test_StoppedFOK_NonMatch(context, market, traders):
     logging.info("Step3. Submit a market order which should be matched")
     ordersMod.reset_market(context, market=context["MarketID"])
 
-    ordersMod.limit_order_submit(context, market=context["MarketID"],
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
         size=50,
         side="Sell",
         price=999,
         trader=traders[1],
-        tforce="GTC"  # We'll check it explicitly for this test.
+        tforce="GTC",  # We'll check it explicitly for this test.
     )
     ord_ref, ord_id = ordersMod.market_order_submit(
         context,

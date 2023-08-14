@@ -561,30 +561,17 @@ def test_ParkedPeggedOrder_GTT_GTC_GFN(context, market, marketId, traders, order
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_NoBookVolumeEnterAuction(
-    context,
-    market,
-    marketId,
-        traders
-):
+def test_NoBookVolumeEnterAuction(context, market, marketId, traders):
     """
     0068-MATC-017
     A market will enter auction if the volume on either side of the book is empty.
     """
-    ordersMod.market_order_submit(
-        context, market=marketId, size=50000, side="Sell", trader=traders[3], tforce="IOC"
-    )
-    ordersMod.market_order_submit(
-        context, market=marketId, size=50000, side="Buy", trader=traders[3], tforce="IOC"
-    )
+    ordersMod.market_order_submit(context, market=marketId, size=50000, side="Sell", trader=traders[3], tforce="IOC")
+    ordersMod.market_order_submit(context, market=marketId, size=50000, side="Buy", trader=traders[3], tforce="IOC")
     marketsTrading.market_check(marketId=marketId, reqd_state="TRADING_MODE_MONITORING_AUCTION")
 
 
-def test_PriceMovementEnterAuction(
-    context,
-    marketId,
-        traders
-):
+def test_PriceMovementEnterAuction(context, marketId, traders):
     """
     0068-MATC-018
     A market will enter auction if the mark price moves
@@ -613,7 +600,7 @@ def test_LimitOrderWashTrades(
     context,
     market,
     marketId,
-        traders,
+    traders,
 ):
     """
     0068-MATC-019
@@ -656,12 +643,7 @@ def test_LimitOrderWashTrades(
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_UncrossBookOnExitAuction(
-    context,
-        market,
-    marketId,
-        traders
-):
+def test_UncrossBookOnExitAuction(context, market, marketId, traders):
     """
     0068-MATC-029
     When a market market exits an auction:
@@ -716,12 +698,7 @@ def test_UncrossBookOnExitAuction(
 
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_SelfTradingAllowedExitAuction(
-    context,
-        market,
-    marketId,
-        traders
-):
+def test_SelfTradingAllowedExitAuction(context, market, marketId, traders):
     """
     0068-MATC-030
     When a market market exits an auction:
@@ -760,8 +737,8 @@ def test_SelfTradingAllowedExitAuction(
 @pytest.mark.matching_engine
 def test_GFACancelledExitAuction(
     context,
-        traders,
-        market,
+    traders,
+    market,
     marketId,
 ):
     """
@@ -853,12 +830,7 @@ def test_self_trade_uncrosses_auction(context, tif, timeout, market, traders, ma
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_PeggedOrdersRepricedExitAuction(
-    context,
-        market,
-    marketId,
-        traders
-):
+def test_PeggedOrdersRepricedExitAuction(context, market, marketId, traders):
     """
     0068-MATC-032, 0037-OPEG-005
     When a market exits an auction:
