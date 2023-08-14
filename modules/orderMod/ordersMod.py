@@ -1984,10 +1984,11 @@ def reset_market(
     elif "CONTINUOUS" in state_reqd and "CONTINUOUS" in current_state:
         if not keep_orders:
             cancel_all_market_orders(context, market)
-            submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
 
-        if submit_lp:
-            LiquidityProvider(market_id=market).submit_sla()
+            if submit_lp:
+                LiquidityProvider(market_id=market).submit_sla()
+
+            submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
 
         marketsTrading.wait_for_market_data_update(
             market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_CONTINUOUS"

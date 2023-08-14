@@ -27,7 +27,6 @@ global mdstream
 @pytest.fixture(autouse=True, scope="module")
 def setup_margins(context):
     marketsTrading.traders(context, count=5, deposit=True, trader_type="traders")
-    governMod.market(context)
 
 
 def test_NoMarginAcctsIfNoOrders(context):
