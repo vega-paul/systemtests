@@ -3044,7 +3044,7 @@ def market(
             rmodp_sgm=sgm,
             price_mon_triggers=price_mon_triggers,
             data_sources=data_sources,
-            sla_submit=submit_lp,
+            sla_submit=False,  # if we need LP reset_market will submit
         )
         _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
         assert (

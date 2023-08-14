@@ -216,7 +216,7 @@ class LiquidityProvider:
         Cancel all lps and LP orders
         """
         logging.info(f"Cancel all lps and LP orders on {self.market_id=}")
-        lps = self.get_lp_orders_by_market()
+        lps = self.get_lp_orders_by_market(max_wait=1)
 
         for lp_nodes in lps:
             lp = lp_nodes["node"]
@@ -277,7 +277,7 @@ class LiquidityProvider:
         order_profile_dict = [
             {
                 "market": self.market_id,
-                "size": total_order_size,
+                "size": scaled_size,
                 "price": buy_price,
                 "side": "Buy",
                 "trader": self.sla_provider,
