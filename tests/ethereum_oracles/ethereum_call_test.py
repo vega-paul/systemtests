@@ -362,6 +362,80 @@ def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
 
 @pytest.mark.full
 @pytest.mark.ethereum_oracles
+def test_ethereum_oracle_chain_events(proposer, asset):
+    """
+    Chain events should only be sent when the filter is matched, this can be verified using an API and the core/data node events (BUS_EVENT_TYPE_ORACLE_DATA) (0082-ETHD-019)
+    """
+
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec()
+    data_sources.ethereum_settle_spec(filter_value="100")
+
+    _market1 = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    _market1.propose(proposer)
+    ordersMod.reset_market(settings.context, _market1.id)
+    termination_ds, settlement_ds = networkMod.get_data_sources(_market1.id)
+
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # terminate trading and recheck oracle status
+    data_sources.eth_send_termination_value(True)
+    wait_for_market_terminated(_market1.id, timeout=20)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market1.id)
+    # settle and check status again
+
+    # The settlement oracle is set to settle at any settlement price > 100
+    # So set different prices less than 100 and ensure the market is NOT settled and no chain events are emitted
+    settle_price = 30
+    data_sources.eth_send_settlement_data(price=settle_price)
+
+    # Check and ensure that the market state is still TERMINATED
+    marketsTrading.wait_for_market_state(
+        market_id=_market1.id, expected_state="STATE_TRADING_TERMINATED", wait_timeout=True
+    )
+    settle_oracle_data = list_oracle_data(settlement_ds["id"])
+    assert len(settle_oracle_data) == 0, f"Expected NO settlement data BUT retrieved {settle_oracle_data}"
+
+    settle_price = 50
+    data_sources.eth_send_settlement_data(price=settle_price)
+
+    # Check and ensure that the market state is still ACTIVE
+    marketsTrading.wait_for_market_state(
+        market_id=_market1.id, expected_state="STATE_TRADING_TERMINATED", wait_timeout=True
+    )
+    settle_oracle_data = list_oracle_data(settlement_ds["id"])
+    assert len(settle_oracle_data) == 0, f"Expected NO settlement data BUT retrieved {settle_oracle_data}"
+
+    # Now send in the correct settlement price - any number above 100
+    settle_price = 120
+    data_sources.eth_send_settlement_data(price=settle_price)
+
+    # Check and ensure that the market is settled
+    wait_for_market_settled(_market1.id)
+
+    # Confirm datanode has expected oracle data events
+    settle_oracle_data = list_oracle_data(settlement_ds["id"])
+    assert len(settle_oracle_data) == 1, f"Expected one settlement data event BUT retrieved {settle_oracle_data}"
+    data_settle_price = settle_oracle_data[0].external_data.data.data[0].value
+    assert data_settle_price == str(
+        settle_price
+    ), f"Data source settlement data mismatch {data_settle_price} vs {settle_price}"
+
+    # Ensure that the settlement data source is deactivated
+    marketsTrading.wait_for_oracle_spec_deactivation(_market1.id, including_settlement=True)
+
+    # Also ensure that only one oracle data event is sent for the settlement data source
+    oracle_data_events = utils.scan_events(
+        settings.busEventTypeDict.get("OracleData")["Name"],
+        marketId=_market1.id,
+        search_list=[data_sources.settle_key_name, settlement_ds["id"]],
+    )
+    assert len(oracle_data_events) == 1, f"Expected one settlement data event BUT retrieved {oracle_data_events}"
+
+
+@pytest.mark.full
+@pytest.mark.ethereum_oracles
 def test_ethereum_oracle_deactivation(proposer, asset):
     """
     0082-ETHD-007 - Aligned with the existing logic, when no market listens to a data source, whatever
@@ -378,10 +452,6 @@ def test_ethereum_oracle_deactivation(proposer, asset):
     ordersMod.reset_market(settings.context, market.id)
 
     termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
-    assert termination_ds["status"] == "STATUS_ACTIVE"
-    assert settlement_ds["status"] == "STATUS_ACTIVE"
-
-    # terminate trading and recheck oracle status
     data_sources.eth_send_termination_value(True)
     wait_for_market_terminated(market.id, timeout=85)
     marketsTrading.wait_for_oracle_spec_deactivation(market.id)
