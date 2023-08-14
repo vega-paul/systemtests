@@ -362,6 +362,103 @@ def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
 
 @pytest.mark.full
 @pytest.mark.ethereum_oracles
+def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(proposer, asset):
+    """
+    Only one oracle data event is emitted for data that matches multiple data sources - Create 2 markets with ethereum oracle settlement specs that use the same settlement key such that
+    - the first settlement spec expects settlement data to be greater than 100 and the second expects greater than 200. Now send it a settlement data of 300.
+    One single event BUS_EVENT_TYPE_ORACLE_DATA for the settlement data is emitted with both matching ethereum oracle data sources listed within the event.
+    Both markets are settled and both the data sources are DEACTIVATED. (0082-ETHD-023)
+    """
+
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec()
+    data_sources.ethereum_settle_spec(filter_value="100")
+
+    _market1 = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    _market1.propose(proposer)
+    ordersMod.reset_market(settings.context, _market1.id)
+    termination_ds_1, settlement_ds_1 = networkMod.get_data_sources(_market1.id)
+    assert termination_ds_1["status"] == "STATUS_ACTIVE"
+    assert settlement_ds_1["status"] == "STATUS_ACTIVE"
+
+    # Create another market such that the termination and settlement keys are the same
+    # But only the settlement filter value is different
+
+    data_sources.ethereum_settle_spec(key_name=data_sources.settle_key_name, filter_value="200")
+
+    _market2 = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    _market2.propose(proposer)
+    ordersMod.reset_market(settings.context, _market2.id)
+    termination_ds_2, settlement_ds_2 = networkMod.get_data_sources(_market2.id)
+    assert termination_ds_2["status"] == "STATUS_ACTIVE"
+    assert settlement_ds_2["status"] == "STATUS_ACTIVE"
+
+    # The termination spec ID for both the markets should be the same
+    assert (
+        termination_ds_1["id"] == termination_ds_2["id"]
+    ), f"Termination data source spec ID do not match {termination_ds_1['id']} vs {termination_ds_2['id']} "
+    # But the settlement spec ID for both the markets will be different as we have changed the filter value
+    assert (
+        settlement_ds_1["id"] != settlement_ds_2["id"]
+    ), f"Settlement data source spec ID for both markets are the same {settlement_ds_1['id']} and {settlement_ds_2['id']}"
+
+    # terminate trading and recheck oracle status
+    # Market 1
+    data_sources.eth_send_termination_value(True)
+    wait_for_market_terminated(_market1.id, timeout=30)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market1.id)
+    # Market 2
+    wait_for_market_terminated(_market2.id, timeout=20)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market2.id)
+
+    # Send a settlement price that matches the filters for both the markets
+    # And only one no chain events are emitted
+    settle_price = 300
+    data_sources.eth_send_settlement_data(price=settle_price)
+
+    # Check and ensure that both the markets are settled
+    wait_for_market_settled(_market1.id)
+    wait_for_market_settled(_market2.id)
+
+    # Confirm datanode has expected oracle data events
+    settle_oracle_data = list_oracle_data(settlement_ds_1["id"])
+    assert (
+        len(settle_oracle_data) == 1
+    ), f"Expected only one settlement data source event, received {settle_oracle_data}"
+    data_settle_price = settle_oracle_data[0].external_data.data.data[0].value
+    assert data_settle_price == str(
+        settle_price
+    ), f"Data source settlement data mismatch {data_settle_price} vs {settle_price}"
+    # Assert that the settlement data source of both the markets are in the matching spec id's list
+    assert (
+        settlement_ds_1["id"] in settle_oracle_data[0].external_data.data.matched_spec_ids
+    ), f"Settlement data source spec ID {settlement_ds_1['id']} not found in data source data {settle_oracle_data}"
+    assert (
+        settlement_ds_2["id"] in settle_oracle_data[0].external_data.data.matched_spec_ids
+    ), f"Settlement data source spec ID {settlement_ds_2['id']} not found in data source data {settle_oracle_data}"
+
+    # Ensure that the settlement data source is deactivated for both markets
+    marketsTrading.wait_for_oracle_spec_deactivation(_market1.id, including_settlement=True)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market2.id, including_settlement=True)
+
+    # Also ensure that only one oracle data event is sent that contains both settlement data sources
+    oracle_data_events = utils.scan_events(
+        settings.busEventTypeDict.get("OracleData")["Name"],
+        marketId=_market1.id,
+        search_list=[data_sources.settle_key_name, settlement_ds_1["id"], settlement_ds_2["id"]],
+    )
+    assert len(oracle_data_events) == 1
+    assert len(eval(oracle_data_events[0])["oracleData"]["externalData"]["data"]["matchedSpecIds"]) == 2
+    assert settlement_ds_1["id"] in (
+        eval(oracle_data_events[0])["oracleData"]["externalData"]["data"]["matchedSpecIds"]
+    )
+    assert settlement_ds_2["id"] in (
+        eval(oracle_data_events[0])["oracleData"]["externalData"]["data"]["matchedSpecIds"]
+    )
+
+
+@pytest.mark.full
+@pytest.mark.ethereum_oracles
 def test_ethereum_oracle_chain_events(proposer, asset):
     """
     Chain events should only be sent when the filter is matched, this can be verified using an API and the core/data node events (BUS_EVENT_TYPE_ORACLE_DATA) (0082-ETHD-019)
