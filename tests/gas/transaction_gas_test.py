@@ -443,7 +443,7 @@ def calculate_expected_order_gas():
     buy_levels = set()
     sell_levels = set()
     n_pegged_orders = 0
-    orders = ordersMod.GetOrdersByParty(None)["orders"]
+    orders = ordersMod.orders_by_party(None)["orders"]
     for o in orders:
         if o["status"] != "STATUS_ACTIVE":
             continue

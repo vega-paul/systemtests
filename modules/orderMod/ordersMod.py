@@ -165,7 +165,7 @@ def trace_missing_order(ord_ref, pubkey, txHash):
         logging.info(
             "Nope! For additional info, just dumping all orders by this party, in case that sheds any light..."
         )
-        logging.info(f"This party has the following orders: {GetOrdersByParty(pubkey)}")
+        logging.info(f"This party has the following orders: {orders_by_party(pubkey)}")
         logging.info(f"Checking the original transaction hash in tendermint to see if it knows about it...")
         tendermint.transaction_verify(txHash)
         raise
@@ -704,7 +704,7 @@ def cancel_traders_orders(context, traders, timeout=10):
     ord_cnt = 0
     active_order_statuses = ["STATUS_ACTIVE", "STATUS_PARKED"]
     for t in traders:
-        orders = GetOrdersByParty(context["pubkeys"][t])["orders"]
+        orders = orders_by_party(context["pubkeys"][t])["orders"]
         logging.info(f"Found these orders to cancel for trader {t} {orders}")
         if len(orders) == 0:
             logging.info(f"No orders found for trader {t}")
@@ -722,7 +722,7 @@ def cancel_traders_orders(context, traders, timeout=10):
     orders = []
     while time.time() - now <= timeout:
         for t in traders:
-            orders.extend(GetOrdersByParty(context["pubkeys"][t])["orders"])
+            orders.extend(orders_by_party(context["pubkeys"][t])["orders"])
         orders = [o for o in orders if o["status"] in active_order_statuses]
         if len(orders) == 0:
             break
@@ -1840,10 +1840,6 @@ def order_by_id(grpc_stub, req):
     return utils.catch_rpc_error(lambda: grpc_stub().OrderByID(req))
 
 
-def orders_by_party(grpc_stub, req):
-    return utils.catch_rpc_error(lambda: grpc_stub().OrdersByParty(req))
-
-
 def orders_by_ref(grpc_stub, req):
     return utils.catch_rpc_error(lambda: grpc_stub().OrderByReference(req))
 
@@ -1920,7 +1916,7 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
     marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
 
 
-def GetOrdersByParty(pubkey, expected=False, wait=20):
+def orders_by_party(pubkey, expected=False, wait=5):
     if pubkey is None:
         request = api.trd_v2.ListOrdersRequest()
     else:
@@ -1955,6 +1951,8 @@ def reset_market(
     keep_orders=False,
     recursive=False,
     asset_to_use="AssetID",
+    cancel_lp=True,
+    submit_lp=True,
 ):
     md = marketsTrading.get_market_data(marketId=market)
     current_state = md["marketTradingMode"]
@@ -1963,6 +1961,10 @@ def reset_market(
     target_stake = md["targetStake"]
     lp_fee = md["liquidityProviderFeeShare"]
     logging.info(f"Current market data {current_state=} {market_state=} {target_stake=} {supplied_stake=} {lp_fee=}")
+
+    # cancel the LP and their orders
+    if cancel_lp:
+        LiquidityProvider(market_id=market).cancel_market_lps()
 
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
@@ -1983,6 +1985,10 @@ def reset_market(
         if not keep_orders:
             cancel_all_market_orders(context, market)
             submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+
+        if submit_lp:
+            LiquidityProvider(market_id=market).submit_sla()
+
         marketsTrading.wait_for_market_data_update(
             market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_CONTINUOUS"
         )
@@ -2001,7 +2007,12 @@ def reset_market(
         # opening auction also falls in here
         if not keep_orders and "OPENING" not in current_state:
             cancel_all_market_orders(context, market)
+
+        if submit_lp:
+            LiquidityProvider(market_id=market).submit_sla()
+
         submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+
         marketsTrading.wait_for_market_data_update(
             market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_CONTINUOUS"
         )
@@ -2149,7 +2160,7 @@ def WaitForOrdersCountByParty(party, count, timeout=10):
     start = time.time()
 
     while time.time() <= start + timeout:
-        orders = GetOrdersByParty(party)["orders"]
+        orders = orders_by_party(party)["orders"]
         if len(orders) != count:
             logging.info(f"No valid orders count found for party {party}...")
             continue
