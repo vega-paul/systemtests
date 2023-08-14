@@ -24,23 +24,23 @@ from settings import peggOrdRef, INVALID_TEST_ASSET_ID, sla_default_commitment, 
 
 class LiquidityProvider:
     def __init__(
-        self, asset_id, market_id=None, trader=None, commit_amount=None, fee=None, ref=None, already_scaled=False
+        self,
+        market_id=None,
+        asset_id=None,
+        sla_provider=None,
+        commit_amount=None,
+        fee=0.3,
+        ref=None,
+        already_scaled=False,
     ):
         self._api = apiMod.get_api()
         self.market_id = market_id
-        self.trader = trader
-        if commit_amount is None:
-            commit_amount = settings.sla_default_commitment
-            raw_commit_amount = commit_amount
-        if not already_scaled:
-            raw_commit_amount = commit_amount
-            commit_amount = astsMod.scale_to_asset_decimal_places(asset_id, commit_amount)
-        self.commit_amount = str(commit_amount)
-        self.raw_commit_amount = raw_commit_amount
+        self.commit_amount = commit_amount
         self.fee = str(fee)
         self.ref = ref
-        self.asset_id = (asset_id,)
-
+        self.asset_id = asset_id
+        self.sla_provider = sla_provider
+        self.already_scaled = already_scaled
         self._new_prov_wallet_response = None
         self._amend_prov_wallet_response = None
         self._context = get_context()
@@ -100,14 +100,22 @@ class LiquidityProvider:
             logging.info(f"LP API returns empty response - no data to log")
 
     def _build_request(self, request_template):
+        assert self.market_id is not None
         request_template.market_id = self.market_id
-        request_template.commitment_amount = self.commit_amount
+        if self.asset_id is None:
+            market_details = marketsTrading.get_market(marketId=self.market_id)
+            self.asset_id = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+        if self.commit_amount is None:
+            self.commit_amount = settings.sla_default_commitment
+        self.raw_commit_amount = self.commit_amount
+        if not self.already_scaled:
+            self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.raw_commit_amount)
+        request_template.commitment_amount = str(self.commit_amount)
         request_template.fee = self.fee
 
         if self.ref is None:
             self.ref = utils.stringRand(15)
         request_template.reference = self.ref
-
         return request_template
 
     def _get_lp_orders(self, filter: LPOrdersFilter = LPOrdersFilter.MARKET, live=True, expected_count=0, max_wait=5):
@@ -158,20 +166,20 @@ class LiquidityProvider:
         request_template = cmd.LiquidityProvisionSubmission()
         request = self._build_request(request_template)
         logging.info(
-            f"New liquidity provision request {self.market_id=} {self.trader=} {self.commit_amount=} {self.fee=} {self.ref=}"
+            f"New liquidity provision request {self.market_id=} {self.sla_provider=} {self.commit_amount=} {self.fee=} {self.ref=}"
         )
 
         req = {"liquidityProvisionSubmission": MessageToDict(request, including_default_value_fields=True)}
-        self.new_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.trader, req)
+        self.new_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.sla_provider, req)
         logging.info(f"New liquidity provision response is: {self.new_prov_wallet_response=} ")
         walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
 
     def cancel_provision(self, error_msg=None):
-        logging.info(f"Cancel liquidity provision {self.market_id=} {self.trader=}")
+        logging.info(f"Cancel liquidity provision {self.market_id=} {self.sla_provider=}")
 
         submission = cmd.LiquidityProvisionCancellation(market_id=self.market_id)
         req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
-        self.cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.trader, req)
+        self.cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.sla_provider, req)
         logging.info(f"Cancel liquidity provision response is: {self.cancel_prov_wallet_response=} ")
 
         walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
@@ -195,39 +203,28 @@ class LiquidityProvider:
         request_template = cmd.LiquidityProvisionAmendment()
         request = self._build_request(request_template)
         logging.info(
-            f"Amend liquidity provision {self.market_id=} {self.trader=} {self.commit_amount=} {self.fee=} {self.ref=}"
+            f"Amend liquidity provision {self.market_id=} {self.sla_provider=} {self.commit_amount=} {self.fee=} {self.ref=}"
         )
 
         req = {"liquidityProvisionAmendment": MessageToDict(request, including_default_value_fields=True)}
-        self.amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.trader, req)
+        self.amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.sla_provider, req)
         logging.info(f"Amend liquidity provision response is: {self.cancel_prov_wallet_response=} ")
         walletsMod.verify_wallet_response(self._amend_prov_wallet_response, error_msg)
 
-    def cancel_additional_lps_on_market(self):
+    def cancel_market_lps(self):
         """
-        Cancel all lps except the first one
-
-        BEWARE: SHOULD ONLY USE IN TEST FIXTURES
-        LPs in a natural scenario are not able to cancel their provisions using liquidityProvisionCancellation.
-        LP cancellation is affectively LiquidityProvisionAmendment with commit_amount=0
-
+        Cancel all lps and LP orders
         """
-        logging.info(f"Remove all but first LP on {self.market_id=}")
+        logging.info(f"Cancel all lps and LP orders on {self.market_id=}")
         lps = self.get_lp_orders_by_market()
 
-        # consider first LP found to be the market default
-        first_id = None
-        default_lp = None
         for lp_nodes in lps:
             lp = lp_nodes["node"]
-            if first_id is None:
-                first_id = lp["id"]
-                default_lp = lp
-                continue
-            assert lp["id"] != first_id
             lp_trader = utils.inverse_trader_lookup(self._context, lp["partyId"])
             self.LiqProvisionCancellation(self._context, lp_trader, marketId=self.market_id)
-        return default_lp
+            # cancel LPs orders
+            ordersMod.cancel_traders_orders(settings.context, [lp_trader])
+        return
 
     def get_lp_orders_by_market_trader(self, live=True, expected_count=0, max_wait=5):
         return self._get_lp_orders(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
@@ -242,13 +239,39 @@ class LiquidityProvider:
     def get_lp_orders_by_market(self, live=True, expected_count=0, max_wait=5):
         return self._get_lp_orders(LPOrdersFilter.MARKET, live, expected_count, max_wait)
 
-    def submit_sla(self):
-        logging.info(f"Proposal Enacted - submitting liquidity provision {self.commit_amount=} {self.trader=}")
-        self.new_provision()
-        assert self.get_lp_orders_by_market_reference()["status"] == "STATUS_ACTIVE"
+    def submit_sla(self, error_msg=None):
+        logging.info(f"[{type(self).__name__.upper()}] SLA setup...")
+        if self.sla_provider is None:
+            if self.asset_id is None:
+                self.asset_id = marketsTrading.get_market(marketId=self.market_id)["tradableInstrument"]["instrument"][
+                    "future"
+                ]["settlementAsset"]
+            asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
+            if settings.context.get(settings.sla_party, None) is None:
+                self.sla_provider = marketsTrading.traders(
+                    settings.context,
+                    count=1,
+                    deposit=True,
+                    update_balance=False,
+                    asset_to_deposit=asset_name,
+                    trader_type=settings.sla_party,
+                )[0]
+            else:
+                self.sla_provider = settings.context[settings.sla_party][0]
+                networkMod.top_up_asset_balance([self.sla_provider], asset=asset_name)
+
+        else:
+            assert len(self.sla_provider) == 10, f"SLA provider needs to be a trader Id"
+
+            utils.trader_lookup(self.sla_provider)
+
+        self.new_provision(error_msg)
+        if error_msg is not None:
+            assert self.get_lp_orders_by_market_reference()["status"] == "STATUS_ACTIVE"
 
         # use un scaled commitment
         total_order_size = self.raw_commit_amount
+        scaled_size = marketsTrading.apply_position_precision(self.market_id, size=total_order_size)
         buy_price = marketsTrading.apply_market_precision(self.market_id, price=1)
         sell_price = marketsTrading.apply_market_precision(self.market_id, price=10000)
         order_profile_dict = [
@@ -257,7 +280,7 @@ class LiquidityProvider:
                 "size": total_order_size,
                 "price": buy_price,
                 "side": "Buy",
-                "trader": self.trader,
+                "trader": self.sla_provider,
                 "tforce": "GTC",
                 "already_scaled": True,
             },
@@ -266,7 +289,7 @@ class LiquidityProvider:
                 "size": 1,
                 "price": sell_price,
                 "side": "Sell",
-                "trader": self.trader,
+                "trader": self.sla_provider,
                 "tforce": "GTC",
                 "already_scaled": True,
             },
@@ -371,86 +394,6 @@ class LiquidityProvider:
                 )
                 ordList.append(lpord)
         return ordList
-
-    @timefunc
-    def top_up_default_lp_provider(self, context, market, exception=False):
-        """
-        Checks if a default LP exists for the market
-        Ensures the supplied market has a liquidity profile for the supplied provider, and tops up the provider
-        If not we create one using proposer as the LP provider
-        if we find the LP we top the feeShare party from the LP data to avoid the LP cancelling
-        """
-        ref = "default_market_lp"
-
-        logging.info(f"Search for existing market {ref} LPs and topup or create one {market=} {exception=}")
-
-        lp = self.GetLiqProvOrders(context, live=False, reference=ref, marketId=market, max_wait=10)
-
-        def asset_id_from_market(market_id):
-            instrument = marketsTrading.get_market(marketId=market_id)["tradableInstrument"]["instrument"]
-            if instrument.get("future") is not None:
-                return instrument.get("future")["settlementAsset"]
-            if instrument.get("perpetual") is not None:
-                return instrument.get("perpetual")["settlementAsset"]
-
-            assert False, f"unknown instrument product: {instrument}"
-
-        assetId = asset_id_from_market(market)
-
-        found_lp = False
-        if "edges" in lp["liquidityProvisions"]:
-            if len(lp["liquidityProvisions"]["edges"]) > 0:
-                found_lp = True
-
-        if found_lp:
-            self.log_and_check_lp_status(lp)
-            lp_provider = lp["liquidityProvisions"]["edges"][0]["node"]["partyId"]
-            lp_wallet_id = utils.inverse_trader_lookup(context, lp_provider)
-            logging.info(
-                f"Found a Market LP {ref} topping up party to reduce risk of distressing the party and undeploying LP"
-            )
-            # setup/topup lp_provider if provided
-            logging.info("Attempting LP party top-up")
-            asset_name = next((key for key, value in context.items() if value == assetId))
-            networkMod.top_up_asset_balance([lp_wallet_id], asset=asset_name, min_required=100000000)
-
-            # recheck LP
-            lp = self.GetLiqProvOrders(context, live=False, partyId=lp_wallet_id, marketId=market, max_wait=10)
-            self.log_and_check_lp_status(lp)
-
-        else:
-            proposer = governMod.GetProposalByID(propID=market)["data"]["proposal"]["partyId"]
-            wallet_id = utils.inverse_trader_lookup(context, proposer)
-            logging.info(f"Market has no LP for provider {lp=} - will create one {market} using proposer {wallet_id}")
-            liqProv = self.build_liq_profile(assetId)
-
-            result = self.ProvideLiquidity(
-                context,
-                marketId=market,
-                trader=wallet_id,
-                commitment=liqProv.get("commitment"),
-                fee=liqProv.get("fee"),
-                buyshape=liqProv.get("buy_shape"),
-                sellshape=liqProv.get("sell_shape"),
-                ref=ref,
-                already_scaled=True,
-            )
-            if exception:
-                return result
-            assert "transactionHash" in result, f"ProvideLiquidity trx failed {result}"
-            scan_hash = result["transactionHash"]
-            lp_event = utils.scan_events("BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, rows_reqd=1)
-            if len(lp_event) > 0:
-                assert "STATUS_PENDING" in lp_event[0]
-                lp = self.GetLiqProvOrders(context, live=False, partyId=wallet_id, marketId=market, max_wait=10)
-                self.log_and_check_lp_status(lp)
-                return result
-            else:
-                tx_err = utils.find_tx_errors([market, ref])
-                raise AssertionError(
-                    f"Could not find liquidityProvisionSubmission event for confirmation {ref=} {tx_err=} {market=} {scan_hash=}"
-                )
-            return result
 
     def build_liq_profile(
         self,

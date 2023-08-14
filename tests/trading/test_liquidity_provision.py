@@ -50,7 +50,7 @@ def test_NewLargeShapesProportions(context, proposer):
 
     market = context["market_test_liquidity_provision"]
 
-    orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
+    orders = ordersMod.orders_by_party(pub_key)["orders"]
     assert len(orders) == 0
 
     # Check that market only has one order before submitting LP
@@ -248,7 +248,7 @@ def test_RepriceLPOrders(
     market = context["market_test_liquidity_provision"]
     traders = context["traders"]
 
-    orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
+    orders = ordersMod.orders_by_party(pub_key)["orders"]
     assert len(orders) == 0
 
     # Retrieve and check that NO Bond account exists for the party
@@ -446,7 +446,7 @@ def test_TradeLPOrder(
     assert "" not in lpdict_init.get("buys")
     assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict_init.get("status")
 
-    orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
+    orders = ordersMod.orders_by_party(pub_key)["orders"]
     assert len(orders) == 0
 
     # Check that market only has one order before submitting LP
@@ -878,7 +878,7 @@ def test_max_fee_factor(
 
     market = context["market_test_liquidity_provision"]
 
-    orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
+    orders = ordersMod.orders_by_party(pub_key)["orders"]
     assert len(orders) == 0
 
     # Check that market only has one order before submitting LP
@@ -1017,7 +1017,7 @@ def test_max_shape_size_cutoff(
 
     market = context["market_test_liquidity_provision"]
 
-    orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
+    orders = ordersMod.orders_by_party(pub_key)["orders"]
     assert len(orders) == 0
 
     # Check that market only has one order before submitting LP
@@ -1162,7 +1162,7 @@ def test_liquidity_change_stake_to_ccy_volume_to_zero(
 
     market = context["market_test_liquidity_provision"]
 
-    orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
+    orders = ordersMod.orders_by_party(pub_key)["orders"]
     assert len(orders) == 0
 
     buy_shape = [
@@ -1197,10 +1197,10 @@ def test_liquidity_change_stake_to_ccy_volume_to_zero(
     lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(market, trader=pub_key, only_first=False, expected_events=0)
 
     assert lp_ob_orders == []
-    lp_orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
-    for i in range(len(ordersMod.GetOrdersByParty(pub_key)["orders"])):
-        assert ordersMod.GetOrdersByParty(pub_key)["orders"][i]["price"] == "0"
-        assert ordersMod.GetOrdersByParty(pub_key)["orders"][i]["status"] == "STATUS_STOPPED"
+    lp_orders = ordersMod.orders_by_party(pub_key)["orders"]
+    for i in range(len(ordersMod.orders_by_party(pub_key)["orders"])):
+        assert ordersMod.orders_by_party(pub_key)["orders"][i]["price"] == "0"
+        assert ordersMod.orders_by_party(pub_key)["orders"][i]["status"] == "STATUS_STOPPED"
 
 
 @pytest.mark.liquidity
@@ -1225,7 +1225,7 @@ def test_liquidity_change_stakeToCcyVolume(
 
     market = context["market_test_liquidity_provision"]
 
-    orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
+    orders = ordersMod.orders_by_party(pub_key)["orders"]
     assert len(orders) == 0
 
     # Check that market only has one order before submitting LP
@@ -1368,7 +1368,7 @@ def test_bond_penalty_parameter(
 
     market = context["market_test_liquidity_provision"]
 
-    orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
+    orders = ordersMod.orders_by_party(pub_key)["orders"]
     assert len(orders) == 0
 
     # Check that market only has one order before submitting LP
@@ -1501,7 +1501,7 @@ def test_lp_buy_shape_limits(
 
     # make sure we don't have orders for either of our traders yet
     for key in [pub_key, pub_key2, pub_key3]:
-        orders = ordersMod.GetOrdersByParty(key)["orders"]
+        orders = ordersMod.orders_by_party(key)["orders"]
         assert len(orders) == 0
 
     # try to provide liquidity with an invalid buy shape (too many orders > 3)
@@ -1672,7 +1672,7 @@ def test_lp_sell_shape_limits(
 
     # make sure we don't have orders for either of our traders yet
     for key in [pub_key, pub_key2, pub_key3]:
-        orders = ordersMod.GetOrdersByParty(key)["orders"]
+        orders = ordersMod.orders_by_party(key)["orders"]
         assert len(orders) == 0
 
     # try to provide liquidity with an invalid sell shape (too many orders > 3)

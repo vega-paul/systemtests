@@ -1776,31 +1776,13 @@ class Market(Proposal):
         )
 
     def submit_sla(self, commitment_amount, sla_fee):
-        logging.info(f"[{type(self).__name__.upper()}] SLA setup...")
-        if self.sla_provider is None:
-            asset_name = next((key for key, value in self.context.items() if value == self.assetId))
-            if self.context.get(settings.sla_party, None) is None:
-               self.sla_provider = marketsTrading.traders(
-                    self.context,
-                    count=1,
-                    deposit=True,
-                    update_balance=False,
-                    asset_to_deposit=asset_name,
-                    trader_type=settings.sla_party,
-                )[0]
-            else:
-                self.sla_provider = self.context[settings.sla_party][0]
-                networkMod.top_up_asset_balance([self.sla_provider], asset=asset_name)
-
-        else:
-            assert len(self.sla_provider) == 10, f"SLA provider needs to be a trader Id"
-
-            utils.trader_lookup(self.sla_provider)
-
-        liq_prov = LiquidityProvider(
-            market_id=self.id, trader=self.sla_provider, asset_id=self.assetId, commit_amount=commitment_amount, fee=sla_fee
-        )
-        liq_prov.submit_sla()
+        LiquidityProvider(
+            market_id=self.id,
+            sla_provider=self.sla_provider,
+            asset_id=self.assetId,
+            commit_amount=commitment_amount,
+            fee=sla_fee,
+        ).submit_sla()
 
 
 class BaseAssetProposal(Proposal):
@@ -3078,6 +3060,7 @@ def market(
     create_new=False,
     continuous=True,
     reset=False,
+    submit_lp=True,
     price_monitoring_triggers: dict | list = None,
     proposal_exception_expected=None,
     data_sources=None,
@@ -3118,6 +3101,7 @@ def market(
             rmodp_sgm=sgm,
             price_mon_triggers=price_mon_triggers,
             data_sources=data_sources,
+            sla_submit=submit_lp,
         )
         _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
         assert (
