@@ -28,7 +28,7 @@ api = apiMod.get_api()
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_settlement(proposer):
     """
-    Tests settling a market against an ethereum oracle call
+    Tests settling a market against an ethereum oracle call. Covers: 0082-ETHD-001
     """
 
     data_sources = oracleMod.DataSource()
