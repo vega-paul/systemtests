@@ -3044,31 +3044,27 @@ def market(
             rmodp_sgm=sgm,
             price_mon_triggers=price_mon_triggers,
             data_sources=data_sources,
-            sla_submit=False,  # if we need LP reset_market will submit
+            sla_submit=submit_lp,
         )
         _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
         assert (
             _market.success is True
         ), f"Market proposal fails to reach state required {state} - check logs for event found"
         context[marketKey] = _market.id
-        if continuous:
-            logging.info(f"Create [Market] - {marketKey} - resetting market")
-            if "traders" not in context:
-                context["traders"] = []
-            ordersMod.reset_market(
-                context,
-                market=context[marketKey],
-                asset_to_use=asset_to_use,
-                state_reqd=state_reqd,
-            )
+        logging.info(f"Create [Market] - {marketKey} - {reset=}")
+        if "traders" not in context:
+            context["traders"] = []
+        ordersMod.reset_market(
+            context,
+            market=context[marketKey],
+            asset_to_use=asset_to_use,
+            state_reqd=state_reqd,
+        )
     else:
         logging.info(f"Create [Market] - {marketKey} - found existing")
         found_market = context[marketKey]
 
         if reset or USE_CACHE:  # If we're using the cache, we want to reset the market instead of creating new.
-            logging.info(
-                f"Create [Market] - {marketKey} - resetting order book and price data and then submitting default LP"
-            )
             ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
         md = marketsTrading.get_market_data(marketId=context[marketKey])
         current_state = md["marketTradingMode"]

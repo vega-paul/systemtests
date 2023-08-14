@@ -565,6 +565,7 @@ def test_NoBookVolumeEnterAuction(
     context,
     market,
     marketId,
+        traders
 ):
     """
     0068-MATC-017
@@ -582,6 +583,7 @@ def test_NoBookVolumeEnterAuction(
 def test_PriceMovementEnterAuction(
     context,
     marketId,
+        traders
 ):
     """
     0068-MATC-018
@@ -611,6 +613,7 @@ def test_LimitOrderWashTrades(
     context,
     market,
     marketId,
+        traders,
 ):
     """
     0068-MATC-019
@@ -655,7 +658,9 @@ def test_LimitOrderWashTrades(
 @pytest.mark.matching_engine
 def test_UncrossBookOnExitAuction(
     context,
+        market,
     marketId,
+        traders
 ):
     """
     0068-MATC-029
@@ -713,7 +718,9 @@ def test_UncrossBookOnExitAuction(
 @pytest.mark.matching_engine
 def test_SelfTradingAllowedExitAuction(
     context,
+        market,
     marketId,
+        traders
 ):
     """
     0068-MATC-030
@@ -753,6 +760,8 @@ def test_SelfTradingAllowedExitAuction(
 @pytest.mark.matching_engine
 def test_GFACancelledExitAuction(
     context,
+        traders,
+        market,
     marketId,
 ):
     """
@@ -796,12 +805,12 @@ def test_GFACancelledExitAuction(
         ("GTT", 300),
     ],
 )
-def test_self_trade_uncrosses_auction(context, tif, timeout, traders, marketId):
+def test_self_trade_uncrosses_auction(context, tif, timeout, market, traders, marketId):
     """
     It is possible to self trade to uncross an auction. (0068-MATC-038)
     """
     tr1, tr2 = traders[-2:]
-    ordersMod.reset_market(context, market=marketId, state_reqd="TRADING_MODE_MONITORING_AUCTION", cancel_lp=False)
+    ordersMod.reset_market(context, market=marketId, state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
     # these two will self trade for trader tr1 and uncross the market
     ref1, id1 = ordersMod.limit_order_submit(
@@ -846,7 +855,9 @@ def test_self_trade_uncrosses_auction(context, tif, timeout, traders, marketId):
 @pytest.mark.matching_engine
 def test_PeggedOrdersRepricedExitAuction(
     context,
+        market,
     marketId,
+        traders
 ):
     """
     0068-MATC-032, 0037-OPEG-005
@@ -1300,18 +1311,18 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId, tra
     0068-MATC-037, 0004-AMND-017, 0004-AMND-018, 0004-AMND-019
     An update to an order that is not ACTIVE or PARKED (Stopped, Cancelled, Expired, Filled) will be rejected
     """
-    limit_filled_p, limit_filled_p_id = ordersMod.limit_order_submit(
-        context, market=marketId, side="Sell", price=960, trader=traders[1], tforce="GFN", confirm_order=True
+    ordersMod.limit_order_submit(
+        context, market=marketId, side="Buy", price=960, trader=traders[1], tforce="GFN", confirm_order=True
     )
     limit_filled_a, lm_fl_a_id = ordersMod.limit_order_submit(
-        context, market=marketId, side="Buy", price=960, trader=traders[3], tforce="GFN"
+        context, market=marketId, side="Sell", price=960, trader=traders[3], tforce="GFN"
     )
 
     limit_filled = ordersMod.find_and_verify_order_event(
         context,
         market=marketId,
         trader=traders[1],
-        side="Buy",
+        side="Sell",
         status="Filled",
         ordRef=limit_filled_a,
         tforce="GFN",
@@ -1417,12 +1428,11 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId, tra
 
 @pytest.mark.full
 @pytest.mark.orderstatus
-def test_FOK_order_is_stopped_if_not_completely_filled(context, traders):
+def test_FOK_order_is_stopped_if_not_completely_filled(context, market, traders):
     """
     If a complete fill is not possible the order is stopped without trading at all. (0068-MATC-010)
     """
     tr1, tr2 = traders[-2:]
-    market = governMod.market(context, create_new=True, reset=True)
 
     order_profile_dict = [
         {"market": market, "size": 5, "price": 1000, "side": "Buy", "trader": tr1, "tforce": "GTC"},
