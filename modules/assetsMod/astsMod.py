@@ -150,6 +150,8 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
 
     party_id = context["pubkeys"][trader_id]
     ledger_events = utils.scan_events(evt_type, search_list=[party_id, general_account_type])
+
+    logging.info(f"All ledger events retrieved: {ledger_events=}")
     # start from the latest entry
     for event in ledger_events[::-1]:
         json_event = json.loads(event)
@@ -176,6 +178,7 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
                     "owner" in row["entries"][0]["fromAccount"]
                     and row["entries"][0]["fromAccount"]["type"] == general_account_type
                     and row["entries"][0]["fromAccount"]["owner"] == party_id
+                    and row["entries"][0]["toAccount"]["type"] != external_account_type
                 ):
                     pre_top_up_balance = int(row["entries"][0]["fromAccountBalance"])
                     logging.info(f"Found previous general account balance post deduction {pre_top_up_balance=}")
@@ -185,6 +188,7 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
                     "owner" in row["entries"][0]["toAccount"]
                     and row["entries"][0]["toAccount"]["type"] == general_account_type
                     and row["entries"][0]["toAccount"]["owner"] == party_id
+                    and row["entries"][0]["fromAccount"]["type"] != external_account_type
                 ):
                     pre_top_up_balance = int(row["entries"][0]["toAccountBalance"])
                     logging.info(f"Found previous general account balance post reward {pre_top_up_balance=}")
