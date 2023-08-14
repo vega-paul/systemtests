@@ -523,7 +523,6 @@ def test_TradeLPOrder(
     # Get post LP-provision orders and check it went through
     lp = LiquidityProvider(market_id=market).get_lps_by_market(expected_count=2)
 
-
     assert (
         len(lp.get("liquidityProvisions")["edges"][0]["node"]["sells"])
         + len(lp.get("liquidityProvisions")["edges"][0]["node"]["buys"])
@@ -956,7 +955,9 @@ def test_max_fee_factor(
     )
 
     assert result.get("txHash") != ""
-    lp_party_order = LiquidityProvider(market_id=market, sla_provider=ruser2).get_lps_by_market_trader(max_wait=20, expected_count=1, live=False)
+    lp_party_order = LiquidityProvider(market_id=market, sla_provider=ruser2).get_lps_by_market_trader(
+        max_wait=20, expected_count=1, live=False
+    )
     assert lp_party_order["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_REJECTED"
     ordersMod.CheckLPOrderbookOrdersOnStream(market, trader=pub_key2, only_first=False, expected_events=0)
 
@@ -1539,7 +1540,6 @@ def test_lp_buy_shape_limits(
     # the active LP and the rejected attempt with the invalid shape
 
     all_lp_for_market = LiquidityProvider(market_id=_market.id).get_lps_by_market(live=False)
-
 
     assert sorted(
         [node.get("node").get("status") for node in all_lp_for_market.get("liquidityProvisions").get("edges")]

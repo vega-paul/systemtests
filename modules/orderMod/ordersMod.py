@@ -719,7 +719,8 @@ def cancel_traders_orders(context, traders, timeout=10):
                     logging.info(f"Due to status {ord['status']}, will not cancel order {ord['id']}")
 
     # Now check data node knows they have been cancelled.
-    if ord_cnt == 0: return
+    if ord_cnt == 0:
+        return
     orders = []
     while time.time() - now <= timeout:
         for t in traders:
@@ -1968,8 +1969,6 @@ def reset_market(
     if submit_lp:
         LiquidityProvider(market_id=market).submit_sla()
 
-
-
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
         submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
@@ -1980,9 +1979,8 @@ def reset_market(
             market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_MONITORING_AUCTION"
         )
 
-    elif state_reqd == 'TRADING_MODE_CONTINUOUS' and current_state == 'TRADING_MODE_OPENING_AUCTION':
+    elif state_reqd == "TRADING_MODE_CONTINUOUS" and current_state == "TRADING_MODE_OPENING_AUCTION":
         submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
-
 
     elif state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_MONITORING_AUCTION":
         cancel_traders_orders(context, context.get("auction_volume_traders", []))

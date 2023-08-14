@@ -70,7 +70,6 @@ class LiquidityProvider:
 
             utils.trader_lookup(self.sla_provider)
 
-
         # Keep assert commented until we migrate existing tests to use new SLA
         # assert self.marketId is not None
         # assert self.trader is not None
@@ -199,8 +198,7 @@ class LiquidityProvider:
         logging.info(f"New liquidity provision response is: {self.new_prov_wallet_response=} ")
         walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
 
-    def cancel_provision(self,cancel_orders, error_msg=None):
-
+    def cancel_provision(self, cancel_orders, error_msg=None):
         logging.info(f"Cancel liquidity provision {self.market_id=} {self.sla_provider=} {cancel_orders=}")
 
         submission = cmd.LiquidityProvisionCancellation(market_id=self.market_id)
@@ -211,7 +209,6 @@ class LiquidityProvider:
         walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
 
         ordersMod.cancel_traders_orders(self._context, [self.sla_provider])
-
 
     def amend_provision(
         self,
@@ -268,14 +265,17 @@ class LiquidityProvider:
     def get_lps_by_market(self, live=True, expected_count=0, max_wait=5):
         return self._get_lps(LPOrdersFilter.MARKET, live, expected_count, max_wait)
 
-    def submit_sla(self, submit_orders=True, buy_price=None, sell_price=None, order_size=None, error_msg=None, already_scaled=False):
+    def submit_sla(
+        self, submit_orders=True, buy_price=None, sell_price=None, order_size=None, error_msg=None, already_scaled=False
+    ):
         logging.info(f"[{type(self).__name__.upper()}] SLA setup...")
 
         self.new_provision(error_msg)
         if error_msg is not None:
             assert self.get_lps_by_market_reference()["status"] == "STATUS_ACTIVE"
 
-        if not submit_orders: return
+        if not submit_orders:
+            return
 
         if order_size is None:
             total_order_size = self.raw_commit_amount
