@@ -364,6 +364,11 @@ def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(proposer, asset):
     """
+    Create a market to use an ethereum oracle for termination configured such that - it expects a boolean value True for termination and the contract supplying
+    the termination value is polled every 5 seconds. Set the contract to return False for termination. The market is not terminated. The data source is still ACTIVE
+    and no BUS_EVENT_TYPE_ORACLE_DATA events for that ethereum oracle spec are emitted. Then set the contract to return True for termination. The market is terminated
+    and an event for BUS_EVENT_TYPE_ORACLE_DATA for the ethereum oracle data spec is received and the ethereum oracle is set to DEACTIVATED. (0082-ETHD-022)
+
     Only one oracle data event is emitted for data that matches multiple data sources - Create 2 markets with ethereum oracle settlement specs that use the same settlement key such that
     - the first settlement spec expects settlement data to be greater than 100 and the second expects greater than 200. Now send it a settlement data of 300.
     One single event BUS_EVENT_TYPE_ORACLE_DATA for the settlement data is emitted with both matching ethereum oracle data sources listed within the event.
@@ -371,7 +376,7 @@ def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(p
     """
 
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec()
+    data_sources.ethereum_term_spec(eth_call_trigger_every=5)
     data_sources.ethereum_settle_spec(filter_value="100")
 
     _market1 = governMod.Market(settings.context, proposer, data_sources=data_sources)
@@ -402,7 +407,17 @@ def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(p
         settlement_ds_1["id"] != settlement_ds_2["id"]
     ), f"Settlement data source spec ID for both markets are the same {settlement_ds_1['id']} and {settlement_ds_2['id']}"
 
-    # terminate trading and recheck oracle status
+    # Send False as the value for termination and ensure that the markets are NOT terminated
+    # and oracle data events are NOT emitted
+    data_sources.eth_send_termination_value(False)
+    marketsTrading.wait_for_market_state(market_id=_market1.id, expected_state="STATE_ACTIVE", wait_timeout=True)
+    marketsTrading.wait_for_market_state(market_id=_market1.id, expected_state="STATE_ACTIVE", wait_timeout=True)
+
+    # Try and retrieve the oracle data sent by the termination data source - should be none as the filter does not match
+    oracleMod.assert_oracle_termination_data(oracle_spec_id=termination_ds_1["id"])
+    oracleMod.assert_oracle_termination_data(oracle_spec_id=termination_ds_2["id"])
+
+    # Now terminate trading and recheck oracle status
     # Market 1
     data_sources.eth_send_termination_value(True)
     wait_for_market_terminated(_market1.id, timeout=30)
@@ -411,8 +426,12 @@ def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(p
     wait_for_market_terminated(_market2.id, timeout=20)
     marketsTrading.wait_for_oracle_spec_deactivation(_market2.id)
 
+    # Retrieve and assert the oracle data for the termination data spec - there should be one event
+    oracleMod.assert_oracle_termination_data(oracle_spec_id=termination_ds_1["id"], count=1)
+    oracleMod.assert_oracle_termination_data(oracle_spec_id=termination_ds_2["id"], count=1)
+
     # Send a settlement price that matches the filters for both the markets
-    # And only one no chain events are emitted
+    # And only one no chain event is emitted
     settle_price = 300
     data_sources.eth_send_settlement_data(price=settle_price)
 

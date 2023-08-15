@@ -487,3 +487,10 @@ def list_oracle_data(oracle_spec_id):
             return {}
     except Exception as e:
         raise e
+
+
+def assert_oracle_termination_data(oracle_spec_id, count=0):
+    termination_oracle_data = list_oracle_data(oracle_spec_id)
+    assert (
+        len(termination_oracle_data) == count
+    ), f"Expected only one settlement data source event, received {termination_oracle_data}"
