@@ -1440,13 +1440,13 @@ def FindTradeInEventBus(
 
 
 def GetLPResponseData(lp):
-    assert len(lp["liquidityProvisions"]) > 0, "No Liquidity Provision returned by API"
-    sellordIds = [y["orderId"] for y in [x for x in lp["liquidityProvisions"]["edges"][0]["node"]["sells"]]]
-    buyordIds = [y["orderId"] for y in [x for x in lp["liquidityProvisions"]["edges"][0]["node"]["buys"]]]
+    assert len(lp) > 0, "No Liquidity Provision returned by API"
+    sellordIds = [y["orderId"] for y in [x for x in lp[0]["node"]["sells"]]]
+    buyordIds = [y["orderId"] for y in [x for x in lp[0]["node"]["buys"]]]
     return {
         "sells": sellordIds,
         "buys": buyordIds,
-        "status": lp["liquidityProvisions"]["edges"][0]["node"]["status"],
+        "status": lp[0]["node"]["status"],
     }
 
 
