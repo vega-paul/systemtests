@@ -194,8 +194,8 @@ def test_snapshot_settled_market(context, with_new_node, proposer):
     ordersMod.reset_market(context, market.id)
 
     logging.info("terminating and settling market...")
-    market.oracle.send_message({market.oracle.term_key_name: "True"})
-    market.oracle.send_settlement_data(price="1300")
+    market.data_sources.send_message({market.data_sources.term_key_name: "True"})
+    market.data_sources.send_settlement_data(price="1300")
     marketsTrading.wait_for_market_settled(market.id)
 
     utils.wait_for_new_snapshot()

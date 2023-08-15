@@ -2172,7 +2172,7 @@ def get_market_volume_for_price(market_id=None, price=None, side="buy"):
     return 0
 
 
-def wait_til_successor_window_passed(market_id):
+def wait_for_successor_window_passed(market_id):
     val = networkMod.get_network_param("market.liquidity.successorLaunchWindowLength").network_parameter.value
     assert val[-1] == "s", f"Function only equipped to deal with seconds. Fix if you need others!"
     window_length = int(val[:-1])
@@ -2184,7 +2184,7 @@ def wait_til_successor_window_passed(market_id):
     else:
         raise AssertionError(f"Function doesn't know how to measure in current state: {state}")
     close_time_string = utils.get_vegatime_for_block_event(event)
-    close_time = utils.vega_time_to_timetstamp(close_time_string)
+    close_time = utils.vega_time_to_timestamp(close_time_string)
     window_expire_time = close_time + window_length
     logging.info(f"Successor window expires in {int(time.time()-window_expire_time)}. Waiting...")
     assert (
@@ -2193,3 +2193,30 @@ def wait_til_successor_window_passed(market_id):
     while utils.nanoseconds_to_seconds(networkMod.get_vega_time()) <= window_expire_time:
         time.sleep(0.2)
     logging.info(f"Window should be expired.")
+
+
+def wait_for_equity_like_share(market_id, value, timeout=5):
+    now = time.time()
+    while time.time() < now + timeout:
+        found_value = int(get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
+        if found_value == int(value):
+            logging.info(f"Hooray")
+            return found_value
+        time.sleep(0.2)
+
+    raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} : {value}. Found: {found_value}")
+
+
+def wait_for_equity_like_share_greater(market_id, value, timeout=5):
+    now = time.time()
+    while time.time() < now + timeout:
+        try:
+            found_value = int(get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
+            if found_value > int(value):
+                return found_value
+            logging.info(f"Did not find expected liquidityProviderFeeShare value. Found: {found_value}")
+        except IndexError as e:
+            logging.info(f"No liquidityProviderFeeShare found for market. Waiting...")
+        time.sleep(0.2)
+
+    raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} > {value}. Found: {found_value}")

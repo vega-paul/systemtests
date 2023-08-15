@@ -17,6 +17,7 @@ from modules.assetsMod import astsMod
 from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.transferMod import transferMod
 from modules.govMod import governMod
+from modules.govMod.governMod import Market
 from modules.lnlMod import lnlMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
@@ -1803,16 +1804,16 @@ def test_oracle_terminate_during_protocol_upgrade(context):
     time_delta = 120
     trading_stamp = str(int(time.time()) + time_delta)
 
-    oracle = oracleMod.Oracle(
-        term_wallet_id=proposer,
-        term_data_source_spec_type="internal",
-        term_filter_condition="GtThanEqual",
-        term_filter_value=trading_stamp,
-        settle_filter_condition="GtThanEqual",
-        settle_filter_value="130",
+    data_sources = oracleMod.DataSource()
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        key_name="oracle.test.settlement",
+        filter_value="130",
+        filter_condition="GtThanEqual",
     )
+    data_sources.internal_term_spec(filter_value=trading_stamp, filter_condition="GtThanEqual")
 
-    market = governMod.Market(context, proposer=proposer, oracle=oracle)
+    market = governMod.Market(context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for some traders.
@@ -1938,7 +1939,7 @@ def test_oracle_terminate_during_protocol_upgrade(context):
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     # Now settle the market and check that works as expected.
-    market.oracle.send_settlement_data(str(1000))
+    market.data_sources.send_settlement_data(str(1000))
     marketsTrading.wait_for_market_settled(market.id)
 
     # Account for settling. Remaining orders are effectively nulled. Positions make profit/loss
@@ -1971,7 +1972,6 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
     One off delivery transfers proposed before an upgrade which are due to start during or after an upgrade should
     complete either when the network is available again or at the proposed delivery date/time (0028-GOVE-131)
     """
-    # Need no visor for this network, so that we can stop the network for as long as needed during upgrade.
     tag = FUTURE_VERSION_TAG
 
     # build selection of transfers, active and dormant to test survivability across upgrade
@@ -2093,3 +2093,57 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
     ) * _transfer_recurr_dormant.calc_transfer_amount
     assert post_source_balance == _transfer_recurr_dormant.pre_source_balance - total_transferred
     assert post_destination_balance == _transfer_recurr_dormant.pre_destination_balance + total_transferred
+
+
+@pytest.mark.successor_markets
+@pytest.mark.markets
+@pytest.mark.network_infra
+def test_successor_markets_protocol_upgrade(context, proposer, new_node_generator):
+    """
+    0081-SUCM-025 - A market which has expired before a protocol upgrade is still eligible to be used as a successor market after the upgrade, if it is inside the successor time window
+    """
+    tag = FUTURE_VERSION_TAG
+
+    # Need a long expiry window to make sure a settled market stays in the snapshot.
+    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="180s")
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Create a parent, do some trading. Confirm ELS is non-zero.
+    parent = Market(context, proposer=proposer)
+    parent.propose(proposer)
+    ordersMod.reset_market(context, parent.id)
+    parent_equity_like_share = marketsTrading.wait_for_equity_like_share_greater(parent.id, 0)
+
+    parent.data_sources.send_termination_value("True")
+    parent.data_sources.send_settlement_data(500)
+    marketsTrading.wait_for_market_settled(parent.id)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 1)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    # Propose a new market using that as parent. Check the new node is still running.
+    child = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+    )
+    child.propose(proposer)
+    ordersMod.reset_market(context, child.id)
+    assert marketsTrading.get_market(child.id)["parentMarketId"] == parent.id
+    assert marketsTrading.get_market(parent.id)["successorMarketId"] == child.id

@@ -9,6 +9,7 @@ from modules.govMod import governMod
 from modules.lpMod import liqProvMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
+from modules.oraclesMod import oracleMod
 from modules.rewardMod import rewardMod
 from modules.streamsMod import streams
 from modules.orderMod import ordersMod
@@ -161,7 +162,11 @@ async def test_votes_stream(context, proposer, market):
     party_id = context["pubkeys"][proposer]
     proposal_id = None
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.votes, party_id, proposal_id)
-    upd = governMod.UpdateMarket(context, market, proposer, ds_settlement_value=800)
+
+    data_sources = oracleMod.DataSource()
+    data_sources.external_term_spec(public_key=party_id)
+    data_sources.external_settle_spec(public_key=party_id, filter_value=800)
+    upd = governMod.UpdateMarket(context, market, proposer, data_sources=data_sources)
     upd.propose(proposer)
     assert len(streams.get_distinct_data(stream)) > 0
 

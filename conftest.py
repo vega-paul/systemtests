@@ -1,3 +1,4 @@
+import traceback
 from datetime import datetime
 import glob
 import inspect
@@ -68,6 +69,79 @@ def pytest_runtest_makereport(item, call):
         errors = check_for_network_errors()
         for i in range(len(errors)):
             rep.longrepr.addsection(f"STACK FOUND IN VEGA LOGS. STACK {i+1} of {len(errors)}", errors[i])
+        info = check_for_slow_block_times()
+        if info:
+            rep.longrepr.addsection(
+                f"ONE OR MORE SLOW BLOCKS DETECTED DURING THIS TEST. IT **MIGHT** BE RELATED TO YOUR FAILURE. PLEASE DON'T BLAME IT WITHOUT FURTHER EVIDENCE. BLOCK TIMES FOLLOW BELOW FOR CONVENIENCE. (NOTE, THESE ARE CALCULATED BASED ON VEGATIME, WHICH IS WHEN VEGA THINKS IT CREATED THE BLOCK, NOT WHEN TENDERMINT COMMITTED IT.",
+                info,
+            )
+
+
+def check_for_slow_block_times():
+    try:
+        err_strings = []
+        # Generate a list of blocks and times from the test so that we can calculate gaps.
+        block_info, err_msg = _get_block_and_time_dict()
+        # Sometimes we'll fail to retrieve some block times due to checkpoints or other reasons. Make a note if so.
+        if err_msg:
+            err_strings.append(err_msg)
+
+        if len(block_info) == 0:
+            err_strings.append("Error checking for slow blocks: No block info found")
+            return "\n".join(err_strings)
+
+        # Add in the gaps
+        this_block_timestamp = utils.vega_time_to_timestamp(block_info[0]["date"])
+        next_block_timestamp = None
+        for i in range(len(block_info)):
+            if i >= len(block_info) - 1:
+                # Behave For last block, add nothing.
+                block_info[i]["gap"] = "NA - (Stopped looking here)"
+                break
+            next_block_timestamp = utils.vega_time_to_timestamp(block_info[i + 1]["date"])
+            block_info[i]["gap"] = next_block_timestamp - this_block_timestamp
+            this_block_timestamp = next_block_timestamp
+
+        # Calculate if any have high diff. Ignore last block, which doesn't have a gap.
+        max_block_time = max([b["gap"] for b in block_info[:-1]])
+        slow_blocks = max_block_time > SLOW_BLOCK_LIMIT
+        if slow_blocks:
+            err_strings.append(f"Longest measured block time: {max_block_time}")
+            err_strings.extend([f"{d['block_number']}: {d['date']} ({d['gap']} secs)" for d in block_info])
+            return "\n".join(err_strings)
+    except:
+        logging.exception(
+            f"Unable to detect slow block times due to exception. Recording exception in failure message instead"
+        )
+        tb_string = "\n".join(traceback.format_exception(*sys.exc_info()))
+        return f"Failed while checking for slow block times. Exception met was:\n{tb_string}"
+
+
+def _get_block_and_time_dict():
+    block_info = []
+    # Get all blocks for the current test
+    block_events = utils.scan_events(
+        busEventTypeDict.get("BeginBlock")["Name"],
+        tmout=time.time() + 0.1,
+    )
+    err_message = None
+    for block in block_events:
+        block_dict = eval(block)  # Safely convert string to dictionary
+        block_number = block_dict["beginBlock"]["height"]
+        try:
+            date = utils.get_vegatime_for_block_event(block)
+            block_info.append({"block_number": block_number, "date": date})
+        except AssertionError as e:
+            if f"height {block_number} must be less than or equal to the current blockchain height" in str(e):
+                logging.info(
+                    f"Skipping block {block_number} which could not be found. Believe this is due to checkpoint restart."
+                )
+            else:
+                logging.exception(f"Error getting blocktime for {block_number}!")
+            if not err_message:
+                err_message = f"Error retrieving some block times! Check logs. If there was a checkpoint restart, this is expected. TODO: Fix by calculating from old events!"
+            continue
+    return block_info, err_message
 
 
 def check_for_network_errors():
@@ -107,7 +181,7 @@ def check_for_network_errors():
             node_block_times = [
                 (
                     n,
-                    utils.vega_time_to_timetstamp(n.statistics(as_json=True)["vegaTime"]),
+                    utils.vega_time_to_timestamp(n.statistics(as_json=True)["vegaTime"]),
                 )
                 for n in nodes
             ]
