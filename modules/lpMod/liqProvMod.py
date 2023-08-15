@@ -46,6 +46,30 @@ class LiquidityProvider:
         self._context = get_context()
         self._cancel_prov_wallet_response = None
 
+        if self.sla_provider is None:
+            if self.asset_id is None:
+                self.asset_id = marketsTrading.get_market(marketId=self.market_id)["tradableInstrument"]["instrument"][
+                    "future"
+                ]["settlementAsset"]
+            asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
+            if settings.context.get(settings.sla_party, None) is None:
+                self.sla_provider = marketsTrading.traders(
+                    settings.context,
+                    count=1,
+                    deposit=True,
+                    update_balance=False,
+                    asset_to_deposit=asset_name,
+                    trader_type=settings.sla_party,
+                )[0]
+            else:
+                self.sla_provider = settings.context[settings.sla_party][0]
+                networkMod.top_up_asset_balance([self.sla_provider], asset=asset_name)
+
+        else:
+            assert len(self.sla_provider) == 10, f"SLA provider needs to be a trader Id"
+
+            utils.trader_lookup(self.sla_provider)
+
         # Keep assert commented until we migrate existing tests to use new SLA
         # assert self.marketId is not None
         # assert self.trader is not None
@@ -118,11 +142,11 @@ class LiquidityProvider:
         request_template.reference = self.ref
         return request_template
 
-    def _get_lp_orders(self, filter: LPOrdersFilter = LPOrdersFilter.MARKET, live=True, expected_count=0, max_wait=5):
+    def _get_lps(self, filter: LPOrdersFilter = LPOrdersFilter.MARKET, live=True, expected_count=0, max_wait=5):
         match filter:
             case LPOrdersFilter.TRADER_AND_MARKET:
                 request = trd_v2.ListLiquidityProvisionsRequest(
-                    market_id=self.market_id, party_id=self._context["pubkeys"][self.trader], live=live
+                    market_id=self.market_id, party_id=self._context["pubkeys"][self.sla_provider], live=live
                 )
             case LPOrdersFilter.REFERENCE_AND_MARKET:
                 request = trd_v2.ListLiquidityProvisionsRequest(market_id=self.market_id, reference=self.ref, live=live)
@@ -135,12 +159,12 @@ class LiquidityProvider:
         while time.time() - start <= max_wait:
             response = self._api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-            lp_orders = jsons["liquidityProvisions"]["edges"]
+            lps = jsons["liquidityProvisions"]["edges"]
             if expected_count > 0:
-                total_lps = len(lp_orders)
+                total_lps = len(lps)
                 if total_lps == expected_count:
                     logging.info(f"Found expected number of LPs")
-                    return lp_orders
+                    return lps
                 elif total_lps < expected_count:
                     if not logged_found_less_expected:
                         logging.info(f"Not yet found expected number of LPs")
@@ -148,19 +172,19 @@ class LiquidityProvider:
                     continue
                 else:
                     logging.info(f"Found more {total_lps} lp orders than expected {expected_count}!")
-                    return lp_orders
+                    return lps
             else:
-                if len(lp_orders) == 0:
+                if len(lps) == 0:
                     time.sleep(0.2)
                 else:
-                    return lp_orders
+                    return lps
 
         if expected_count > 0:
             raise AssertionError(
-                f"Did not find expected LPs for market {self.market_id=} {self.trader=} {self.ref=} {expected_count=}"
+                f"Did not find expected LPs for market {self.market_id=} {self.sla_provider=} {self.ref=} {expected_count=}"
             )
         else:
-            return lp_orders
+            return lps
 
     def new_provision(self, error_msg=None):
         request_template = cmd.LiquidityProvisionSubmission()
@@ -174,8 +198,8 @@ class LiquidityProvider:
         logging.info(f"New liquidity provision response is: {self.new_prov_wallet_response=} ")
         walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
 
-    def cancel_provision(self, error_msg=None):
-        logging.info(f"Cancel liquidity provision {self.market_id=} {self.sla_provider=}")
+    def cancel_provision(self, cancel_orders, error_msg=None):
+        logging.info(f"Cancel liquidity provision {self.market_id=} {self.sla_provider=} {cancel_orders=}")
 
         submission = cmd.LiquidityProvisionCancellation(market_id=self.market_id)
         req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
@@ -183,6 +207,8 @@ class LiquidityProvider:
         logging.info(f"Cancel liquidity provision response is: {self.cancel_prov_wallet_response=} ")
 
         walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
+
+        ordersMod.cancel_traders_orders(self._context, [self.sla_provider])
 
     def amend_provision(
         self,
@@ -216,7 +242,7 @@ class LiquidityProvider:
         Cancel all lps and LP orders
         """
         logging.info(f"Cancel all lps and LP orders on {self.market_id=}")
-        lps = self.get_lp_orders_by_market()
+        lps = self.get_lps_by_market(max_wait=1)
 
         for lp_nodes in lps:
             lp = lp_nodes["node"]
@@ -226,54 +252,46 @@ class LiquidityProvider:
             ordersMod.cancel_traders_orders(settings.context, [lp_trader])
         return
 
-    def get_lp_orders_by_market_trader(self, live=True, expected_count=0, max_wait=5):
-        return self._get_lp_orders(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
+    def get_lps_by_market_trader(self, live=True, expected_count=0, max_wait=5):
+        return self._get_lps(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
 
-    def get_lp_orders_by_market_reference(self, live=True, expected_count=0, max_wait=5):
-        lps = self._get_lp_orders(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait)
+    def get_lps_by_market_reference(self, live=True, expected_count=0, max_wait=5):
+        lps = self._get_lps(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait)
         try:
             return lps[0]["node"]
         except KeyError or IndexError:
             return []
 
-    def get_lp_orders_by_market(self, live=True, expected_count=0, max_wait=5):
-        return self._get_lp_orders(LPOrdersFilter.MARKET, live, expected_count, max_wait)
+    def get_lps_by_market(self, live=True, expected_count=0, max_wait=5):
+        return self._get_lps(LPOrdersFilter.MARKET, live, expected_count, max_wait)
 
-    def submit_sla(self, error_msg=None):
+    def submit_sla(
+        self, submit_orders=True, buy_price=None, sell_price=None, order_size=None, error_msg=None, already_scaled=False
+    ):
         logging.info(f"[{type(self).__name__.upper()}] SLA setup...")
-        if self.sla_provider is None:
-            if self.asset_id is None:
-                self.asset_id = marketsTrading.get_market(marketId=self.market_id)["tradableInstrument"]["instrument"][
-                    "future"
-                ]["settlementAsset"]
-            asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
-            if settings.context.get(settings.sla_party, None) is None:
-                self.sla_provider = marketsTrading.traders(
-                    settings.context,
-                    count=1,
-                    deposit=True,
-                    update_balance=False,
-                    asset_to_deposit=asset_name,
-                    trader_type=settings.sla_party,
-                )[0]
-            else:
-                self.sla_provider = settings.context[settings.sla_party][0]
-                networkMod.top_up_asset_balance([self.sla_provider], asset=asset_name)
-
-        else:
-            assert len(self.sla_provider) == 10, f"SLA provider needs to be a trader Id"
-
-            utils.trader_lookup(self.sla_provider)
 
         self.new_provision(error_msg)
         if error_msg is not None:
-            assert self.get_lp_orders_by_market_reference()["status"] == "STATUS_ACTIVE"
+            assert self.get_lps_by_market_reference()["status"] == "STATUS_ACTIVE"
+
+        if not submit_orders:
+            return
+
+        if order_size is None:
+            total_order_size = self.raw_commit_amount
+        else:
+            total_order_size = order_size
+        if not already_scaled:
+            total_order_size = marketsTrading.apply_position_precision(self.market_id, size=total_order_size)
+
+        buy_price = 1 if buy_price is None else buy_price
+        sell_price = 10000 if sell_price is None else sell_price
 
         # use un scaled commitment
-        total_order_size = self.raw_commit_amount
-        scaled_size = marketsTrading.apply_position_precision(self.market_id, size=total_order_size)
-        buy_price = marketsTrading.apply_market_precision(self.market_id, price=1)
-        sell_price = marketsTrading.apply_market_precision(self.market_id, price=10000)
+        if not already_scaled:
+            buy_price = marketsTrading.apply_market_precision(self.market_id, price=buy_price)
+            sell_price = marketsTrading.apply_market_precision(self.market_id, price=sell_price)
+
         order_profile_dict = [
             {
                 "market": self.market_id,
@@ -301,7 +319,7 @@ class LiquidityProvider:
     #  LiqProvisionSubmission > new_provision
     #  LiqProvisionCancellation > cancel_provision
     #  LiqProvisionAmendment > amend_provision
-    #  GetLiqProvOrders > get_lp_orders
+    #  GetLiqProvOrders > get_lps
     #  cancel_additional_lps > cancel_additional_lps (single input param)
     #
     #  The methods below will be removed. LP orders are treated as regular orders and OrdersMod
