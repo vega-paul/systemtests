@@ -3524,7 +3524,7 @@ class UpdateMarketStateProposal(Proposal):
         closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
         enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
         already_scaled=True,
-            **kwargs
+        **kwargs,
     ):
         super().__init__()
         self.context = settings.context
