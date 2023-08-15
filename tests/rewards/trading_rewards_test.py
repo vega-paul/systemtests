@@ -3251,6 +3251,17 @@ def test_graphql_queries(context, traders, proposer):
     logging.info("Printing history segment before the test.")
     networkMod.get_history_segments_of_all_datanodes()
 
+    # Place an order for a trader , for the stop order to be successful
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=10,
+        price=960,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+
     # Place an order for a trader , for the orders related graph ql queries to return data
     iceberg_ord_ref, iceberg_order_id = ordersMod.iceberg_order_submit(
         context,
