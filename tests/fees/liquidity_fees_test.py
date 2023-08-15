@@ -121,8 +121,8 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     ]
 
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    assert not lp_order_is_active(liq_prov.get_lp_orders_by_market_trader())
-    assert lp_order_is_active(liq_prov2.get_lp_orders_by_market_trader())
+    assert not lp_order_is_active(liq_prov.get_lps_by_market_trader())
+    assert lp_order_is_active(liq_prov2.get_lps_by_market_trader())
 
     # move the market into continuous mode and check matching liquidity provision is applied
     ordersMod.reset_market(context, market.id, state_reqd="TRADING_MODE_CONTINUOUS", keep_orders=True, cancel_lp=False)
@@ -189,8 +189,8 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     ]
 
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    assert not lp_order_is_active(liq_prov3.get_lp_orders_by_market_trader())
-    assert lp_order_is_active(liq_prov4.get_lp_orders_by_market_trader())
+    assert not lp_order_is_active(liq_prov3.get_lps_by_market_trader())
+    assert lp_order_is_active(liq_prov4.get_lps_by_market_trader())
 
 
 def wait_from_timestep(timestep_start, interval_to_wait):
