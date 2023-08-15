@@ -882,8 +882,6 @@ def test_CeaseLPBellowTargetStake(
 
     marketsTrading.CheckMarketDepth(marketId=market, buydepth=buy_depth, selldepth=sell_depth)
 
-
-
     # result = liq_prov.AmendLiquidity(
     #    context,
     #    marketId=market,
