@@ -2282,7 +2282,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
         dec=0,
         pos_dec=0,
         liqProv=liqProvDict,
-        oracle=kwargs.get("oracle", None),
+        data_sources=kwargs.get("data_sources", None),
     )
     market.propose(proposer)
 

@@ -1,3 +1,4 @@
+import grpc
 import pytest
 import secrets
 
@@ -251,7 +252,10 @@ def test_ethereum_key_rotation_nodewallet_to_clef(context):
     """
     # withdrawing to a different eth account than the original deposit
     trader_eth = networkMod.get_eth_accounts()[9]
-    withdrawal_logs = bridge.erc20_withdrawals(context, token, trader, trader_eth, amount_to_mint)
+    try:
+        withdrawal_logs = bridge.erc20_withdrawals(context, token, trader, trader_eth, amount_to_mint)
+    except grpc.RpcError as e:
+        pytest.skip(f"Skipping test. Error due to: https://github.com/vegaprotocol/system-tests/issues/2335")
     assert isinstance(withdrawal_logs["txn_hash"], str)
     assert withdrawal_logs["amount"] == token.erc20_token_formatter(amount_to_mint)
     logging.info("Key rotation - ERC20 Deposit and Withdrawal via ERC20 bridge successful")

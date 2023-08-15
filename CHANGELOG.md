@@ -117,6 +117,7 @@
 - [799](https://github.com/vegaprotocol/system-tests/pull/799) - Use new ganache image (`v1.2.2`) with improved `ERC20` bridge and `ERC20` token. Update `ABI` for new smart contracts.
 - [731](https://github.com/vegaprotocol/system-tests/pull/731) - Update smart contract image for VC system-tests
 - [941](https://github.com/vegaprotocol/system-tests/pull/941) - Add dynamic environment variable for VC configuration filename
+- [2422](https://github.com/vegaprotocol/system-tests/pull/2422) - call smart contract to decide on termination for Ethereum oracle tests
 
 ### 🐛 Fixes
 - [665](https://github.com/vegaprotocol/system-tests/issues/665) - Add ability to wait for orders at price and fix scenarios
@@ -288,3 +289,8 @@
 - [2304](https://github.com/vegaprotocol/system-tests/pull/2304) - Add more successor markets tests: `0081-SUCM`
 - [2382](https://github.com/vegaprotocol/system-tests/pull/2382) - Add more successor markets tests: `0081-SUCM`
 - [2368](https://github.com/vegaprotocol/system-tests/issues/2368) - skip test for `0069-VCBS-073` until vega bug is resolved
+- [2450](https://github.com/vegaprotocol/system-tests/issues/2450) - Add more ethereum oracle tests: `0082-ETHD-023`
+- [2449](https://github.com/vegaprotocol/system-tests/pull/2449) - Ethereum oracle chain events test `0082-ETHD-019`
+- [2440](https://github.com/vegaprotocol/system-tests/pull/2440) - Single oracle class handling all combinations using `DataSource` class for building the specifications
+- [210](https://github.com/vegaprotocol/OctoberACs/issues/210) - Amend market to use `DataSource` from a different market
+- [211](https://github.com/vegaprotocol/OctoberACs/issues/211) - Amend market to use `DataSource` of different type
