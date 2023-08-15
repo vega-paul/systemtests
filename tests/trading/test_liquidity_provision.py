@@ -901,9 +901,9 @@ def test_CeaseLPBellowTargetStake(
 
     buy_depth = depth_prec(
         [
-            {"numberOfOrders": "1", "price": "1000", "volume": "2"},
+            {"numberOfOrders": "2", "price": "1000", "volume": "4"},
             {"numberOfOrders": "1", "price": "900", "volume": "5"},
-            {"numberOfOrders": "1", "price": "899", "volume": "3"},
+            {"numberOfOrders": "2", "price": "899", "volume": "6"},
             {"numberOfOrders": "1", "price": "100", "volume": "1"},
             {"numberOfOrders": "1", "price": "1", "volume": "390500"},
         ],

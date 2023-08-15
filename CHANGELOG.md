@@ -295,3 +295,4 @@
 - [2325](https://github.com/vegaprotocol/system-tests/issues/2325) - Support for SLA default market
 - [210](https://github.com/vegaprotocol/OctoberACs/issues/210) - Amend market to use `DataSource` from a different market
 - [211](https://github.com/vegaprotocol/OctoberACs/issues/211) - Amend market to use `DataSource` of different type
+- [2462](https://github.com/vegaprotocol/OctoberACs/issues/2462) - Sla future test refactor for `test_liquidity_provision` and `liquidity_fees_test`
