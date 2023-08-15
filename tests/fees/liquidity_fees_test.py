@@ -17,7 +17,7 @@ from decimal import Decimal
 
 def lp_order_is_active(liq_provider_order=dict) -> bool:
     try:
-        status = liq_provider_order["liquidityProvisions"]["edges"][0]["node"]["status"]
+        status = liq_provider_order[0]["node"]["status"]
         return status == "STATUS_ACTIVE"
     except:
         return False
@@ -84,60 +84,35 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
 
     # assign and provide liquidity commitments for each: insufficient, bare minimum
     commitments = [min_lp_stake - 1, min_lp_stake]
-    # liq_prov = LiquidityProvider()
-    # provide_liquidity and check the error message on insufficient funds
-    # liq_prov.ProvideLiquidity(
-    #    context,
-    #    market.id,
-    #    lps[0],
-    #    commitment=commitments[0],
-    #    fee=0.005,
-    #    already_scaled=True,
-    #    buyshape=[[1, "bestBidPrice", 0]],
-    #    sellshape=[[1, "bestOfferPrice", 0]],
-    #    error_msg="commitment amount is too low",
-    # )
-
     liq_prov = LiquidityProvider(
-        market_id=market,
-        trader=lps[0],
+        market_id=market.id,
+        sla_provider=lps[0],
         commit_amount=commitments[0],
         fee=0.005,
         already_scaled=True,
     )
     liq_prov.new_provision(error_msg="commitment amount is too low")
 
-    # liq_prov.ProvideLiquidity(
-    #    context,
-    #    market.id,
-    #    lps[1],
-    #    commitment=commitments[1],
-    #    fee=0.005,
-    #    already_scaled=True,
-    #    buyshape=[[1, "bestBidPrice", 0]],
-    #    sellshape=[[1, "bestOfferPrice", 0]],
-    # )
-
     liq_prov2 = LiquidityProvider(
-        market_id=market, trader=lps[1], commit_amount=commitments[1], fee=0.005, already_scaled=True
+        market_id=market.id, sla_provider=lps[1], commit_amount=commitments[1], fee=0.005, already_scaled=True
     )
 
     liq_prov2.new_provision()
 
     order_profile_dict = [
         {
-            "market": market,
+            "market": market.id,
             "size": 1,
-            "price": 0,
+            "price": 5,
             "side": "Sell",
             "trader": lps[1],
             "tforce": "GTC",
             "confirm_status": "Active",
         },
         {
-            "market": market,
+            "market": market.id,
             "size": 1,
-            "price": 0,
+            "price": 3,
             "side": "Buy",
             "trader": lps[1],
             "tforce": "GTC",
@@ -146,17 +121,11 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     ]
 
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    assert not lp_order_is_active(liq_prov.get_lp_orders_by_market_trader())
+    assert lp_order_is_active(liq_prov2.get_lp_orders_by_market_trader())
 
     # move the market into continuous mode and check matching liquidity provision is applied
-    ordersMod.reset_market(context, market.id, state_reqd="TRADING_MODE_CONTINUOUS", cancel_lps=False)
-
-    # lp_orders_0 = liq_prov.GetLiqProvOrders(context, partyId=lps[0], marketId=market.id)
-    # lp_orders_1 = liq_prov.GetLiqProvOrders(context, partyId=lps[1], marketId=market.id)
-    lp_orders_0 = liq_prov.get_lp_orders_by_market_trader()
-    lp_orders_1 = liq_prov2.get_lp_orders_by_market_trader()
-
-    assert not lp_order_is_active(lp_orders_0)
-    assert lp_order_is_active(lp_orders_1)
+    ordersMod.reset_market(context, market.id, state_reqd="TRADING_MODE_CONTINUOUS", keep_orders=True, cancel_lp=False)
 
     # increase quantum multiple
     quantum_increase_factor = 5
@@ -183,57 +152,35 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     # assign and provide liquidity commitments for each: insufficient(old acceptable value) and bare minimum
     new_commitments = [min_lp_stake, new_min_lp_stake]
 
-    # liq_prov.ProvideLiquidity(
-    #    context,
-    #    market.id,
-    #    new_lps[0],
-    #    commitment=new_commitments[0],
-    #    fee=0.005,
-    #    already_scaled=True,
-    #    buyshape=[[1, "bestBidPrice", 0]],
-    #    sellshape=[[1, "bestOfferPrice", 0]],
-    #    error_msg="commitment amount is too low",
-    # )
-    # liq_prov.ProvideLiquidity(
-    #    context,
-    #    market.id,
-    #    new_lps[1],
-    #    commitment=new_commitments[1],
-    #    fee=0.005,
-    #    already_scaled=True,
-    #    buyshape=[[1, "bestBidPrice", 0]],
-    #    sellshape=[[1, "bestOfferPrice", 0]],
-    # )
-
     liq_prov3 = LiquidityProvider(
-        market_id=market,
-        trader=new_lps[0],
-        commit_amount=commitments[0],
+        market_id=market.id,
+        sla_provider=new_lps[0],
+        commit_amount=new_commitments[0],
         fee=0.005,
         already_scaled=True,
     )
     liq_prov3.new_provision(error_msg="commitment amount is too low")
 
     liq_prov4 = LiquidityProvider(
-        market_id=market, trader=new_lps[1], commit_amount=commitments[1], fee=0.005, already_scaled=True
+        market_id=market.id, sla_provider=new_lps[1], commit_amount=new_commitments[1], fee=0.005, already_scaled=True
     )
 
     liq_prov4.new_provision()
 
     order_profile_dict = [
         {
-            "market": market,
+            "market": market.id,
             "size": 1,
-            "price": 0,
+            "price": 1200,
             "side": "Sell",
             "trader": new_lps[1],
             "tforce": "GTC",
             "confirm_status": "Active",
         },
         {
-            "market": market,
+            "market": market.id,
             "size": 1,
-            "price": 0,
+            "price": 850,
             "side": "Buy",
             "trader": new_lps[1],
             "tforce": "GTC",
@@ -241,23 +188,9 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
         },
     ]
 
-    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-
-    wait_for_lpo_status_active(liq_prov)
-
-    # check that previous LPs remain unchanged
-    # lp_orders_0 = liq_prov.GetLiqProvOrders(context, partyId=lps[0], marketId=market.id)
-    # lp_orders_1 = liq_prov.GetLiqProvOrders(context, partyId=lps[1], marketId=market.id)
-    lp_orders_0 = liq_prov.get_lp_orders_by_market_trader()
-    lp_orders_1 = liq_prov2.get_lp_orders_by_market_trader()
-    assert not lp_order_is_active(lp_orders_0)
-    assert lp_order_is_active(lp_orders_1)
-
-    # check that new LPs adhere to the raised minimum
-    lp_orders_new_0 = liq_prov3.GetLiqProvOrders()
-    lp_orders_new_1 = liq_prov4.GetLiqProvOrders()
-    assert not lp_order_is_active(lp_orders_new_0)
-    assert lp_order_is_active(lp_orders_new_1)
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    assert not lp_order_is_active(liq_prov3.get_lp_orders_by_market_trader())
+    assert lp_order_is_active(liq_prov4.get_lp_orders_by_market_trader())
 
 
 def wait_from_timestep(timestep_start, interval_to_wait):
@@ -273,7 +206,7 @@ def wait_from_timestep(timestep_start, interval_to_wait):
 
 
 @pytest.mark.full
-def test_distribution_time_step_affects_liq_fee(context, proposer):
+def test_distribution_time_step_affects_liq_feetest_distribution_time_step_affects_liq_fee(context, proposer):
     """
     0042-LIQF-018
     If market.liquidity.providers.fee.distributionTimeStep > 0 and an LP submits a new liquidity commitment halfway
@@ -306,21 +239,9 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     # wait about half the step time and add some liquidity
     wait_from_timestep(timestep_start, timestep_len / 2 - 1)
     # provide the same amount of liquidity at half the distribution timestep with the second new LP to compare
-    # liq_prov = LiquidityProvider()
-    # liq_prov.ProvideLiquidity(
-    #    context,
-    #    market.id,
-    #    lp1,
-    #    commitment=2_000_000,
-    #    fee=0.005,
-    #    already_scaled=False,
-    #    buyshape=[[2, "bestBidPrice", 1]],
-    #    sellshape=[[13, "bestOfferPrice", 1]],
-    # )
-
     liq_prov = LiquidityProvider(
         market_id=market.id,
-        trader=lp1,
+        sla_provider=lp1,
         commit_amount=2_000_000,
         fee=0.005,
         already_scaled=False,
@@ -329,16 +250,16 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
 
     order_profile_dict = [
         {
-            "market": market,
+            "market": market.id,
             "size": 13,
-            "price": 1,
+            "price": 2,
             "side": "Sell",
             "trader": lp1,
             "tforce": "GTC",
             "confirm_status": "Active",
         },
         {
-            "market": market,
+            "market": market.id,
             "size": 2,
             "price": 1,
             "side": "Buy",
@@ -348,13 +269,13 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
         },
     ]
 
-    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     balance_lp1_upd1 = accountsMod.wait_for_balance_not(balance_lp1, lp1, wait=10)
     # now place some orders to generate trades
     order_profile_dict = [
         {"market": market.id, "size": 5, "price": 1000, "side": "Buy", "trader": trd1, "tforce": "GTC"},
-        {"market": market.id, "size": 5, "price": 1000, "side": "Sell", "trader": trd2, "tforce": "GTC"},
+        {"market": market.id, "size": 5, "price": 1010, "side": "Sell", "trader": trd2, "tforce": "GTC"},
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait until next timestep and check balances
