@@ -3243,7 +3243,7 @@ def market(
 
     if marketKey in context:
         current_state = marketsTrading.get_market_state(context[marketKey])
-        create_new = True if not ["AUCTION", "CONTINUOUS"] in current_state else create_new
+        create_new = True if not any(map(current_state.__contains__, ["AUCTION", "CONTINUOUS"])) else create_new
 
     if not marketKey in context or create_new:
         if not asset_to_use in context:
@@ -3523,14 +3523,13 @@ class UpdateMarketStateProposal(Proposal):
         submit_price=True,
         closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
         enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
-        validTimeOffSec=PROPOSAL_BASE_TIME + 1,
         already_scaled=True,
+            **kwargs
     ):
         super().__init__()
         self.context = settings.context
         self.closeTimeOffset = closeTimeOffSec
         self.enactTimeOffset = enactTimeOffSec
-        self.valTimeOffset = validTimeOffSec
         self.market_id = market_id
         self.settle_price = settle_price
         self.update_type = update_type
@@ -3541,6 +3540,8 @@ class UpdateMarketStateProposal(Proposal):
         logging.info(f"Generate submission for {self.update_type=} for {self.market_id=}")
         sub = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + self.closeTimeOffset,
+                enactment_timestamp=calendar.timegm(time.gmtime()) + self.enactTimeOffset,
                 update_market_state=gov.UpdateMarketState(
                     changes=gov.UpdateMarketStateConfiguration(
                         market_id=self.market_id,
@@ -3553,7 +3554,7 @@ class UpdateMarketStateProposal(Proposal):
                 description="Market State Update",
             ),
         )
-        if self.submit_price:
+        if self.submit_price and self.update_type == "Terminate":
             if not self.already_scaled:
                 self.settle_price = marketsTrading.apply_market_precision(
                     market=self.market_id, price=self.settle_price

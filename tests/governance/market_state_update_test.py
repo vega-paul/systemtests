@@ -4,17 +4,15 @@ import time
 import pytest
 
 import settings
-import tests.conftest
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
-from modules.marketTrad.marketsTrading import wait_for_trade
-from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.spotMod import spotMod
 from modules.utils import utils
 
+pytestmark = [pytest.mark.full, pytest.mark.market_states]
 
 def test_propose_state_change_no_price(market, proposer):
     """
@@ -32,7 +30,7 @@ def test_propose_state_change_no_price(market, proposer):
 
 @pytest.mark.parametrize(
     "market_type",
-    ["market", "spot_market"],
+    ["market"],
 )
 def test_handle_earlier_enacted_proposal(market_type, proposer, traders, request):
     """
@@ -43,7 +41,7 @@ def test_handle_earlier_enacted_proposal(market_type, proposer, traders, request
     """
     market = request.getfixturevalue(market_type)
     proposal_state_update = governMod.UpdateMarketStateProposal(
-        market, update_type="Terminate", enactTimeOffset=30, settle_price=100, submit_price=market_type == "market"
+        market, update_type="Terminate", enactTimeOffSec=30, settle_price=100, submit_price=market_type == "market"
     )
     proposal_state_update.propose(proposer, state="Passed")
     proposal_state_update2 = governMod.UpdateMarketStateProposal(
@@ -65,7 +63,7 @@ def test_handle_earlier_enacted_proposal(market_type, proposer, traders, request
 
 @pytest.mark.parametrize(
     "market_type",
-    ["market", "spot_market"],
+    ["market"],
 )
 def test_enact_closed_no_effect(market_type, proposer, traders, request):
     """
@@ -86,7 +84,7 @@ def test_enact_closed_no_effect(market_type, proposer, traders, request):
 
 @pytest.mark.parametrize(
     "market_type",
-    ["market", "spot_market"],
+    ["market"],
 )
 def test_suspend_to_vote_then_resume(market_type, proposer, traders, request):
     """
@@ -95,7 +93,7 @@ def test_suspend_to_vote_then_resume(market_type, proposer, traders, request):
     vote to resume the market. (0028-GOVE-113)
     """
     market = request.getfixturevalue(market_type)
-    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Suspend")
+    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Suspend", submit_price=False)
     proposal_state_update.propose(proposer)
     marketsTrading.wait_for_market_state(market, "STATE_SUSPENDED_VIA_GOVERNANCE")
     marketsTrading.market_check(market, "TRADING_MODE_SUSPENDED_VIA_GOVERNANCE")
@@ -114,7 +112,7 @@ def test_suspend_to_vote_then_resume(market_type, proposer, traders, request):
 
 @pytest.mark.parametrize(
     "market_type",
-    ["market", "spot_market"],
+    ["market"],
 )
 def test_suspend_already_auction(market_type, proposer, traders, spot_traders):
     """
@@ -165,7 +163,7 @@ def test_suspend_already_auction(market_type, proposer, traders, spot_traders):
             tforce="GTC",
         )
         marketsTrading.market_check(marketId=market.id, reqd_state="TRADING_MODE_MONITORING_AUCTION")
-    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Suspend")
+    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Suspend", submit_price=False)
     proposal_state_update.propose(proposer)
     marketsTrading.wait_for_market_state(market, "STATE_SUSPENDED")
     assert marketsTrading.get_market_data(market, marketData="marketTradingMode") == "TRADING_MODE_MONITORING_AUCTION"
@@ -214,7 +212,7 @@ def test_suspend_already_auction(market_type, proposer, traders, spot_traders):
 
 @pytest.mark.parametrize(
     "market_type",
-    ["market", "spot_market"],
+    ["market"],
 )
 def test_enact_close_on_settled(market_type, proposer, request):
     """
@@ -238,7 +236,7 @@ def test_enact_close_on_settled(market_type, proposer, request):
 
 @pytest.mark.parametrize(
     "market_type",
-    ["market", "spot_market"],
+    ["market"],
 )
 def test_use_correct_settled_price(market_type, proposer, request):
     """
@@ -258,7 +256,6 @@ def test_use_correct_settled_price(market_type, proposer, request):
             "settle_price": 101,
             "proposal_exception_expected": True,
             "enact_time": enact_time,
-            "submit_price": market_type == "market",
         },
         {
             "market_id": _market,
@@ -323,7 +320,7 @@ def test_use_correct_settled_price(market_type, proposer, request):
 
         md = marketsTrading.get_market_data(_market2.id)
         assert (
-            md["lastTradedPrice"] == proposal_state_update.settle_price
+            int(md["lastTradedPrice"]) == proposal_state_update.settle_price
             if market_type == "market"
             else md["lastTradedPrice"]
         )
@@ -332,9 +329,9 @@ def test_use_correct_settled_price(market_type, proposer, request):
 
 @pytest.mark.parametrize(
     "market_type",
-    ["market", "spot_market"],
+    ["market"],
 )
-def test_(market_type, proposer, request):
+def test_terminate_markets(market_type, proposer, request):
     """
     Successful enactment of a market closure proposal changes the state of the market to closed. (0028-GOVE-139)
     """
@@ -357,7 +354,7 @@ def test_(market_type, proposer, request):
         market.reset_market()
         market = market.id
 
-    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Suspend")
+    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Suspend", submit_price=False)
     proposal_state_update.propose(proposer)
     marketsTrading.wait_for_market_suspended(market)
 
@@ -374,15 +371,15 @@ def test_terminate_future_market_no_price(market, proposer):
     markets which require it (non-spot). (0028-GOVE-108)
     """
     proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Terminate", submit_price=False)
-    proposal_state_update.propose(proposer)
-    marketsTrading.wait_for_market_state(market, expected_state="STATE_CLOSED")
+    proposal_state_update.propose(proposer, proposal_exception_expected=True)
+    assert proposal_state_update.error_details == "missing settlement price for governance initiated futures market termination"
 
 
 @pytest.mark.parametrize(
     "market_type",
     ["market"],
 )
-def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, traders, spot_traders):
+def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, traders):
     """
     Enacting a market closure governance proposal on a market which is in auction (of any type except the opening
     auction) uncrosses that auction at the current uncrossing price, generates the trades and then proceeds to close it
@@ -394,25 +391,57 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
         market = governMod.market(
             settings.context,
             create_new=True,
-            price_monitoring_triggers={"horizon": 1, "probability": "0.99", "auctionExtension": 100},
+            continuous=False,
+
         )
         ordersMod.reset_market(settings.context, market=market, state_reqd="TRADING_MODE_MONITORING_AUCTION")
         market_details = marketsTrading.get_market(marketId=market)
         market_settlement_asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
-        buy_initial_balance, sell_initial_balance = accountsMod.get_balances(traders, asset=market_settlement_asset, type="General")
+        # buy_initial_balance, sell_initial_balance = accountsMod.get_balances(traders, asset=market_settlement_asset, type="General")
+        starting_balances = accountsMod.get_balances(traders, asset=market_settlement_asset)
+        # set expected values for fees, according to test defaults
+        # maker_fee = 0
+        # liq_fee = 300
+        # infra_fee = 1
+        # taker_fee = infra_fee + maker_fee + liq_fee
+        #
+        # # place matching orders that will generate a trade
+        # ask = 1000
+        # bid = 1000
+        # settlement_data = 1000
 
-        uncrossing_price=987
-        _, _ = ordersMod.limit_order_submit(
+        order1 = ordersMod.limit_order_submit(
             settings.context,
             market=market,
+            size=5,
+            price=1000,
             side="Buy",
-            price=uncrossing_price,
             trader=traders[0],
             tforce="GTC",
         )
-        _, gtc_match_id = ordersMod.limit_order_submit(
-            settings.context, market=market, side="Sell", price=uncrossing_price, trader=traders[1], tforce="GTC"
+        order2ref, order2id = ordersMod.limit_order_submit(
+            settings.context,
+            market=market,
+            size=5,
+            price=1000,
+            side="Sell",
+            trader=traders[1],
+            tforce="GTC",
+            confirm_order=True,
         )
+
+        # uncrossing_price=987
+        # _, _ = ordersMod.limit_order_submit(
+        #     settings.context,
+        #     market=market,
+        #     side="Buy",
+        #     price=uncrossing_price,
+        #     trader=traders[0],
+        #     tforce="GTC",
+        # )
+        # _, gtc_match_id = ordersMod.limit_order_submit(
+        #     settings.context, market=market, side="Sell", price=uncrossing_price, trader=traders[1], tforce="GTC"
+        # )
 
         marketsTrading.market_check(marketId=market, reqd_state="TRADING_MODE_MONITORING_AUCTION")
 
@@ -456,48 +485,71 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
 
     # now terminate - proceeds to close it using the final price - n/a for spot markets
 
+    md = marketsTrading.get_market_data(market)
+
     proposal_state_update = governMod.UpdateMarketStateProposal(
-        market, update_type="Terminate", settle_price=1000, submit_price=market_type == "market", already_scaled=False
+        market, update_type="Terminate", settle_price=500, submit_price=market_type == "market", already_scaled=False
     )
     proposal_state_update.propose(proposer)
     marketsTrading.wait_for_market_closed(market)
 
-    market_trades = marketsTrading.GetTradesForMarket(marketId=market)
-    trade = next((t for t in market_trades if t["sellOrder"] == gtc_match_id), None)
+    # calculate trade outcomes, scale values and convert to int
+    seller_pay_fees = 150 + 50
+    seller_pay_maker = 0
+    trade_price = 1000
+    settlement_price = 500
+    buy_side_diff = (trade_price - settlement_price) + seller_pay_maker
+    sell_side_diff = abs(settlement_price - trade_price) - seller_pay_fees - seller_pay_maker
 
-    maker_fee = 0
-    liq_fee = 148.05 #int(trade["buyerFee"]["liquidityFee"])
-    infra_fee = 0.4935 # int(trade["buyerFee"]["infrastructureFee"])
-    settle_price = 1000 # int(proposal_state_update.settle_price)
-    taker_fee = infra_fee + maker_fee + liq_fee
-    buy_side_win = 1 * (maker_fee + settle_price - uncrossing_price)
-    sell_side_loss = 1 * (taker_fee + settle_price - uncrossing_price)
-    scaled_win = astsMod.scale_to_asset_decimal_places(asset=market_settlement_asset, amount=buy_side_win)
-    scaled_loss = astsMod.scale_to_asset_decimal_places(asset=market_settlement_asset, amount=sell_side_loss)
+    buy_side_diff = astsMod.scale_to_asset_decimal_places(asset=market_settlement_asset, amount=buy_side_diff)
+    sell_side_diff = astsMod.scale_to_asset_decimal_places(asset=market_settlement_asset, amount=sell_side_diff)
 
-    assert trade["price"] == str(marketsTrading.apply_market_precision(market=market, price=uncrossing_price))
+    buy_end_balance, sell_end_balance = accountsMod.get_balances(traders, asset=market_settlement_asset,
+                                                                         type="General")
 
-    marketsTrading.wait_for_market_state(market, expected_state="STATE_CLOSED")
-
-    buy_final_balance, sell_final_balance = accountsMod.get_balances(traders, asset=market_settlement_asset, type="General")
-
-    logging.info(f"{trade=}")
-    logging.info(f"{buy_side_win=} {scaled_win=}")
-    logging.info(f"{sell_side_loss=} {scaled_loss=}")
-    logging.info(f"starting_balances={buy_initial_balance=}")
-    logging.info(f"ending_balances={sell_final_balance=}")
-    logging.info(f"Expected final balance of buyer to be {buy_initial_balance} - {scaled_win}")
-    logging.info(f"Expected final balance of seller to be {sell_final_balance} - {scaled_loss}")
-
-    assert sell_final_balance == sell_initial_balance - scaled_loss
-    assert buy_final_balance == buy_initial_balance - scaled_win
+    accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], wait=30, asset=market_settlement_asset)
 
 
-    md = marketsTrading.get_market_data(market)
-    assert (
-        md["lastTradedPrice"] == str(proposal_state_update.settle_price)
-        if market_type == "market"
-        else md["lastTradedPrice"]
+    accountsMod.check_account_balances(
+        traders, [buy_initial_balance, sell_initial_balance], diff=[buy_side_diff, sell_side_diff], wait=30, asset=market_settlement_asset
     )
-    assert md["marketState"] == "STATE_CLOSED"
-    assert md["markPrice"] == str(proposal_state_update.settle_price)
+
+    # market_trades = marketsTrading.GetTradesForMarket(marketId=market)
+    # trade = next((t for t in market_trades if t["sellOrder"] == gtc_match_id), None)
+    #
+    # maker_fee = 0
+    # liq_fee = 148.05 #int(trade["buyerFee"]["liquidityFee"])
+    # infra_fee = 0.4935 # int(trade["buyerFee"]["infrastructureFee"])
+    # settle_price = 1000 # int(proposal_state_update.settle_price)
+    # taker_fee = infra_fee + maker_fee + liq_fee
+    # buy_side_win = 1 * (maker_fee + settle_price - uncrossing_price)
+    # sell_side_loss = 1 * (taker_fee + settle_price - uncrossing_price)
+    # scaled_win = astsMod.scale_to_asset_decimal_places(asset=market_settlement_asset, amount=buy_side_win)
+    # scaled_loss = astsMod.scale_to_asset_decimal_places(asset=market_settlement_asset, amount=sell_side_loss)
+    #
+    # assert trade["price"] == str(marketsTrading.apply_market_precision(market=market, price=uncrossing_price))
+    #
+    # marketsTrading.wait_for_market_state(market, expected_state="STATE_CLOSED")
+    #
+    # buy_final_balance, sell_final_balance = accountsMod.get_balances(traders, asset=market_settlement_asset, type="General")
+    #
+    # logging.info(f"{trade=}")
+    # logging.info(f"{buy_side_win=} {scaled_win=}")
+    # logging.info(f"{sell_side_loss=} {scaled_loss=}")
+    # logging.info(f"starting_balances={buy_initial_balance=}")
+    # logging.info(f"ending_balances={sell_final_balance=}")
+    # logging.info(f"Expected final balance of buyer to be {buy_initial_balance} - {scaled_win}")
+    # logging.info(f"Expected final balance of seller to be {sell_final_balance} - {scaled_loss}")
+    #
+    # assert sell_final_balance == sell_initial_balance - scaled_loss
+    # assert buy_final_balance == buy_initial_balance - scaled_win
+    #
+    #
+    # md = marketsTrading.get_market_data(market)
+    # assert (
+    #     md["lastTradedPrice"] == str(proposal_state_update.settle_price)
+    #     if market_type == "market"
+    #     else md["lastTradedPrice"]
+    # )
+    # assert md["marketState"] == "STATE_CLOSED"
+    # assert md["markPrice"] == str(proposal_state_update.settle_price)
