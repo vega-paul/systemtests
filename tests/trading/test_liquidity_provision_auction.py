@@ -105,8 +105,8 @@ def test_open_auction_liquidity_provider_increase_commitment(test_auction_market
     lp.amend_provision(commit_amount=increase_commitment, fee=0.15)
 
     increased_commitment_lp_data = lp.get_lps_by_market_trader()
-    actual_commitment_amount2 = increased_commitment_lp_data[0]["node"]["commitmentAmount"]
-    assert increase_commitment == Decimal(actual_commitment_amount2)
+    actual_commitment_amount = increased_commitment_lp_data[0]["node"]["commitmentAmount"]
+    assert increase_commitment == Decimal(actual_commitment_amount)
 
     # bond account will match the new commitment
     accountsMod.wait_for_balances_to_equal([lp_trader], [(lp_bond_acct_balance[0] + delta)], "Bond", asset_id)
