@@ -954,7 +954,7 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(
     )
     _transfer_top_up.propose(proposer)
 
-    # wait until recurring transfers starts then fund the reward account with 55
+    # wait until recurring transfers starts then fund the reward account with 123456789012345678
     started_recurring = False
     timeout = 60
     events = []
@@ -966,7 +966,6 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(
         if len(events) > 0:
             started_recurring = True
 
-    current_balance1 = rewardMod.get_api_asset_reward_pool(asset_id=settings.context["gov_transfer_asset"])
     assert len(events) == 1
     logging.info(f"Recurring transfer started - now top up source")
 
@@ -980,8 +979,6 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(
     )
     reward_transfer.transfer_to_reward_account(confirm_transfer=False)
     reward_transfer.transfer_verify(txHash=reward_transfer.txHash)
-
-    current_balance2 = rewardMod.get_api_asset_reward_pool(asset_id=settings.context["gov_transfer_asset"])
 
     _transfer_top_up.confirm_recurring_epochs()
     _transfer_top_up.confirm_transfer_persisted()
