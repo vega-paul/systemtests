@@ -280,7 +280,7 @@ class Transfers:
         else:
             str_balance = str(balance)
 
-        str_balance = str(balance)
+        str_balance = str(str_balance)
         if market_id is None:
             search_list = [account_type, str_balance, asset_id]
         else:
@@ -310,7 +310,9 @@ class Transfers:
         amount = astsMod.scale_to_asset_decimal_places(asset=asset_id, amount=amount)
         self.transfer_amount = int(part / total_parts * amount)
 
-    def transfer_to_reward_account(self, reward_market_list=None, asset_for_metric=None, failure_expected=False):
+    def transfer_to_reward_account(
+        self, reward_market_list=None, asset_for_metric=None, failure_expected=False, confirm_transfer=True
+    ):
         if not self.already_scaled:
             self.transfer_amount = astsMod.scale_to_asset_decimal_places(
                 asset=self.transfer_asset, amount=self.transfer_amount
@@ -319,13 +321,14 @@ class Transfers:
         if self.recurring is False:
             self.transfer_oneoff()
             # If one off transfer to reward accounts , they will NOT have the market ID
-            self.check_account_balance_from_events(
-                event_type="Account",
-                market_id=self.transfer_market,
-                account_type=self.transfer_to_account_type,
-                balance=self.transfer_amount,
-                asset_id=self.transfer_asset,
-            )
+            if confirm_transfer:
+                self.check_account_balance_from_events(
+                    event_type="Account",
+                    market_id=self.transfer_market,
+                    account_type=self.transfer_to_account_type,
+                    balance=self.transfer_amount,
+                    asset_id=self.transfer_asset,
+                )
         else:
             if asset_for_metric is None:
                 asset_for_metric = self.context["AssetID"]
@@ -424,3 +427,10 @@ def wait_for_tranfers_done(transfer_ids, timeout=60):
     assert all_done, f"Did not find all transfers to reach STATUS_DONE, outstanding {transfer_ids}"
     now = time.time()
     logging.info(f"Found all correct transfers in {[now - start]}secs")
+
+
+def scan_for_transfers_by_id_status(transfer_id, status, amount, rows_reqd=None):
+    transfer_events = utils.scan_events(
+        busEventTypeDict.get("Transfer")["Name"], search_list=[transfer_id, status, str(amount)], rows_reqd=rows_reqd
+    )
+    return transfer_events
