@@ -204,11 +204,9 @@ class LiquidityProvider:
         submission = cmd.LiquidityProvisionCancellation(market_id=self.market_id)
         req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
         self.cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.sla_provider, req)
-        logging.info(f"Cancel liquidity provision response is: {self.cancel_prov_wallet_response=} ")
-
+        logging.info(f"Cancel liquidity provision response is: {self.cancel_prov_wallet_response=}")
         walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
 
-        ordersMod.cancel_traders_orders(self._context, [self.sla_provider])
 
     def amend_provision(
         self,

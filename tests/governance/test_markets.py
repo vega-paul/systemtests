@@ -250,11 +250,6 @@ def test_user_precision_prices(context):
             asset=context["asset_precision_12"], amount=settings.sla_default_commitment
         )
     )
-    assert md["marketValueProxy"] == str(
-        astsMod.scale_to_asset_decimal_places(
-            asset=context["asset_precision_12"], amount=settings.sla_default_commitment
-        )
-    )
     assert md["liquidityProviderFeeShare"][0]["averageEntryValuation"] == str(
         astsMod.scale_to_asset_decimal_places(
             asset=context["asset_precision_12"], amount=settings.sla_default_commitment

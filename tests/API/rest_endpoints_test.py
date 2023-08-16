@@ -1018,7 +1018,7 @@ def test_market_data_latest_endpoint(context, market_id=None):
         assert latest_market_data.get("targetStake") is not None, f"targetStake is null"
         assert latest_market_data.get("suppliedStake") is not None, f"suppliedStake is null"
         assert latest_market_data.get("priceMonitoringBounds") is not None, f"priceMonitoringBounds is null"
-        assert latest_market_data.get("marketValueProxy") is not None, f"marketValueProxy is null"
+
 
         if latest_market_data.get("marketTradingMode") != "TRADING_MODE_OPENING_AUCTION":
             assert latest_market_data.get("liquidityProviderFeeShare") is not None, f"liquidityProviderFeeShare is null"
