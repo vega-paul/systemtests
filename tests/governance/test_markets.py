@@ -14,6 +14,7 @@ from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.govMod import governMod
 from modules.govMod.governMod import Market, Asset
 from modules.orderMod import ordersMod
+from modules.rewardMod import rewardMod
 from modules.vegacapsule.network import Network
 from settings import busEventTypeDict, INVALID_TEST_ASSET_ID
 from modules.apiMod import apiMod
@@ -1237,3 +1238,62 @@ def test_successor_markets_snapshots(context, proposer, new_node_generator):
     # Renable assert after https://github.com/vegaprotocol/vega/issues/8972
     # assert marketsTrading.get_market(parent.id)["successorMarketId"] == child.id
     Network.node_up(new_node, target_block_height=int(networkMod.get_api_statistics().statistics.block_height))
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+@pytest.mark.successor_markets
+def test_can_transfer_from_parent_to_child_insurance_pool(context, proposer, asset, traders):
+    """
+    0028-GOVE-093 - For successor markets we allow transfer between Market insurance pool account of parent market to Market insurance pool account of child market
+    """
+
+    # Create parent and child. Get both into continuous trading.
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+    ordersMod.reset_market(context, parent.id)
+    child = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child.propose(proposer)
+    ordersMod.reset_market(context, child.id, asset_to_use="asset_precision_12")
+
+    # Transfer to parent insurance pool. Must go via reward pool since direct transfer is invalid.
+    rewardMod.fund_global_reward_account(
+        context=settings.context,
+        token_amount=1,
+        asset_id=asset,
+        from_account=traders[0],
+    )
+    _transfer = governMod.GovernanceTransfer(
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=parent.id,
+        asset_id=asset,
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - int(_transfer.calc_transfer_amount)
+    assert post_destination_balance == _transfer.pre_destination_balance + int(_transfer.calc_transfer_amount)
+
+    # now transfer back to insurance
+
+    _transfer = governMod.GovernanceTransfer(
+        source_type="Insurance",
+        source=parent.id,
+        destination_type="Insurance",
+        destination=child.id,
+        asset_id=asset,
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount

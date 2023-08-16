@@ -723,6 +723,7 @@ def fund_global_reward_account(context, token_amount=None, asset_id=None, from_a
     )
 
     transfer_response = transfers.transfer_oneoff()
+    assert "txHash" in transfer_response
 
     # Check for Balances after Transfer
     now = time.time()
