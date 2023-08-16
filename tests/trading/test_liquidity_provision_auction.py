@@ -112,4 +112,4 @@ def test_open_auction_liquidity_provider_increase_commitment(test_auction_market
     accountsMod.wait_for_balances_to_equal([lp_trader], [(lp_bond_acct_balance[0] + delta)], "Bond", asset_id)
     # excess funds from bond account are transferred to general account
     # given that the general account has retained its balance after epoch we can assume no fees have been taken
-    accountsMod.wait_for_balances_to_equal([lp_trader], [(lp_general_acct_balance[0] - +delta)], "General", asset_id)
+    accountsMod.wait_for_balances_to_equal([lp_trader], [(lp_general_acct_balance[0] - delta)], "General", asset_id)
