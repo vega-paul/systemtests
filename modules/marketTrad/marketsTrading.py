@@ -795,8 +795,6 @@ def CheckMarketData(
             assert int(data["suppliedStake"]) == int(sstake)
         if tstake:
             assert int(data["targetStake"]) == int(tstake)
-        if mvalproxy:
-            assert int(data["marketValueProxy"]) == int(mvalproxy)
         if state:
             assert data["marketTradingMode"] == tradingModeDict.get(state)["Name"]
         if status:
@@ -1800,7 +1798,6 @@ def check_market_response_elements(market_data=None):
     assert "extensionTrigger" in market_data
     assert "targetStake" in market_data
     assert "suppliedStake" in market_data
-    assert "marketValueProxy" in market_data
     assert "liquidityProviderFeeShare" in market_data
     assert "party" in market_data["liquidityProviderFeeShare"][0]
     assert "equityLikeShare" in market_data["liquidityProviderFeeShare"][0]
@@ -1983,7 +1980,7 @@ def traders(
         )
     # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
 
-    assert len(asset_to_deposit) < 20, f"Are you using an asset_id here?"
+    assert asset_to_deposit is None or len(asset_to_deposit) < 20, f"Are you using an asset_id here?"
     new_trader_set = new_trader_set
     deposit = deposit and not USE_CACHE
     if deposit is False:
