@@ -296,3 +296,4 @@
 - [2461](https://github.com/vegaprotocol/system-tests/pull/2461) - Single oracle class handling all combinations using `DataSource` class for building the specifications
 - [2477](https://github.com/vegaprotocol/system-tests/pull/2477) - Ethereum oracle test for `0082-ETHD-022`
 - [2493](https://github.com/vegaprotocol/system-tests/pull/2493) - Ethereum oracle test for `0082-ETHD-024`
+- [2488](https://github.com/vegaprotocol/system-tests/pull/2488) - add test for `0044-LIME-050`
