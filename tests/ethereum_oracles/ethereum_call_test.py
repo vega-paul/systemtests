@@ -297,10 +297,10 @@ def test_ethereum_oracle_confirmation_heights(proposer):
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
     """
-    0082-ETHD-017 - New network parameter - ethereum.oracles.enabled.
-    Setting this to 0 should NOT allow market creation and market updates with ethereum oracles.
-    0082-ETHD-018 - New network parameter - ethereum.oracles.enabled. Setting this to 1 should allow market
-    creation amd market updates with ethereum oracles.
+    New network parameter - ethereum.oracles.enabled. Setting this to 0
+    should NOT allow market creation and market updates with ethereum oracles. (0082-ETHD-028)
+    New network parameter - ethereum.oracles.enabled. Setting this to 1
+    should allow market creation amd market updates with ethereum oracles. (0082-ETHD-029)
     """
     context = settings.context
     governMod.param_change(context, "ethereum.oracles.enabled", "0")
