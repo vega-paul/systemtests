@@ -2985,6 +2985,8 @@ def add_and_wait_for_datanode(
         elif datanode_start_block == "FROM_INVALID_SEGMENT":
             invalid_history_segment = "QmdyEP2Jk5DJRyQDJfsGQ3tLuBiTLnUKToR4UxKwJXg6b7"
             update_datanode_configs(datanode=datanode, to_segment=invalid_history_segment, fetch_timeout="1m0s")
+        else:
+            raise AssertionError(f"Invalid datanode_start_block specified.")
 
         if not enable_network_history:
             update_datanode_configs(datanode=datanode, enable_network_history=enable_network_history)
@@ -3008,6 +3010,8 @@ def add_and_wait_for_datanode(
             datanode.start()
 
         # Add the new datanode to context to be removed from the network at the end of the test
+        if "restored_datanodes" not in context:
+            context["restored_datanodes"] = []
         context["restored_datanodes"].append(datanode.get_name())
 
         # Wait for the datanode to start successfully

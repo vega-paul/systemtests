@@ -56,14 +56,9 @@ def dehistory_test_setup(context, pull_selectors):
 
 
 @pytest.fixture(scope="function", autouse=True)
-def datanode_test_setup(context):
+def datanode_test_setup(context, clean_up_restored_datanodes):
     logging.info("Nothing to do here!!!")
     yield
-    # Remove the nodes after each test
-    for node in Network.list_nodes("full"):
-        if node.get_name() in context["restored_datanodes"]:
-            Network.remove_node(node=node)
-            logging.info(f"Full node removed {node.get_name()}")
     # Once the nodes are removed, wait for the golden node to produce a new history segment
     utils.wait_for_new_snapshot()
     # Cancel the stop orders if any
