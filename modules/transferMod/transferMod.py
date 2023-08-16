@@ -280,7 +280,6 @@ class Transfers:
         else:
             str_balance = str(balance)
 
-        str_balance = str(str_balance)
         if market_id is None:
             search_list = [account_type, str_balance, asset_id]
         else:
