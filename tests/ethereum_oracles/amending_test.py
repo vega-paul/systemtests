@@ -73,6 +73,9 @@ def test_ethereum_oracle_amending_datasources_type(proposer):
         data_sources=ds,
     ).propose(proposer, state="Enacted")
 
+    # After the market update , first make sure the market is still active
+    marketsTrading.wait_for_market_state(market_id=market.id, expected_state="STATE_ACTIVE", wait_timeout=True)
+
     # market should have the same spec id for settlement, but new id for termination
     new_spec_ids = ds_ids(market)
     assert new_spec_ids.settlement == initial_spec_ids.settlement
