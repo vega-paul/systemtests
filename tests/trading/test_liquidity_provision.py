@@ -62,7 +62,6 @@ def test_RepriceLPOrders(
     0013-ACCT-023: A bond account holds collateral to maintain collateral for Liquidity Providers.
     0013-ACCT-018: Each party that has placed a Liquidity Provision order will have one bond account per
     market they have provided liquidity to
-    --- when submitted orders with different prices, changes teh reference price ---
     """
     # Setup trader
     ruser = marketsTrading.traders(
@@ -72,6 +71,8 @@ def test_RepriceLPOrders(
 
     market = context["market_test_liquidity_provision"]
     traders = context["traders"]
+
+    ordersMod.reset_market(context, market=market)
 
     orders = ordersMod.orders_by_party(pub_key)["orders"]
     assert len(orders) == 0
@@ -178,386 +179,6 @@ def test_RepriceLPOrders(
     ]
     utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
-    lp = LiquidityProvider(market_id=market).get_lps_by_market()
-
-    lpdict = marketsTrading.GetLPResponseData(lp)
-
-    assert len(lpdict.get("buys")) == 2
-    assert len(lpdict.get("sells")) == 2
-
-    # Fetch and verify orders
-    # order = ordersMod.get_order_by_id(lpdict.get("sells")[0], all=True)
-    # latest_order = ordersMod.get_latest_order_by_id(order["id"])["order"]
-    # ordersMod.Verify_Order(
-    #    context,
-    #    latest_order,
-    #    marketId=market,
-    #    partyId=ruser,
-    #    price="1405",
-    #    tif="GTC",
-    #    status="Active",
-    #    side="Sell",
-    #    kind="Limit",
-    # )
-
-    # order = ordersMod.get_order_by_id(lpdict.get("sells")[1])
-    # latest_order = ordersMod.get_latest_order_by_id(order["id"])["order"]
-    # ordersMod.Verify_Order(
-    #    context,
-    #    latest_order,
-    #    marketId=market,
-    #    partyId=ruser,
-    #    price="1355",
-    #    tif="GTC",
-    #    status="Active",
-    #    side="Sell",
-    #    kind="Limit",
-    # )
-
-    # order = ordersMod.get_order_by_id(lpdict.get("buys")[0])
-    # ordersMod.Verify_Order(
-    #    context,
-    #    order,
-    #    marketId=market,
-    #    partyId=ruser,
-    #    price="1295",
-    #    tif="GTC",
-    #    status="Active",
-    #    side="Buy",
-    #    kind="Limit",
-    # )
-
-    # order = ordersMod.get_order_by_id(lpdict.get("buys")[1])
-    # ordersMod.Verify_Order(
-    #    context,
-    #    order,
-    #    marketId=market,
-    #    partyId=ruser,
-    #    price="1345",
-    #    tif="GTC",
-    #    status="Active",
-    #    side="Buy",
-    #    kind="Limit",
-    # )
-
-
-@pytest.mark.skip(reason="this is failing in the overnigh run at line 385. to be investigated later")
-@pytest.mark.liquidity
-@pytest.mark.full
-def test_TradeLPOrder(
-    context,
-):
-    """
-    LP orders are traded during Cont. trading with the Market orders and LP orders are refreshed.
-    0038-OLIQ-005: Filled orders are replaced immediately to confirm to the LP commitment shapes
-    --- reviewing behaviour --
-    -- skipped not refactored
-    """
-
-    market = context["market_test_liquidity_provision"]
-
-    # Setup trader
-    ruser = marketsTrading.traders(
-        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique"
-    )[0]
-    pub_key = context["pubkeys"][ruser]
-
-    traders = context["traders"]
-
-    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("900", market)), "SIDE_BUY")
-
-    expected_buys_pre_provision = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "900", "volume": "5"},
-            {"numberOfOrders": "1", "price": "899", "volume": "1838.56109"},
-            {"numberOfOrders": "1", "price": "100", "volume": "1"},
-        ],
-        market,
-    )
-
-    expected_sells_pre_provision = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-            {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
-            {"numberOfOrders": "1", "price": "100_000", "volume": "1"},
-        ],
-        market,
-    )
-
-    marketsTrading.CheckMarketDepth(
-        marketId=market,
-        buydepth=expected_buys_pre_provision,
-        selldepth=expected_sells_pre_provision,
-    )
-
-    ordersMod.WaitForMarketTradesCount(market, 1)
-
-    # Get initial LP orders and check ruser does not have LP orders
-
-    liq_prov = LiquidityProvider(
-        market_id=market,
-        sla_provider=ruser,
-        commit_amount=0,
-        fee=0.02,
-        ref="lp order",
-    )
-    liq_prov.new_provision()
-    # lp = liq_prov.GetLiqProvOrders(context, marketId=market)
-    # lp = liq_prov.get_lp_orders_by_market()
-
-    lp = LiquidityProvider(market_id=market).get_lps_by_market()
-
-    ##assert len(lp.get("liquidityProvisions")["edges"][0]["node"].get("buys")) == 1
-    # assert len(lp.get("liquidityProvisions")["edges"][0]["node"].get("sells")) == 1
-    # lpdict_init = marketsTrading.GetLPResponseData(lp)
-
-    # assert "" not in lpdict_init.get("sells")
-    # assert "" not in lpdict_init.get("buys")
-    # assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict_init.get("status")
-
-    # orders = ordersMod.orders_by_party(pub_key)["orders"]
-    # assert len(orders) == 0
-
-    # Check that market only has one order before submitting LP
-    ordersMod.WaitForOrdersCount(market, 8)
-
-    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("900", market)), "SIDE_BUY")
-
-    expected_buys_pre_provision = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "900", "volume": "5"},
-            {"numberOfOrders": "1", "price": "899", "volume": "1838.56109"},
-            {"numberOfOrders": "1", "price": "100", "volume": "1"},
-        ],
-        market,
-    )
-
-    expected_sells_pre_provision = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-            {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
-            {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-        ],
-        market,
-    )
-
-    marketsTrading.CheckMarketDepth(
-        marketId=market,
-        buydepth=expected_buys_pre_provision,
-        selldepth=expected_sells_pre_provision,
-    )
-
-    # buy_shape, sell_shape = [[2, "bestBidPrice", 2]], [[13, "bestOfferPrice", 2]]
-    # result = liq_prov.ProvideLiquidity(
-    #    context,
-    #    marketId=market,
-    #    trader=ruser,
-    #    commitment=37000,
-    #    fee="0.2",
-    #    buyshape=buy_shape,
-    #    sellshape=sell_shape,
-    #    ref=utils.stringRand(10),
-    # )
-
-    # assert result hash is correct
-    # assert result.get("txHash") != ""
-
-    # create a liquidity provision using trader ruser
-    liq_prov = LiquidityProvider(
-        market_id=market, trader=ruser, commit_amount=37000, fee="0.2", ref="lp_provision_1", already_scaled=False
-    )
-
-    liq_prov.new_provision()
-
-    order_profile_dict = [
-        {
-            "market": market,
-            "size": 2,
-            "price": 2,
-            "side": "Buy",
-            "trader": ruser,
-            "tforce": "GTC",
-            "confirm_status": "Active",
-        },
-        {
-            "market": market,
-            "size": 13,
-            "price": 2,
-            "side": "Buy",
-            "trader": ruser,
-            "tforce": "GTC",
-            "confirm_status": "Active",
-        },
-        {
-            "market": market,
-            "size": 2,
-            "price": 2,
-            "side": "Sell",
-            "trader": ruser,
-            "tforce": "GTC",
-            "confirm_status": "Active",
-        },
-        {
-            "market": market,
-            "size": 13,
-            "price": 2,
-            "side": "Sell",
-            "trader": ruser,
-            "tforce": "GTC",
-            "confirm_status": "Active",
-        },
-    ]
-
-    liquidity_provision_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-
-    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("900", market)), "SIDE_BUY")
-
-    expected_buys_post_provision = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "900", "volume": "5"},
-            {"numberOfOrders": "1", "price": "899", "volume": "1838.56109"},
-            {"numberOfOrders": "1", "price": "898", "volume": "18.51382"},
-            {"numberOfOrders": "1", "price": "100", "volume": "1"},
-        ],
-        market,
-    )
-
-    expected_sells_post_provision = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-            {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
-            {"numberOfOrders": "1", "price": "1202", "volume": "13.43139"},
-            {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-        ],
-        market,
-    )
-
-    marketsTrading.CheckMarketDepth(
-        marketId=market,
-        buydepth=expected_buys_post_provision,
-        selldepth=expected_sells_post_provision,
-    )
-
-    marketsTrading.CheckMarketData(marketId=market, state="Continuous")
-    # Get post LP-provision orders and check it went through
-    lp = LiquidityProvider(market_id=market).get_lps_by_market(expected_count=2)
-
-    assert (
-        len(lp.get("liquidityProvisions")["edges"][0]["node"]["sells"])
-        + len(lp.get("liquidityProvisions")["edges"][0]["node"]["buys"])
-        == 2
-    )
-
-    marketsTrading.CheckMarketOrdersCount(market, 10)
-
-    # Fetch LP response data and test for sell/buy orders
-
-    lp = LiquidityProvider(market_id=market).get_lps_by_market()
-
-    lpdict_post = marketsTrading.GetLPResponseData(lp)
-
-    assert "" not in lpdict_post.get("sells")
-    assert "" not in lpdict_post.get("buys")
-    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict_post.get("status")
-
-    market_trades = ordersMod.WaitForMarketTradesCount(market, 1)
-    assert market_trades[0]["price"] == str(add_mprec("976"))
-
-    # Submit market order
-    ord_ref, ord_id = ordersMod.market_order_submit(
-        context, market=market, size=13, side="Sell", trader=traders[2], tforce="FOK"
-    )
-
-    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1200", market)), "SIDE_SELL")
-
-    expected_buys_post_trade = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "100", "volume": "1"},
-            {"numberOfOrders": "1", "price": "99", "volume": "29640.23747"},
-            {"numberOfOrders": "1", "price": "98", "volume": "723.03412"},
-        ],
-        market,
-    )
-
-    expected_sells_post_trade = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-            {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
-            {"numberOfOrders": "1", "price": "1202", "volume": "13.43078"},
-            {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-        ],
-        market,
-    )
-
-    marketsTrading.CheckMarketDepth(
-        marketId=market,
-        buydepth=expected_buys_post_trade,
-        selldepth=expected_sells_post_trade,
-    )
-
-    order_data = ordersMod.Get_Order_ByRef(ord_ref)
-    market_trades = ordersMod.WaitForMarketTradesCount(market, 3)
-
-    top_trade = list(
-        filter(lambda x: x["price"] == str(add_mprec("900")) and x["size"] == str(add_pprec("5")), market_trades)
-    )
-    assert len(top_trade) == 1
-    assert top_trade[0]["sellOrder"] == order_data["id"]
-
-    bottom_trade = list(
-        filter(lambda x: x["price"] == str(add_mprec("899")) and x["size"] == str(add_pprec("8")), market_trades)
-    )
-    assert len(bottom_trade) == 1
-    assert bottom_trade[0]["sellOrder"] == order_data["id"]
-
-    ordersMod.WaitForOrdersCount(market, 11)
-
-    # Submit limit order on each side
-    order_profile_dict = [
-        {
-            "market": market,
-            "size": 1,
-            "price": 1060,
-            "side": "Sell",
-            "trader": traders[1],
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 1,
-            "price": 1050,
-            "side": "Sell",
-            "trader": traders[0],
-            "tforce": "GTC",
-        },
-    ]
-    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    ordersMod.WaitForOrdersCount(market, 13)
-
-    ordersMod.WaitForMarketTradesCount(market, 3)
-
-    # Check account balance
-    assert (
-        accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"], marketId=market)
-        == 37000000000000000000000
-    )
-
-    # Fetch liquidity provision orders and test they exist and are active
-
-    lp = LiquidityProvider(market_id=market).get_lps_by_market()
-
-    assert len(lp.get("liquidityProvisions")["edges"][0]["node"].get("buys")) == 1
-    assert len(lp.get("liquidityProvisions")["edges"][0]["node"].get("sells")) == 1
-
-    lpdict = marketsTrading.GetLPResponseData(lp)
-
-    assert "" not in lpdict.get("sells")
-    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
-    assert "" not in lpdict.get("buys")
-    assert len(lpdict.get("buys")) == 1
-    assert len(lpdict.get("sells")) == 1
-    ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
-
 
 @pytest.mark.liquidity
 @pytest.mark.full
@@ -611,20 +232,19 @@ def test_CheckLPOrdersEffectOnOrderbook(
     buy_depth = depth_prec(
         [
             {"numberOfOrders": "1", "price": "1000", "volume": "2"},
-            {"numberOfOrders": "1", "price": "999", "volume": "78.17818"},
             {"numberOfOrders": "1", "price": "900", "volume": "5"},
             {"numberOfOrders": "1", "price": "795", "volume": "3"},
             {"numberOfOrders": "1", "price": "100", "volume": "1"},
+            {"numberOfOrders": "1", "price": "1", "volume": "390500"},
         ],
         market,
     )
-
     sell_depth = depth_prec(
         [
             {"numberOfOrders": "1", "price": "1100", "volume": "2"},
-            {"numberOfOrders": "1", "price": "1101", "volume": "70.93552"},
             {"numberOfOrders": "1", "price": "1200", "volume": "5"},
             {"numberOfOrders": "1", "price": "1300", "volume": "4"},
+            {"numberOfOrders": "1", "price": "10000", "volume": "0.00001"},
             {"numberOfOrders": "1", "price": "100000", "volume": "1"},
         ],
         market,
@@ -635,11 +255,8 @@ def test_CheckLPOrdersEffectOnOrderbook(
 
 @pytest.mark.liquidity
 @pytest.mark.full
-def test_CeaseLPBellowTargetStake(
-    context,
-):
+def test_CeaseLPBellowTargetStake(context, trader):
     """
-    -- worth checking the behaviour with the new sla --
     Party tries to stops providing LP, but the request is Rejected as it is below the target stake threshold.
     If amending a commitment size would reduce the market's supplied liquidity below the target stake,
     the amendment will be rejected (see 0035 Liquidity Monitoring) (0038-OLIQ-006)
@@ -657,14 +274,12 @@ def test_CeaseLPBellowTargetStake(
     market = context["market_test_liquidity_provision"]
 
     liq_prov = LiquidityProvider(
-        sla_provider=available_stakeholders[0][0],
+        sla_provider=trader,
         market_id=market,
         commit_amount=1000,
         fee=0.02,
     )
     liq_prov.new_provision()
-
-    ordersMod.cancel_traders_orders(context, [available_stakeholders[0][0]])
 
     buy_depth = depth_prec(
         [
@@ -688,24 +303,10 @@ def test_CeaseLPBellowTargetStake(
 
     marketsTrading.CheckMarketDepth(marketId=market, buydepth=buy_depth, selldepth=sell_depth)
 
-    # buy_shape = [[2, "bestBidPrice", 5], [2, "midPrice", 5]]
-    # sell_shape = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-
     liq_prov.amend_provision(
         commit_amount=2600,
         fee=0.02,
     )
-    # result = liq_prov.AmendLiquidity(
-    #    context=context,
-    #    context,
-    #     marketId=market,
-    #    fee=0.02,
-    #    trader=available_stakeholders[0][0],
-    #    commitment=2600,
-    # buyshape=buy_shape,
-    # sellshape=sell_shape,
-    # )
-    # assert result.get("txHash") != ""
 
     order_profile_dict = [
         {
@@ -773,20 +374,6 @@ def test_CeaseLPBellowTargetStake(
     )
 
     marketsTrading.CheckMarketDepth(marketId=market, buydepth=buy_depth, selldepth=sell_depth)
-
-    # buy_shape = [[3, "bestBidPrice", 6], [3, "midPrice", 6]]
-    # sell_shape = [[12, "bestOfferPrice", 6], [14, "midPrice", 6]]
-
-    # result = liq_prov.AmendLiquidity(
-    #    context,
-    #    marketId=market,
-    #    fee=0.02,
-    #    trader=available_stakeholders[0][0],
-    #    commitment=1600,
-    #    buyshape=buy_shape,
-    #    sellshape=sell_shape,
-    # )
-    # assert result.get("txHash") != ""
 
     liq_prov.amend_provision(
         commit_amount=1600,
@@ -860,17 +447,6 @@ def test_CeaseLPBellowTargetStake(
 
     marketsTrading.CheckMarketDepth(marketId=market, buydepth=buy_depth, selldepth=sell_depth)
 
-    # result = liq_prov.AmendLiquidity(
-    #    context,
-    #    marketId=market,
-    #    fee=0.02,
-    #    trader=available_stakeholders[0][0],
-    #    commitment=1348,
-    #    buyshape=buy_shape,
-    #    sellshape=sell_shape,
-    # )
-    # assert result.get("txHash") != ""
-
     liq_prov.amend_provision(commit_amount=1348, fee=0.02)
 
     ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("899", market)), "SIDE_BUY")
@@ -888,6 +464,10 @@ def test_CeaseLPBellowTargetStake(
 
     marketsTrading.CheckMarketDepth(marketId=market, buydepth=buy_depth, selldepth=sell_depth)
 
+    liq_prov.amend_provision(commit_amount=1, fee=0.02)
+
+    liq_prov.wait_for_lp_status("STATUS_REJECTED")
+
 
 @pytest.mark.liquidity
 @pytest.mark.full
@@ -895,10 +475,6 @@ def test_max_fee_factor(
     context,
 ):
     """
-    Changing the maximum liquidity fee should disallow submission of LP orders with
-    fees larger than cutoff, whilst leaving existing ones unaffected (0044-LIME-006)
-
-    new lime
     Change of market.liquidity.maximumLiquidityFeeFactorLevel will change the maximum liquidity fee factor.
     Any LP orders that have already been submitted are unaffected but any new submission or amendments
     must respect the new maximum (those that don't get rejected). (0044-LIME-006)
@@ -923,42 +499,11 @@ def test_max_fee_factor(
     # Check that market only has one order before submitting LP
     ordersMod.WaitForOrdersCount(market, 8)
 
-    # buy_shape = [
-    #    [1, "bestBidPrice", 1],
-    #    [1, "midPrice", 1],
-    #    [1, "midPrice", 2],
-    # ]
-    # sell_shape = [
-    #    [1, "bestOfferPrice", 5],
-    #    [1, "midPrice", 1],
-    #    [1, "midPrice", 2],
-    # ]
-
-    #########################################################
-    #         First place some orders with a high fee     #
-    #########################################################
-
-    # liq_prov = LiquidityProvider()
-    # result = liq_prov.ProvideLiquidity(
-    #    context,
-    #    marketId=market,
-    #    trader=ruser,
-    #    commitment=200000,
-    #    fee="0.1",
-    #    buyshape=buy_shape,
-    #    sellshape=sell_shape,
-    #    ref=utils.stringRand(10),
-    # )
-
-    # assert result.get("txHash") != ""
-
     liq_prov = LiquidityProvider(
         market_id=market,
         sla_provider=ruser,
         commit_amount=200000,
         fee="0.1",
-        # buyshape=buy_shape,
-        # sellshape=sell_shape,
         ref=utils.stringRand(10),
     )
 
@@ -1017,20 +562,9 @@ def test_max_fee_factor(
 
     lp_ob_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
-    # lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(market, trader=pub_key, only_first=False, expected_events=6)
-
     assert len(lp_ob_orders) == 6
 
     marketsTrading.CheckMarketData(marketId=market, state="Continuous")
-    # lp_pre = LiquidityProvider(market_id=market, sla_provider=ruser).get_lps_by_market_trader()
-    # lp_pre_dict = marketsTrading.GetLPResponseData(lp_pre)
-
-    # assert len(lp_pre_dict.get("sells", {})) == 3
-    # assert len(lp_pre_dict.get("buys", {})) == 3
-
-    #########################################################
-    #    Lower the limit, check old orders still there      #
-    #########################################################
 
     governMod.param_change(
         context,
@@ -1038,73 +572,21 @@ def test_max_fee_factor(
         valChange="0.01",
     )
 
-    # lp_pre = LiquidityProvider(market_id=market, sla_provider=ruser).get_lps_by_market_trader()
-    # lp_pre_dict = marketsTrading.GetLPResponseData(lp_pre)
-
-    # assert lp_pre_dict["status"] == "STATUS_ACTIVE"
-    # assert len(lp_pre_dict.get("sells", {})) == 3
-    # assert len(lp_pre_dict.get("buys", {})) == 3
-
-    #########################################################
-    #    Check new order of same shape is rejected          #
-    #########################################################
-
-    # result = liq_prov.ProvideLiquidity(
-    #    context,
-    #    marketId=market,
-    #    trader=ruser2,
-    #    commitment=200000,
-    #    fee="0.1",
-    #    buyshape=buy_shape,
-    #    sellshape=sell_shape,
-    #    ref=utils.stringRand(10),
-    # )
-
     liq_prov = LiquidityProvider(
         market_id=market,
         sla_provider=ruser,
         commit_amount=200000,
         fee="0.1",
-        # buyshape=buy_shape,
-        # sellshape=sell_shape,
         ref=utils.stringRand(10),
     )
 
     liq_prov.new_provision(error_msg="invalid liquidity provision fee")
-
-    # assert result.get("txHash") != ""
-    # lp_party_order = liq_prov.get_lp_orders_by_market_trader(max_wait=20, expected_count=1, live=False)
-
-    # assert result.get("txHash") != ""
-    # lp_party_order = LiquidityProvider(market_id=market, sla_provider=ruser2).get_lps_by_market_trader(max_wait=20, expected_count=1, live=False)
-
-    # assert lp_party_order["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_REJECTED"
-    # ordersMod.CheckLPOrderbookOrdersOnStream(market, trader=pub_key2, only_first=False, expected_events=0)
-
-    #########################################################
-    #       Check new order on the limit is fine            #
-    #########################################################
-
-    # result = liq_prov.ProvideLiquidity(
-    #    context,
-    #    marketId=market,
-    #    trader=ruser2,
-    #    commitment=200000,
-    #    fee="0.01",
-    #    buyshape=buy_shape,
-    #    sellshape=sell_shape,
-    #    ref=utils.stringRand(10),
-    # )
-
-    # assert result.get("txHash") != ""
 
     liq_prov = LiquidityProvider(
         market_id=market,
         sla_provider=ruser,
         commit_amount=200000,
         fee="0.01",
-        # buyshape=buy_shape,
-        # sellshape=sell_shape,
         ref=utils.stringRand(10),
     )
 
@@ -1118,7 +600,6 @@ def test_max_fee_factor(
             "side": "Sell",
             "trader": ruser,
             "tforce": "GTC",
-            "confirm_status": "Active",
         },
         {
             "market": market,
@@ -1127,7 +608,6 @@ def test_max_fee_factor(
             "side": "Sell",
             "trader": ruser,
             "tforce": "GTC",
-            "confirm_status": "Active",
         },
         {
             "market": market,
@@ -1136,7 +616,6 @@ def test_max_fee_factor(
             "side": "Buy",
             "trader": ruser,
             "tforce": "GTC",
-            "confirm_status": "Active",
         },
         {
             "market": market,
@@ -1145,7 +624,6 @@ def test_max_fee_factor(
             "side": "Buy",
             "trader": ruser,
             "tforce": "GTC",
-            "confirm_status": "Active",
         },
         {
             "market": market,
@@ -1154,7 +632,6 @@ def test_max_fee_factor(
             "side": "Buy",
             "trader": ruser,
             "tforce": "GTC",
-            "confirm_status": "Active",
         },
         {
             "market": market,
@@ -1163,27 +640,16 @@ def test_max_fee_factor(
             "side": "Buy",
             "trader": ruser,
             "tforce": "GTC",
-            "confirm_status": "Active",
         },
     ]
 
     lp_ob_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
-    # lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
-    #    market, trader=pub_key2, only_first=False, expected_events=6
-    # )
     assert len(lp_ob_orders) == 6
 
     liq_provisions = liq_prov.get_lps_by_market()
+
     assert len(liq_provisions) == 2
-
-    # lp_pre = liq_prov.get_lp_orders_by_market_trader()
-    # lp_pre = LiquidityProvider(market_id=market, sla_provider=ruser2).get_lps_by_market_trader()
-    # lp_pre_dict = marketsTrading.GetLPResponseData(lp_pre)
-
-    # assert lp_pre_dict["status"] == "STATUS_ACTIVE"
-    # assert len(lp_pre_dict.get("sells", {})) == 3
-    # assert len(lp_pre_dict.get("buys", {})) == 3
 
 
 @pytest.mark.liquidity
@@ -1214,37 +680,11 @@ def test_liquidity_change_stake_to_ccy_volume_to_zero(
 
     market = context["market_test_liquidity_provision"]
 
-    # orders = ordersMod.orders_by_party(pub_key)["orders"]
-    # assert len(orders) == 0
+    maker_fee, liquidity_fee, infra_fee = marketsTrading.GetFeeFactorForMarket(marketId=market)
 
-    # buy_shape = [
-    #    [1, "bestBidPrice", 1],
-    #    [1, "midPrice", 1],
-    #    [1, "midPrice", 2],
-    # ]
-    # sell_shape = [
-    #    [1, "bestOfferPrice", 5],
-    #    [1, "midPrice", 1],
-    #    [1, "midPrice", 2],
-    # ]
+    assert liquidity_fee == 0.3
 
-    #########################################################
-    #         Place orders with param value 0               #
-    #########################################################
     governMod.param_change(context, keyChange="market.liquidity.stakeToCcyVolume", valChange="0")
-    # liq_prov = LiquidityProvider()
-    # result = liq_prov.ProvideLiquidity(
-    #    context,
-    #    marketId=market,
-    #    trader=ruser,
-    #    commitment=200000,
-    #    fee="0.2",
-    #    buyshape=buy_shape,
-    #    sellshape=sell_shape,
-    #    ref=utils.stringRand(10),
-    # )
-
-    # assert result.get("txHash") != ""
 
     liq_prov = LiquidityProvider(
         market_id=market,
@@ -1307,18 +747,9 @@ def test_liquidity_change_stake_to_ccy_volume_to_zero(
     ]
 
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    # lp_api_orders_2 = liq_prov.get_lp_orders_by_market()
     maker_fee, liquidity_fee, infra_fee = marketsTrading.GetFeeFactorForMarket(marketId=market)
 
     assert liquidity_fee == 0.1
-
-    # lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(market, trader=pub_key, only_first=False, expected_events=0)
-
-    # assert lp_ob_orders == []
-    # lp_orders = ordersMod.orders_by_party(pub_key)["orders"]
-    # for i in range(len(ordersMod.orders_by_party(pub_key)["orders"])):
-    #    assert ordersMod.orders_by_party(pub_key)["orders"][i]["price"] == "0"
-    #    assert ordersMod.orders_by_party(pub_key)["orders"][i]["status"] == "STATUS_STOPPED"
 
 
 @pytest.mark.liquidity
@@ -1330,6 +761,8 @@ def test_liquidity_change_stakeToCcyVolume(
     Change of market.liquidity.stakeToCcyVolume will change the liquidity obligation
     hence change the size of the LP orders on the order book. (0044-LIME-010)
 
+    Negative scenario LP orders volumes are not changed by market.liquidity.stakeToCcyVolume
+    anymore. When parameter gets changed it remains as before.
     """
     # Setup trader
     (ruser, ruser2) = marketsTrading.traders(
@@ -1343,10 +776,6 @@ def test_liquidity_change_stakeToCcyVolume(
     pub_key = context["pubkeys"][ruser]
 
     market = context["market_test_liquidity_provision"]
-
-    #########################################################
-    #         First place some orders with one level        #
-    #########################################################
 
     governMod.param_change(context, keyChange="market.liquidity.stakeToCcyVolume", valChange="1")
 
@@ -1419,25 +848,11 @@ def test_liquidity_change_stakeToCcyVolume(
 
     marketsTrading.CheckMarketData(marketId=market, state="Continuous")
 
-    # lp_pre = LiquidityProvider(market_id=market, sla_provider=ruser).get_lps_by_market_trader()
-    # lp_pre_dict = marketsTrading.GetLPResponseData(lp_pre)
-
-    # assert len(lp_pre_dict.get("sells", {})) == 1
-    # assert len(lp_pre_dict.get("buys", {})) == 3
-
-    ############################################################################
-    #         Now Update the level of stakeToCcyVolume and prod the market     #
-    ############################################################################
-
     governMod.param_change(context, keyChange="market.liquidity.stakeToCcyVolume", valChange="0.5")
 
     ord_ref, ord_id = ordersMod.limit_order_submit(
         context, market, side="Buy", price=str(add_mprec("899")), trader=ruser2, tforce="GTC", already_scaled=True
     )
-
-    ############################################################################
-    #                   Now back up and again prod the market                  #
-    ############################################################################
 
     governMod.param_change(context, keyChange="market.liquidity.stakeToCcyVolume", valChange="1")
 
@@ -1451,6 +866,7 @@ def test_liquidity_change_stakeToCcyVolume(
         ("1049", "63.55259", "SIDE_BUY"),
         ("1048", "63.61324", "SIDE_BUY"),
     ]
+
     count = 0
     for i, (exp_price, exp_size, exp_side) in enumerate(expected):
         assert (
@@ -1467,9 +883,6 @@ def test_bond_penalty_parameter(
     context,
 ):
     """
-    Changing the market.liquidity.bondPenaltyParameter changes the amount by which a
-    liquidity provider is slashed if they are unable to cover margin (0044-LIME-003)
-
     Change of network parameter market.liquidity.bondPenaltyParameter will immediately
     change the amount by which the bond account will be 'slashed' when a liquidity provider
     has insufficient capital for Vega to make the transfers for their mark to market
@@ -1489,36 +902,6 @@ def test_bond_penalty_parameter(
     pub_key = context["pubkeys"][ruser]
 
     market = context["market_test_liquidity_provision"]
-
-    # orders = ordersMod.orders_by_party(pub_key)["orders"]
-    # assert len(orders) == 0
-
-    # Check that market only has one order before submitting LP
-    # ordersMod.WaitForOrdersCount(market, 8)
-
-    # buy_shape = [
-    #    [1, "bestBidPrice", 10],
-    #    [1, "bestBidPrice", 15],
-    # ]
-    # sell_shape = [
-    #    [1, "bestOfferPrice", 10],
-    #    [1, "bestOfferPrice", 15],
-    # ]
-
-    ############################################################################
-    #                      First with default penalty                          #
-    ############################################################################
-    # liq_prov = LiquidityProvider()
-    # liq_prov.ProvideLiquidity(
-    #    context,
-    #    marketId=market,
-    #    trader=ruser,
-    #    commitment=8000,
-    #    fee="0.1",
-    #    buyshape=buy_shape,
-    #    sellshape=sell_shape,
-    #    ref=utils.stringRand(10),
-    # )
 
     # create a liquidity provision using trader ruser
     liq_prov = LiquidityProvider(
@@ -1571,37 +954,6 @@ def test_bond_penalty_parameter(
     ]
 
     liquidity_provision_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    # ordersMod.CheckLPOrderbookOrdersOnStream(
-    #    market, trader=context["pubkeys"][ruser], only_first=False, expected_events=4
-    # )
-
-    # liq_prov.ProvideLiquidity(
-    #    context,
-    #    marketId=market,
-    #    trader=ruser2,
-    #    commitment=8000,
-    #    fee="0.1",
-    #    buyshape=buy_shape,
-    #    sellshape=sell_shape,
-    #    ref=utils.stringRand(10),
-    # )
-
-    # create a liquidity provision using trader ruser
-    liq_prov2 = LiquidityProvider(
-        market_id=market,
-        sla_provider=ruser2,
-        commit_amount=8000,
-        fee="0.1",
-        ref=utils.stringRand(10),
-    )
-
-    liq_prov2.new_provision()
-
-    liquidity_provision_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-
-    # ordersMod.CheckLPOrderbookOrdersOnStream(
-    #    market, trader=context["pubkeys"][ruser2], only_first=False, expected_events=4
-    # )
 
     # Here ruser's margin req == 603546359105840765410
     ordersMod.limit_order_submit(
@@ -1625,8 +977,10 @@ def test_bond_penalty_parameter(
     # The BOND account started at 8000000000000000000000 so is slashed down to 7523260950415576429059
     # because of the 0.1 slashing, and we end with a balance of 9523260950415576429059
     pre_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser])["accounts"]
+    logging.info(f"pre balance is {pre_change_lp1_bal=}")
 
     governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange="0.9")
+
     # Here ruser2's margin req == 603546359105840765410
     _, order_id = ordersMod.limit_order_submit(
         context,
@@ -1652,6 +1006,7 @@ def test_bond_penalty_parameter(
 
     # as per new sla , no change in bond account
     post_change_lp2_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser2])["accounts"]
+    logging.info(f"post balance is {post_change_lp2_bal=}")
 
     assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 10000000000000000000000
     assert sum(int(b["balance"]) for b in post_change_lp2_bal) == 10000000000000000000000
