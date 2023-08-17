@@ -839,7 +839,7 @@ def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, 
     child3 = Market(context, proposer=proposer, parent_market_id=parent1.id, insurance_pool_fraction=0.5)
     child3.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert child3.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
-    assert f"the market was already succeeded by a prior proposal" in child3.error_details
+    assert f"the parent market was already succeeded by a prior proposal" in child3.error_details
 
     # Now check data node APIs.
     # Not restored until opening auction finishes. https://github.com/vegaprotocol/vega/issues/8912
@@ -1038,7 +1038,7 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     0081-SUCM-008 - Successor markets cannot be enacted if the parent market is still in the "proposed" state. There is no virtual stake to copy over and no insurance pool balance to transfer
     """
     # Make a parent which will still be "proposed" when the new market leaves opening auction
-    parent = Market(context, proposer=proposer, closeTimeOffset=15, enactTimeOffset=16)
+    parent = Market(context, proposer=proposer, closeTimeOffset=22, enactTimeOffset=23)
     parent.propose(proposer, state="Open")
 
     # Propose a child and attempt to enact it
