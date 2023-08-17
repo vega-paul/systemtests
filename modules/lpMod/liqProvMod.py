@@ -207,6 +207,7 @@ class LiquidityProvider:
         logging.info(f"Cancel liquidity provision response is: {self.cancel_prov_wallet_response=}")
         walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
 
+
     def amend_provision(
         self,
         commit_amount=None,
@@ -261,18 +262,6 @@ class LiquidityProvider:
 
     def get_lps_by_market(self, live=True, expected_count=0, max_wait=5):
         return self._get_lps(LPOrdersFilter.MARKET, live, expected_count, max_wait)
-
-    def wait_for_lp_status(self, status="STATUS_ACTIVE", wait=20):
-        now = time.time()
-        while now + wait > time.time():
-            lp = LiquidityProvider(market_id=self.market_id).get_lps_by_market()
-            curr_status = lp[0]["node"]["status"]
-            logging.info(f"waiting for status : {status} and current status : {curr_status}")
-            if curr_status == status:
-                logging.info(f"found status : {curr_status}")
-                return
-            time.sleep(0.2)
-        raise AssertionError(f"Did not find the expected status : {status} and current status : {curr_status}")
 
     def submit_sla(
         self, submit_orders=True, buy_price=None, sell_price=None, order_size=None, error_msg=None, already_scaled=False
