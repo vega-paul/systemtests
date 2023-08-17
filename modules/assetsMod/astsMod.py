@@ -108,7 +108,6 @@ def deposit_internal_asset(
 ):
     pre_balance = accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id)
 
-    start_block_height = networkMod.get_api_statistics().statistics.block_height
     if add_precision:
         expected_final_bal = scale_to_asset_decimal_places(asset=asset_id, amount=amount) + pre_balance
     else:
@@ -134,7 +133,7 @@ def deposit_internal_asset(
             # if pre/post balance dont match check the ledger entries
             # for pre/post balance
             logging.info(f"Checking ledger entries for pre/post balance of General account")
-            check_general_account_balance_from_ledger(context, trader_id, pre_balance, accBal, asset_id, amount, start_block_height)
+            check_general_account_balance_from_ledger(context, trader_id, pre_balance, accBal, asset_id, amount)
             logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
             return f"Deposit asset: {asset_id} failed {response.text}"
@@ -142,7 +141,7 @@ def deposit_internal_asset(
     return pubKey, asset_id, amount
 
 
-def check_general_account_balance_from_ledger(context, trader_id, prev_balance, new_balance: int, asset_id, top_up, start_block_height):
+def check_general_account_balance_from_ledger(context, trader_id, prev_balance, new_balance: int, asset_id, top_up):
     pre_top_up_balance = None
     track_balances = False
     scaled_top_up = scale_to_asset_decimal_places(asset_id, top_up)
@@ -153,15 +152,10 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
     party_id = context["pubkeys"][trader_id]
     ledger_events = utils.scan_events(evt_type, search_list=[party_id, general_account_type])
 
-    logging.info(f"All ledger events retrieved: {ledger_events=}")
+    logging.info(f"All ledger events retrieved for party {party_id=}: {ledger_events=}")
     # start from the latest entry
     for event in ledger_events[::-1]:
         json_event = json.loads(event)
-        event_block_height = int(json_event["id"].split('-')[0])
-        
-        if start_block_height > event_block_height:
-            # old events
-            break;
         
         for row in json_event["ledgerMovements"]["ledgerMovements"]:
             if (
@@ -203,11 +197,12 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
                     logging.info(f"Found previous general account balance post reward {pre_top_up_balance=} {party_id=}")
                     break
 
-    assert pre_top_up_balance is not None, "From Ledger entries did not find the general account balance before top up"
+    assert pre_top_up_balance is not None, f"From Ledger entries for {party_id=} did not find the general account balance before top up"
     expected_final_bal = pre_top_up_balance + scaled_top_up
     assert (
         new_balance == expected_final_bal
     ), f"Unable to verify deposit of {scaled_top_up}, {new_balance=} != {expected_final_bal=} {party_id=}"
+    logging.info(f"Deposit confirmed for {party_id=} - balance now {expected_final_bal}")
 
 
 def deposit_erc20_asset(trader_id=None, pubKey=None, asset_id=None, amount=None, add_precision=True, eth_index=0):
