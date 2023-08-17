@@ -18,7 +18,6 @@ import vega.commands.v1.transaction_pb2 as transaction_proto
 api = get_api()
 
 
-@pytest.mark.wwestgarth
 @pytest.mark.full
 def test_erc20_duplication_rejected(context):
     """
