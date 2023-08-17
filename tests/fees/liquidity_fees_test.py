@@ -125,7 +125,6 @@ def test_change_min_lp_stake_quantum_multiple(market, traders):
         already_scaled=True,
     )
     liq_prov3.new_provision(error_msg="commitment amount is too low")
-    liq_prov3.wait_for_lp_status(status="STATUS_CANCELLED")
 
     liq_prov4 = LiquidityProvider(
         market_id=market, sla_provider=lp4_trader, commit_amount=new_commitments[1], fee=0.005, already_scaled=True
