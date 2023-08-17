@@ -182,7 +182,6 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
                     "owner" in row["entries"][0]["fromAccount"]
                     and row["entries"][0]["fromAccount"]["type"] == general_account_type
                     and row["entries"][0]["fromAccount"]["owner"] == party_id
-                    and row["entries"][0]["toAccount"]["type"] != external_account_type
                 ):
                     pre_top_up_balance = int(row["entries"][0]["fromAccountBalance"])
                     logging.info(f"Found previous general account balance post deduction {pre_top_up_balance=} {party_id=}")
@@ -193,7 +192,6 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
                     "owner" in row["entries"][0]["toAccount"]
                     and row["entries"][0]["toAccount"]["type"] == general_account_type
                     and row["entries"][0]["toAccount"]["owner"] == party_id
-                    and row["entries"][0]["fromAccount"]["type"] != external_account_type
                 ):
                     pre_top_up_balance = int(row["entries"][0]["toAccountBalance"])
                     logging.info(f"Found previous general account balance post reward {pre_top_up_balance=} {party_id=}")
