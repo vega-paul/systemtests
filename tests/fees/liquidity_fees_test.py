@@ -82,13 +82,13 @@ def test_change_min_lp_stake_quantum_multiple(market, traders):
     commitments = [min_lp_stake - 1, min_lp_stake]
 
     liq_prov1 = LiquidityProvider(
-        market_id=market.id, sla_provider=lp1_trader, commit_amount=commitments[0], fee=0.005, already_scaled=True
+        market_id=market, sla_provider=lp1_trader, commit_amount=commitments[0], fee=0.005, already_scaled=True
     )
     # expect provision to be rejected
     liq_prov1.new_provision(error_msg="commitment amount is too low")
 
     liq_prov2 = LiquidityProvider(
-        market_id=market.id, sla_provider=lp2_trader, commit_amount=commitments[1], fee=0.005, already_scaled=True
+        market_id=market, sla_provider=lp2_trader, commit_amount=commitments[1], fee=0.005, already_scaled=True
     )
     liq_prov2.new_provision()
 
@@ -118,7 +118,7 @@ def test_change_min_lp_stake_quantum_multiple(market, traders):
     liq_prov2.wait_for_lp_status()
 
     liq_prov3 = LiquidityProvider(
-        market_id=market.id,
+        market_id=market,
         sla_provider=lp3_trader,
         commit_amount=new_commitments[0],
         fee=0.005,
@@ -128,7 +128,7 @@ def test_change_min_lp_stake_quantum_multiple(market, traders):
     liq_prov3.wait_for_lp_status(status="STATUS_CANCELLED")
 
     liq_prov4 = LiquidityProvider(
-        market_id=market.id, sla_provider=lp4_trader, commit_amount=new_commitments[1], fee=0.005, already_scaled=True
+        market_id=market, sla_provider=lp4_trader, commit_amount=new_commitments[1], fee=0.005, already_scaled=True
     )
     liq_prov4.new_provision()
     liq_prov4.wait_for_lp_status()
