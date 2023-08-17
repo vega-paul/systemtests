@@ -64,9 +64,9 @@ def test_change_min_lp_stake_quantum_multiple(market, traders):
     changed then no LP orders that have already been submitted are affected. However any new submissions or amendments
     must respect the new amount and those not meeting the new minimum will be rejected.
     """
+    context = settings.get_context()
     # retrieve the current quantum and multiplier and calculate the minimum LP stake
     settlement_asset_quantum = int(astsMod.get_asset_by_id(asset=context["AssetID"])["details"]["quantum"])
-    context = settings.get_context()
 
     min_lp_quantum_multiple = int(
         networkMod.return_network_param("market.liquidityProvision.minLpStakeQuantumMultiple")
