@@ -12,6 +12,7 @@ from modules.vegacapsule import network
 from modules.vegacapsule.network import Network, NodeDropper
 from settings import *
 from modules.govMod import governMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 
 
 # def pytest_runtest_setup(item):
@@ -217,6 +218,17 @@ def auction_market(context):
 def available_stakeholders(context):
     stakeholder_type = "valid_proposer"
     return networkMod.stakeholders(context, stakeholder_type, force_new=False)
+
+
+@pytest.fixture(scope="function")
+def liquidity_provision(context, market, lp_trader):
+    return LiquidityProvider(
+        asset_id=context["AssetID"],
+        market_id=market,
+        sla_provider=lp_trader[0],
+        commit_amount=100_000,
+        fee=0.02,
+    )
 
 
 @pytest.fixture(scope="module")
