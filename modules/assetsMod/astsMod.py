@@ -127,7 +127,6 @@ def deposit_internal_asset(
                 trader_id = utils.inverse_trader_lookup(context, pubkey=pubKey)
             while accBal != expected_final_bal and now + 60 > time.time():
                 accBal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id))
-                logging.info(F"Looking for balance {accBal=} == {expected_final_bal=}")
 
             # if accBal != expected_final_bal:
             # if pre/post balance dont match check the ledger entries
@@ -154,6 +153,7 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
 
     logging.info(f"All ledger events retrieved for party {party_id=}: {ledger_events=}")
     # start from the latest entry
+    found_previous_balance = False
     for event in ledger_events[::-1]:
         json_event = json.loads(event)
         
@@ -167,6 +167,7 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
                 if prev_balance == 0:
                     logging.info(f"Previous balance for {party_id=} is 0")
                     pre_top_up_balance = 0
+                    found_previous_balance = True
                     break
 
                 # work backwards to get the pre-topup general account balance
@@ -185,6 +186,7 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
                 ):
                     pre_top_up_balance = int(row["entries"][0]["fromAccountBalance"])
                     logging.info(f"Found previous general account balance post deduction {pre_top_up_balance=} {party_id=}")
+                    found_previous_balance = True
                     break
 
                 elif (
@@ -195,7 +197,11 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
                 ):
                     pre_top_up_balance = int(row["entries"][0]["toAccountBalance"])
                     logging.info(f"Found previous general account balance post reward {pre_top_up_balance=} {party_id=}")
+                    found_previous_balance = True
                     break
+
+        if found_previous_balance:
+            break
 
     assert pre_top_up_balance is not None, f"From Ledger entries for {party_id=} did not find the general account balance before top up"
     expected_final_bal = pre_top_up_balance + scaled_top_up
