@@ -1887,7 +1887,6 @@ def leave_price_mon_auction(context, marketId):
     assert marketsTrading.market_check(marketId) is None
 
 
-@timefunc
 def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, asset_to_use="AssetID"):
     logging.info("Provide market liquidity - create/update auction trader sets")
     marketsTrading.traders(context, trader_type="auction_volume_traders", count=2, asset_to_deposit=asset_to_use)

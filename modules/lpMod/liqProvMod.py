@@ -207,7 +207,6 @@ class LiquidityProvider:
         logging.info(f"Cancel liquidity provision response is: {self.cancel_prov_wallet_response=}")
         walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
 
-
     def amend_provision(
         self,
         commit_amount=None,
