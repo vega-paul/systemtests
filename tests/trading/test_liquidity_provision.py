@@ -87,10 +87,6 @@ def test_RepriceLPOrders(
     # Check that market only has one order before submitting LP
     ordersMod.WaitForOrdersCount(market, 8)
 
-    # buy_shape, sell_shape = [[2, "bestBidPrice", 5], [2, "midPrice", 5]], [
-    #    [13, "bestOfferPrice", 5],
-    #    [13, "midPrice", 5],
-    # ]
     liq_prov = LiquidityProvider(
         market_id=market,
         sla_provider=ruser,
@@ -98,17 +94,6 @@ def test_RepriceLPOrders(
         fee=0.2,
         ref=utils.stringRand(10),
     )
-    # result = liq_prov.ProvideLiquidity(
-    #    context,
-    #    marketId=market,
-    #    trader=ruser,
-    #    commitment=200000,
-    #    fee="0.2",
-    #    buyshape=buy_shape,
-    #    sellshape=sell_shape,
-    #    ref=utils.stringRand(10),
-    # )
-    # assert result.get("txHash") != ""
 
     liq_prov.new_provision()
 
@@ -155,10 +140,6 @@ def test_RepriceLPOrders(
 
     marketsTrading.CheckMarketData(marketId=market, state="Continuous", wait=3)
 
-    # ordersMod.WaitForOrdersCount(market, 12)
-
-    # ordersMod.WaitForOrdersCountByParty(pub_key, 4)
-
     # Retrieve and check that one Bond account is created for the party / asset / market combination
     trader_bond_accounts = accountsMod.get_api_accounts(party_id=pub_key, type="Bond", asset=context["AssetID"])[
         "accounts"
@@ -196,9 +177,6 @@ def test_RepriceLPOrders(
         },
     ]
     utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-
-    # Fetch and display LP orders and LP response
-    # ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1405", market)), "SIDE_SELL")
 
     lp = LiquidityProvider(market_id=market).get_lps_by_market()
 
