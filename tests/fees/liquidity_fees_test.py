@@ -4,7 +4,6 @@ import logging
 import time
 import pytest
 
-from modules.utils import utils
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
@@ -12,7 +11,6 @@ from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.networkMod import networkMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
-from decimal import Decimal
 
 import settings
 
@@ -45,7 +43,6 @@ def test_share_and_score_visible_on_api(context, proposer):
     Equity-like share of each active LP can be obtained via the API
     0042-LIQF-017
     Liquidity score of each active LP can be obtained via the API
-    -- MD must be verified for liquidityProviderFeeShare --
     """
     market = governMod.Market(context, proposer)
     market.propose(proposer)
@@ -152,6 +149,8 @@ def test_distribution_time_step_affects_liq_feetest_distribution_time_step_affec
     If market.liquidity.providers.fee.distributionTimeStep > 0 and an LP submits a new liquidity commitment halfway
     through the distribution step then they receive roughly 1/2 the fee income compared with the next epoch when they
     maintain their commitment (and the traded value is the same in both epochs)
+
+    --mirror copy of (0042-LIQF-034) with market.liquidity.providers.fee.calculationTimeStep
     """
     # create a new market
     market = governMod.Market(context, proposer)
