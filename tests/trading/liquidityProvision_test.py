@@ -711,6 +711,7 @@ def test_MultiMarketOneLP(context, lp_trader, market, trader):
         amount=commitment2 + commitment1, asset=context["AssetID"]
     )
 
+
 def test_LPFeeFactorFromMany(context):
     """
     Three traders provide liquidity for the same market
