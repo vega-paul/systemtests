@@ -19,6 +19,7 @@ pipeline {
         skipDefaultCheckout true
         timestamps()
         timeout(time: 2, unit: 'HOURS')
+        disableConcurrentBuilds(abortPrevious: true)
     }
     parameters {
         string( name: 'VEGA_BRANCH', defaultValue: '',
