@@ -56,7 +56,7 @@ def test_share_and_score_visible_on_api(context, proposer):
 
 
 @pytest.mark.full
-def test_change_min_lp_stake_quantum_multiple(context, market, traders):
+def test_change_min_lp_stake_quantum_multiple(market, traders):
     """
     0042-LIQF-021
     Change of network parameter market.liquidityProvision.minLpStakeQuantumMultiple will change the multiplier of the
@@ -66,13 +66,13 @@ def test_change_min_lp_stake_quantum_multiple(context, market, traders):
     """
     # retrieve the current quantum and multiplier and calculate the minimum LP stake
     settlement_asset_quantum = int(astsMod.get_asset_by_id(asset=context["AssetID"])["details"]["quantum"])
+    context = settings.get_context()
 
     min_lp_quantum_multiple = int(
         networkMod.return_network_param("market.liquidityProvision.minLpStakeQuantumMultiple")
     )
     min_lp_stake = settlement_asset_quantum * min_lp_quantum_multiple
 
-    # lp1_trader = settings.context[settings.sla_party][0]
     lp1_trader = traders[0]
     lp2_trader = traders[1]
     lp3_trader = traders[2]
@@ -80,15 +80,6 @@ def test_change_min_lp_stake_quantum_multiple(context, market, traders):
 
     # assign and provide liquidity commitments for each: insufficient, bare minimum
     commitments = [min_lp_stake - 1, min_lp_stake]
-    # lp1 trader is already used in the market fixture
-    # create instance for amend later in the test
-    # lp1 = LiquidityProvider(
-    #     market_id=market,
-    #     sla_provider=lp1_trader,
-    #     commit_amount=100,
-    #     fee=0.005,
-    #     already_scaled=True,
-    # )
 
     liq_prov1 = LiquidityProvider(
         market_id=market.id, sla_provider=lp1_trader, commit_amount=commitments[0], fee=0.005, already_scaled=True
