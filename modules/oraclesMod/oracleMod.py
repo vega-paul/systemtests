@@ -489,8 +489,45 @@ def list_oracle_data(oracle_spec_id):
         raise e
 
 
-def assert_oracle_termination_data(oracle_spec_id, count=0):
+def assert_oracle_data(oracle_spec_id, count=0):
     termination_oracle_data = list_oracle_data(oracle_spec_id)
     assert (
         len(termination_oracle_data) == count
     ), f"Expected only one settlement data source event, received {termination_oracle_data}"
+
+
+def assert_oracle_data_events(
+    market_id=None, search_list=None, data_source_spec_id=None, count=0, matched_spec_id_count=0
+):
+    oracle_data_events = utils.scan_events(
+        settings.busEventTypeDict.get("OracleData")["Name"],
+        marketId=market_id,
+        search_list=search_list,
+    )
+    assert len(oracle_data_events) == count
+
+    if count == 0:
+        return
+
+    assert (
+        len(eval(oracle_data_events[0])["oracleData"]["externalData"]["data"]["matchedSpecIds"])
+        == matched_spec_id_count
+    )
+    assert data_source_spec_id in (eval(oracle_data_events[0])["oracleData"]["externalData"]["data"]["matchedSpecIds"])
+    return oracle_data_events
+
+
+def assert_oracle_spec_in_matched_spec_id_list(data_source_spec_id=None, count=0, match=True):
+    settle_oracle_data = list_oracle_data(data_source_spec_id)
+    assert len(settle_oracle_data) == count
+    if count == 0:
+        return
+
+    if match:
+        assert (
+            data_source_spec_id in settle_oracle_data[0].external_data.data.matched_spec_ids
+        ), f"Settlement data source spec ID {data_source_spec_id} not found in data source data {settle_oracle_data}"
+    else:
+        assert (
+            data_source_spec_id not in settle_oracle_data[0].external_data.data.matched_spec_ids
+        ), f"Settlement data source spec ID {data_source_spec_id} not found in data source data {settle_oracle_data}"
