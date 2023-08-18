@@ -192,7 +192,7 @@ async def test_candle_data_stream(context, market, stream_traders):
     candle_id = streams.get_candle_id(market, CandleDuration.MIN_1)
 
     # now that market is uncrossed, subscribe to candle updates
-    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.candle_data, candle_id)
+    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.candle_data, candle_id, 12)
 
     # create a trade and wait half a candle
     first_trade = [
