@@ -128,11 +128,11 @@ def deposit_internal_asset(
             while accBal != expected_final_bal and now + 60 > time.time():
                 accBal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id))
 
-            # if accBal != expected_final_bal:
-            # if pre/post balance dont match check the ledger entries
-            # for pre/post balance
-            logging.info(f"Checking ledger entries for pre/post balance of General account")
-            check_general_account_balance_from_ledger(context, trader_id, pre_balance, accBal, asset_id, amount)
+            if accBal != expected_final_bal:
+                # if pre/post balance dont match check the ledger entries to
+                # to confirm the pre/post balance
+                logging.info(f"Checking ledger entries for pre/post balance of General account")
+                check_general_account_balance_from_ledger(context, trader_id, pre_balance, accBal, asset_id, amount)
             logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
             return f"Deposit asset: {asset_id} failed {response.text}"
@@ -150,7 +150,7 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
 
     party_id = context["pubkeys"][trader_id]
     ledger_events = utils.scan_events(evt_type, search_list=[party_id, general_account_type])
-
+    # useful for debugging
     logging.info(f"All ledger events retrieved for party {party_id=}: {ledger_events=}")
     # start from the latest entry
     found_previous_balance = False
@@ -188,7 +188,7 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
                         f"Found previous general account balance post deduction {pre_top_up_balance=} {party_id=}"
                     )
                     found_previous_balance = True
-                    # dont break the loop, there could be more rows to parse in this event
+                    # dont break the inner loop, there could be more rows to parse in this event
 
                 elif (
                     "owner" in row["entries"][0]["toAccount"]
@@ -200,7 +200,7 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
                         f"Found previous general account balance post reward {pre_top_up_balance=} {party_id=}"
                     )
                     found_previous_balance = True
-                    # dont break the loop, there could be more rows to parse in this event
+                    # dont break the inner loop, there could be more rows to parse in this event
 
         if found_previous_balance:
             break
