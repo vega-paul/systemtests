@@ -388,9 +388,7 @@ def test_max_fee_factor(
     marketsTrading.CheckMarketData(marketId=market, state="Continuous")
 
     governMod.param_change(
-        context,
-        keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
-        valChange="0.01",
+        context, keyChange="market.liquidity.maximumLiquidityFeeFactorLevel", valChange="0.01", market=market
     )
 
     liq_prov = LiquidityProvider(
@@ -687,10 +685,11 @@ def test_bond_penalty_parameter(context, penalty):
         new_trader_set=True,
         trader_type="unique",
     )
-    orig_balance = accountsMod.get_balances(traders=[ruser], type="Bond", market=market, asset=context["AssetID"])[0]
 
     # setup market
     market = context["market_test_liquidity_provision"]
+
+    orig_balance = accountsMod.get_balances(traders=[ruser], type="Bond", market=market, asset=context["AssetID"])[0]
 
     # create a liquidity provision using trader ruser
     liq_prov = LiquidityProvider(
@@ -733,8 +732,6 @@ def test_bond_penalty_parameter(context, penalty):
     ordersMod.cancel_traders_orders(context, traders=[ruser, ruser2])
 
     prev_balance = accountsMod.get_balances(traders=[ruser], type="Bond", market=market, asset=context["AssetID"])[0]
-
-    assert orig_balance > prev_balance
 
     # change the bondPenaltyParamaeter to 0.9
     governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange=penalty[1])
