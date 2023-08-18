@@ -104,8 +104,6 @@ def test_CeaseLPOpenAuction(context, lp_trader, market, trader):
 
     liq_provision.new_provision()
 
-    liq_provision.wait_for_lp_status(status="STATUS_PENDING")
-
     ord_ref, ord_id = ordersMod.limit_order_submit(
         context,
         market=auction_market,
@@ -148,8 +146,6 @@ def test_DecreaseCommitSuffFunds(context, trader, lp_trader, market, liquidity_p
     ruser = lp_trader[0]
 
     liquidity_provision.new_provision()
-
-    liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
 
     submit_matching_trades(context, market, trader, ruser, 1000, 1000)
 
@@ -214,8 +210,6 @@ def test_IncreaseValidCommit(context, trader, lp_trader, market, liquidity_provi
 
     liquidity_provision.new_provision()
 
-    liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
-
     submit_matching_trades(context, market, trader, ruser, 1000, 1000)
 
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
@@ -253,7 +247,6 @@ def test_IncreaseInvalidCommitRejected(context, trader, lp_trader, market, liqui
     )
 
     liquidity_provision.new_provision()
-    liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
     submit_matching_trades(context, market, trader, ruser, 10, 10)
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
     before_balance = get_full_balance(context, [ruser])  # asset rounding factor
@@ -283,7 +276,6 @@ def test_ZeroFee(context, trader, lp_trader, market):
     liquidity_provision.new_provision()
 
     ruser = lp_trader[0]
-    liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
     submit_matching_trades(context, market, trader, ruser, 1000, 1000)
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
 
@@ -438,7 +430,6 @@ def test_MarginCheckFailLPAfterUncross(context, auction_market, lp_trader, trade
         ref=utils.stringRand(10),
     )
     liquidity_provision.new_provision()
-    liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
 
     ordersMod.reset_market(context, auction_market, state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
@@ -587,9 +578,6 @@ def test_MultiMarketOneLP(context, lp_trader, market, trader):
 
     liquidity_provision.new_provision()
     liquidity_provision1.new_provision()
-
-    liquidity_provision.wait_for_lp_status("STATUS_PENDING")
-    liquidity_provision1.wait_for_lp_status("STATUS_PENDING")
 
     submit_matching_trades(context, market, trader, lp_trader[0], 1000, 1000)
     submit_matching_trades(context, market2, trader, lp_trader[0], 1000, 1000)
