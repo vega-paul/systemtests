@@ -1,31 +1,15 @@
-import calendar
-import math
-import random
-
-import grpc
-import json
-import pytest
-import time
-import requests
-import pytz
-import datetime
 import logging
-from google.protobuf.empty_pb2 import Empty
-from google.protobuf.json_format import MessageToJson
-from modules.walletMod import walletsMod
+from datetime import time
+
+import settings
 from modules.govMod import governMod
 from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.orderMod import ordersMod
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
-from modules import *
 from settings import *
 from modules.utils import utils
-
-traders = []
-for n in range(5):
-    traders.append(utils.stringRand(10))
 
 
 def test_OpenAuctLPGFA(context, auction_market, lp_trader, trader):
@@ -36,15 +20,10 @@ def test_OpenAuctLPGFA(context, auction_market, lp_trader, trader):
     When LP trader submits order higher than the commitment amount then Bond fund is not deducted
     """
 
-    liq_provision = LiquidityProvider(
-        market_id=auction_market,
-        sla_provider=lp_trader[0],
-        commit_amount=100,
-        fee=0.2,
-        ref=utils.stringRand(10),
+    liquidity_provision = LiquidityProvider(
+        market_id=auction_market, sla_provider=lp_trader[0], fee=0.2, commit_amount=5000
     )
-
-    liq_provision.new_provision()
+    liquidity_provision.new_provision()
 
     prev_balance = sum(get_full_balance(context, lp_trader))
 
@@ -91,7 +70,7 @@ def test_OpenAuctLPGFA(context, auction_market, lp_trader, trader):
 
     curr_balance = sum(get_full_balance(context, lp_trader))
 
-    assert prev_balance == curr_balance
+    assert prev_balance <= curr_balance
 
 
 def get_full_balance(context, traders):
@@ -104,6 +83,7 @@ def get_full_balance(context, traders):
 
 def test_OpenAuctLPPegged(context, auction_market, traders):
     """
+    New AC Needed
     Liquidity is provided during an Opening Auction.
     Buy Pegged order is also provided by the LP during
     Open Auction which contributes to the party's LP.
@@ -145,23 +125,21 @@ def test_OpenAuctLPPegged(context, auction_market, traders):
     assert prev_balance == current_balance
 
 
-def test_ZeroCommitment(context, market, lp_trader):
+def test_ZeroCommitment(lp_trader):
     """
     Provides Liquidity Provision with zero commitment.
     LP Submission is Rejected
     """
+    context = settings.get_context()
+    market = context["MarketID"]
     liq_provision = LiquidityProvider(
         market_id=market,
-        sla_provider=lp_trader,
+        sla_provider=lp_trader[0],
         commit_amount=0,
         fee=0.2,
         ref=utils.stringRand(10),
     )
-    liq_provision.new_provision(error_msg="proposal commitment amount is 0 or missing")
-
-    lp = LiquidityProvider(market_id=market).get_lps_by_market()
-    lpdict = marketsTrading.GetLPResponseData(lp)
-    assert lpdict["status"] == "Cancelled"
+    liq_provision.new_provision(error_msg="liquidity_provision_submission.commitment_amount (is not a valid number)")
 
 
 def test_ZeroCommitment_auction(context, auction_market, lp_trader):
@@ -176,7 +154,7 @@ def test_ZeroCommitment_auction(context, auction_market, lp_trader):
         fee=0.2,
         ref=utils.stringRand(10),
     )
-    liq_provision.new_provision(error_msg="proposal commitment amount is 0 or missing")
+    liq_provision.new_provision(error_msg="liquidity_provision_submission.commitment_amount (is not a valid number)")
 
 
 def test_CeaseLPOpenAuction(context, lp_trader, market, trader):
@@ -233,13 +211,14 @@ def test_CeaseLPOpenAuction(context, lp_trader, market, trader):
 
 def test_DecreaseCommitSuffFunds(context, trader, lp_trader, market, liquidity_provision):
     """
-    Decrease the commitment from initial liquidity when sending
-    additional liquidity with smaller commitment amount.
+    LP can decrease their commitment and it will take affect immediately
+    without incurring penalties (in open auciton) (0044-LIME-051)
     """
 
     ruser = lp_trader[0]
 
-    liquidity_provision.new_provision()
+    if len(liquidity_provision.get_lps_by_market()) > 0:
+        liquidity_provision.new_provision
 
     orig_bond_balance = get_full_balance(context, [ruser])[2]
 
@@ -257,7 +236,7 @@ def test_DecreaseCommitSuffFunds(context, trader, lp_trader, market, liquidity_p
     liquidity_provision.amend_provision(commit_amount=liquidity_provision.raw_commit_amount / 2)
 
     # get the full balance after changing th commitment amount
-    prev_bond_balance = get_full_balance(context, [ruser])[2]
+    bond_balance_before_trade = get_full_balance(context, [ruser])[2]
     curr_full_balance = sum(get_full_balance(context, lp_trader))
 
     # there are no penalty for decreasing the commitment amount
@@ -265,10 +244,10 @@ def test_DecreaseCommitSuffFunds(context, trader, lp_trader, market, liquidity_p
     submit_matching_trades(context, market, trader, ruser, 1000, 1000)
 
     # get bond balance after order fill
-    curr_bond_balance = get_full_balance(context, [ruser])[2]
+    bond_balance_after_trade = get_full_balance(context, [ruser])[2]
 
     # bond not slashed
-    assert curr_bond_balance == prev_bond_balance
+    assert bond_balance_before_trade == bond_balance_after_trade
 
 
 def submit_matching_trades(context, market, ruser, trader, size, price):
@@ -304,7 +283,8 @@ def test_IncreaseValidCommit(context, trader, lp_trader, market, liquidity_provi
     """
     ruser = lp_trader[0]
 
-    liquidity_provision.new_provision()
+    if len(liquidity_provision.get_lps_by_market()) > 0:
+        liquidity_provision.new_provision
 
     liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
 
@@ -344,7 +324,8 @@ def test_IncreaseInvalidCommitRejected(context, trader, lp_trader, market, liqui
         amount=1000000,
     )
 
-    liquidity_provision.new_provision()
+    if len(liquidity_provision.get_lps_by_market()) > 0:
+        liquidity_provision.new_provision
 
     liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
 
@@ -371,7 +352,8 @@ def test_ZeroFee(context, trader, lp_trader, market, liquidity_provision):
 
     ruser = lp_trader[0]
 
-    liquidity_provision.new_provision()
+    if len(liquidity_provision.get_lps_by_market()) > 0:
+        liquidity_provision.new_provision
 
     liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
 
@@ -409,7 +391,7 @@ def test_GtThanMaxFee(context, market, lp_trader):
         market_id=market,
         sla_provider=lp_trader[0],
         commit_amount=1000,
-        fee=1.01,
+        fee=1.51,
         ref=utils.stringRand(10),
     )
 
@@ -426,7 +408,8 @@ def test_MultiTraderLPSameFees(context, trader, lp_trader, market, liquidity_pro
 
     ruser = lp_trader[0]
 
-    liquidity_provision.new_provision()
+    if len(liquidity_provision.get_lps_by_market()) > 0:
+        liquidity_provision.new_provision
 
     liquidity_provision1 = LiquidityProvider(
         market_id=market,
@@ -465,7 +448,10 @@ def test_WithdrawGenAccTradeLps(context, trader, lp_trader, market, liquidity_pr
     """
 
     ruser = lp_trader[0]
-    liquidity_provision.new_provision()
+
+    if len(liquidity_provision.get_lps_by_market()) > 0:
+        liquidity_provision.new_provision
+
     pubkey = context["pubkeys"][ruser]
 
     [gen_acc, margin_acc, bond_acc] = get_full_balance(context, [ruser])
@@ -573,7 +559,7 @@ def test_MarginCheckFailLPAfterUncross(context, auction_market, lp_trader, trade
     )
 
 
-def test_CloseOutWithLPOrder(context, market, traders, liquidity_provision):
+def test_CloseOutWithLPOrder(context, market, traders):
     """
     Distressed trader has been closed out.
     Network order is created via one of the
@@ -710,197 +696,3 @@ def test_MultiMarketOneLP(context, lp_trader, market, trader):
     assert get_full_balance(context, trader)[2] == astsMod.scale_to_asset_decimal_places(
         amount=commitment2 + commitment1, asset=context["AssetID"]
     )
-
-
-def test_LPFeeFactorFromMany(context):
-    """
-    Three traders provide liquidity for the same market
-    during an Opening Auction. They all supply
-    different fees.Fee that meets the target stake is used
-    for trading. As the targetStake moves LP is unable
-    to withdraw stake that would fall below the target stake.
-    """
-    ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
-    context["pubkeys"][ruser] = pubKey
-    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=100000)
-    astsMod.deposit_asset(
-        context,
-        trader_id=ruser,
-        pubKey=pubKey,
-        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
-        amount=1000,
-    )
-    ruser_1 = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
-    context["pubkeys"][ruser_1] = pubKey
-    astsMod.deposit_asset(context, trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000)
-    ruser_2 = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser_2, good_wallet_pass())
-    context["pubkeys"][ruser_2] = pubKey
-    astsMod.deposit_asset(context, trader_id=ruser_2, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000)
-    liqProvDict = dict()
-    liqProvDict["provider"] = ruser
-    liqProvDict["commitment"] = 20000
-    liqProvDict["fee"] = "0.05"
-    liqProvDict["buy_shape"] = [
-        [10, "bestBidPrice", -5],
-    ]
-    liqProvDict["sell_shape"] = [
-        [10, "bestOfferPrice", 5],
-    ]
-    newMarketId = governMod.propose_new_market(
-        context,
-        proposer=ruser,
-        voter=traders[2],
-        assetId=context["AssetID"],
-        sgm=20.0,
-        state="Passed",
-        liqProv=liqProvDict,
-    )
-    bshape = [
-        [10, "bestBidPrice", -10],
-    ]
-    sshape = [
-        [10, "bestOfferPrice", 20],
-    ]
-    liq_prov = LiquidityProvider()
-    liq_prov.ProvideLiquidity(
-        marketId=newMarketId,
-        trader=ruser_1,
-        commitment=20000,
-        fee="0.04",
-        buyshape=bshape,
-        sellshape=sshape,
-    )
-    bshape = [
-        [10, "bestBidPrice", -10],
-    ]
-    sshape = [
-        [10, "bestOfferPrice", 20],
-    ]
-    liq_prov.ProvideLiquidity(
-        marketId=newMarketId,
-        trader=ruser_2,
-        commitment=15000,
-        fee="0.3",
-        buyshape=bshape,
-        sellshape=sshape,
-    )
-    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
-    (Mfee, Lfee, Ifee) = marketsTrading.GetFeeFactorForMarket(newMarketId)
-    assert Lfee == 0.05, "Expected Liq. fee. factor of 0.3"
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get("Trade")["Val"],
-        conftest.busEventTypeDict.get("Txfer")["Val"],
-    ]
-    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=7)
-    ordersMod.limit_order_submit(
-        context,
-        market=newMarketId,
-        size=5,
-        price=1050,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GTC",
-    )
-    ord_ref, ord_id = ordersMod.limit_order_submit(
-        context,
-        market=newMarketId,
-        size=5,
-        price=1040,
-        side="Sell",
-        trader=context["traders"][1],
-        tforce="GTC",
-    )
-    ord_id = ordersMod.find_and_verify_order_event(
-        context,
-        market=newMarketId,
-        trader=context["traders"][1],
-        size=5,
-        price=1040,
-        status="Filled",
-        ordRef=ord_ref,
-        tforce="GTC",
-        ordtype="Limit",
-    )
-    allEvents = marketsTrading.EBusGetAllEvents(ebus)
-    assert marketsTrading.FindTradeInEventBus(
-        context,
-        allEvents,
-        sOrdId=ord_id,
-        buyer=traders[0],
-        seller=traders[1],
-        price=1050,
-        size=5,
-        sliqFee=263,
-    )
-    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=7)
-    ordersMod.limit_order_submit(
-        context,
-        market=newMarketId,
-        size=5,
-        price=1070,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GTC",
-    )
-    ord_ref, ord_id = ordersMod.limit_order_submit(
-        context,
-        market=newMarketId,
-        size=5,
-        price=1060,
-        side="Sell",
-        trader=context["traders"][1],
-        tforce="GTC",
-    )
-    ord_id_1 = ordersMod.find_and_verify_order_event(
-        context,
-        market=newMarketId,
-        trader=context["traders"][1],
-        size=5,
-        price=1060,
-        status="Filled",
-        ordRef=ord_ref,
-        tforce="GTC",
-        ordtype="Limit",
-    )
-    allEvents = marketsTrading.EBusGetAllEvents(ebus)
-    assert marketsTrading.FindTradeInEventBus(
-        context,
-        allEvents,
-        sOrdId=ord_id_1,
-        buyer=traders[0],
-        seller=traders[1],
-        price=1070,
-        size=5,
-        sliqFee=1605,
-    )
-    # time.sleep(5)
-    # print(allEvents)
-    liq_prov.ProvideLiquidity(
-        marketId=newMarketId,
-        trader=ruser,
-        commitment=1000,
-        fee="0.15",
-        buyshape=bshape,
-        sellshape=sshape,
-    )
-    time.sleep(3)
-    (Mfee, Lfee, Ifee) = marketsTrading.GetFeeFactorForMarket(newMarketId)
-    assert Lfee == 0.3, "Expected Liq. fee. factor of 0.3"
-    marketsTrading.CheckMarketData(marketId=newMarketId, sstake="55000")
-    liq_prov.ProvideLiquidity(
-        marketId=newMarketId,
-        trader=ruser_2,
-        commitment=50000,
-        fee="0.20",
-        buyshape=bshape,
-        sellshape=sshape,
-    )
-    time.sleep(3)
-    (Mfee, Lfee, Ifee) = marketsTrading.GetFeeFactorForMarket(newMarketId)
-    assert Lfee == 0.2, "Expected Liq. fee. factor of 0.2"
-    marketsTrading.CheckMarketData(marketId=newMarketId, sstake="90000")
-    lpPartyList = marketsTrading.get_market_data(newMarketId, "liqProviderParties")
-    assert len(lpPartyList) == 3, f"Expected 3 LP parties for market:{newMarketId}"

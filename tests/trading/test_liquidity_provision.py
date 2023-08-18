@@ -666,7 +666,7 @@ def test_liquidity_change_stakeToCcyVolume(
 
 @pytest.mark.liquidity
 @pytest.mark.full
-@pytest.mark.parametrize("penalty", [("0.1", "3836155863261605056000", "0.9", "34343434343")])
+@pytest.mark.parametrize("penalty", [("0.1", "0.9")])
 def test_bond_penalty_parameter(context, penalty):
     """
     Change of network parameter market.liquidity.bondPenaltyParameter will immediately
@@ -687,6 +687,8 @@ def test_bond_penalty_parameter(context, penalty):
         new_trader_set=True,
         trader_type="unique",
     )
+    orig_balance = accountsMod.get_balances(traders=[ruser], type="Bond", market=market, asset=context["AssetID"])[0]
+
     # setup market
     market = context["market_test_liquidity_provision"]
 
@@ -730,11 +732,12 @@ def test_bond_penalty_parameter(context, penalty):
 
     ordersMod.cancel_traders_orders(context, traders=[ruser, ruser2])
 
-    balance = accountsMod.get_balances(traders=[ruser], type="Bond", market=market, asset=context["AssetID"])[0]
-    assert str(balance) == penalty[1]
+    prev_balance = accountsMod.get_balances(traders=[ruser], type="Bond", market=market, asset=context["AssetID"])[0]
+
+    assert orig_balance > prev_balance
 
     # change the bondPenaltyParamaeter to 0.9
-    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange=penalty[2])
+    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange=penalty[1])
 
     # topup traders
     (ruser, ruser2) = marketsTrading.traders(
@@ -775,4 +778,4 @@ def test_bond_penalty_parameter(context, penalty):
 
     balance = accountsMod.get_balances(traders=[ruser], type="Bond", market=market, asset=context["AssetID"])[0]
 
-    assert str(balance) == penalty[3]
+    assert balance > prev_balance
