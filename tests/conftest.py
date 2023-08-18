@@ -222,6 +222,7 @@ def available_stakeholders(context):
 
 @pytest.fixture(scope="function")
 def liquidity_provision(context, market, lp_trader):
+    LiquidityProvider(market_id=market).cancel_market_lps()
     return LiquidityProvider(
         asset_id=context["AssetID"],
         market_id=market,

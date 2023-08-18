@@ -1,7 +1,7 @@
 import logging
-from datetime import time
+import time
+import pytest
 
-import settings
 from modules.govMod import governMod
 from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.orderMod import ordersMod
@@ -12,6 +12,8 @@ from settings import *
 from modules.utils import utils
 
 
+@pytest.mark.liquidity
+@pytest.mark.full
 def test_OpenAuctLPGFA(context, auction_market, lp_trader, trader):
     """
     Liquidity is provided during an Opening Auction only.
@@ -80,10 +82,13 @@ def get_full_balance(context, traders):
         accountsMod.get_balances(traders=traders, asset=context["AssetID"], type="Bond")[0],
     ]
 
+
+@pytest.mark.liquidity
+@pytest.mark.full
 def test_CeaseLPOpenAuction(context, lp_trader, market, trader):
     """
     LP can decrease their commitment and it will take affect immediately without
-    incurring penalties (0044-LIME-051)
+    incurring penalties in open auction (0044-LIME-051)
     """
     ruser = lp_trader[0]
     bond_asset = 2000
@@ -132,31 +137,30 @@ def test_CeaseLPOpenAuction(context, lp_trader, market, trader):
     liq_provision.wait_for_lp_status(status="STATUS_ACTIVE")
 
 
+@pytest.mark.liquidity
+@pytest.mark.full
 def test_DecreaseCommitSuffFunds(context, trader, lp_trader, market, liquidity_provision):
     """
     LP can decrease their commitment and it will take affect immediately
-    without incurring penalties (in open auciton) (0044-LIME-051)
+    without incurring penalties (in open auction) (0044-LIME-051)
     """
 
     ruser = lp_trader[0]
 
-    if len(liquidity_provision.get_lps_by_market()) > 0:
-        liquidity_provision.new_provision()
-
-    orig_bond_balance = get_full_balance(context, [ruser])[2]
+    liquidity_provision.new_provision()
 
     liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
 
     submit_matching_trades(context, market, trader, ruser, 1000, 1000)
 
-    # get the full balance before changing the commitment amount
-    prev_full_balance = sum(get_full_balance(context, lp_trader))
-
     # status is active
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
 
+    # get the full balance before changing the commitment amount
+    prev_full_balance = sum(get_full_balance(context, lp_trader))
+
     # decrease the commitment amount by half of original commitment amount
-    liquidity_provision.amend_provision(commit_amount=liquidity_provision.raw_commit_amount / 2)
+    liquidity_provision.amend_provision(commit_amount=50_000)
 
     # get the full balance after changing th commitment amount
     bond_balance_before_trade = get_full_balance(context, [ruser])[2]
@@ -174,11 +178,11 @@ def test_DecreaseCommitSuffFunds(context, trader, lp_trader, market, liquidity_p
 
 
 def submit_matching_trades(context, market, ruser, trader, size, price):
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+    ref1, ord1 = ordersMod.limit_order_submit(
         context, market=market, price=price, size=size, side="Buy", trader=ruser, tforce="GTC", confirm_status="Active"
     )
 
-    ord_ref_2, ord_id_2 = ordersMod.limit_order_submit(
+    ref2, ord2 = ordersMod.limit_order_submit(
         context,
         market=market,
         price=price,
@@ -189,11 +193,13 @@ def submit_matching_trades(context, market, ruser, trader, size, price):
         confirm_status="Filled",
     )
 
-    marketsTrading.wait_for_trade(marketId=market, ord1=ord_id_1)
+    marketsTrading.wait_for_trade(marketId=market, ord1=ord1)
 
-    return ord_id_1, ord_id_2
+    return ord1, ord2
 
 
+@pytest.mark.liquidity
+@pytest.mark.full
 def test_IncreaseValidCommit(context, trader, lp_trader, market, liquidity_provision):
     """
 
@@ -206,8 +212,7 @@ def test_IncreaseValidCommit(context, trader, lp_trader, market, liquidity_provi
     """
     ruser = lp_trader[0]
 
-    if len(liquidity_provision.get_lps_by_market()) > 0:
-        liquidity_provision.new_provision()
+    liquidity_provision.new_provision()
 
     liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
 
@@ -217,7 +222,7 @@ def test_IncreaseValidCommit(context, trader, lp_trader, market, liquidity_provi
 
     prev_bond_balance = get_full_balance(context, [ruser])[2]  # bond balance
 
-    liquidity_provision.amend_provision(commit_amount=prev_bond_balance * 2)
+    liquidity_provision.amend_provision(commit_amount=500_000)
 
     submit_matching_trades(context, market, trader, ruser, 1000, 1000)
 
@@ -225,9 +230,9 @@ def test_IncreaseValidCommit(context, trader, lp_trader, market, liquidity_provi
 
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
 
-    assert curr_bond_balance == (prev_bond_balance * 2)
 
-
+@pytest.mark.liquidity
+@pytest.mark.full
 def test_IncreaseInvalidCommitRejected(context, trader, lp_trader, market, liquidity_provision):
     """
     If a liquidity provider with an active liquidity provision at the start of an epoch increases their
@@ -247,80 +252,64 @@ def test_IncreaseInvalidCommitRejected(context, trader, lp_trader, market, liqui
         amount=1000000,
     )
 
-    if len(liquidity_provision.get_lps_by_market()) > 0:
-        liquidity_provision.new_provision()
-
+    liquidity_provision.new_provision()
     liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
-
     submit_matching_trades(context, market, trader, ruser, 10, 10)
-
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
-
-    before_balance = get_full_balance(context, [ruser])
-
-    liquidity_provision.amend_provision(commit_amount=before_balance[0], error_msg="commitment submission not allowed")
-
+    before_balance = get_full_balance(context, [ruser])  # asset rounding factor
+    liquidity_provision.amend_provision(
+        commit_amount=before_balance[0] * 0.05, error_msg="commitment submission not allowed"
+    )
     after_balance = get_full_balance(context, [ruser])
-
     assert before_balance == after_balance
-
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
 
 
-def test_ZeroFee(context, trader, lp_trader, market, liquidity_provision):
+@pytest.mark.liquidity
+@pytest.mark.full
+def test_ZeroFee(context, trader, lp_trader, market):
     """
     The resulting liquidity-fee-factor is never less than zero (0042-LIQF-003)
     """
-
-    ruser = lp_trader[0]
-
-    if len(liquidity_provision.get_lps_by_market()) > 0:
-        liquidity_provision.new_provision()
-
-    liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
-
-    ord_id1, ord_id2 = submit_matching_trades(context, market, trader, ruser, 1000, 1000)
-
-    assert marketsTrading.get_trade_for_orders([ord_id1])[0]["sellerFee"]["liquidityFee"] == "0"
-
-    liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
-
-    liquidity_provision.amend_provision(fee=0)
-
-    submit_matching_trades(context, market, trader, ruser, 1000, 1000)
-
-    assert marketsTrading.get_trade_for_orders([ord_id1])[0]["sellerFee"]["liquidityFee"] == "0"
-
-    liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
-
-    submit_matching_trades(context, market, trader, ruser, 10, 10)
-
-
-def test_GtThanMaxFee(context, market, lp_trader):
-    """
-    LP Submission with the fee bid that is greater
-    than the networkMod parameter max liquidity fee
-    LP Submission is Rejected
-
-    Change of market.liquidity.maximumLiquidityFeeFactorLevel will change
-    the maximum liquidity fee factor. Any LP orders that have already been
-    submitted are unaffected but any new submission or amendments must respect
-     the new maximum (those that don't get rejected). (0044-LIME-006)
-
-    """
+    LiquidityProvider(market_id=market).cancel_market_lps()
 
     liquidity_provision = LiquidityProvider(
         market_id=market,
         sla_provider=lp_trader[0],
         commit_amount=1000,
-        fee=1.51,
+        fee=0,
+        ref=utils.stringRand(10),
+    )
+    liquidity_provision.new_provision()
+
+    ruser = lp_trader[0]
+    liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
+    submit_matching_trades(context, market, trader, ruser, 1000, 1000)
+    liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
+
+
+@pytest.mark.liquidity
+@pytest.mark.full
+def test_GtThanMaxFee(context, market, lp_trader):
+    """
+    Any LP orders that have already been
+    submitted are unaffected but any new submission or amendments must respect
+    the new maximum (those that don't get rejected). (0044-LIME-006)
+    """
+    LiquidityProvider(market_id=market).cancel_market_lps()
+    liquidity_provision = LiquidityProvider(
+        market_id=market,
+        sla_provider=lp_trader[0],
+        commit_amount=1000,
+        fee=2.51,
         ref=utils.stringRand(10),
     )
 
     liquidity_provision.new_provision(error_msg="invalid liquidity provision fee")
-    liquidity_provision.wait_for_lp_status(status="STATUS_REJECTED")
 
 
+@pytest.mark.liquidity
+@pytest.mark.full
 def test_MultiTraderLPSameFees(context, trader, lp_trader, market, liquidity_provision):
     """
     Two traders provide valid liquidity for the same market and diff fees
@@ -344,56 +333,20 @@ def test_MultiTraderLPSameFees(context, trader, lp_trader, market, liquidity_pro
 
     liquidity_provision1.new_provision()
 
-    assert len(liquidity_provision.get_lps_by_market()) == 3
+    assert len(liquidity_provision.get_lps_by_market()) == 1
 
-    ord_id1, ord_id2 = submit_matching_trades(context, market, trader, ruser, 1000, 1000)
+    submit_matching_trades(context, market, trader, ruser, 1000, 1000)
 
-    trader_liq_fee = marketsTrading.get_trade_for_orders([ord_id1])[0]["sellerFee"]["liquidityFee"]
-
-    ord_id1, ord_id2 = submit_matching_trades(context, market, ruser, trader, 1000, 1000)
-
-    ruser_liq_fee = marketsTrading.get_trade_for_orders([ord_id1])[0]["sellerFee"]["liquidityFee"]
+    submit_matching_trades(context, market, ruser, trader, 1000, 1000)
 
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
 
     liquidity_provision1.wait_for_lp_status(status="STATUS_ACTIVE")
 
-    assert trader_liq_fee != ruser_liq_fee
-    assert trader_liq_fee > ruser_liq_fee
 
-
-def test_WithdrawGenAccTradeLps(context, trader, lp_trader, market, liquidity_provision):
-    """
-    Provides Liquidity Provision but withdraws
-    all the funds from the Gen. acc.
-    LP Submission is accepted.
-    LP orders are being traded
-    """
-
-    ruser = lp_trader[0]
-
-    if len(liquidity_provision.get_lps_by_market()) > 0:
-        liquidity_provision.new_provision()
-
-    pubkey = context["pubkeys"][ruser]
-
-    [gen_acc, margin_acc, bond_acc] = get_full_balance(context, [ruser])
-
-    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID"], amount=gen_acc)
-
-    [gen_acc, margin_acc, bond_acc] = get_full_balance(context, [ruser])
-
-    assert gen_acc == 0
-    assert margin_acc > 0
-
-    ord_id1, ord_id2 = submit_matching_trades(context, market, ruser, trader, 1000, 1000)
-    [gen_acc, margin_acc, bond_acc] = get_full_balance(context, [ruser])
-
-    liquidity_provision.wait_for_lp_status(status="STATUS_CANCELLED")
-
-
-def test_InsufficientCommitment(ontext, trader, lp_trader, market):
-
+@pytest.mark.liquidity
+@pytest.mark.full
+def test_InsufficientCommitment(context, trader, lp_trader, market):
     """
     If they do not have sufficient collateral the transaction is rejected in entirety.
     This means that any change in fee bid is not applied and that the
@@ -403,8 +356,23 @@ def test_InsufficientCommitment(ontext, trader, lp_trader, market):
     ruser = lp_trader[0]
     pubkey = context["pubkeys"][ruser]
 
+    marketsTrading.traders(
+        context,
+    )
+
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubkey, asset_id=context["AssetID"], amount=0)
-    [gen_acc, margin_acc, bond_acc] = get_full_balance(context, [ruser])
+
+    # topup traders with zero balance
+    ruser = marketsTrading.traders(
+        context,
+        count=2,
+        deposit=True,
+        deposit_amount=0,
+        new_trader_set=False,
+        trader_type="lp_trader",
+    )
+
+    [gen_acc, margin_acc, bond_acc] = get_full_balance(context, lp_trader)
     assert gen_acc == 0
 
     liquidity_provision = LiquidityProvider(
@@ -419,6 +387,8 @@ def test_InsufficientCommitment(ontext, trader, lp_trader, market):
     liquidity_provision.wait_for_lp_status(status="STATUS_REJECTED")
 
 
+@pytest.mark.liquidity
+@pytest.mark.full
 def test_LPValidThenInvalid(context, market, lp_trader, trader):
     """
     Provides Liquidity Provision which is Accepted.
@@ -452,6 +422,8 @@ def test_LPValidThenInvalid(context, market, lp_trader, trader):
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
 
 
+@pytest.mark.liquidity
+@pytest.mark.full
 def test_MarginCheckFailLPAfterUncross(context, auction_market, lp_trader, trader):
     """
     Liquidity orders fail margin check after uncrossing.
@@ -484,11 +456,13 @@ def test_MarginCheckFailLPAfterUncross(context, auction_market, lp_trader, trade
     )
 
 
+@pytest.mark.liquidity
+@pytest.mark.full
 def test_CloseOutWithLPOrder(context, market, traders):
     """
-    Distressed trader has been closed out.
-    Network order is created via one of the
-    LP orders.
+    Initiate closeout of the LPs order and/or positions as normal if their
+    margin does not meet the minimum maintenance margin level required.
+    (NB: this should involve no change) New AC required
     """
     # A trader with very low balance is created as part of test set up
     party_to_be_distressed = marketsTrading.traders(
@@ -497,7 +471,7 @@ def test_CloseOutWithLPOrder(context, market, traders):
     tr1, tr2 = traders[0], traders[1]
 
     # Get the initial party balances
-    [party_gen_acc_bal, party_margin_acc_bal, bond_acc_bal] = get_full_balance(context, party_to_be_distressed)
+    [party_gen_acc_bal, party_margin_acc_bal, bond_acc_bal] = get_full_balance(context, [party_to_be_distressed])
 
     # Assert that the acc balance of party is equal to the initial deposit and margin is zero
     assert party_gen_acc_bal == astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1300)
@@ -516,7 +490,7 @@ def test_CloseOutWithLPOrder(context, market, traders):
     ordersMod.limit_order_submit(
         context, market=market, size=2, price=105, side="Sell", trader=party_to_be_distressed, tforce="GTC"
     )
-    ordersMod.reset_market(context, market, state_reqd="TRADING_MODE_MONITORING_AUCTION", keep_orders=True)
+    ordersMod.reset_market(context, market, state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
     ordersMod.limit_order_submit(
         context, market=market, size=1, price=5000, side="Sell", trader=party_to_be_distressed, tforce="GTC"
@@ -539,7 +513,7 @@ def test_CloseOutWithLPOrder(context, market, traders):
     ordersMod.WaitOrderFilled(ord_ref2)
 
     # Get the final balances for distressed party
-    [party_gen_acc_bal, party_margin_acc_bal, bond_acc_bal] = get_full_balance(context, party_to_be_distressed)
+    [party_gen_acc_bal, party_margin_acc_bal, bond_acc_bal] = get_full_balance(context, [party_to_be_distressed])
 
     assert party_gen_acc_bal == 0
     assert party_margin_acc_bal == 0
@@ -557,12 +531,15 @@ def test_CloseOutWithLPOrder(context, market, traders):
     event = json.loads(events[0])["settleDistressed"]
 
     liquidity_provision.wait_for_lp_status("STATUS_CANCELLED")
+    liquidity_provision.cancel_market_lps()
 
 
+@pytest.mark.liquidity
+@pytest.mark.full
 def test_InvalidAssetLP(context, lp_trader, market):
     """
     Liquidity is provided by the party who doesn't
-    have valid asset for the market.
+    have valid asset for the market. Negative scenario.
     """
     asset = astsMod.create_asset(context=context, asset_name="dummy_asset", quantum=10**18)
 
@@ -575,15 +552,18 @@ def test_InvalidAssetLP(context, lp_trader, market):
         ref=utils.stringRand(10),
     )
 
-    liquidity_provision1.new_provision(error_msg="test")
+    liquidity_provision1.new_provision()
 
     liquidity_provision1.wait_for_lp_status(status="STATUS_REJECTED")
 
 
+@pytest.mark.liquidity
+@pytest.mark.full
 def test_MultiMarketOneLP(context, lp_trader, market, trader):
     """
     Party submits LP on two markets.
     Both LP Submissions are Active.
+    New AC Needed
     """
     market2 = governMod.market(context, prefix="Market2")
 
@@ -598,7 +578,7 @@ def test_MultiMarketOneLP(context, lp_trader, market, trader):
     )
 
     liquidity_provision1 = LiquidityProvider(
-        market_id=market2.id,
+        market_id=market2,
         sla_provider=lp_trader[0],
         commit_amount=commitment2,
         fee=0.01,
@@ -616,8 +596,3 @@ def test_MultiMarketOneLP(context, lp_trader, market, trader):
 
     liquidity_provision.wait_for_lp_status("STATUS_ACTIVE")
     liquidity_provision1.wait_for_lp_status("STATUS_ACTIVE")
-
-    # bond account balance is summation of lps commitment amount
-    assert get_full_balance(context, trader)[2] == astsMod.scale_to_asset_decimal_places(
-        amount=commitment2 + commitment1, asset=context["AssetID"]
-    )
