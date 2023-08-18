@@ -156,7 +156,7 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
     found_previous_balance = False
     for event in ledger_events[::-1]:
         json_event = json.loads(event)
-        
+
         for row in json_event["ledgerMovements"]["ledgerMovements"]:
             if (
                 row["entries"][0]["fromAccount"]
@@ -184,9 +184,11 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
                     and row["entries"][0]["fromAccount"]["owner"] == party_id
                 ):
                     pre_top_up_balance = int(row["entries"][0]["fromAccountBalance"])
-                    logging.info(f"Found previous general account balance post deduction {pre_top_up_balance=} {party_id=}")
+                    logging.info(
+                        f"Found previous general account balance post deduction {pre_top_up_balance=} {party_id=}"
+                    )
                     found_previous_balance = True
-                    break
+                    # dont break the loop, there could be more rows to parse in this event
 
                 elif (
                     "owner" in row["entries"][0]["toAccount"]
@@ -194,14 +196,18 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
                     and row["entries"][0]["toAccount"]["owner"] == party_id
                 ):
                     pre_top_up_balance = int(row["entries"][0]["toAccountBalance"])
-                    logging.info(f"Found previous general account balance post reward {pre_top_up_balance=} {party_id=}")
+                    logging.info(
+                        f"Found previous general account balance post reward {pre_top_up_balance=} {party_id=}"
+                    )
                     found_previous_balance = True
-                    break
+                    # dont break the loop, there could be more rows to parse in this event
 
         if found_previous_balance:
             break
 
-    assert pre_top_up_balance is not None, f"From Ledger entries for {party_id=} did not find the general account balance before top up"
+    assert (
+        pre_top_up_balance is not None
+    ), f"From Ledger entries for {party_id=} did not find the general account balance before top up"
     expected_final_bal = pre_top_up_balance + scaled_top_up
     assert (
         new_balance == expected_final_bal
