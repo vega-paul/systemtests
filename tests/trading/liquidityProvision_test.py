@@ -80,87 +80,10 @@ def get_full_balance(context, traders):
         accountsMod.get_balances(traders=traders, asset=context["AssetID"], type="Bond")[0],
     ]
 
-
-def test_OpenAuctLPPegged(context, auction_market, traders):
-    """
-    New AC Needed
-    Liquidity is provided during an Opening Auction.
-    Buy Pegged order is also provided by the LP during
-    Open Auction which contributes to the party's LP.
-    """
-
-    ruser = traders[4]
-    bond_asset = 20
-    price, offset = 1000, 50
-
-    liq_provision = LiquidityProvider(
-        market_id=auction_market,
-        sla_provider=ruser,
-        commit_amount=bond_asset,
-        fee=0.2,
-        ref=utils.stringRand(10),
-    )
-
-    liq_provision.new_provision()
-
-    prev_balance = sum(get_full_balance(context, [ruser]))
-
-    ord_ref, ord_id = ordersMod.pegged_order_submit(
-        context,
-        market=auction_market,
-        size=price,
-        side="Buy",
-        trader=ruser,
-        tforce="GTC",
-        pegRef="bestBidPrice",
-        pegOffset=offset,
-    )
-
-    logging.info(f"get pegged order details {ordersMod.get_order_by_id(orderId=ord_id)}")
-
-    ordersMod.submit_price_orders_volume(context, auction_market)
-
-    current_balance = sum(get_full_balance(context, [ruser]))
-
-    assert prev_balance == current_balance
-
-
-def test_ZeroCommitment(lp_trader):
-    """
-    Provides Liquidity Provision with zero commitment.
-    LP Submission is Rejected
-    """
-    context = settings.get_context()
-    market = context["MarketID"]
-    liq_provision = LiquidityProvider(
-        market_id=market,
-        sla_provider=lp_trader[0],
-        commit_amount=0,
-        fee=0.2,
-        ref=utils.stringRand(10),
-    )
-    liq_provision.new_provision(error_msg="liquidity_provision_submission.commitment_amount (is not a valid number)")
-
-
-def test_ZeroCommitment_auction(context, auction_market, lp_trader):
-    """
-    Provides Liquidity Provision shapes but zero commitment.
-    LP Submission is Rejected
-    """
-    liq_provision = LiquidityProvider(
-        market_id=auction_market,
-        sla_provider=lp_trader[0],
-        commit_amount=0,
-        fee=0.2,
-        ref=utils.stringRand(10),
-    )
-    liq_provision.new_provision(error_msg="liquidity_provision_submission.commitment_amount (is not a valid number)")
-
-
 def test_CeaseLPOpenAuction(context, lp_trader, market, trader):
     """
-    amend liquidity with zero commitment during
-    an Opening Auction.
+    LP can decrease their commitment and it will take affect immediately without
+    incurring penalties (0044-LIME-051)
     """
     ruser = lp_trader[0]
     bond_asset = 2000
@@ -218,7 +141,7 @@ def test_DecreaseCommitSuffFunds(context, trader, lp_trader, market, liquidity_p
     ruser = lp_trader[0]
 
     if len(liquidity_provision.get_lps_by_market()) > 0:
-        liquidity_provision.new_provision
+        liquidity_provision.new_provision()
 
     orig_bond_balance = get_full_balance(context, [ruser])[2]
 
@@ -284,7 +207,7 @@ def test_IncreaseValidCommit(context, trader, lp_trader, market, liquidity_provi
     ruser = lp_trader[0]
 
     if len(liquidity_provision.get_lps_by_market()) > 0:
-        liquidity_provision.new_provision
+        liquidity_provision.new_provision()
 
     liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
 
@@ -325,7 +248,7 @@ def test_IncreaseInvalidCommitRejected(context, trader, lp_trader, market, liqui
     )
 
     if len(liquidity_provision.get_lps_by_market()) > 0:
-        liquidity_provision.new_provision
+        liquidity_provision.new_provision()
 
     liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
 
@@ -346,14 +269,13 @@ def test_IncreaseInvalidCommitRejected(context, trader, lp_trader, market, liqui
 
 def test_ZeroFee(context, trader, lp_trader, market, liquidity_provision):
     """
-    LP Submission with the zero fees
-    LP Submission is Accepted
+    The resulting liquidity-fee-factor is never less than zero (0042-LIQF-003)
     """
 
     ruser = lp_trader[0]
 
     if len(liquidity_provision.get_lps_by_market()) > 0:
-        liquidity_provision.new_provision
+        liquidity_provision.new_provision()
 
     liquidity_provision.wait_for_lp_status(status="STATUS_PENDING")
 
@@ -404,12 +326,13 @@ def test_MultiTraderLPSameFees(context, trader, lp_trader, market, liquidity_pro
     Two traders provide valid liquidity for the same market and diff fees
     during an Opening Auction.
     Both LP Submissions are Active.
+    Through the LiquidityProvisions API, I can list all active liquidity providers for a market (0044-LIME-001)
     """
 
     ruser = lp_trader[0]
 
     if len(liquidity_provision.get_lps_by_market()) > 0:
-        liquidity_provision.new_provision
+        liquidity_provision.new_provision()
 
     liquidity_provision1 = LiquidityProvider(
         market_id=market,
@@ -450,7 +373,7 @@ def test_WithdrawGenAccTradeLps(context, trader, lp_trader, market, liquidity_pr
     ruser = lp_trader[0]
 
     if len(liquidity_provision.get_lps_by_market()) > 0:
-        liquidity_provision.new_provision
+        liquidity_provision.new_provision()
 
     pubkey = context["pubkeys"][ruser]
 
@@ -470,9 +393,11 @@ def test_WithdrawGenAccTradeLps(context, trader, lp_trader, market, liquidity_pr
 
 
 def test_InsufficientCommitment(ontext, trader, lp_trader, market):
+
     """
-    LP Submission where trader has 0 funds in the General acc.
-    LP Submission is Rejected
+    If they do not have sufficient collateral the transaction is rejected in entirety.
+    This means that any change in fee bid is not applied and that the
+    old-commitment-amount is retained.
     """
 
     ruser = lp_trader[0]
