@@ -220,18 +220,6 @@ def available_stakeholders(context):
     return networkMod.stakeholders(context, stakeholder_type, force_new=False)
 
 
-@pytest.fixture(scope="function")
-def liquidity_provision(context, market, lp_trader):
-    LiquidityProvider(market_id=market).cancel_market_lps()
-    return LiquidityProvider(
-        asset_id=context["AssetID"],
-        market_id=market,
-        sla_provider=lp_trader[0],
-        commit_amount=100_000,
-        fee=0.02,
-    )
-
-
 @pytest.fixture(scope="module")
 def proposer(
     context,
