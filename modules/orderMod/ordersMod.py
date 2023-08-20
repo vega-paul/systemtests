@@ -2000,8 +2000,9 @@ def reset_market(
             market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_CONTINUOUS"
         )
 
-    elif "AUCTION" in state_reqd and "CONTINUOUS" in current_state:
+    elif "AUCTION" in state_reqd and "TRADING_MODE_CONTINUOUS" in current_state:
         cancel_traders_orders(context, context.get("auction_volume_traders", []))
+        cancel_traders_orders(context, context.get(settings.sla_party, []))
         if not keep_orders:
             cancel_all_market_orders(context, market)
         # we dont know which AUCTION to trigger so we cant call marketsTrading.wait_for_market_data_update()
