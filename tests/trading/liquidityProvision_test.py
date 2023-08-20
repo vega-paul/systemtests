@@ -31,19 +31,21 @@ def cancel_lps(context):
 
 @pytest.mark.liquidity
 @pytest.mark.full
-def test_OpenAuctLPGFA(context, market, lp_trader, trader):
+def test_OpenAuctLPGFA(context, market, trader):
     """
     LPs can submit GFA orders. GFA orders do not count towards LP obligations (0044-LIME-069)
     """
+    liq_trader = settings.context[settings.sla_party][0]
+
+    submit_matching_trades(context, market, liq_trader, trader, 1, 1000)
+    submit_matching_trades(context, market, trader, liq_trader, 1, 1000)
 
     ordersMod.reset_market(context, market, state_reqd="TRADING_MODE_OPENING_AUCTION")
-
-    liq_trader = settings.context[settings.sla_party][0]
 
     liquidity_provision = LiquidityProvider(market_id=market, sla_provider=liq_trader, fee=0.2, commit_amount=5000)
     liquidity_provision.new_provision()
 
-    prev_balance = sum(get_full_balance(context, liq_trader))
+    prev_balance = sum(get_full_balance(context, traders=liq_trader))
 
     ref1, ord1 = ordersMod.limit_order_submit(
         context,
@@ -86,16 +88,22 @@ def test_OpenAuctLPGFA(context, market, lp_trader, trader):
     assert ordersMod.get_order_by_id(orderId=ord1)["status"] == "STATUS_CANCELLED"
     assert ordersMod.get_order_by_id(orderId=ord2)["status"] == "STATUS_CANCELLED"
 
-    curr_balance = sum(get_full_balance(context, [liq_trader]))
+    curr_balance = sum(get_full_balance(context, traders=[liq_trader]))
 
     assert prev_balance <= curr_balance
 
 
-def get_full_balance(context, traders):
+def get_full_balance(context, traders, market_name="MarketID"):
     return [
-        accountsMod.get_balances(traders=traders, asset=context["AssetID"], type="General")[0],
-        accountsMod.get_balances(traders=traders, asset=context["AssetID"], type="Margin")[0],
-        accountsMod.get_balances(traders=traders, asset=context["AssetID"], type="Bond")[0],
+        accountsMod.get_balances(
+            traders=traders, market=context[market_name], asset=context["AssetID"], type="General"
+        )[0],
+        accountsMod.get_balances(traders=traders, market=context[market_name], asset=context["AssetID"], type="Margin")[
+            0
+        ],
+        accountsMod.get_balances(traders=traders, market=context[market_name], asset=context["AssetID"], type="Bond")[
+            0
+        ],
     ]
 
 
@@ -141,12 +149,12 @@ def test_CeaseLPOpenAuction(context, market, trader):
         confirm_status="Filled",
     )
 
-    bond_balance = get_full_balance(context, [ruser])[2]
+    bond_balance = get_full_balance(context, traders=[ruser])[2]
     liq_provision.wait_for_lp_status(status="STATUS_ACTIVE")
 
     liq_provision.amend_provision(commit_amount=0, error_msg="commitment amount is too low")
     liq_provision.wait_for_lp_status(status="STATUS_ACTIVE")
-    assert bond_balance == get_full_balance(context, [ruser])[2]
+    assert bond_balance == get_full_balance(context, traders=[ruser])[2]
 
 
 @pytest.mark.liquidity
@@ -167,21 +175,21 @@ def test_DecreaseCommitSuffFunds(context, trader, market):
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
 
     # get the full balance before changing the commitment amount
-    prev_full_balance = sum(get_full_balance(context, [ruser]))
+    prev_full_balance = sum(get_full_balance(context, traders=[ruser]))
 
     # decrease the commitment amount by half of original commitment amount
     liquidity_provision.amend_provision(commit_amount=50_000)
 
     # get the full balance after changing th commitment amount
-    bond_balance_before_trade = get_full_balance(context, [ruser])[2]
-    curr_full_balance = sum(get_full_balance(context, [ruser]))
+    bond_balance_before_trade = get_full_balance(context, traders=[ruser])[2]
+    curr_full_balance = sum(get_full_balance(context, traders=[ruser]))
 
     # there are no penalty for decreasing the commitment amount
     assert prev_full_balance == curr_full_balance
     submit_matching_trades(context, market, trader, ruser, 1000, 1000)
 
     # get bond balance after order fill
-    bond_balance_after_trade = get_full_balance(context, [ruser])[2]
+    bond_balance_after_trade = get_full_balance(context, traders=[ruser])[2]
 
     # bond not slashed
     assert bond_balance_before_trade == bond_balance_after_trade
@@ -223,13 +231,13 @@ def test_IncreaseValidCommit(context, trader, market):
 
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
 
-    prev_bond_balance = get_full_balance(context, [ruser])[2]  # bond balance
+    prev_bond_balance = get_full_balance(context, traders=[ruser])[2]  # bond balance
 
     liquidity_provision.amend_provision(commit_amount=500_000)
 
     submit_matching_trades(context, market, trader, ruser, 1000, 1000)
 
-    curr_bond_balance = get_full_balance(context, [ruser])[2]  # bond balance
+    curr_bond_balance = get_full_balance(context, traders=[ruser])[2]  # bond balance
 
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
 
@@ -257,11 +265,11 @@ def test_IncreaseInvalidCommitRejected(context, trader, market):
 
     submit_matching_trades(context, market, trader, ruser, 10, 10)
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
-    before_balance = get_full_balance(context, [ruser])  # asset rounding factor
+    before_balance = get_full_balance(context, traders=[ruser])  # asset rounding factor
     liquidity_provision.amend_provision(
         commit_amount=before_balance[0] * 0.05, error_msg="commitment submission not allowed"
     )
-    after_balance = get_full_balance(context, [ruser])
+    after_balance = get_full_balance(context, traders=[ruser])
     assert before_balance == after_balance
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
 
@@ -376,7 +384,7 @@ def test_InsufficientCommitment(context, trader, market):
         trader_type="sla_party",
     )
 
-    [gen_acc, margin_acc, bond_acc] = get_full_balance(context, [ruser])
+    [gen_acc, margin_acc, bond_acc] = get_full_balance(context, traders=[ruser])
     assert gen_acc == 0
 
     liquidity_provision = LiquidityProvider(
@@ -407,7 +415,9 @@ def test_CloseOutWithLPOrder(context, market, traders):
     tr1, tr2 = traders[0], traders[1]
 
     # Get the initial party balances
-    [party_gen_acc_bal, party_margin_acc_bal, bond_acc_bal] = get_full_balance(context, [party_to_be_distressed])
+    [party_gen_acc_bal, party_margin_acc_bal, bond_acc_bal] = get_full_balance(
+        context, traders=[party_to_be_distressed]
+    )
 
     # Assert that the acc balance of party is equal to the initial deposit and margin is zero
     assert party_gen_acc_bal == astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1300)
@@ -452,7 +462,9 @@ def test_CloseOutWithLPOrder(context, market, traders):
     ordersMod.WaitOrderFilled(ord_ref2)
 
     # Get the final balances for distressed party
-    [party_gen_acc_bal, party_margin_acc_bal, bond_acc_bal] = get_full_balance(context, [party_to_be_distressed])
+    [party_gen_acc_bal, party_margin_acc_bal, bond_acc_bal] = get_full_balance(
+        context, traders=[party_to_be_distressed]
+    )
 
     assert party_gen_acc_bal == 0
     assert party_margin_acc_bal == 0
