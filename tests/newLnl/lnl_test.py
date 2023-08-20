@@ -1408,7 +1408,7 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     _transfer_one_off = governMod.GovernanceTransfer(
         transfer_type="All_Or_Nothing",
         amount=0.1,
-        transfer_deliver_on=int(time.time() + 60),
+        transfer_deliver_on=int(time.time() + 70),
         source_type="Reward",
         destination_type="General",
         destination=destination_accounts[0],
