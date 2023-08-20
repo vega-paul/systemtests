@@ -312,9 +312,8 @@ def test_snapshot_amend_when_in_auction(context, with_new_node, proposer):
         tforce="GTC",
     )
 
-    # cancel all orders and plunge the market back into an auction
-    ordersMod.cancel_traders_orders(context, context["auction_volume_traders"])
-    marketsTrading.market_check(market.id, reqd_state="TRADING_MODE_MONITORING_AUCTION")
+    # cancel all other orders and plunge the market back into an auction
+    ordersMod.reset_market(context, market.id, keep_orders=True, state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
     # amend the limit order
     ordersMod.amend_order(context, market.id, proposer, order_id, sizeDelta=10000)
