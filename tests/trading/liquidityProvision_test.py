@@ -14,17 +14,34 @@ from settings import *
 from modules.utils import utils
 
 
+@pytest.fixture(scope="function", autouse=True)
+def setup(context, market):
+    cancel_lps(context)
+    yield
+    ordersMod.cancel_all_market_orders(context, market=context["MarketID"])
+    cancel_lps(context)
+
+
+def cancel_lps(context):
+    if "MarketID" in context:
+        logging.info("cancelling existing liquidity provisions and its open orders")
+        lp = LiquidityProvider(market_id=context["MarketID"])
+        lp.cancel_market_lps()
+
+
 @pytest.mark.liquidity
 @pytest.mark.full
-def test_OpenAuctLPGFA(context, auction_market, lp_trader, trader):
+def test_OpenAuctLPGFA(context, market, lp_trader, trader):
     """
     LPs can submit GFA orders. GFA orders do not count towards LP obligations (0044-LIME-069)
     """
 
+    ordersMod.reset_market(context, market, state_reqd="TRADING_MODE_OPENING_AUCTION")
+
     liq_trader = settings.context[settings.sla_party][0]
-    market = auction_market
 
     liquidity_provision = LiquidityProvider(market_id=market, sla_provider=liq_trader, fee=0.2, commit_amount=5000)
+    liquidity_provision.new_provision()
 
     prev_balance = sum(get_full_balance(context, liq_trader))
 
@@ -100,6 +117,7 @@ def test_CeaseLPOpenAuction(context, market, trader):
         fee=0.2,
         ref=utils.stringRand(10),
     )
+    liq_provision.new_provision()
 
     ord_ref, ord_id = ordersMod.limit_order_submit(
         context,
@@ -141,6 +159,7 @@ def test_DecreaseCommitSuffFunds(context, trader, market):
     ruser = settings.context[settings.sla_party][0]
 
     liquidity_provision = LiquidityProvider(market_id=market, sla_provider=ruser, fee=0.2, commit_amount=5000)
+    liquidity_provision.new_provision()
 
     submit_matching_trades(context, market, trader, ruser, 1000, 1000)
 
@@ -198,6 +217,7 @@ def test_IncreaseValidCommit(context, trader, market):
     ruser = settings.context[settings.sla_party][0]
 
     liquidity_provision = LiquidityProvider(market_id=market, sla_provider=ruser, fee=0.2, commit_amount=5000)
+    liquidity_provision.new_provision()
 
     submit_matching_trades(context, market, trader, ruser, 1000, 1000)
 
@@ -225,6 +245,7 @@ def test_IncreaseInvalidCommitRejected(context, trader, market):
     ruser = settings.context[settings.sla_party][0]
 
     liquidity_provision = LiquidityProvider(market_id=market, sla_provider=ruser, fee=0.2, commit_amount=5000)
+    liquidity_provision.new_provision()
 
     astsMod.deposit_asset(
         context,
@@ -261,6 +282,7 @@ def test_ZeroFee(context, trader, market):
         fee=0,
         ref=utils.stringRand(10),
     )
+    liquidity_provision.new_provision()
     liquidity_provision.amend_provision(fee=0)
     ruser = ruser
     submit_matching_trades(context, market, trader, ruser, 1000, 1000)
@@ -285,6 +307,7 @@ def test_GtThanMaxFee(context, market):
         fee=0.02,
         ref=utils.stringRand(10),
     )
+    liquidity_provision.new_provision()
 
     value = float(
         networkMod.get_network_param("market.liquidity.maximumLiquidityFeeFactorLevel").network_parameter.value
@@ -308,6 +331,7 @@ def test_MultiTraderLPSameFees(context, trader, market):
     ruser = settings.context[settings.sla_party][0]
 
     liquidity_provision = LiquidityProvider(market_id=market, sla_provider=ruser, fee=0.2, commit_amount=5000)
+    liquidity_provision.new_provision()
 
     liquidity_provision1 = LiquidityProvider(
         market_id=market,
@@ -362,6 +386,7 @@ def test_InsufficientCommitment(context, trader, market):
         fee=0.01,
         ref=utils.stringRand(10),
     )
+    liquidity_provision.new_provision()
     liquidity_provision.amend_provision(commit_amount=1000, fee=0.01)
 
     liquidity_provision.wait_for_lp_status(status="STATUS_REJECTED")
@@ -445,7 +470,6 @@ def test_CloseOutWithLPOrder(context, market, traders):
     event = json.loads(events[0])["settleDistressed"]
 
     liquidity_provision.wait_for_lp_status("STATUS_CANCELLED")
-    liquidity_provision.cancel_market_lps()
 
 
 @pytest.mark.liquidity
@@ -493,6 +517,7 @@ def test_MultiMarketOneLP(context, market, trader):
         fee=0.01,
         ref=utils.stringRand(10),
     )
+    liquidity_provision.new_provision()
 
     liquidity_provision1 = LiquidityProvider(
         market_id=market2,
