@@ -4,7 +4,6 @@ import logging
 import time
 import pytest
 
-from modules.utils import utils
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
@@ -12,7 +11,6 @@ from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.networkMod import networkMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
-from decimal import Decimal
 
 import settings
 
@@ -45,7 +43,6 @@ def test_share_and_score_visible_on_api(context, proposer):
     Equity-like share of each active LP can be obtained via the API
     0042-LIQF-017
     Liquidity score of each active LP can be obtained via the API
-    -- MD must be verified for liquidityProviderFeeShare --
     """
     market = governMod.Market(context, proposer)
     market.propose(proposer)
@@ -56,7 +53,7 @@ def test_share_and_score_visible_on_api(context, proposer):
 
 
 @pytest.mark.full
-def test_change_min_lp_stake_quantum_multiple(context, market, traders):
+def test_change_min_lp_stake_quantum_multiple(market, traders):
     """
     0042-LIQF-021
     Change of network parameter market.liquidityProvision.minLpStakeQuantumMultiple will change the multiplier of the
@@ -64,6 +61,7 @@ def test_change_min_lp_stake_quantum_multiple(context, market, traders):
     changed then no LP orders that have already been submitted are affected. However any new submissions or amendments
     must respect the new amount and those not meeting the new minimum will be rejected.
     """
+    context = settings.get_context()
     # retrieve the current quantum and multiplier and calculate the minimum LP stake
     settlement_asset_quantum = int(astsMod.get_asset_by_id(asset=context["AssetID"])["details"]["quantum"])
 
@@ -72,7 +70,6 @@ def test_change_min_lp_stake_quantum_multiple(context, market, traders):
     )
     min_lp_stake = settlement_asset_quantum * min_lp_quantum_multiple
 
-    # lp1_trader = settings.context[settings.sla_party][0]
     lp1_trader = traders[0]
     lp2_trader = traders[1]
     lp3_trader = traders[2]
@@ -80,24 +77,15 @@ def test_change_min_lp_stake_quantum_multiple(context, market, traders):
 
     # assign and provide liquidity commitments for each: insufficient, bare minimum
     commitments = [min_lp_stake - 1, min_lp_stake]
-    # lp1 trader is already used in the market fixture
-    # create instance for amend later in the test
-    # lp1 = LiquidityProvider(
-    #     market_id=market,
-    #     sla_provider=lp1_trader,
-    #     commit_amount=100,
-    #     fee=0.005,
-    #     already_scaled=True,
-    # )
 
     liq_prov1 = LiquidityProvider(
-        market_id=market.id, sla_provider=lp1_trader, commit_amount=commitments[0], fee=0.005, already_scaled=True
+        market_id=market, sla_provider=lp1_trader, commit_amount=commitments[0], fee=0.005, already_scaled=True
     )
     # expect provision to be rejected
     liq_prov1.new_provision(error_msg="commitment amount is too low")
 
     liq_prov2 = LiquidityProvider(
-        market_id=market.id, sla_provider=lp2_trader, commit_amount=commitments[1], fee=0.005, already_scaled=True
+        market_id=market, sla_provider=lp2_trader, commit_amount=commitments[1], fee=0.005, already_scaled=True
     )
     liq_prov2.new_provision()
 
@@ -127,17 +115,16 @@ def test_change_min_lp_stake_quantum_multiple(context, market, traders):
     liq_prov2.wait_for_lp_status()
 
     liq_prov3 = LiquidityProvider(
-        market_id=market.id,
+        market_id=market,
         sla_provider=lp3_trader,
         commit_amount=new_commitments[0],
         fee=0.005,
         already_scaled=True,
     )
     liq_prov3.new_provision(error_msg="commitment amount is too low")
-    liq_prov3.wait_for_lp_status(status="STATUS_CANCELLED")
 
     liq_prov4 = LiquidityProvider(
-        market_id=market.id, sla_provider=lp4_trader, commit_amount=new_commitments[1], fee=0.005, already_scaled=True
+        market_id=market, sla_provider=lp4_trader, commit_amount=new_commitments[1], fee=0.005, already_scaled=True
     )
     liq_prov4.new_provision()
     liq_prov4.wait_for_lp_status()
@@ -162,6 +149,8 @@ def test_distribution_time_step_affects_liq_feetest_distribution_time_step_affec
     If market.liquidity.providers.fee.distributionTimeStep > 0 and an LP submits a new liquidity commitment halfway
     through the distribution step then they receive roughly 1/2 the fee income compared with the next epoch when they
     maintain their commitment (and the traded value is the same in both epochs)
+
+    --mirror copy of (0042-LIQF-034) with market.liquidity.providers.fee.calculationTimeStep
     """
     # create a new market
     market = governMod.Market(context, proposer)

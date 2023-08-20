@@ -12,6 +12,7 @@ from modules.vegacapsule import network
 from modules.vegacapsule.network import Network, NodeDropper
 from settings import *
 from modules.govMod import governMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 
 
 # def pytest_runtest_setup(item):

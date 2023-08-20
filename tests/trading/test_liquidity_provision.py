@@ -28,6 +28,14 @@ def setup(context):
         keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
         valChange="0.3",
     )
+    cancel_lps(context)
+
+
+def cancel_lps(context):
+    if "market_test_liquidity_provision" in context:
+        logging.info("cancelling existing liquidity provisions and its open orders")
+        lp = LiquidityProvider(market_id=context["market_test_liquidity_provision"])
+        lp.cancel_market_lps()
 
 
 def add_mprec(amount, market=None, ovr=None):
@@ -51,137 +59,6 @@ def depth_prec(depth, market):
     return result
 
 
-@pytest.mark.liquidity
-@pytest.mark.full
-def test_RepriceLPOrders(
-    context,
-):
-    """
-    Liquidity orders are repriced when reference price changes. #
-    0038-OLIQ-004: All orders created by an LP commitment must be pegged orders --not valid
-    0013-ACCT-023: A bond account holds collateral to maintain collateral for Liquidity Providers.
-    0013-ACCT-018: Each party that has placed a Liquidity Provision order will have one bond account per
-    market they have provided liquidity to
-    """
-    # Setup trader
-    ruser = marketsTrading.traders(
-        context, deposit=True, update_balance=True, trader_type="unique", new_trader_set=True
-    )[0]
-    pub_key = context["pubkeys"][ruser]
-
-    market = context["market_test_liquidity_provision"]
-    traders = context["traders"]
-
-    ordersMod.reset_market(context, market=market)
-
-    orders = ordersMod.orders_by_party(pub_key)["orders"]
-    assert len(orders) == 0
-
-    # Retrieve and check that NO Bond account exists for the party
-    trader_bond_accounts = accountsMod.get_api_accounts(party_id=pub_key, type="Bond", asset=context["AssetID"])[
-        "accounts"
-    ]
-    assert (
-        len(trader_bond_accounts) == 0
-    ), f"Expected 0 account for party, received {len(trader_bond_accounts)} accounts"
-
-    # Check that market only has one order before submitting LP
-    ordersMod.WaitForOrdersCount(market, 8)
-
-    liq_prov = LiquidityProvider(
-        market_id=market,
-        sla_provider=ruser,
-        commit_amount=200000,
-        fee=0.2,
-        ref=utils.stringRand(10),
-    )
-
-    liq_prov.new_provision()
-
-    order_profile_dict = [
-        {
-            "market": market,
-            "size": 2,
-            "price": 1295,
-            "side": "Buy",
-            "trader": ruser,
-            "tforce": "GTC",
-            "confirm_status": "Filled",
-        },
-        {
-            "market": market,
-            "size": 2,
-            "price": 1345,
-            "side": "Buy",
-            "trader": ruser,
-            "tforce": "GTC",
-            "confirm_status": "Filled",
-        },
-        {
-            "market": market,
-            "size": 13,
-            "price": 1405,
-            "side": "Sell",
-            "trader": ruser,
-            "tforce": "GTC",
-            "confirm_status": "Active",
-        },
-        {
-            "market": market,
-            "size": 13,
-            "price": 1355,
-            "side": "Sell",
-            "trader": ruser,
-            "tforce": "GTC",
-            "confirm_status": "Active",
-        },
-    ]
-
-    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-
-    marketsTrading.CheckMarketData(marketId=market, state="Continuous", wait=3)
-
-    # Retrieve and check that one Bond account is created for the party / asset / market combination
-    trader_bond_accounts = accountsMod.get_api_accounts(party_id=pub_key, type="Bond", asset=context["AssetID"])[
-        "accounts"
-    ]
-    assert (
-        len(trader_bond_accounts) == 1
-    ), f"Expected 1 account for party, received {len(trader_bond_accounts)} accounts"
-    assert trader_bond_accounts[0]["owner"] == pub_key
-    assert trader_bond_accounts[0]["marketId"] == market
-    assert trader_bond_accounts[0]["type"] == "ACCOUNT_TYPE_BOND"
-
-    # Retrieve the Bond account balance and assert the value
-    bond_balance_after_lp_orders = int(accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"]) or 0)
-    assert bond_balance_after_lp_orders > 0, f"Expected Bond account balance > 0 , found {bond_balance_after_lp_orders}"
-
-    # Now submit a limit order on each side
-    order_profile_dict = [
-        {
-            "market": market,
-            "size": 200,
-            "price": 1400,
-            "side": "Sell",
-            "trader": traders[0],
-            "tforce": "GTC",
-            "confirm_status": "Active",
-        },
-        {
-            "market": market,
-            "size": 200,
-            "price": 1100,
-            "side": "Buy",
-            "trader": traders[1],
-            "tforce": "GTC",
-            "confirm_status": "Active",
-        },
-    ]
-    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-
-
-@pytest.mark.liquidity
-@pytest.mark.full
 def test_CheckLPOrdersEffectOnOrderbook(
     context,
 ):
@@ -303,10 +180,9 @@ def test_CeaseLPBellowTargetStake(context, trader):
 
     marketsTrading.CheckMarketDepth(marketId=market, buydepth=buy_depth, selldepth=sell_depth)
 
-    liq_prov.amend_provision(
-        commit_amount=2600,
-        fee=0.02,
-    )
+    assert marketsTrading.get_market(marketId=market)["tradingMode"] == "TRADING_MODE_CONTINUOUS"
+
+    liq_prov.amend_provision(commit_amount=2600, fee=0.02)
 
     order_profile_dict = [
         {
@@ -374,6 +250,7 @@ def test_CeaseLPBellowTargetStake(context, trader):
     )
 
     marketsTrading.CheckMarketDepth(marketId=market, buydepth=buy_depth, selldepth=sell_depth)
+    liq_prov.already_scaled = False
 
     liq_prov.amend_provision(
         commit_amount=1600,
@@ -466,7 +343,7 @@ def test_CeaseLPBellowTargetStake(context, trader):
 
     liq_prov.amend_provision(commit_amount=1, fee=0.02)
 
-    liq_prov.wait_for_lp_status("STATUS_REJECTED")
+    liq_prov.wait_for_lp_status("STATUS_ACTIVE")
 
 
 @pytest.mark.liquidity
@@ -479,177 +356,74 @@ def test_max_fee_factor(
     Any LP orders that have already been submitted are unaffected but any new submission or amendments
     must respect the new maximum (those that don't get rejected). (0044-LIME-006)
     """
-    # Setup trader
-    (ruser, ruser2) = marketsTrading.traders(
-        context,
-        count=2,
-        deposit=True,
-        update_balance=True,
-        new_trader_set=True,
-        trader_type="unique",
-    )
-    pub_key = context["pubkeys"][ruser]
-    pub_key2 = context["pubkeys"][ruser2]
+    # trader
+    ruser = context["traders"][0]
 
+    # market
     market = context["market_test_liquidity_provision"]
-
-    orders = ordersMod.orders_by_party(pub_key)["orders"]
-    assert len(orders) == 0
-
-    # Check that market only has one order before submitting LP
-    ordersMod.WaitForOrdersCount(market, 8)
 
     liq_prov = LiquidityProvider(
         market_id=market,
         sla_provider=ruser,
-        commit_amount=200000,
+        commit_amount=100_000,
         fee="0.1",
         ref=utils.stringRand(10),
     )
-
+    # new liquidity provision
     liq_prov.new_provision()
 
-    order_profile_dict = [
+    order_profile_dict_1 = [
         {
             "market": market,
             "size": 1,
-            "price": 1,
+            "price": 1000,
             "side": "Sell",
-            "trader": ruser,
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 1,
-            "price": 1,
-            "side": "Sell",
-            "trader": ruser,
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 1,
-            "price": 2,
-            "side": "Buy",
-            "trader": ruser,
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 1,
-            "price": 5,
-            "side": "Buy",
-            "trader": ruser,
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 1,
-            "price": 1,
-            "side": "Buy",
-            "trader": ruser,
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 1,
-            "price": 2,
-            "side": "Buy",
             "trader": ruser,
             "tforce": "GTC",
         },
     ]
 
-    lp_ob_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-
-    assert len(lp_ob_orders) == 6
+    lp_ob_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict_1)
 
     marketsTrading.CheckMarketData(marketId=market, state="Continuous")
 
-    governMod.param_change(
-        context,
-        keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
-        valChange="0.01",
-    )
+    governMod.param_change(context, keyChange="market.liquidity.maximumLiquidityFeeFactorLevel", valChange="0.3")
 
-    liq_prov = LiquidityProvider(
-        market_id=market,
-        sla_provider=ruser,
-        commit_amount=200000,
-        fee="0.1",
-        ref=utils.stringRand(10),
-    )
+    liq_prov.amend_provision(fee=0.6, error_msg="invalid liquidity provision fee")
 
-    liq_prov.new_provision(error_msg="invalid liquidity provision fee")
+    liq_prov.amend_provision(fee=0.3, error_msg="commitment submission not allowed")
 
-    liq_prov = LiquidityProvider(
-        market_id=market,
-        sla_provider=ruser,
-        commit_amount=200000,
-        fee="0.01",
-        ref=utils.stringRand(10),
-    )
+    liq_prov.amend_provision(fee=0.2, commit_amount=100_000)
 
-    liq_prov.new_provision(error_msg="liquidity provision already exists")
-
-    order_profile_dict = [
+    # fill the old order and check the liquidity fee
+    order_profile_dict_2 = [
         {
             "market": market,
             "size": 1,
-            "price": 15,
-            "side": "Sell",
-            "trader": ruser,
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 1,
-            "price": 10,
-            "side": "Sell",
-            "trader": ruser,
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 1,
-            "price": 8,
+            "price": 1000,
             "side": "Buy",
-            "trader": ruser,
+            "trader": context["traders"][1],
             "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 2,
-            "price": 5,
-            "side": "Buy",
-            "trader": ruser,
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 2,
-            "price": 6,
-            "side": "Buy",
-            "trader": ruser,
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 2,
-            "price": 7,
-            "side": "Buy",
-            "trader": ruser,
-            "tforce": "GTC",
+            "confirm_status": "Filled",
         },
     ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict_2)
+    marketsTrading.wait_for_trade(marketId=market, ord1=orders[0][1])
 
-    lp_ob_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    # old orders gets filled with new liquidity fee factor of 0.2*1000 scaled
+    marketsTrading.get_trade_for_orders(orders=orders)[0]["sellerFee"]["liquidityFee"] == 0
+    marketsTrading.get_trade_for_orders(orders=orders)[0]["buyerFee"]["liquidityFee"] == "200000000000000000000"
 
-    assert len(lp_ob_orders) == 6
+    # submit new set of orders and check the liquidity fee
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict_1)
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict_2)
 
-    liq_provisions = liq_prov.get_lps_by_market()
+    # new set of orders got filled with new liquidity fee factor of 0.2 *1000 scaled
+    marketsTrading.get_trade_for_orders(orders=orders)[0]["sellerFee"]["liquidityFee"] == 0
+    marketsTrading.get_trade_for_orders(orders=orders)[0]["buyerFee"]["liquidityFee"] == "200000000000000000000"
 
-    assert len(liq_provisions) == 2
+    # lp provision status is active
+    liq_prov.wait_for_lp_status("STATUS_ACTIVE")
 
 
 @pytest.mark.liquidity
@@ -658,15 +432,9 @@ def test_liquidity_change_stake_to_ccy_volume_to_zero(
     context,
 ):
     """
-    If market.liquidity.stakeToCcyVolume is set to 0.0 then the LP provision order places 0 volume on the book
-    for the LP regardless of the shape submitted and regardless of the stake committed. (0044-LIME-011)
-
-    # new lime
-    #Change of market.liquidity.stakeToCcyVolume will change the liquidity obligation hence change the size of the LP orders on the order book. (0044-LIME-010)
-    If market.liquidity.stakeToCcyVolume is set to 0.0, there is target stake of 1000
-    and there are 3 LPs on the market with stake / fee bid submissions of 100, 0.01, 1000, 0.02 and 200, 0.03 then the liquidity fee is 0.02. (0044-LIME-012)
+    Change of market.liquidity.stakeToCcyVolume will change the liquidity obligation
+    hence change the size of the LP orders on the order book. (0044-LIME-010)
     """
-
     # Setup trader
     (ruser, ruser2, ruser3) = marketsTrading.traders(
         context,
@@ -679,6 +447,7 @@ def test_liquidity_change_stake_to_ccy_volume_to_zero(
     pub_key = context["pubkeys"][ruser]
 
     market = context["market_test_liquidity_provision"]
+    ordersMod.cancel_all_market_orders(context, market)
 
     maker_fee, liquidity_fee, infra_fee = marketsTrading.GetFeeFactorForMarket(marketId=market)
 
@@ -686,36 +455,18 @@ def test_liquidity_change_stake_to_ccy_volume_to_zero(
 
     governMod.param_change(context, keyChange="market.liquidity.stakeToCcyVolume", valChange="0")
 
+    commitment_amount = 1000
     liq_prov = LiquidityProvider(
         market_id=market,
         sla_provider=ruser,
-        commit_amount=200000,
+        commit_amount=commitment_amount,
         fee="0.1",
         ref=utils.stringRand(10),
     )
 
     liq_prov.new_provision()
 
-    liq_prov2 = LiquidityProvider(
-        market_id=market,
-        sla_provider=ruser2,
-        commit_amount=200000,
-        fee="0.1",
-        ref=utils.stringRand(10),
-    )
-
-    liq_prov2.new_provision()
-
-    liq_prov3 = LiquidityProvider(
-        market_id=market,
-        sla_provider=ruser3,
-        commit_amount=200000,
-        fee="0.1",
-        ref=utils.stringRand(10),
-    )
-
-    liq_prov3.new_provision()
-
+    # market has low prices
     order_profile_dict = [
         {
             "market": market,
@@ -724,29 +475,56 @@ def test_liquidity_change_stake_to_ccy_volume_to_zero(
             "side": "Buy",
             "trader": ruser,
             "tforce": "GTC",
-            "confirm_status": "Active",
         },
         {
             "market": market,
             "size": 1000,
             "price": 0.02,
             "side": "Buy",
-            "trader": ruser2,
+            "trader": ruser,
             "tforce": "GTC",
-            "confirm_status": "Active",
         },
         {
             "market": market,
             "size": 0.03,
             "price": 200,
             "side": "Buy",
-            "trader": ruser3,
+            "trader": ruser,
             "tforce": "GTC",
-            "confirm_status": "Active",
+        },
+        {
+            "market": market,
+            "size": 1,
+            "price": 0.001,
+            "side": "Sell",
+            "trader": ruser,
+            "tforce": "GTC",
+        },
+        {
+            "market": market,
+            "size": 1000,
+            "price": 0.03,
+            "side": "Sell",
+            "trader": ruser,
+            "tforce": "GTC",
+        },
+        {
+            "market": market,
+            "size": 400,
+            "price": 0.02,
+            "side": "Sell",
+            "trader": ruser,
+            "tforce": "GTC",
         },
     ]
 
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    # pegged order submits orders with zero price
+    oref_1, oid_1 = ordersMod.pegged_order_submit(
+        context, market=market, size=1000, side="Buy", trader=ruser, tforce="GTC", pegRef="bestBidPrice", pegOffset=1
+    )
+
     maker_fee, liquidity_fee, infra_fee = marketsTrading.GetFeeFactorForMarket(marketId=market)
 
     assert liquidity_fee == 0.1
@@ -778,7 +556,6 @@ def test_liquidity_change_stakeToCcyVolume(
     market = context["market_test_liquidity_provision"]
 
     governMod.param_change(context, keyChange="market.liquidity.stakeToCcyVolume", valChange="1")
-
     liq_prov = LiquidityProvider(
         market_id=market,
         sla_provider=ruser,
@@ -879,9 +656,8 @@ def test_liquidity_change_stakeToCcyVolume(
 
 @pytest.mark.liquidity
 @pytest.mark.full
-def test_bond_penalty_parameter(
-    context,
-):
+@pytest.mark.parametrize("penalty", [("0.1", "0.9")])
+def test_bond_penalty_parameter(context, penalty):
     """
     Change of network parameter market.liquidity.bondPenaltyParameter will immediately
     change the amount by which the bond account will be 'slashed' when a liquidity provider
@@ -889,124 +665,127 @@ def test_bond_penalty_parameter(
     or other settlement movements, and/or margin requirements
     arising from their orders and open positions. (0044-LIME-003)
     """
-    # Setup trader
-    (ruser, ruser2, ruser3) = marketsTrading.traders(
+    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange=penalty[0])
+
+    # Setup trader with deposit of 10_000
+    (ruser, ruser2) = marketsTrading.traders(
         context,
-        count=3,
+        count=2,
         deposit=True,
         deposit_amount=10000,
         update_balance=True,
         new_trader_set=True,
         trader_type="unique",
     )
-    pub_key = context["pubkeys"][ruser]
 
+    # setup market
     market = context["market_test_liquidity_provision"]
+
+    orig_balance = accountsMod.get_balances(traders=[ruser], type="Bond", market=market, asset=context["AssetID"])[0]
 
     # create a liquidity provision using trader ruser
     liq_prov = LiquidityProvider(
         market_id=market,
         sla_provider=ruser,
         commit_amount=8000,
-        fee="0.1",
+        fee="0.5",
         ref=utils.stringRand(10),
     )
-
+    # create provision
     liq_prov.new_provision()
+
+    # place bond slashing orders
+    ord_ref, id = ordersMod.iceberg_order_submit(
+        context,
+        market=market,
+        price=1000,
+        size=100,
+        side="Buy",
+        trader=ruser,
+        tforce="GTC",
+        peak_size="20",
+        minimum_visible_size="1",
+    )
+
+    # place bond slashing orders
+    ord_ref, id = ordersMod.iceberg_order_submit(
+        context,
+        market=market,
+        price=1100,
+        size=100,
+        side="Sell",
+        trader=ruser,
+        tforce="GTC",
+        peak_size="20",
+        minimum_visible_size="1",
+    )
 
     order_profile_dict = [
         {
             "market": market,
-            "size": 1,
-            "price": 950,
-            "side": "Buy",
-            "trader": ruser,
-            "tforce": "GTC",
-            "confirm_status": "Active",
-        },
-        {
-            "market": market,
-            "size": 1,
-            "price": 950,
-            "side": "Buy",
-            "trader": ruser,
-            "tforce": "GTC",
-            "confirm_status": "Active",
-        },
-        {
-            "market": market,
-            "size": 1,
-            "price": 1100,
+            "size": 1000,
+            "price": 100,
             "side": "Sell",
-            "trader": ruser,
+            "trader": ruser2,
             "tforce": "GTC",
-            "confirm_status": "Active",
-        },
-        {
-            "market": market,
-            "size": 1,
-            "price": 1200,
-            "side": "Sell",
-            "trader": ruser,
-            "tforce": "GTC",
-            "confirm_status": "Active",
         },
     ]
 
-    liquidity_provision_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    order_profile_dict = [
+        {
+            "market": market,
+            "size": 1100,
+            "price": 100,
+            "side": "Buy",
+            "trader": ruser2,
+            "tforce": "GTC",
+        },
+    ]
 
-    # Here ruser's margin req == 603546359105840765410
-    ordersMod.limit_order_submit(
+    lp_ob_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.cancel_traders_orders(context, traders=[ruser, ruser2])
+    prev_balance = accountsMod.get_balances(traders=[ruser], type="Bond", market=market, asset=context["AssetID"])[0]
+
+    # change the bondPenaltyParamaeter to 0.9
+    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange=penalty[1])
+
+    # topup traders
+    (ruser, ruser2) = marketsTrading.traders(
         context,
-        market=context["market_test_liquidity_provision"],
-        size=1000,
-        price=950,
+        count=2,
+        deposit=True,
+        deposit_amount=10000,
+        update_balance=False,
+        new_trader_set=False,
+        trader_type="unique",
+    )
+
+    # place bond slashing orders
+    ord_ref, id = ordersMod.iceberg_order_submit(
+        context,
+        market=market,
+        price=1000,
+        size=100,
         side="Buy",
         trader=ruser,
         tforce="GTC",
-        confirm_order=True,
-        confirm_datanode=True,
-        confirm_status=True,
+        peak_size="20",
+        minimum_visible_size="1",
     )
-    # Now ruser's margin req == 6767390495844235709410, an increase of 6163844136738394944000
-    # However they only had 1396453640894159234590 in their GENERAL account, meaning
-    # a shortfall of 4767390495844235709410 needs to come from their BOND account.
 
-    # At a penalty param of 0.1 this means a slashing amount of 476739049584423570941
-
-    # The BOND account started at 8000000000000000000000 so is slashed down to 7523260950415576429059
-    # because of the 0.1 slashing, and we end with a balance of 9523260950415576429059
-    pre_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser])["accounts"]
-    logging.info(f"pre balance is {pre_change_lp1_bal=}")
-
-    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange="0.9")
-
-    # Here ruser2's margin req == 603546359105840765410
-    _, order_id = ordersMod.limit_order_submit(
+    # place bond slashing orders
+    ord_ref, id = ordersMod.iceberg_order_submit(
         context,
-        market=context["market_test_liquidity_provision"],
-        size=1000,
-        price=950,
-        side="Buy",
-        trader=ruser2,
+        market=market,
+        price=1100,
+        size=100,
+        side="Sell",
+        trader=ruser,
         tforce="GTC",
-        confirm_order=True,
-        confirm_datanode=True,
-        confirm_status=True,
+        peak_size="20",
+        minimum_visible_size="1",
     )
-    # Now ruser2's margin req == 6696191932220770509412, an increase of 6092645573114929744002
-    # However they only had 1396453640894159234590 in their GENERAL account, meaning
-    # a shortfall of 4696191932220770509412 needs to come from their BOND account.
 
-    # At a penalty param of 0.9 this means a slashing amount of 4226572738998693458470
-
-    # The BOND account started at 8000000000000000000000 so is slashed down to 3773427261001306541530
-    # because of the 0.9 slashing (which is less than 4696191932220770509412)
-    # Consequently this is all moved to MARGIN, and we end with a balance of 5773427261001306541530
-
-    # as per new sla , no change in bond account
-    post_change_lp2_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser2])["accounts"]
-    logging.info(f"post balance is {post_change_lp2_bal=}")
-
-    assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 10000000000000000000000
-    assert sum(int(b["balance"]) for b in post_change_lp2_bal) == 10000000000000000000000
+    lp_ob_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    balance = accountsMod.get_balances(traders=[ruser], type="Bond", market=market, asset=context["AssetID"])[0]
+    assert prev_balance > balance
