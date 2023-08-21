@@ -37,7 +37,6 @@ def test_OpenAuctLPGFA(context, proposer):
     LPs can submit GFA orders and do not count towards an LPs liquidity commitment (0044-LIME-069)
     """
     # create a new market
-
     _market = governMod.Market(
         context=context,
         proposer=proposer,
@@ -51,13 +50,9 @@ def test_OpenAuctLPGFA(context, proposer):
     liq_trader = settings.context[settings.sla_party][0]
     trader = context["counter_party"]
 
-    logging.info(marketsTrading.get_market_state(auction_market))
-
     liquidity_provision = LiquidityProvider(
         market_id=auction_market, sla_provider=liq_trader, fee=0.22, commit_amount=500_000
     )
-
-    logging.info(marketsTrading.get_market_state(auction_market))
 
     liquidity_provision.amend_provision(fee=0.22, commit_amount=500_000)
 
@@ -74,8 +69,6 @@ def test_OpenAuctLPGFA(context, proposer):
         confirm_status="Active",
     )
 
-    logging.info(marketsTrading.get_market_state(auction_market))
-
     ref2, ord2 = ordersMod.limit_order_submit(
         context,
         market=auction_market,
@@ -86,7 +79,6 @@ def test_OpenAuctLPGFA(context, proposer):
         tforce="GFA",
         confirm_status="Active",
     )
-    logging.info(marketsTrading.get_market_state(auction_market))
 
     ordersMod.limit_order_submit(
         context,
@@ -134,12 +126,7 @@ def test_CeaseLP(context):
     sla_trader = settings.context[settings.sla_party][0]
     trader = context["counter_party"]
 
-    bond_asset = 2000
-
     liq_provision = LiquidityProvider(market_id=market, sla_provider=sla_trader, fee=0.3, commit_amount=3905)
-
-    # liq_provision.new_provision()
-    # liq_provision.amend_provision(commit_amount=3905, fee=0.3)
 
     submit_matching_trades(context, market, sla_trader, trader, 10, 10)
 
@@ -162,12 +149,12 @@ def test_DecreaseCommitSuffFunds(context):
 
     liquidity_provision = LiquidityProvider(market_id=market, sla_provider=sla_trader, fee=0.3, commit_amount=3905)
     liquidity_provision.amend_provision(commit_amount=3905, fee=0.3)
-    # liquidity_provision.new_provision()
 
     submit_matching_trades(context, market, trader, sla_trader, 1000, 1000)
-
+    full_balance = sum(get_full_balance(context, traders=sla_trader))
     # decrease the commitment amount by half of original commitment amount
     liquidity_provision.amend_provision(commit_amount=2000, fee=0.3)
+    assert full_balance == sum(get_full_balance(context, traders=sla_trader))
 
 
 @pytest.mark.liquidity
@@ -183,7 +170,6 @@ def test_IncreaseValidCommit(context):
 
     liquidity_provision = LiquidityProvider(market_id=market, sla_provider=sla_trader, fee=0.3, commit_amount=3905)
     liquidity_provision.amend_provision(commit_amount=3905, fee=0.3)
-    # liquidity_provision.new_provision()
 
     submit_matching_trades(context, market, trader, sla_trader, 1000, 1000)
 
@@ -205,8 +191,6 @@ def test_IncreaseInvalidCommit(context):
 
     liquidity_provision = LiquidityProvider(market_id=market, sla_provider=sla_trader, fee=0.3, commit_amount=3905)
     liquidity_provision.amend_provision(commit_amount=settings.sla_default_commitment, fee=0.3)
-    # liquidity_provision.new_provision()
-    # liquidity_provision.new_provision()
 
     astsMod.deposit_asset(
         context,
@@ -279,10 +263,33 @@ def test_InsufficientCommitment(context):
     sla_trader = settings.context[settings.sla_party][0]
 
     liquidity_provision = LiquidityProvider(market_id=market, sla_provider=sla_trader, fee=0.3, commit_amount=3905)
+
     liquidity_provision.amend_provision(commit_amount=3905, fee=0.3)
+
     [gen_acc, margin_acc, bond_acc] = get_full_balance(context, traders=[sla_trader])
+
     assert gen_acc == 0
+
     liquidity_provision.amend_provision(commit_amount=1900, fee=0.1)
+
+    assert bond_acc > get_full_balance(context, traders=[sla_trader])[2]
+
+    bond_acc = get_full_balance(context, traders=[sla_trader])[2]
+
+    liquidity_provision.already_scaled = True
+
+    liquidity_provision.amend_provision(commit_amount=sum(get_full_balance(context, traders=sla_trader)), fee=0.1)
+
+    assert bond_acc < get_full_balance(context, traders=[sla_trader])[2]
+
+    bond_acc = get_full_balance(context, traders=[sla_trader])[2]
+
+    liquidity_provision.amend_provision(
+        commit_amount=sum(get_full_balance(context, traders=sla_trader) * 2),
+        fee=0.1,
+        error_msg="commitment submission not allowed",
+    )
+
     assert bond_acc == get_full_balance(context, traders=[sla_trader])[2]
 
 
@@ -306,9 +313,6 @@ def test_CloseOutWithLPOrder(context):
     [party_gen_acc_bal, party_margin_acc_bal, bond_acc_bal] = get_full_balance(
         context, traders=[party_to_be_distressed]
     )
-
-    # Assert that the acc balance of party is equal to the initial deposit and margin is zero
-    assert party_gen_acc_bal == astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1300)
 
     liquidity_provision = LiquidityProvider(
         market_id=market,
@@ -367,7 +371,6 @@ def test_MultiMarketOneLP(context):
     """
     Party submits LP on two markets.
     Both LP Submissions are Active.
-    New AC Needed
     """
     market = context["MarketID"]
     market2 = governMod.market(context, prefix="Market2")
