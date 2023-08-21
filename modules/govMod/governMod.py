@@ -184,6 +184,7 @@ class Proposal:
         vote_wallet_exception=None,
         vote_exception_expected=None,
         submit_only=False,
+        **kwargs,
     ):
         if vote_exception_expected is None:
             vote_exception_expected = {}

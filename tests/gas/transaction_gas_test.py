@@ -20,66 +20,16 @@ import hashlib
 pytestmark = pytest.mark.wallet_v1  # checktx not implemented
 
 
-@pytest.fixture(scope="module")
-def setup_transaction_gas_market(context, proposer):
-    """
-    Setup a new market with a few traders with positions ready for the tests
-
-    When running in the full-run there may be other markets (and the more the merrier) but we do need at least one
-    """
-
-    # we use the non-standard LP because we want at least two shapes on each side
-    liquidity_provider = dict()
-    liquidity_provider["commitment"] = sla_default_commitment
-    liquidity_provider["fee"] = "0.3"
-    liquidity_provider["buy_shape"] = [
-        [2, "bestBidPrice", 1],
-        [3, "bestBidPrice", 1],
-    ]
-    liquidity_provider["sell_shape"] = [
-        [13, "bestOfferPrice", 1],
-        [14, "bestOfferPrice", 1],
-    ]
-
-    # make the market
-    market = governMod.Market(context, proposer=proposer, liqProv=liquidity_provider)
-    market.propose(proposer, state="Enacted")
-    ordersMod.reset_market(context, market.id)
-
-    # shoot in some trades
-    traders = marketsTrading.traders(context, count=3, new_trader_set=True, deposit=True, asset_to_deposit="AssetID")
-    order_profile_dict = [
-        {
-            "market": market.id,
-            "side": "Buy",
-            "price": "950",
-            "trader": traders[0],
-            "tforce": "GTC",
-            "confirm_datanode": True,
-        },
-        {
-            "market": market.id,
-            "side": "Buy",
-            "price": "950",
-            "trader": traders[1],
-            "tforce": "GTC",
-            "confirm_datanode": True,
-        },
-    ]
-    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    return market.id
-
-
 @pytest.mark.gas
 @pytest.mark.full
-def test_transaction_gas(setup_transaction_gas_market):
+def test_transaction_gas(market):
     """
     Basic happy path test (0079-TGAP-001)
     - Set network.transactions.maxgasperblock = 100 and network.transaction.defaultgas = 20.
     - Send 100 transactions with default gas cost to a node and observe that most block have 5 of these transactions each.
     """
 
-    market_id = setup_transaction_gas_market
+    market_id = market
     governMod.param_change(settings.context, "network.transaction.defaultgas", "20")
     governMod.param_change(settings.context, "network.transactions.maxgasperblock", "100")
 
@@ -93,7 +43,7 @@ def test_transaction_gas(setup_transaction_gas_market):
 
 @pytest.mark.gas
 @pytest.mark.full
-def test_transaction_gas_large_limit_accepted(context, setup_transaction_gas_market):
+def test_transaction_gas_large_limit_accepted(context, market):
     """
     Test max with a market (0079-TGAP-002)
         Set network.transactions.maxgasperblock = 100 and network.transaction.defaultgas = 1.
@@ -102,7 +52,7 @@ def test_transaction_gas_large_limit_accepted(context, setup_transaction_gas_mar
         A block will be created containing the transaction (even though the gas cost of a limit order is 1 + 100 x 4 + 2 + 0.1 x 6 which is well over 100.)
     """
 
-    market_id = setup_transaction_gas_market
+    market_id = market
     gm = GasManager(market_id)
 
     # check that as it stands a limit order will have gas such that it will fit inside a block
@@ -127,7 +77,7 @@ def test_transaction_gas_large_limit_accepted(context, setup_transaction_gas_mar
 
 @pytest.mark.gas
 @pytest.mark.full
-def test_transaction_gas_no_overfill(setup_transaction_gas_market):
+def test_transaction_gas_no_overfill(market):
     """
     Test we don't overfill a block with a market (0079-TGAP-003)
 
@@ -137,7 +87,7 @@ def test_transaction_gas_no_overfill(setup_transaction_gas_market):
     Block will be created but each only containing one limit order placement transaction and including some number of vote transactions.
     """
 
-    market_id = setup_transaction_gas_market
+    market_id = market
     gm = GasManager(market_id)
 
     # set the block max gas parameters such that we can only fix at most 1 limit order in it
@@ -430,16 +380,6 @@ def calculate_expected_order_gas():
             ):
                 n_positions += len(pos["positions"]["edges"])
 
-    n_lp_shapes = 0
-    markets = marketsTrading.list_markets()["markets"]["edges"]
-    liq_prov = LiquidityProvider()
-    for m in [e["node"] for e in markets]:
-        lps = liq_prov.GetLiqProvOrders(settings.get_context(), marketId=m["id"])
-        for n in lps["liquidityProvisions"]["edges"]:
-            lp = n["node"]
-            n_lp_shapes += len(lp["sells"])
-            n_lp_shapes += len(lp["buys"])
-
     buy_levels = set()
     sell_levels = set()
     n_pegged_orders = 0
@@ -457,15 +397,9 @@ def calculate_expected_order_gas():
         if o.get("peggedOrder"):
             n_pegged_orders += 1
 
-    expected_gas = (
-        1
-        + (100 * n_lp_shapes)
-        + (1 * n_positions)
-        + (50 * n_pegged_orders)
-        + (0.1 * (len(buy_levels) + len(sell_levels)))
-    )
+    expected_gas = 1 + (1 * n_positions) + (50 * n_pegged_orders) + (0.1 * (len(buy_levels) + len(sell_levels)))
     logging.info("gas = (100 * n_lp_shapes) + (1 * n_positions) + (50 * n_pegged_orders) + (0.1 + orderbook_levels)")
     logging.info(
-        f"{expected_gas} = (100 * {n_lp_shapes}) + (1 * {n_positions}) + (50 * {n_pegged_orders}) + (0.1 + {(len(buy_levels) + len(sell_levels))})"
+        f"{expected_gas} = (1 * {n_positions}) + (50 * {n_pegged_orders}) + (0.1 + {(len(buy_levels) + len(sell_levels))})"
     )
     return math.floor(expected_gas)

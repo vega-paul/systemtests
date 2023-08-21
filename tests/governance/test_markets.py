@@ -268,15 +268,38 @@ def test_user_offsets_precision(context):
     market.propose(proposer)
     ordersMod.reset_market(context, market.id, asset_to_use="asset_precision_12")
     tr1 = context["market_traders"][0]
-    md = marketsTrading.get_market_data(marketId=market.id)
-    liq_prov = LiquidityProvider()
-    lp_orders = liq_prov.GetLiqProvOrders(context, partyId=proposer, marketId=market.id)["liquidityProvisions"]["edges"]
-    # assert buy and sell shape offsets using market precision
-    assert lp_orders[0]["node"]["sells"][0]["liquidityOrder"]["offset"] == str(
-        marketsTrading.apply_market_precision(market.id, price=market.liqProv["sell_shape"][0][2])
+    
+    # assert buy and sell pegged offsets using market precision
+    _, buy_ord_id = ordersMod.pegged_order_submit(
+        context,
+        market=market.id,
+        size=10,
+        side="Buy",
+        trader=tr1,
+        tforce="GTC",
+        pegRef="bestBidPrice",
+        pegOffset=10,
+        ord_ref="buy_pegged_order_offset",
     )
-    assert lp_orders[0]["node"]["buys"][0]["liquidityOrder"]["offset"] == str(
-        marketsTrading.apply_market_precision(market.id, price=market.liqProv["buy_shape"][0][2])
+    _, sell_ord_id = ordersMod.pegged_order_submit(
+        context,
+        market=market.id,
+        size=10,
+        side="Sell",
+        trader=tr1,
+        tforce="GTC",
+        pegRef="bestOfferPrice",
+        pegOffset=10,
+        ord_ref="sell_pegged_order_offset",
+    )
+    buy_ord_details = ordersMod.get_order_by_id(buy_ord_id)
+    sell_ord_details = ordersMod.get_order_by_id(sell_ord_id)
+
+    assert sell_ord_details["peggedOrder"]["offset"] == str(
+        marketsTrading.apply_market_precision(market.id, price=10)
+    )
+    assert buy_ord_details["peggedOrder"]["offset"] == str(
+        marketsTrading.apply_market_precision(market.id, price=10)
     )
 
 
