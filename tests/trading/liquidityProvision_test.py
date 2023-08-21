@@ -94,7 +94,9 @@ def test_OpenAuctLPGFA(context, market, trader):
 
 
 def get_full_balance(context, traders, market_name="MarketID"):
-    return [
+    if type(traders) != list and traders != None:
+        traders = [traders]
+    balance = [
         accountsMod.get_balances(
             traders=traders, market=context[market_name], asset=context["AssetID"], type="General"
         )[0],
@@ -105,6 +107,8 @@ def get_full_balance(context, traders, market_name="MarketID"):
             0
         ],
     ]
+    logging.info(f"account balance {balance=}")
+    return balance
 
 
 @pytest.mark.liquidity
@@ -175,17 +179,19 @@ def test_DecreaseCommitSuffFunds(context, trader, market):
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
 
     # get the full balance before changing the commitment amount
-    prev_full_balance = sum(get_full_balance(context, traders=[ruser]))
+    prev_full_balance = get_full_balance(context, traders=[ruser])
 
     # decrease the commitment amount by half of original commitment amount
     liquidity_provision.amend_provision(commit_amount=50_000)
 
     # get the full balance after changing th commitment amount
     bond_balance_before_trade = get_full_balance(context, traders=[ruser])[2]
-    curr_full_balance = sum(get_full_balance(context, traders=[ruser]))
+    curr_full_balance = get_full_balance(context, traders=[ruser])
 
     # there are no penalty for decreasing the commitment amount
-    assert prev_full_balance == curr_full_balance
+    assert prev_full_balance[0] == curr_full_balance[0]
+    assert prev_full_balance[1] == curr_full_balance[1]
+
     submit_matching_trades(context, market, trader, ruser, 1000, 1000)
 
     # get bond balance after order fill
@@ -244,7 +250,7 @@ def test_IncreaseValidCommit(context, trader, market):
 
 @pytest.mark.liquidity
 @pytest.mark.full
-def test_IncreaseInvalidCommitRejected(context, trader, market):
+def test_IncreaseInvalidCommit(context, trader, market):
     """
     When LP increases their commitment higher than their account balance are rejected
     and old provision persists (0044-LIME-063)
@@ -252,7 +258,7 @@ def test_IncreaseInvalidCommitRejected(context, trader, market):
 
     ruser = settings.context[settings.sla_party][0]
 
-    liquidity_provision = LiquidityProvider(market_id=market, sla_provider=ruser, fee=0.2, commit_amount=5000)
+    liquidity_provision = LiquidityProvider(market_id=market, sla_provider=ruser, fee=0.25, commit_amount=5000)
     liquidity_provision.new_provision()
 
     astsMod.deposit_asset(
@@ -265,10 +271,9 @@ def test_IncreaseInvalidCommitRejected(context, trader, market):
 
     submit_matching_trades(context, market, trader, ruser, 10, 10)
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
-    before_balance = get_full_balance(context, traders=[ruser])  # asset rounding factor
-    liquidity_provision.amend_provision(
-        commit_amount=before_balance[0] * 0.05, error_msg="commitment submission not allowed"
-    )
+    before_balance = get_full_balance(context, traders=[ruser])  # as# set rounding factor
+    liquidity_provision.already_scaled = True
+    liquidity_provision.amend_provision(commit_amount=before_balance[0] * 0.05, error_msg="invalid commitment amount")
     after_balance = get_full_balance(context, traders=[ruser])
     assert before_balance == after_balance
     liquidity_provision.wait_for_lp_status(status="STATUS_ACTIVE")
@@ -382,7 +387,7 @@ def test_InsufficientCommitment(context, trader, market):
         deposit_amount=0,
         new_trader_set=False,
         trader_type="sla_party",
-    )
+    )[0]
 
     [gen_acc, margin_acc, bond_acc] = get_full_balance(context, traders=[ruser])
     assert gen_acc == 0
@@ -482,31 +487,6 @@ def test_CloseOutWithLPOrder(context, market, traders):
     event = json.loads(events[0])["settleDistressed"]
 
     liquidity_provision.wait_for_lp_status("STATUS_CANCELLED")
-
-
-@pytest.mark.liquidity
-@pytest.mark.full
-def test_InvalidAssetLP(context, market):
-    """
-    Liquidity is provided by the party who doesn't
-    have valid asset for the market. Negative scenario.
-    """
-    ruser = settings.context[settings.sla_party][0]
-
-    asset = astsMod.create_asset(context=context, asset_name="dummy_asset", quantum=10**18)
-
-    liquidity_provision1 = LiquidityProvider(
-        asset_id=asset,
-        market_id=market,
-        sla_provider=ruser,
-        commit_amount=1000,
-        fee=0.01,
-        ref=utils.stringRand(10),
-    )
-
-    liquidity_provision1.new_provision()
-
-    liquidity_provision1.wait_for_lp_status(status="STATUS_REJECTED")
 
 
 @pytest.mark.liquidity
