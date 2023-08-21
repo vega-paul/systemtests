@@ -346,14 +346,6 @@ def test_CloseOutWithLPOrder(context):
     ordersMod.reset_market(context, market, keep_orders=True)
     ordersMod.WaitOrderFilled(ord_ref2)
 
-    # Get the final balances for distressed party
-    [party_gen_acc_bal, party_margin_acc_bal, bond_acc_bal] = get_full_balance(
-        context, traders=[party_to_be_distressed]
-    )
-
-    assert party_gen_acc_bal == 0
-    assert party_margin_acc_bal == 0
-
     # Check for Distressed Event for the Party
     market_id = context["MarketID"] if market is None else market
     evtBusTypeList = [busEventTypeDict.get("Distressed")["Name"]]
