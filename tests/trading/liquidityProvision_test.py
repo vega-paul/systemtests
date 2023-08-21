@@ -30,7 +30,7 @@ def cancel_lps(context):
         lp.cancel_market_lps()
 
 
-@pytest.mark.sla.liquidity
+@pytest.mark.liquidity
 @pytest.mark.full
 def test_OpenAuctLPGFA(context, proposer):
     """
@@ -124,7 +124,7 @@ def test_OpenAuctLPGFA(context, proposer):
     assert prev_balance <= curr_balance
 
 
-@pytest.mark.sla.liquidity
+@pytest.mark.liquidity
 @pytest.mark.full
 def test_CeaseLP(context):
     """
@@ -150,7 +150,7 @@ def test_CeaseLP(context):
     assert bond_balance == get_full_balance(context, traders=[sla_trader])[2]
 
 
-@pytest.mark.sla.liquidity
+@pytest.mark.liquidity
 @pytest.mark.full
 def test_DecreaseCommitSuffFunds(context):
     """
@@ -224,7 +224,7 @@ def test_IncreaseInvalidCommit(context):
     assert bond_balance == get_full_balance(context, traders=[sla_trader])[2]
 
 
-@pytest.mark.sla.liquidity
+@pytest.mark.liquidity
 @pytest.mark.full
 def test_ZeroFee(context):
     """
@@ -244,8 +244,7 @@ def test_ZeroFee(context):
     assert bond_balance == get_full_balance(context, traders=[sla_trader])[2]
 
 
-
-@pytest.mark.sla.liquidity
+@pytest.mark.liquidity
 @pytest.mark.full
 def test_GtThanMaxFee(context):
     """
@@ -409,7 +408,14 @@ def test_MultiMarketOneLP(context):
 
 def submit_matching_trades(context, market, sla_trader, trader, size, price):
     ref1, ord1 = ordersMod.limit_order_submit(
-        context, market=market, price=price, size=size, side="Buy", trader=sla_trader, tforce="GTC", confirm_status="Active"
+        context,
+        market=market,
+        price=price,
+        size=size,
+        side="Buy",
+        trader=sla_trader,
+        tforce="GTC",
+        confirm_status="Active",
     )
 
     ref2, ord2 = ordersMod.limit_order_submit(
