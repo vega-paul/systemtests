@@ -40,6 +40,13 @@ class DataSource:
         data_sources.ethereum_settle_spec()
         return data_sources
 
+    @classmethod
+    def default_perpetual(cls):
+        data_sources = cls()
+        data_sources.internal_time_trigger_spec()
+        data_sources.ethereum_settle_spec()
+        return data_sources
+
     def build_eth_call_settle_data_source_spec(self, fltrs):
         eth_time_trigger = data_source.EthTimeTrigger(
             initial=self.settle_eth_call_trigger_initial_timestamp,
@@ -160,6 +167,41 @@ class DataSource:
         internal_source_config = data_source.DataSourceDefinitionInternal(time=tt)
         self.term_spec = data_source.DataSourceDefinition(internal=internal_source_config)
         return self
+
+    def internal_time_trigger_spec(
+        self,
+        filter_value="0",
+        filter_key_type="Timestamp",
+        filter_condition="GtThanEqual",
+        initial=None,
+        every=10,
+    ):
+        self.term_key_name = "vegaprotocol.builtin.timetrigger"
+        self.term_filter_key_type = filter_key_type
+        self.term_filter_value = filter_value
+        self.term_filter_condition = filter_condition
+
+        try:
+            condition = oracleCondOper.get(filter_condition)["Val"]
+        except TypeError:
+            raise AssertionError(f"Failed to convert termination condition - is {filter_condition} valid?")
+        cond2 = spec.Condition(value=filter_value, operator=condition)
+        fltr = spec.Filter(key=spec.PropertyKey(), conditions=[cond2])
+        fltr.key.name = self.term_key_name
+        fltr.key.type = oraclePropKeyType.get(filter_key_type)["Val"]
+        filters = [fltr]
+
+        tt = data_source.DataSourceSpecConfigurationTime(conditions=[cond2])
+        internal_source_config = data_source.DataSourceDefinitionInternal(time=tt)
+        self.term_spec = data_source.DataSourceDefinition(internal=internal_source_config)
+
+        trigger = spec.InternalTimeTrigger(every=every)
+        if initial is not None:
+            trigger = spec.InternalTimeTrigger(every=every, initial=int(initial))
+
+        tt = data_source.DataSourceSpecConfigurationTimeTrigger(conditions=[cond2], triggers=[trigger])
+        internal_source_config = data_source.DataSourceDefinitionInternal(time_trigger=tt)
+        self.settlement_schedule_spec = data_source.DataSourceDefinition(internal=internal_source_config)
 
     def external_term_spec(
         self,
