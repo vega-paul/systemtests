@@ -656,7 +656,7 @@ def test_liquidity_change_stakeToCcyVolume(
 
 @pytest.mark.liquidity
 @pytest.mark.full
-@pytest.mark.parametrize("penalty", [("0.1", "0.9")])
+@pytest.mark.parametrize("penalty", [("0.1", "0.5")])
 def test_bond_penalty_parameter(context, penalty):
     """
     Change of network parameter market.liquidity.bondPenaltyParameter will immediately
@@ -667,6 +667,43 @@ def test_bond_penalty_parameter(context, penalty):
     """
     governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange=penalty[0])
 
+    # setup market
+    market = context["market_test_liquidity_provision"]
+
+    orig_insurance_pool_balance = accountsMod.get_market_accounts(
+        market_id=market, acct_type="Insurance", asset_id=context["AssetID"]
+    )["balance"]
+
+    ruser = submit_penalty_trades(context)[0]
+
+    prev_balance = accountsMod.get_balances(traders=[ruser], type="Bond", market=market, asset=context["AssetID"])[0]
+    prev_insurance_pool_balance = accountsMod.get_market_accounts(
+        market_id=market, acct_type="Insurance", asset_id=context["AssetID"]
+    )["balance"]
+
+    # change the bondPenaltyParamaeter
+    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange=penalty[1])
+
+    ruser = submit_penalty_trades(context)[0]
+
+    curr_balance = accountsMod.get_balances(traders=[ruser], type="Bond", market=market, asset=context["AssetID"])[0]
+    current_insurance_pool_balance = accountsMod.get_market_accounts(
+        market_id=market, acct_type="Insurance", asset_id=context["AssetID"]
+    )["balance"]
+
+    logging.info(
+        f"orig {orig_insurance_pool_balance=} {prev_insurance_pool_balance=}" f"{current_insurance_pool_balance=}"
+    )
+
+    diff1 = int(prev_insurance_pool_balance) - int(orig_insurance_pool_balance)
+    diff2 = int(current_insurance_pool_balance) - int(prev_insurance_pool_balance)
+
+    assert diff2 > diff1
+    assert diff2 == diff1 * 5  # five times original penalty
+    assert prev_balance > curr_balance
+
+
+def submit_penalty_trades(context):
     # Setup trader with deposit of 10_000
     (ruser, ruser2) = marketsTrading.traders(
         context,
@@ -680,8 +717,6 @@ def test_bond_penalty_parameter(context, penalty):
 
     # setup market
     market = context["market_test_liquidity_provision"]
-
-    orig_balance = accountsMod.get_balances(traders=[ruser], type="Bond", market=market, asset=context["AssetID"])[0]
 
     # create a liquidity provision using trader ruser
     liq_prov = LiquidityProvider(
@@ -744,48 +779,5 @@ def test_bond_penalty_parameter(context, penalty):
 
     lp_ob_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     ordersMod.cancel_traders_orders(context, traders=[ruser, ruser2])
-    prev_balance = accountsMod.get_balances(traders=[ruser], type="Bond", market=market, asset=context["AssetID"])[0]
 
-    # change the bondPenaltyParamaeter to 0.9
-    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange=penalty[1])
-
-    # topup traders
-    (ruser, ruser2) = marketsTrading.traders(
-        context,
-        count=2,
-        deposit=True,
-        deposit_amount=10000,
-        update_balance=False,
-        new_trader_set=False,
-        trader_type="unique",
-    )
-
-    # place bond slashing orders
-    ord_ref, id = ordersMod.iceberg_order_submit(
-        context,
-        market=market,
-        price=1000,
-        size=100,
-        side="Buy",
-        trader=ruser,
-        tforce="GTC",
-        peak_size="20",
-        minimum_visible_size="1",
-    )
-
-    # place bond slashing orders
-    ord_ref, id = ordersMod.iceberg_order_submit(
-        context,
-        market=market,
-        price=1100,
-        size=100,
-        side="Sell",
-        trader=ruser,
-        tforce="GTC",
-        peak_size="20",
-        minimum_visible_size="1",
-    )
-
-    lp_ob_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    balance = accountsMod.get_balances(traders=[ruser], type="Bond", market=market, asset=context["AssetID"])[0]
-    assert prev_balance > balance
+    return [ruser, ruser2]

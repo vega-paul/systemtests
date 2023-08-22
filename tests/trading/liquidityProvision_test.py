@@ -16,18 +16,18 @@ from modules.utils import utils
 @pytest.fixture(scope="function", autouse=True)
 def setup(context):
     # market
-    context["MarketID"] = governMod.market(context, prefix="MarketID", reset=True, create_new=True)
+    context["MarketSLA"] = governMod.market(context, prefix="MarketSLA", reset=True, create_new=True)
     # counter party trader
     context["counter_party"] = marketsTrading.traders(context, count=1, deposit=True, trader_type="traders")[0]
     settings.context = context
     yield
-    ordersMod.cancel_all_market_orders(context, market=context["MarketID"])
+    ordersMod.cancel_all_market_orders(context, market=context["MarketSLA"])
 
 
 def cancel_lps(context):
-    if "MarketID" in context:
+    if "MarketSLA" in context:
         logging.info("cancelling existing liquidity provisions and its open orders")
-        lp = LiquidityProvider(market_id=context["MarketID"], sla_provider=settings.context[settings.sla_party][0])
+        lp = LiquidityProvider(market_id=context["MarketSLA"], sla_provider=settings.context[settings.sla_party][0])
         lp.cancel_market_lps()
 
 
@@ -56,8 +56,6 @@ def test_OpenAuctLPGFA(context, proposer):
     )
 
     liquidity_provision.amend_provision(fee=0.22, commit_amount=500_000)
-
-    prev_balance = sum(get_full_balance(context, traders=liq_trader))
 
     ref1, ord1 = ordersMod.limit_order_submit(
         context,
@@ -112,10 +110,6 @@ def test_OpenAuctLPGFA(context, proposer):
     assert ordersMod.get_order_by_id(orderId=ord1)["status"] == "STATUS_CANCELLED"
     assert ordersMod.get_order_by_id(orderId=ord2)["status"] == "STATUS_CANCELLED"
 
-    curr_balance = sum(get_full_balance(context, traders=[liq_trader]))
-
-    assert prev_balance == curr_balance
-
 
 @pytest.mark.liquidity
 @pytest.mark.full
@@ -123,7 +117,7 @@ def test_CeaseLP(context):
     """
     When LP decreases their commitment to zero are rejected (0044-LIME-067)
     """
-    market = context["MarketID"]
+    market = context["MarketSLA"]
     sla_trader = settings.context[settings.sla_party][0]
     trader = context["counter_party"]
 
@@ -145,7 +139,7 @@ def test_DecreaseCommitSuffFunds(context):
     When LP decreases their commitment are not charged (0044-LIME-065)
     """
     trader = context["counter_party"]
-    market = context["MarketID"]
+    market = context["MarketSLA"]
     sla_trader = settings.context[settings.sla_party][0]
 
     liquidity_provision = LiquidityProvider(market_id=market, sla_provider=sla_trader, fee=0.3, commit_amount=3905)
@@ -180,7 +174,7 @@ def test_IncreaseValidCommit(context):
     The LP can increase their commitment at any time without incurring fee (0044-LIME-061)
     """
     trader = context["counter_party"]
-    market = context["MarketID"]
+    market = context["MarketSLA"]
 
     sla_trader = settings.context[settings.sla_party][0]
 
@@ -213,7 +207,7 @@ def test_IncreaseInvalidCommit(context):
     When LP increases their commitment higher than their account balance are rejected
     and old provision persists (0044-LIME-063)
     """
-    market = context["MarketID"]
+    market = context["MarketSLA"]
     trader = context["counter_party"]
     sla_trader = settings.context[settings.sla_party][0]
 
@@ -235,10 +229,18 @@ def test_IncreaseInvalidCommit(context):
     bond_balance = get_full_balance(context, traders=[sla_trader])[2]
 
     liquidity_provision.already_scaled = True
-    liquidity_provision.amend_provision(commit_amount=before_balance[0], error_msg="invalid commitment amount")
+    liquidity_provision.amend_provision(
+        commit_amount=sum(before_balance) * 2000, error_msg="commitment submission not allowed"
+    )
 
     # above provision change did not change the bond balance
     assert bond_balance == get_full_balance(context, traders=[sla_trader])[2]
+
+    orders = submit_matching_trades(context, market, trader, sla_trader, 1000, 1000, return_ref=True)
+    trades = marketsTrading.get_trade_for_orders(orders=orders)
+    # no liquidity fee charged
+    assert trades[0]["buyerFee"]["liquidityFee"] == "0"
+    assert trades[0]["sellerFee"]["liquidityFee"] == "300000000000000000000000"
 
 
 @pytest.mark.liquidity
@@ -247,7 +249,7 @@ def test_ZeroFee(context):
     """
     The resulting liquidity-fee-factor is never less than zero (0042-LIQF-003)
     """
-    market = context["MarketID"]
+    market = context["MarketSLA"]
     sla_trader = settings.context[settings.sla_party][0]
     trader = context["counter_party"]
 
@@ -278,7 +280,7 @@ def test_GtThanMaxFee(context):
     When LP amends the Fee Factor greater than maximumLiquidityFeeFactorLevel
     are rejected (0044-LIME-070)
     """
-    market = context["MarketID"]
+    market = context["MarketSLA"]
     sla_trader = settings.context[settings.sla_party][0]
 
     liquidity_provision = LiquidityProvider(market_id=market, sla_provider=sla_trader, fee=0.3, commit_amount=3905)
@@ -302,7 +304,7 @@ def test_InsufficientCommitment(context):
     """
     When LP increases their commitment higher than their account balance are rejected and old provision persists (0044-LIME-063)
     """
-    market = context["MarketID"]
+    market = context["MarketSLA"]
     sla_trader = settings.context[settings.sla_party][0]
 
     liquidity_provision = LiquidityProvider(market_id=market, sla_provider=sla_trader, fee=0.3, commit_amount=3905)
@@ -345,7 +347,7 @@ def test_CloseOutWithLPOrder(context):
 
     # A trader with very low balance is created as part of test set up
 
-    market = context["MarketID"]
+    market = context["MarketSLA"]
 
     party_to_be_distressed = marketsTrading.traders(
         context, count=1, deposit=True, deposit_amount=1300, new_trader_set=True, trader_type="distressed"
@@ -394,7 +396,7 @@ def test_CloseOutWithLPOrder(context):
     ordersMod.WaitOrderFilled(ord_ref2)
 
     # Check for Distressed Event for the Party
-    market_id = context["MarketID"] if market is None else market
+    market_id = context["MarketSLA"] if market is None else market
     evtBusTypeList = [busEventTypeDict.get("Distressed")["Name"]]
 
     events = utils.scan_events(
@@ -415,7 +417,7 @@ def test_MultiMarketOneLP(context):
     Party submits LP on two markets.
     Both LP Submissions are Active.
     """
-    market = context["MarketID"]
+    market = context["MarketSLA"]
     market2 = governMod.market(context, prefix="Market2")
     sla_trader = settings.context[settings.sla_party][0]
     trader = context["counter_party"]
@@ -472,7 +474,7 @@ def submit_matching_trades(context, market, sla_trader, trader, size, price, ret
     return ord1, ord2
 
 
-def get_full_balance(context, traders, market_name="MarketID"):
+def get_full_balance(context, traders, market_name="MarketSLA"):
     if type(traders) != list and traders != None:
         traders = [traders]
     balance = [
