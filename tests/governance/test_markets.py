@@ -1240,7 +1240,9 @@ def test_successor_markets_snapshots(context, proposer, new_node_generator):
 
 
 @pytest.mark.network_history
+@pytest.mark.markets
 @pytest.mark.successor_markets
+@pytest.mark.full
 def test_successor_markets_in_net_history(context, proposer, clean_up_restored_datanodes):
     """
     0081-SUCM-026 - A data node restored from network history includes the full succession chain for a market.
