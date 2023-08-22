@@ -292,3 +292,32 @@ def test_market_termination_before_voting(
     # now vote to get the proposal rejected
     governMod.SubmitVoteForProposal(context, voter_profile=ruser, propID=market.id, vote_profile="N")
     wait_for_market_state(market.id, "STATE_REJECTED", timeout=20)
+
+
+@pytest.mark.full
+@pytest.mark.market_lifecycle
+@pytest.mark.smoke
+def test_market_perpetual_termination(
+    context,
+    proposer,
+    asset,
+):
+    """
+    0053-PERP-001: Create a Cash Settled Perpetual Future with the settlement data provided by an external data source
+    0053-PERP-002: Create a Cash Settled Perpetual Future for any settlement asset that's configured in Vega.
+    """
+
+    market = governMod.Market(context=context, product="Perpetual", proposer=proposer)
+    market.propose(proposer, state="Enacted")
+    ordersMod.reset_market(context, market.id)
+
+    # check some API
+    r = marketsTrading.get_market(marketId=market.id)
+    assert r["tradableInstrument"]["instrument"].get("perpetual"), f"expected perpetual market to have perpetual field"
+    assert marketsTrading.get_market_depth(marketId=market.id), f"unable to get market depth for perpetual market"
+    assert marketsTrading.get_market_data(marketId=market.id), f"unable to get market data for perpetual market"
+
+    # market termination
+    proposal = governMod.UpdateMarketStateProposal(market.id, update_type="Terminate", submit_price=True)
+    proposal.propose(proposer, state="Enacted")
+    wait_for_market_state(market.id, "STATE_CLOSED")
