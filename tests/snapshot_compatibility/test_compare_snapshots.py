@@ -706,13 +706,6 @@ def check_liquidity_target(original: dict, new: dict):
             original_target["previousOpenInterests"] = []
             new_target["previousOpenInterests"] = []
 
-        # This may be different after a few blocks
-        # original_target["previousOpenInterests"] = sorted(
-        #     original[market_id]["previousOpenInterests"], key=lambda set: set["time"] + set["openInterest"]
-        # )
-        # new_target["previousOpenInterests"] = sorted(
-        #     new[market_id]["previousOpenInterests"], key=lambda set: set["time"] + set["openInterest"]
-        # )
         assert not json_compare(new_target, new_target)
 
 
@@ -807,8 +800,6 @@ def check_liquidity_score(original: dict, new: dict):
             assert len(original_scores) == len(new_scores)
             for i, v in enumerate(original_scores):
                 assert v["partyId"] == new_scores[i]["partyId"]
-                # TODO: Check how to test it
-                # assert v["score"] == new_scores[i]["score"]
 
 
 def check_limit_state(original: dict, new: dict):

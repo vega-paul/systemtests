@@ -220,15 +220,14 @@ def check_network_params(network_params):
         # END: https://github.com/vegaprotocol/vega/pull/9008
         # START: https://github.com/vegaprotocol/vega/pull/9015
         "governance.proposal.referralProgram.minClose",
-	    "governance.proposal.referralProgram.maxClose",
-	    "governance.proposal.referralProgram.minEnact",
-	    "governance.proposal.referralProgram.maxEnact",
+        "governance.proposal.referralProgram.maxClose",
+        "governance.proposal.referralProgram.minEnact",
+        "governance.proposal.referralProgram.maxEnact",
         "governance.proposal.referralProgram.requiredParticipation",
-	    "governance.proposal.referralProgram.requiredMajority",
-	    "governance.proposal.referralProgram.minProposerBalance",
-	    "governance.proposal.referralProgram.minVoterBalance",
+        "governance.proposal.referralProgram.requiredMajority",
+        "governance.proposal.referralProgram.minProposerBalance",
+        "governance.proposal.referralProgram.minVoterBalance",
         # END: https://github.com/vegaprotocol/vega/pull/9015
-    
     ]
 
     # With that done, we can compare, and keep a list of the different params
@@ -364,9 +363,6 @@ def check_pending_and_auto_delegates(delegates, broken_party_totals):
             delegates["pending"], key=lambda set: (set["party"] + set["node"] + set["amount"])
         )
 
-        keys111 = after_checkpoint_load_json.keys()
-        logging.info(f">>>>>> KEYS: {keys111}")
-        # assert 1==2
         delegates_after_load = sorted(
             after_checkpoint_load_json["delegation"]["pending"],
             key=lambda set: (set["party"] + set["node"] + set["amount"]),
