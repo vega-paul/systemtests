@@ -337,9 +337,17 @@ class LiquidityProvider:
         logging.info(f"Search for existing market {ref} LPs and topup or create one {market=} {exception=}")
 
         lp = self.GetLiqProvOrders(context, live=False, reference=ref, marketId=market, max_wait=10)
-        assetId = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"][
-            "settlementAsset"
-        ]
+
+        def asset_id_from_market(market_id):
+            instrument = marketsTrading.get_market(marketId=market_id)["tradableInstrument"]["instrument"]
+            if instrument.get("future") is not None:
+                return instrument.get("future")["settlementAsset"]
+            if instrument.get("perpetual") is not None:
+                return instrument.get("perpetual")["settlementAsset"]
+
+            assert False, f"unknown instrument product: {instrument}"
+
+        assetId = asset_id_from_market(market)
 
         found_lp = False
         if "edges" in lp["liquidityProvisions"]:

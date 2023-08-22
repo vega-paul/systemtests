@@ -1537,6 +1537,9 @@ class Market(Proposal):
         self.maturity = maturity
         self.liq_prov = LiquidityProvider()
 
+        self.perp = None
+        self.fut = None
+
         # if datasources supplied use both of them and bind
         if data_sources is not None:
             self.term_spec = data_sources.term_spec
@@ -1640,8 +1643,13 @@ class Market(Proposal):
                 term_spec=self.term_spec,
                 binding_spec=self.binding_spec,
             )
-        else:
+        elif self.product == "Perpetual":
             self.fut = None
+            self.perp = create_perpetual_product(
+                self.assetId,
+                self.ins_quote,
+            )
+
         self.rationale_title = rationale_title
         self.rationale_description = rationale_description
 
@@ -1711,7 +1719,9 @@ class Market(Proposal):
             terms=gov.ProposalTerms(
                 new_market=gov.NewMarket(
                     changes=gov.NewMarketConfiguration(
-                        instrument=gov.InstrumentConfiguration(code=self.ins_code, name=self.ins_name, future=self.fut),
+                        instrument=gov.InstrumentConfiguration(
+                            code=self.ins_code, name=self.ins_name, future=self.fut, perpetual=self.perp
+                        ),
                         log_normal=mrkt.LogNormalRiskModel(
                             risk_aversion_parameter=self.rmod_ravp,
                             tau=self.rmod_tau,
@@ -2227,7 +2237,7 @@ class ERC20Asset(BaseAsset):
             # Update asset
             sig_call = networkMod.get_set_asset_limit_bundle
         # Signature bundle may be empty until data node catches up with core
-        timeout = 5
+        timeout = 10
         now = time.time()
         result = None
         num_nodes = len(networkMod.get_node_details())
@@ -2527,6 +2537,28 @@ def create_future_product(context, f_asset, ins_quote, settl_spec, term_spec, bi
             data_source_spec_for_trading_termination=term_spec,
         )
     return fut
+
+
+def create_perpetual_product(f_asset, ins_quote):
+    # TODO needs to be configurable somehow if a test needs non-defaults
+    data_sources = oracleMod.DataSource().default_perpetual()
+
+    binding_spec = mrkt.DataSourceSpecToPerpetualBinding(
+        settlement_data_property=data_sources.settle_key_name,
+        settlement_schedule_property=data_sources.term_key_name,
+    )
+    perp = gov.PerpetualProduct(
+        settlement_asset=f_asset,
+        quote_name=ins_quote,
+        margin_funding_factor="0",
+        clamp_lower_bound="0",
+        clamp_upper_bound="0",
+        interest_rate="0",
+        data_source_spec_binding=binding_spec,
+        data_source_spec_for_settlement_data=data_sources.settle_spec,
+        data_source_spec_for_settlement_schedule=data_sources.settlement_schedule_spec,
+    )
+    return perp
 
 
 def update_future_product(context, ins_quote, settl_spec, term_spec, binding_spec):

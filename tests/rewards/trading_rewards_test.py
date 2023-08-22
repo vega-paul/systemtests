@@ -3227,10 +3227,17 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
 @pytest.mark.full
 @pytest.mark.graphql_frontend_queries
 @pytest.mark.dehistory
-def test_graphql_queries(context, traders, proposer):
-    if not "MarketID" in context:
-        # Create the Market
-        governMod.market(context=context, create_new=True)
+def test_graphql_queries(context, proposer):
+    # Create the Market
+    governMod.market(context=context, create_new=True)
+    marketsTrading.traders(
+        context=context,
+        count=2,
+        deposit=True,
+        trader_type="stop_order_trader",
+        new_trader_set=True,
+    )
+
     # Create a new data node from dehistory using latest segment and let it begin processing new blocks
     new_dehistory_datanode = networkMod.add_datanode(
         context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
@@ -3258,7 +3265,7 @@ def test_graphql_queries(context, traders, proposer):
         size=10,
         price=960,
         side="Buy",
-        trader=context["traders"][0],
+        trader=context["stop_order_trader"][0],
         tforce="GTC",
     )
 
@@ -3269,7 +3276,7 @@ def test_graphql_queries(context, traders, proposer):
         price=960,
         size=5,
         side="Buy",
-        trader=context["traders"][0],
+        trader=context["stop_order_trader"][0],
         tforce="GTC",
         expireInSecs=0,
         confirm_order=True,
@@ -3298,7 +3305,7 @@ def test_graphql_queries(context, traders, proposer):
         price=1300,
         size=10,
         side="Sell",
-        trader=context["traders"][0],
+        trader=context["stop_order_trader"][0],
         tforce="FOK",
         expire_in_secs=300,
         rises_above_price=None,
