@@ -738,7 +738,7 @@ def test_update_cancelled_orders_rejected_auction(context, auction_market, trade
             "status": "Parked",
         },
     ]
-    utils.submit_to_pool(context, auction_market, ordersMod.amend_order, profile_dict)
+    utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
     profile_dict = [
         {
             "market": marketId,
@@ -765,7 +765,7 @@ def test_update_cancelled_orders_rejected_auction(context, auction_market, trade
             "status": "Parked",
         },
     ]
-    utils.submit_to_pool(context, auction_market, ordersMod.amend_order, profile_dict)
+    utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
     profile_dict = [
         {
             "market": marketId,
@@ -794,7 +794,7 @@ def test_update_cancelled_orders_rejected_auction(context, auction_market, trade
             "wallet_error_msg": "cannot amend to time in force GFA",
         },
     ]
-    utils.submit_to_pool(context, auction_market, ordersMod.amend_order, profile_dict)
+    utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
 
 
 @pytest.mark.full
