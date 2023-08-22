@@ -665,7 +665,7 @@ def test_bond_penalty_parameter(context, penalty):
     or other settlement movements, and/or margin requirements
     arising from their orders and open positions. (0044-LIME-003)
     """
-    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange=penalty[0])
+    governMod.param_change(context, keyChange="market.liquidityV2.bondPenaltyParameter", valChange=penalty[0])
 
     # setup market
     market = context["market_test_liquidity_provision"]
@@ -682,7 +682,7 @@ def test_bond_penalty_parameter(context, penalty):
     )["balance"]
 
     # change the bondPenaltyParamaeter
-    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange=penalty[1])
+    governMod.param_change(context, keyChange="market.liquidityV2.bondPenaltyParameter", valChange=penalty[1])
 
     ruser = submit_penalty_trades(context)[0]
 
