@@ -2979,6 +2979,12 @@ def add_and_wait_for_datanode(
         if enable_rate_limiting:
             update_datanode_rate_limiting_config_value(datanode=datanode)
 
+        assert datanode_start_block in [
+            "FROM_LATEST",
+            "FROM_INVALID_SEGMENT",
+            None,
+        ], f"Invalid datanode_start_block specified."
+
         # Set the dehistory configs
         if datanode_start_block == "FROM_LATEST":
             update_datanode_configs(datanode=datanode)
@@ -2986,7 +2992,8 @@ def add_and_wait_for_datanode(
             invalid_history_segment = "QmdyEP2Jk5DJRyQDJfsGQ3tLuBiTLnUKToR4UxKwJXg6b7"
             update_datanode_configs(datanode=datanode, to_segment=invalid_history_segment, fetch_timeout="1m0s")
         else:
-            raise AssertionError(f"Invalid datanode_start_block specified.")
+            # Do nothing. Data node starts from block 0.
+            logging.info(f"Data node will replay from block 0")
 
         if not enable_network_history:
             update_datanode_configs(datanode=datanode, enable_network_history=enable_network_history)
