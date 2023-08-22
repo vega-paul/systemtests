@@ -1400,7 +1400,7 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     Enacted and active recurring governance transfers must be included in LNL banking checkpoint and resume after
     the checkpoint restore.(0028-GOVE-105)
 
-    Recurring trasnfer
+    Recurring transfer
     Active or dormant governance transfer (one-off or recurring) must be included in checkpoint and where the network
     is down during the proposed delivery time, the transfer will occur as soon as the network is available. For
     recurring transfers the transfers spanning the restore will continue until the end epoch. (0028-GOVE-103)
