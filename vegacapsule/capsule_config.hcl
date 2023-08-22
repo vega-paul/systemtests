@@ -29,7 +29,7 @@ Host = "0.0.0.0"
 
 [API]
   [API.GRPC]
-    Hosts = ["127.0.0.1:3002"]
+    Hosts = ["127.0.0.1:3022"]
     Retries = 5
 EOT
   }
@@ -214,7 +214,8 @@ EOT
 		"governance.proposal.freeform.requiredParticipation": "0.00000015",
         "limits.assets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
         "limits.markets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
-        "ethereum.oracles.enabled": "1"
+        "ethereum.oracles.enabled": "1",
+    "limits.markets.proposePerpetualEnabled": "1"
 	  },
 	  "network_limits": {
 		"propose_asset_enabled": true,
