@@ -530,13 +530,19 @@ async def test_crossed_book_market_depth(context, proposer):
 
     traders = marketsTrading.traders(context, 2)
 
-    market = governMod.Market(context, proposer=proposer, enactTimeOffset=3 * 24 * 60 * 60)
-    market.propose(proposer, state="Passed")
+    # put the market in opening auction
+    market_id = governMod.market(
+        context,
+        create_new=True,
+        reset=False,
+        continuous=False,
+        submit_lp=False,
+    )
 
-    market_creation_depth = marketsTrading.get_market_depth(market.id)
+    market_creation_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f"Market creation depth - {market_creation_depth=}")
 
-    market_creation_depth = marketsTrading.get_market_depth(market.id)
+    market_creation_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f"Market creation depth - {market_creation_depth=}")
 
     assert market_creation_depth.get("buy") == []
@@ -545,15 +551,15 @@ async def test_crossed_book_market_depth(context, proposer):
     assert market_creation_depth.get("sequenceNumber")
 
     order_profile_dict = [
-        {"market": market.id, "size": 25, "price": 1225, "side": "Buy", "trader": traders[0], "tforce": order_type},
-        {"market": market.id, "size": 33, "price": 1225, "side": "Buy", "trader": traders[0], "tforce": order_type},
-        {"market": market.id, "size": 15, "price": 1115, "side": "Buy", "trader": traders[0], "tforce": order_type},
-        {"market": market.id, "size": 70, "price": 1221, "side": "Sell", "trader": traders[1], "tforce": order_type},
-        {"market": market.id, "size": 20, "price": 1114, "side": "Sell", "trader": traders[1], "tforce": order_type},
+        {"market": market_id, "size": 25, "price": 1225, "side": "Buy", "trader": traders[0], "tforce": order_type},
+        {"market": market_id, "size": 33, "price": 1225, "side": "Buy", "trader": traders[0], "tforce": order_type},
+        {"market": market_id, "size": 15, "price": 1115, "side": "Buy", "trader": traders[0], "tforce": order_type},
+        {"market": market_id, "size": 70, "price": 1221, "side": "Sell", "trader": traders[1], "tforce": order_type},
+        {"market": market_id, "size": 20, "price": 1114, "side": "Sell", "trader": traders[1], "tforce": order_type},
     ]
     utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
-    crossed_depth = marketsTrading.get_market_depth(market.id)
+    crossed_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f"Market creation depth - {crossed_depth=}")
     assert len([item for item in crossed_depth.get("buy") if item.get("price") == "122500000"]) > 0
     assert len([item for item in crossed_depth.get("buy") if item.get("price") == "111500000"]) > 0
