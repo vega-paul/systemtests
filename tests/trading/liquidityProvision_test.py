@@ -19,6 +19,7 @@ def setup(context):
     context["MarketID"] = governMod.market(context, prefix="MarketID", reset=True, create_new=True)
     # counter party trader
     context["counter_party"] = marketsTrading.traders(context, count=1, deposit=True, trader_type="traders")[0]
+    settings.context = context
     yield
     ordersMod.cancel_all_market_orders(context, market=context["MarketID"])
 
@@ -113,7 +114,7 @@ def test_OpenAuctLPGFA(context, proposer):
 
     curr_balance = sum(get_full_balance(context, traders=[liq_trader]))
 
-    assert prev_balance <= curr_balance
+    assert prev_balance == curr_balance
 
 
 @pytest.mark.liquidity
@@ -151,9 +152,24 @@ def test_DecreaseCommitSuffFunds(context):
     liquidity_provision.amend_provision(commit_amount=3905, fee=0.3)
 
     submit_matching_trades(context, market, trader, sla_trader, 1000, 1000)
+
+    bond_acc = get_full_balance(context, traders=sla_trader)[2]
     full_balance = sum(get_full_balance(context, traders=sla_trader))
+
     # decrease the commitment amount by half of original commitment amount
     liquidity_provision.amend_provision(commit_amount=2000, fee=0.3)
+
+    # wait till bond balance is reduced to amended balance
+    accountsMod.wait_for_balances_less(
+        traders=[sla_trader],
+        comparison_balances=[bond_acc],
+        type="Bond",
+        market=market,
+        asset=context["AssetID"],
+        wait=20,
+    )
+
+    # not charged for decreasing the balance
     assert full_balance == sum(get_full_balance(context, traders=sla_trader))
 
 
@@ -171,11 +187,23 @@ def test_IncreaseValidCommit(context):
     liquidity_provision = LiquidityProvider(market_id=market, sla_provider=sla_trader, fee=0.3, commit_amount=3905)
     liquidity_provision.amend_provision(commit_amount=3905, fee=0.3)
 
-    submit_matching_trades(context, market, trader, sla_trader, 1000, 1000)
+    orders = submit_matching_trades(context, market, trader, sla_trader, 1000, 1000, return_ref=True)
 
-    liquidity_provision.amend_provision(commit_amount=14000, fee=0.2)
+    trades = marketsTrading.get_trade_for_orders(orders=orders)
 
-    submit_matching_trades(context, market, trader, sla_trader, 1000, 1000)
+    # no liquidity fee charged
+    assert trades[0]["buyerFee"]["liquidityFee"] == "0"
+    assert trades[0]["sellerFee"]["liquidityFee"] == "300000000000000000000000"
+
+    liquidity_provision.amend_provision(commit_amount=6000, fee=0.2)
+
+    orders = submit_matching_trades(context, market, trader, sla_trader, 1000, 1000, return_ref=True)
+
+    trades = marketsTrading.get_trade_for_orders(orders=orders)
+
+    # no liquidity fee charged
+    assert trades[0]["buyerFee"]["liquidityFee"] == "0"
+    assert trades[0]["sellerFee"]["liquidityFee"] == "200000000000000000000000"
 
 
 @pytest.mark.liquidity
@@ -201,10 +229,15 @@ def test_IncreaseInvalidCommit(context):
     )
 
     submit_matching_trades(context, market, trader, sla_trader, 10, 10)
-    before_balance = get_full_balance(context, traders=[sla_trader])  # as# set rounding factor
+
+    before_balance = get_full_balance(context, traders=[sla_trader])
+
     bond_balance = get_full_balance(context, traders=[sla_trader])[2]
+
     liquidity_provision.already_scaled = True
-    liquidity_provision.amend_provision(commit_amount=before_balance[0] * 0.05, error_msg="invalid commitment amount")
+    liquidity_provision.amend_provision(commit_amount=before_balance[0], error_msg="invalid commitment amount")
+
+    # above provision change did not change the bond balance
     assert bond_balance == get_full_balance(context, traders=[sla_trader])[2]
 
 
@@ -220,11 +253,21 @@ def test_ZeroFee(context):
 
     liquidity_provision = LiquidityProvider(market_id=market, sla_provider=sla_trader, fee=0.3, commit_amount=3905)
     liquidity_provision.amend_provision(commit_amount=3905, fee=0.3)
+
     submit_matching_trades(context, market, trader, sla_trader, 1, 1000)
     liquidity_provision.amend_provision(commit_amount=3905, fee=0)
-    submit_matching_trades(context, market, trader, sla_trader, 1, 1000)
+
+    orders = submit_matching_trades(context, market, trader, sla_trader, 1, 1000, True)
+    trades = marketsTrading.get_trade_for_orders(orders=orders)
+
+    # no liquidity fee charged
+    assert trades[0]["sellerFee"]["liquidityFee"] == "0"
+    assert trades[0]["buyerFee"]["liquidityFee"] == "0"
+
     bond_balance = get_full_balance(context, traders=[sla_trader])[2]
     liquidity_provision.amend_provision(fee=-1, error_msg="invalid liquidity provision fee")
+
+    # old provision persists
     assert bond_balance == get_full_balance(context, traders=[sla_trader])[2]
 
 
@@ -401,7 +444,7 @@ def test_MultiMarketOneLP(context):
     accountsMod.get_balances(traders=[sla_trader], type="Bond", asset=context["AssetID"], market=market)
 
 
-def submit_matching_trades(context, market, sla_trader, trader, size, price):
+def submit_matching_trades(context, market, sla_trader, trader, size, price, return_ref=False):
     ref1, ord1 = ordersMod.limit_order_submit(
         context,
         market=market,
@@ -423,9 +466,9 @@ def submit_matching_trades(context, market, sla_trader, trader, size, price):
         tforce="GTC",
         confirm_status="Filled",
     )
-
     marketsTrading.wait_for_trade(marketId=market, ord1=ord1)
-
+    if return_ref:
+        return [[ref1, ord1], [ref2, ord2]]
     return ord1, ord2
 
 
