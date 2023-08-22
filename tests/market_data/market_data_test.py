@@ -386,9 +386,10 @@ def test_mark_price_calculation(context, proposer, traders):
     market_id = governMod.market(
         context,
         create_new=True,
-        reset=True,
+        reset=False,
         continuous=False,
         data_sources=data_sources,
+        submit_lp=False,
         prefix="test_mark_price_calculation_auction",
     )
     auction_m = context["test_mark_price_calculation_auction"]

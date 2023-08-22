@@ -3119,12 +3119,14 @@ def market(
         logging.info(f"Create [Market] - {marketKey} - {reset=}")
         if "traders" not in context:
             context["traders"] = []
-        ordersMod.reset_market(
-            context,
-            market=context[marketKey],
-            asset_to_use=asset_to_use,
-            state_reqd=state_reqd,
-        )
+
+        if reset:
+            ordersMod.reset_market(
+                context,
+                market=context[marketKey],
+                asset_to_use=asset_to_use,
+                state_reqd=state_reqd,
+            )
     else:
         logging.info(f"Create [Market] - {marketKey} - found existing")
         found_market = context[marketKey]
