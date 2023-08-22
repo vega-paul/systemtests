@@ -292,27 +292,53 @@ def CheckFeesForTrade(context, direction=None, order_id=None, buyer=None, seller
     return True
 
 
-def AssertLastTrade(context, marketId, price, buyer, seller, size):  # used in obsolete tests only
-    request = trd_v2.GetLastTradeRequest(market_id=marketId)
+def wait_for_last_trade(market_id, order_ids, wait=10):
+    """Waits for the last trade to appear, and involve the provided order_ids"""
+    now = time.time()
+    found = False
+    while time.time() < now + wait:
+        try:
+            trade = get_last_trade(market_id)
+        except:
+            logging.info(f"Error retrieving last trade. Will wait.")
+        trade_orders = []
+        trade_orders.append(trade["buyOrder"])
+        trade_orders.append(trade["sellOrder"])
+        if sorted(order_ids) == sorted(trade_orders):
+            found = True
+            logging.info(f"Found matching trade for orders: {order_ids}")
+            break
+
+        time.sleep(0.2)
+    assert found, f"Did not find matching trade for orders."
+
+
+def get_last_trade(market_id):
+    """Returns the last trade on a given market id"""
+    request = trd_v2.GetLastTradeRequest(market_id=market_id)
     response = api.grpc_stub_trd_data_v2.GetLastTrade(request)
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    # print(jsons)
+    trade = json.loads(MessageToJson(response, including_default_value_fields=True))["trade"]
+    return trade
+
+
+def AssertLastTrade(context, marketId, price, buyer, seller, size):  # used in obsolete tests only
+    trade = get_last_trade()
     if marketId:
-        assert jsons["trade"]["marketId"] == marketId
+        assert trade["marketId"] == marketId
     if price:
-        assert jsons["trade"]["price"] == str(price)
+        assert trade["price"] == str(price)
     if buyer:
         if buyer in context["pubkeys"]:
-            assert jsons["trade"]["buyer"] == context["pubkeys"][buyer]
+            assert trade["buyer"] == context["pubkeys"][buyer]
         else:
-            assert jsons["trade"]["buyer"] == buyer
+            assert trade["buyer"] == buyer
     if seller:
         if seller in context["pubkeys"]:
-            assert jsons["trade"]["seller"] == context["pubkeys"][seller]
+            assert trade["seller"] == context["pubkeys"][seller]
         else:
-            assert jsons["trade"]["seller"] == seller
+            assert trade["seller"] == seller
     if size:
-        assert jsons["trade"]["size"] == size
+        assert trade["size"] == size
 
 
 def CheckTradesForParty(context, partyId, direction, nettradeType):  # used in obsolete tests only
@@ -1751,6 +1777,9 @@ def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30):
         for ord in orders:
             logging.info(ord)
     assert len(trade) > 0, f"Core did not match orders {search_crit} in {wait_time}s- trade missing"
+    # Wait for the trade to also appear in the data node API, since there is a fractional gap between the event
+    # being emitted and the data node database (and hence, APIs) catching up.
+    wait_for_last_trade(marketId, [ord1, ord2])
     logging.info(f"Trade confirmed for {search_crit}")
 
 
