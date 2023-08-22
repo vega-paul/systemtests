@@ -564,14 +564,14 @@ def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources
     oracleMod.assert_oracle_spec_in_matched_spec_id_list(data_source_spec_id=settlement_ds_1["id"], count=1)
     oracleMod.assert_oracle_spec_in_matched_spec_id_list(data_source_spec_id=settlement_ds_2["id"], match=False)
 
-    # Now send a settlement price such that it matches the filter for the first market
+    # Now send a settlement price such that it matches the filter for the second market
     settle_price = 250
     data_sources.eth_send_settlement_data(price=settle_price)
 
     # Now the first market is still settled and the corresponding settlement data source is deactivated
     # BUT the second market is still in status TERMINATED
     marketsTrading.wait_for_market_state(
-        market_id=_market2.id, expected_state="STATE_SETTLED", timeout=5, wait_timeout=True
+        market_id=_market1.id, expected_state="STATE_SETTLED", timeout=5, wait_timeout=True
     )
     wait_for_market_settled(_market2.id)
     marketsTrading.wait_for_oracle_spec_deactivation(_market2.id, including_settlement=True)

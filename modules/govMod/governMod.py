@@ -2215,7 +2215,7 @@ class ERC20Asset(BaseAsset):
             # Update asset
             sig_call = networkMod.get_set_asset_limit_bundle
         # Signature bundle may be empty until data node catches up with core
-        timeout = 5
+        timeout = 10
         now = time.time()
         result = None
         num_nodes = len(networkMod.get_node_details())
