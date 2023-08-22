@@ -68,11 +68,11 @@ def block_details(block, tmout=10):
     url = settings.get_base_url()["tendermint_node"] + f"/block?height={block}"
     logging.info(f"Making request to: {url}")
 
+    res = requests.get(url).json()
+
     now = time.time()
-    while time.time() < now + tmout:
+    while "result" not in res.keys() and time.time() < now + tmout:
         res = requests.get(url).json()
-        if "result" in res.keys():
-            break
         time.sleep(1)
     assert "result" in res.keys(), f"could not get block data for block {block}, {res}"
     return res["result"]
