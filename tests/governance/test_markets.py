@@ -263,7 +263,8 @@ def test_user_precision_prices(context):
 @pytest.mark.markets
 def test_user_offsets_precision(context):
     """
-    As a user, offsets specified in pegged orders represent the smallest value according to the market precision (0070-MKTD-007)
+    As a user, offsets specified in pegged orders represent the smallest incremental value to
+    tick away from the pegged price of a pegged order according to the market precision(0070-MKTD-007)
     """
     proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer, dec=6, pos_dec=6, assetId=context["asset_precision_12"])
