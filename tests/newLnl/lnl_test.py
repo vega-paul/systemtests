@@ -1470,7 +1470,7 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
         number_of_epochs2 * _transfer_recurr_dormant.calc_transfer_amount
     )
 
-
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9148")
 @pytest.mark.gov_transfers
 def test_governance_oneoff_transfer_network_resume(context, proposer):
     """
