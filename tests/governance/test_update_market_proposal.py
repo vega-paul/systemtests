@@ -15,6 +15,7 @@ from decorators import *
 from modules.govMod.governMod import Market, UpdateMarket, wait_for_proposal_state
 from modules.acctsMod.accountsMod import check_account_balances, get_balances
 from modules.oraclesMod import oracleMod
+import settings
 
 
 @timefunc
@@ -70,48 +71,28 @@ def test_update_market(context):
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.updatemarket
 @pytest.mark.full
-def test_upd_mkt_majority_vote_for_majority_not_reached(context):
+def test_upd_mkt_majority_vote_for_majority_not_reached():
     """
     Verify that a market change proposal does not get enacted if enough LPs participate and vote for BUT governance
     tokens holders participate beyond threshold and vote against (majority not reached). (0028-GOVE-032)
 
     """
-    voter1 = context["spam_min_voter_traders"][0]
-    voter2 = context["spam_min_voter_traders"][1]
-    voter3 = context["threshold_voter_traders"][0]
+    voter1 = settings.context["spam_min_voter_traders"][0]
+    voter2 = settings.context["spam_min_voter_traders"][1]
+    voter3 = settings.context["threshold_voter_traders"][0]
 
-    proposer = context["valid_proposer_traders"][0]
-    market = Market(context, proposer)
+    proposer = settings.context["valid_proposer_traders"][0]
+    market = Market(settings.context, proposer)
     market.propose(proposer)
-    ordersMod.reset_market(context, market.id)
+    ordersMod.reset_market(settings.context, market.id)
 
     # provide liquidity from the other two stakeholders
-    liq_prov = LiquidityProvider()
-    liq_prov.ProvideLiquidity(
-        context=context,
-        marketId=market.id,
-        trader=voter1,
-        commitment=3000000,
-        fee=0.3,
-        buyshape=[[2, "bestBidPrice", 1]],
-        sellshape=[[13, "bestOfferPrice", 1]],
-        ref=utils.stringRand(10),
-        already_scaled=False,
-    )
+    liq_prov_1 = LiquidityProvider(market_id=market.id, sla_provider=voter1, commit_amount=3000000, fee=0.3)
+    liq_prov_1.new_provision()
+    liq_prov_2 = LiquidityProvider(market_id=market.id, sla_provider=voter2, commit_amount=3000000, fee=0.3)
+    liq_prov_2.new_provision()
 
-    liq_prov.ProvideLiquidity(
-        context=context,
-        marketId=market.id,
-        trader=voter2,
-        commitment=3000000,
-        fee=0.3,
-        buyshape=[[2, "bestBidPrice", 1]],
-        sellshape=[[13, "bestOfferPrice", 1]],
-        ref=utils.stringRand(10),
-        already_scaled=False,
-    )
-
-    updated_market = UpdateMarket(context, market.id, proposer)
+    updated_market = UpdateMarket(settings.context, market.id, proposer)
     updated_market.propose(
         proposer, state="Declined", voter_profile=[voter1, voter2, voter3], vote_profile=["Y", "Y", "N"]
     )
