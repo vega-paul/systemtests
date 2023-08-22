@@ -639,31 +639,12 @@ def test_network_proposals_requiredParticipationLP_param_change_impact(context):
     market.propose(sh1)
     ordersMod.reset_market(context, market.id)
 
-    liq_prov = LiquidityProvider()
-    # provide liquidity from the other two stakeholders
-    liq_prov.ProvideLiquidity(
-        context=context,
-        marketId=market.id,
-        trader=sh2,
-        commitment=2000000,
-        fee=0.3,
-        buyshape=[[2, "bestBidPrice", 1]],
-        sellshape=[[13, "bestOfferPrice", 1]],
-        ref=utils.stringRand(10),
-        already_scaled=False,
-    )
+    liq_prov1 = LiquidityProvider(market_id=market.id, sla_provider=sh2, commit_amount=2000000, fee=0.3)
+    liq_prov1.new_provision()
 
-    liq_prov.ProvideLiquidity(
-        context=context,
-        marketId=market.id,
-        trader=sh3,
-        commitment=3000,
-        fee=0.3,
-        buyshape=[[2, "bestBidPrice", 1]],
-        sellshape=[[13, "bestOfferPrice", 1]],
-        ref=utils.stringRand(10),
-        already_scaled=False,
-    )
+    liq_prov2 = LiquidityProvider(market_id=market.id, sla_provider=sh3, commit_amount=3000, fee=0.3)
+    liq_prov2.new_provision()
+
     proposal_dict = [
         {"proposer": sh1, "keyChange": "governance.proposal.updateMarket.requiredMajority", "valChange": "0.5"},
         {"proposer": sh1, "keyChange": "governance.proposal.updateMarket.requiredMajorityLP", "valChange": "0.5"},
