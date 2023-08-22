@@ -700,8 +700,8 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     # This is unlikely to ever happen where the parent market is not a child market and the successor to the parent is
     # enacted  before the parent. In this case, there has been no trading on the parent, and therefore no equity like
     # shares to be passed on to the successor.
-    md_parent_equity_like_share = marketsTrading.wait_for_equity_like_share(parent.id, 0)
-    md_child_equity_like_share = marketsTrading.wait_for_equity_like_share(parent.id, 0)
+    md_parent_equity_like_share = marketsTrading.wait_for_equity_like_share(parent.id, 1)
+    md_child_equity_like_share = marketsTrading.wait_for_equity_like_share(child1.id, 0)
 
     # Now we do a little trading on the first successor market to establish some ELS for that market
     tr1 = traders[0]
