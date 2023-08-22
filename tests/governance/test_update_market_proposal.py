@@ -541,24 +541,23 @@ def test_party_requirements_for_update_market_trx(context):
     governMod.param_change(context, "governance.proposal.updateMarket.minProposerEquityLikeShare", "0.5")
     market = Market(context, proposer)
     market.propose(proposer)
-    ordersMod.reset_market(context, market.id, top_up_lp=False)
+    ordersMod.reset_market(context, market.id)
     # submit LP to get a positive ELS - desposit enough tokens to satisfy LP
     astsMod.deposit_asset(context, trader_id=update_proposer, asset_id=context["AssetID"], amount=500000)
 
     lp_ref = utils.stringRand(10)
-    liq_prov = LiquidityProvider()
-    liq_prov.ProvideLiquidity(
-        context,
-        marketId=market.id,
-        trader=update_proposer,
-        commitment=200000,
-        fee="0.01",
-        buyshape=[[1, "bestBidPrice", 0]],
-        sellshape=[[1, "bestOfferPrice", 0]],
+    liq_prov = LiquidityProvider(
+        market_id=market.id,
+        asset_id=context["AssetID"],
+        sla_provider=update_proposer,
+        commit_amount=200000,
+        fee=0.01,
         ref=lp_ref,
     )
-    lp = liq_prov.GetLiqProvOrders(context, marketId=market.id, reference=lp_ref, expected_count=1)
-    assert lp["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_ACTIVE"
+    liq_prov.new_provision()
+    utils.pause_until_new_epoch()
+    lp = liq_prov.get_lps_by_market_trader(expected_count=1)
+    assert lp[0]["node"]["status"] == "STATUS_ACTIVE"
 
     els = marketsTrading.get_party_els(market.id, update_proposer_pk, wait=True)
     assert els > 0
@@ -600,18 +599,19 @@ def test_party_requirements_for_update_market_trx(context):
     astsMod.deposit_asset(context, trader_id=below_update_proposer, asset_id=context["AssetID"], amount=500000)
 
     lp_ref = utils.stringRand(10)
-    liq_prov.ProvideLiquidity(
-        context,
-        marketId=market.id,
-        trader=below_update_proposer,
-        commitment=200000,
-        fee="0.01",
-        buyshape=[[1, "bestBidPrice", 0]],
-        sellshape=[[1, "bestOfferPrice", 0]],
+    liq_prov = LiquidityProvider(
+        market_id=market.id,
+        asset_id=context["AssetID"],
+        sla_provider=below_update_proposer,
+        commit_amount=200000,
+        fee=0.01,
         ref=lp_ref,
     )
-    lp = liq_prov.GetLiqProvOrders(context, marketId=market.id, reference=lp_ref, expected_count=1)
-    assert lp["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_ACTIVE"
+    liq_prov.new_provision()
+    utils.pause_until_new_epoch()
+    lp = liq_prov.get_lps_by_market_trader(expected_count=1)
+    assert lp[0]["node"]["status"] == "STATUS_ACTIVE"
+
     els = marketsTrading.get_party_els(market.id, below_update_proposer_pk, wait=True)
     assert els > 0 and els > min_proposer_els
     updated_market = UpdateMarket(context, market.id, below_update_proposer)
