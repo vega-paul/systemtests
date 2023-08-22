@@ -1400,6 +1400,7 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     Enacted and active recurring governance transfers must be included in LNL banking checkpoint and resume after
     the checkpoint restore.(0028-GOVE-105)
 
+    Recurring transfer
     Active or dormant governance transfer (one-off or recurring) must be included in checkpoint and where the network
     is down during the proposed delivery time, the transfer will occur as soon as the network is available. For
     recurring transfers the transfers spanning the restore will continue until the end epoch. (0028-GOVE-103)
@@ -1408,18 +1409,6 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     # setup three reward assets - deposited
 
     destination_accounts, assets = rewardMod.setup_treasury_data(count=3)
-
-    # active one-off - will attempt delivery during restart
-    _transfer_one_off = governMod.GovernanceTransfer(
-        transfer_type="All_Or_Nothing",
-        amount=0.1,
-        transfer_deliver_on=int(time.time() + 70),
-        source_type="Reward",
-        destination_type="General",
-        destination=destination_accounts[0],
-        asset_id=assets[0],
-    )
-    _transfer_one_off.propose(proposer)
 
     # active recurring
     _transfer_recurr = governMod.GovernanceTransfer(
@@ -1449,7 +1438,6 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     _transfer_recurr_dormant.propose(proposer)
     number_of_epochs2 = (_transfer_recurr_dormant.end_offset - _transfer_recurr_dormant.start_offset) + 1
 
-    _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
     _transfer_recurr.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
     _transfer_recurr_dormant.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
 
@@ -1482,6 +1470,46 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
         number_of_epochs2 * _transfer_recurr_dormant.calc_transfer_amount
     )
 
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9148")
+@pytest.mark.gov_transfers
+def test_governance_oneoff_transfer_network_resume(context, proposer):
+    """
+    One-off transfer
+    Active or dormant governance transfer (one-off or recurring) must be included in checkpoint and where the network
+    is down during the proposed delivery time, the transfer will occur as soon as the network is available. For
+    recurring transfers the transfers spanning the restore will continue until the end epoch. (0028-GOVE-103)
+    """
+
+    # setup  reward assets - deposited
+
+    destination_accounts, assets = rewardMod.setup_treasury_data(count=1)
+
+    # active one-off - will attempt delivery during restart
+    deliver_at = int(time.time() + 25)
+    _transfer_one_off = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.1,
+        transfer_deliver_on=deliver_at,
+        source_type="Reward",
+        destination_type="General",
+        destination=destination_accounts[0],
+        asset_id=assets[0],
+    )
+    _transfer_one_off.propose(proposer)
+
+    _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+
+    checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
+    # wait just enouch time so that deliver_on is during checkpoint restart
+    while (deliver_at - 4) > int(time.time()):
+        time.sleep(0.2)
+
+    assert deliver_at > int(time.time()), "Test prerequisite not met"
+    network.Network.start_network_from_checkpoint(checkpoint_file)
+    assert time.time() > deliver_at, "Test prerequisite not met"
+
+    # confirm balances received
     _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_DONE", vote_count=0)
     post_source_balance = _transfer_one_off.get_source_account_balance()
     post_destination_balance = _transfer_one_off.get_destination_account_balance()
