@@ -1575,9 +1575,6 @@ class Market(Proposal):
         self.price_monitoring_triggers = price_mon_triggers
         self.liq_monitoring_triggers = liq_mon_triggers
         self.maturity = maturity
-        self.oracle = oracle
-        # self.liq_prov = LiquidityProvider()
-
         self.sla_submit = sla_submit
         self.sla_commitment = sla_commitment
         self.sla_provider = sla_provider
@@ -1587,11 +1584,6 @@ class Market(Proposal):
         self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
         self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
         self.sla_competition_factor = sla_competition_factor
-        if sla_commitment is None:
-            self.sla_commitment = settings.sla_default_commitment
-        else:
-            self.sla_commitment = sla_commitment
-
         self.perp = None
         self.fut = None
 
