@@ -1777,6 +1777,7 @@ class Market(Proposal):
             fee=sla_fee,
         ).submit_sla()
 
+
 # Rename this later once we rename Market(Proposal) into MarketProposal(Propsal)
 class BaseMarket:
     @classmethod
@@ -1789,6 +1790,7 @@ class BaseMarket:
     @property
     def id(self):
         return self.proposal.id
+
 
 class BaseAssetProposal(Proposal):
     def __init__(

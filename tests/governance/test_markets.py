@@ -268,7 +268,7 @@ def test_user_offsets_precision(context):
     market.propose(proposer)
     ordersMod.reset_market(context, market.id, asset_to_use="asset_precision_12")
     tr1 = context["market_traders"][0]
-    
+
     # assert buy and sell pegged offsets using market precision
     _, buy_ord_id = ordersMod.pegged_order_submit(
         context,
@@ -295,12 +295,8 @@ def test_user_offsets_precision(context):
     buy_ord_details = ordersMod.get_order_by_id(buy_ord_id)
     sell_ord_details = ordersMod.get_order_by_id(sell_ord_id)
 
-    assert sell_ord_details["peggedOrder"]["offset"] == str(
-        marketsTrading.apply_market_precision(market.id, price=10)
-    )
-    assert buy_ord_details["peggedOrder"]["offset"] == str(
-        marketsTrading.apply_market_precision(market.id, price=10)
-    )
+    assert sell_ord_details["peggedOrder"]["offset"] == str(marketsTrading.apply_market_precision(market.id, price=10))
+    assert buy_ord_details["peggedOrder"]["offset"] == str(marketsTrading.apply_market_precision(market.id, price=10))
 
 
 @pytest.fixture
