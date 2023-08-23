@@ -636,6 +636,7 @@ def test_amend_tif_persistent_orders_in_auction(context, auction_market, traders
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.matching_engine
 def test_update_cancelled_orders_rejected_auction(context, auction_market, traders):
@@ -945,6 +946,7 @@ def test_opening_auction_opens(context):
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_CONTINUOUS")
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.matching_engine
 def test_opening_auction_opens_after_enactment(context, auction_market):

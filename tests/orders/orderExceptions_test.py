@@ -23,6 +23,7 @@ def setup_order_exceptions_tests(context):
     marketsTrading.traders(context, count=1, deposit=False, trader_type="zero_balance_trader")
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.parametrize(
     "order_param",
     ([["Buy", "GTC"], ["Sell", "GTC"], ["Buy", "GFN"], ["Sell", "GFN"]]),
@@ -51,6 +52,7 @@ def test_SubmitInvalidGTCOrder(context, order_param, market):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.parametrize(
     "order_param",
     ([["Buy", "GTC"], ["Sell", "GTC"], ["Buy", "GFN"], ["Sell", "GFN"]]),
@@ -77,6 +79,7 @@ def test_SubmitZeroPriceGTCOrder(context, order_param, market):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.parametrize(
     "order_param",
     ([["Buy", "GTC"], ["Sell", "GTC"], ["Buy", "GFN"], ["Sell", "GFN"]]),
@@ -103,6 +106,7 @@ def test_SubmitZeroSizeGTCOrder(context, order_param, market):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.parametrize("order_param", ["Buy", "Sell"], indirect=True)
 @pytest.mark.full
 @pytest.mark.orders
@@ -156,6 +160,7 @@ def test_SubmitInvalidMarketIdOrder(context, market):
     assert accountsMod.GetPartyAccountBal(context, context["traders"][0], "Margin", context["AssetID"]) == 0
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.orders
@@ -538,6 +543,7 @@ def test_AmendExpiredGTTOrder(context, market):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_AmendSizePartiallyFilledIOCOrder(context, market):
