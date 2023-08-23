@@ -949,7 +949,7 @@ def test_opening_auction_opens(context):
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_opening_auction_opens_after_enactment(context, auction_market):
+def test_opening_auction_opens_after_enactment(context, proposer):
     """
     0026-AUCT-009
     A market which has been validated, has sufficient orders/liquidity but is not yet past it's enactment time does
@@ -967,10 +967,8 @@ def test_opening_auction_opens_after_enactment(context, auction_market):
     """
 
     enactTimeOffset = 45
-    _market = governMod.Market(
-        context, auction_market, context["valid_proposer"][0][0], enactTimeOffset=enactTimeOffset
-    )
-    _market.propose(context["valid_proposer"][0][0], state="Passed")
+    _market = governMod.Market(context, proposer, enactTimeOffset=enactTimeOffset, sla_submit=False)
+    _market.propose(proposer, state="Passed")
 
     expected_auction_start = _market.closing_time
     market_id = _market.id
@@ -990,7 +988,7 @@ def test_opening_auction_opens_after_enactment(context, auction_market):
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
-    LiquidityProvider(market_id=auction_market).submit_sla()
+    LiquidityProvider(market_id=market_id).submit_sla()
     # submit buys, market should stay in opening auction
     order_profile_dict = [
         {"market": market_id, "size": 1, "price": 960, "side": "Buy", "trader": trader1, "tforce": "GTC"},
