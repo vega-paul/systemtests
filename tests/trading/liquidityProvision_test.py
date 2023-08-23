@@ -376,8 +376,7 @@ def test_OpenAuctLPPegged(context):
         pegOffset=-50,
     )
     ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
-    # allevts = marketsTrading.EBusGetAllEvents(ebus)
-    # print(allevts)
+
     lp = LiquidityProvider().GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
     lpdict = marketsTrading.GetLPResponseData(lp)
     assert "" not in lpdict.get("sells")
@@ -899,7 +898,7 @@ def test_CeaseLPAboveTargetStake(context):
     lp = LiquidityProvider().GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
     print(lp)
     lpdict = marketsTrading.GetLPResponseData(lp)
-    jsons = ordersMod.GetOrdersByParty(context, ruser)
+    jsons = ordersMod.orders_by_party(context, ruser)
     if not jsons["orders"]:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons["orders"])):
@@ -2394,7 +2393,7 @@ def test_MarginCheckFailLPAfterUncross(context):
     marketsTrading.EndLiqMonAuct(context, newMarketId, traders)
     # check LP orders not Stopped/Cancelled
     time.sleep(5)
-    jsons = ordersMod.GetOrdersByParty(context, ruser)
+    jsons = ordersMod.orders_by_party(context, ruser)
     if not jsons["orders"]:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons["orders"])):

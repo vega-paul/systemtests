@@ -1274,9 +1274,6 @@ def get_restored_datanode_url(datanode_index=None, service_type="graphql"):
     return restored_datanode_url
 
 
-default_lp_commitment = 390500
-
-
 def example_liqprov():
     return {
         "provider": "2DBFA8E113",
@@ -1358,3 +1355,7 @@ max_timeout_s = 60 * 3
 yaml_loc = f"{ROOT_DIR}/tests/API/"
 rest_bindings_file = "grpc-rest-bindings.yml"
 bindings_url = f"https://raw.github.com/vegaprotocol/vega/develop/protos/sources/data-node/{rest_bindings_file}"
+
+# unscaled SLA defaults for orders/LP
+sla_default_commitment = 390500
+sla_party = "sla_party"

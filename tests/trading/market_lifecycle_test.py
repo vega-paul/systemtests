@@ -138,8 +138,13 @@ def test_market_lifecycle(context, proposer, asset, unusual_price, tradeprice):
         trader=traders[1],
         tforce="GFA",
     )
+
+    # submit LP again as its cancelled
+    LiquidityProvider(market_id=_market.id).submit_sla()
+
     logging.info("\n\nThis is where we add missing orders and get back to normal trading\n")
     ordersMod.submit_price_orders_volume(context, _market.id)
+
     wait_for_market_state(_market.id, "STATE_ACTIVE")
     assert get_market(marketId=_market.id)["tradingMode"] == "TRADING_MODE_CONTINUOUS"
 
@@ -179,23 +184,9 @@ def test_market_cancelled(
     market.propose(proposer, state="Passed")
     wait_for_market_state(market.id, "STATE_PENDING")
 
-    buy_shape = [[2, "bestBidPrice", 50], [7, "midPrice", 100]]
-    sell_shape = [[13, "bestOfferPrice", 50], [5, "midPrice", 150]]
-
     # submit LP
-    liq_prov = LiquidityProvider()
-    result = liq_prov.ProvideLiquidity(
-        context,
-        marketId=market.id,
-        trader=ruser,
-        commitment=200000,
-        fee="0.01",
-        buyshape=buy_shape,
-        sellshape=sell_shape,
-        ref=utils.stringRand(10),
-    )
-    # assert result hash is correct
-    assert result.get("txHash") != ""
+    liq_prov = LiquidityProvider(market_id=market.id, sla_provider=ruser, commit_amount=200000, fee=0.01)
+    liq_prov.new_provision()
 
     accountsMod.WaitUpdatePartyAccountBal(
         context,
