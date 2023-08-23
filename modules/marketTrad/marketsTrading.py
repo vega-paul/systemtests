@@ -1283,7 +1283,7 @@ def GetTradesForMarket(marketId, wait=5, expected_count=None):
             if expected_count is not None:
                 if len(found_trades) == expected_count:
                     end = time.time()
-                    logging.info(f"Reached {expected_count=} trades in {end-now}s")
+                    logging.info(f"Reached {expected_count=} trades in {end - now}s")
                     return found_trades
                 else:
                     if c % 5 == 0:
@@ -1462,7 +1462,7 @@ def market_check(marketId, reqd_state="TRADING_MODE_CONTINUOUS"):
         c += 1
         if c % 5 == 0:
             logging.info(
-                f"[Market state mismatch] Still waiting for market to reach state {reqd_state} {time.time()-now}s......."
+                f"[Market state mismatch] Still waiting for market to reach state {reqd_state} {time.time() - now}s......."
             )
         time.sleep(0.2)
 
@@ -1632,6 +1632,14 @@ def wait_for_market_terminated(market_id, timeout=10):
 
 def wait_for_market_settled(market_id, timeout=30):
     wait_for_market_state(market_id, "STATE_SETTLED", timeout=timeout)
+
+
+def wait_for_market_closed(market_id, timeout=30):
+    wait_for_market_state(market_id, "STATE_CLOSED", timeout=timeout)
+
+
+def wait_for_market_suspended(market_id, timeout=30):
+    wait_for_market_state(market_id, "STATE_SUSPENDED_VIA_GOVERNANCE", timeout=timeout)
 
 
 def find_market_state_event(market_id, state):
@@ -1984,15 +1992,31 @@ def traders(
     # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
     new_trader_set = new_trader_set
     deposit = deposit and not USE_CACHE
-    if deposit is False:
-        # Deposit = None is default, which means deposit if new, don't if old. In that case, leave the default
-        # deposit amount.
-        deposit_amount = 0
+
+    if type(asset_to_deposit) == list and (type(deposit_amount) == int or type(deposit_amount) == float):
+        deposit_amount = [deposit_amount] * len(asset_to_deposit)
+    if type(asset_to_deposit) == list and type(deposit_amount) == list:
+        assert len(asset_to_deposit) == len(deposit_amount), f"Unequal deposits and assets supplied"
+    # if not list and None, convert to list
+    if (
+        type(deposit_amount) != list
+        and type(asset_to_deposit) != list
+        and deposit_amount is not None
+        and asset_to_deposit is not None
+    ):
+        deposit_amount = [deposit_amount]
+        asset_to_deposit = [asset_to_deposit]
+
+    # Deposit = None is default, which means deposit if new, don't if old. In that case, leave the default
+    # deposit amount.
+    deposit_amount = 0 if deposit is False else deposit_amount
     if new_trader_set or trader_type not in context:
         logging.info(f"Trader processing - {count} new {trader_type} entities required")
         context[trader_type] = []
 
-    if count <= len(context[trader_type]):
+    existing_trader_set = context[trader_type]
+
+    if count <= len(existing_trader_set):
         if not update_balance:
             logging.info(f"Trader processing - returning {count} found {trader_type} list")
             return context[trader_type][:count]
@@ -2002,22 +2026,35 @@ def traders(
             )
             deposit = True
     else:
-        logging.info("Trader processing - didn't find enough traders. Adding more and topping up all traders.")
+        create_count = count - len(existing_trader_set)
+
+        logging.info(
+            f"Trader processing - didn't find enough traders. Adding {create_count} and topping up all traders."
+        )
         deposit = True if deposit is None else deposit
-        for tr in range(count - len(context[trader_type])):
-            user = utils.stringRand(10)
-            pubKey = walletsMod.wallet_create_auth(user, good_wallet_pass())
-            context["pubkeys"][user] = pubKey
-            context[trader_type].append(user)
-    users_to_top_up = context[trader_type][:count]
-    build_list = [(u, deposit_amount) for u in users_to_top_up]
+        [context[trader_type].append(utils.setup_quick_user(context)[0]) for _ in range(count)]
+
+    traders_to_top_up = context[trader_type][:count]
     if deposit and asset_to_deposit:
-        astsMod.deposit_assets(context, build_list, asset=asset_to_deposit)
-        logging.info(f"Trader processing - {deposit_amount=} {context[asset_to_deposit]=} {users_to_top_up=}")
+        deposit_matrix = [
+            {"trader_id": t, "amount": d, "asset_name": a}
+            for a, d in zip(asset_to_deposit, deposit_amount)
+            for t in traders_to_top_up
+        ]
+
+        # create distinct assets from matrix if not in context
+        asset_matrix = {"asset_name": row["asset_name"] for row in deposit_matrix if row["asset_name"] not in context}
+        if len(asset_matrix) > 0:
+            asset_ids = utils.submit_to_pool(context, astsMod.create_asset, [asset_matrix])
+            for idx, asset in enumerate([asset_matrix]):
+                context[asset["asset_name"]] = asset_ids[idx]
+
+        utils.submit_to_pool(context, astsMod.deposit_asset, deposit_matrix)
+        logging.info(f"Trader processing - {deposit_matrix=}")
     else:
-        logging.info(f"No deposit due to args: {(deposit, asset_to_deposit)}")
-    logging.info(f"Trader processing - complete {build_list}")
-    return [trader[0] for trader in build_list]
+        logging.info(f"No deposit {deposit=} and asset {asset_to_deposit=}")
+    logging.info(f"Trader processing - complete")
+    return traders_to_top_up
 
 
 def get_market_cumulative_trade_volume(market_id):
