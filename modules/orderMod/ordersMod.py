@@ -1898,7 +1898,8 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
     # ensure market exists on datanode
     marketsTrading.get_market(marketId)
 
-    # check LP state
+    # market data
+    logging.info(f"market data before price_orders_volume {marketsTrading.get_market_data(marketId=marketId)}")
 
     logging.info(f"Lets now create orders to price price and liquidity {marketId}")
     order_profile_dict = [
@@ -1910,6 +1911,8 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
         {"market": marketId, "size": 1, "price": bestAsk, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
     ]
     order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+
+    logging.info(f"market data after price_orders_volume {marketsTrading.get_market_data(marketId=marketId)}")
 
     # one pair of orders should have matched so we wait for that
     passive_id = order_list[0][1]
