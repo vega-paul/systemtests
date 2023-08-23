@@ -643,7 +643,7 @@ def test_LimitOrderWashTrades(
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_UncrossBookOnExitAuction(context, market, marketId, traders):
+def test_UncrossBookOnExitAuction(context, market, marketId, new_traders):
     """
     0068-MATC-029
     When a market market exits an auction:
@@ -656,27 +656,27 @@ def test_UncrossBookOnExitAuction(context, market, marketId, traders):
         market=marketId,
         side="Buy",
         price=970,
-        trader=traders[2],
+        trader=new_traders[2],
         tforce="GTC",
     )
 
     gtt_order_match, gtt_mach_id = ordersMod.limit_order_submit(
-        context, market=marketId, side="Buy", price=980, trader=traders[2], tforce="GTT", expireInSecs=120
+        context, market=marketId, side="Buy", price=980, trader=new_traders[2], tforce="GTT", expireInSecs=120
     )
 
     gtc_order_match, gtc_mach_id = ordersMod.limit_order_submit(
-        context, market=marketId, side="Sell", price=970, trader=traders[3], tforce="GTC"
+        context, market=marketId, side="Sell", price=970, trader=new_traders[3], tforce="GTC"
     )
 
     gtt_order, gtt_id = ordersMod.limit_order_submit(
-        context, market=marketId, side="Sell", price=980, trader=traders[3], tforce="GTC"
+        context, market=marketId, side="Sell", price=980, trader=new_traders[3], tforce="GTC"
     )
 
     marketsTrading.market_check(marketId)
     assert ordersMod.find_and_verify_order_event(
         context,
         market=marketId,
-        trader=traders[2],
+        trader=new_traders[2],
         side="Sell",
         status="Filled",
         ordRef=gtc_order_match,
@@ -687,7 +687,7 @@ def test_UncrossBookOnExitAuction(context, market, marketId, traders):
     assert ordersMod.find_and_verify_order_event(
         context,
         market=marketId,
-        trader=traders[2],
+        trader=new_traders[2],
         side="Buy",
         status="Filled",
         ordRef=gtt_order_match,
