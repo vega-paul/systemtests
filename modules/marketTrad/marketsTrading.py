@@ -297,17 +297,17 @@ def wait_for_last_trade(market_id, order_ids, wait=10):
     now = time.time()
     found = False
     while time.time() < now + wait:
+        trade_orders = []
         try:
             trade = get_last_trade(market_id)
-        except:
-            logging.info(f"Error retrieving last trade. Will wait.")
-        trade_orders = []
-        trade_orders.append(trade["buyOrder"])
-        trade_orders.append(trade["sellOrder"])
-        if sorted(order_ids) == sorted(trade_orders):
-            found = True
-            logging.info(f"Found matching trade for orders: {order_ids}")
-            break
+            trade_orders.append(trade["buyOrder"])
+            trade_orders.append(trade["sellOrder"])
+            if sorted(order_ids) == sorted(trade_orders):
+                found = True
+                logging.info(f"Found matching trade for orders: {order_ids}")
+                break
+        except Exception as e:
+            logging.info(f"Error retrieving last trade: {e} Will wait.")
 
         time.sleep(0.2)
     assert found, f"Did not find matching trade for orders."
@@ -1758,7 +1758,7 @@ def apply_position_precision(market, size=None):
 
 
 def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30):
-    trade = []
+    event_trade = []
     if ord1 and ord2 is None:
         search_crit = [marketId]
     else:
@@ -1766,20 +1766,21 @@ def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30):
     now = time.time()
     logging.info(f"Waiting for orders to produce trade....")
     while now + wait_time > time.time():
-        trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"], search_list=search_crit, rows_reqd=1)
-        if len(trade) > 0:
+        event_trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"], search_list=search_crit, rows_reqd=1)
+        if len(event_trade) > 0:
             secs = time.time() - now
             logging.info(f"Trade found in {secs}s")
             break
-    if len(trade) == 0:
+    if len(event_trade) == 0:
         logging.info("dump all orders for analysis as was unable to find trade")
         orders = GetOrdersByMarket(marketId)
         for ord in orders:
             logging.info(ord)
-    assert len(trade) > 0, f"Core did not match orders {search_crit} in {wait_time}s- trade missing"
+    assert len(event_trade) > 0, f"Core did not match orders {search_crit} in {wait_time}s- trade missing"
     # Wait for the trade to also appear in the data node API, since there is a fractional gap between the event
     # being emitted and the data node database (and hence, APIs) catching up.
-    wait_for_last_trade(marketId, [ord1, ord2])
+    api_trade = get_trade_for_orders([[ordersMod.get_order_by_id(ord1)["reference"]]])
+    assert api_trade[0]["id"] == json.loads(event_trade[0])["trade"]["id"]
     logging.info(f"Trade confirmed for {search_crit}")
 
 
@@ -2036,7 +2037,7 @@ def traders(
 
     # Deposit = None is default, which means deposit if new, don't if old. In that case, leave the default
     # deposit amount.
-    deposit_amount = 0 if deposit is False else deposit_amount
+    deposit_amount = [0] if deposit is False else deposit_amount
     if new_trader_set or trader_type not in context:
         logging.info(f"Trader processing - {count} new {trader_type} entities required")
         context[trader_type] = []
@@ -2125,6 +2126,9 @@ def calculate_market_threshold_value(market_id):
 
 
 def get_trade_for_orders(orders: list, expected_orders=True, wait_time=5):
+    """Takes a list of order tuples, where the first element of each tuple is an order ref.
+    i.e: [(ord_ref, ord_id),(ord_ref), (ord_ref)]
+    TODO: Just take order refs list and update callers."""
     trades = []
     for o in orders:
         order_id = ordersMod.Get_Order_ByRef(o[0])["id"]
