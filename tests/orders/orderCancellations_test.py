@@ -93,7 +93,7 @@ def test_BulkCancelActivePeggedForTrader(order_param, context):
             confirm_order=True,
         )
     time.sleep(3)
-    orders = ordersMod.GetOrdersByParty(pubKey)["orders"]
+    orders = ordersMod.orders_by_party(pubKey)["orders"]
     assert len(orders) == 4
     # Once the orders are placed, margin accounts are created and assets moved into the margin account
     margin_balance_after_orders = int(accountsMod.GetPartyAccountBal(context, ruser, "Margin", context["AssetID"]) or 0)
@@ -107,7 +107,7 @@ def test_BulkCancelActivePeggedForTrader(order_param, context):
     ), f"Expected 1 account for party, received {len(trader_margin_accounts)} accounts"
 
     ordersMod.cancel_traders_orders(context, [ruser])
-    cancelled_orders = ordersMod.GetOrdersByParty(pubKey)["orders"]
+    cancelled_orders = ordersMod.orders_by_party(pubKey)["orders"]
     assert len(cancelled_orders) == 4
     assert [o["status"] == "STATUS_CANCELLED" for o in cancelled_orders]
     time.sleep(5)  # allow time for data-node to refresh
@@ -1561,7 +1561,7 @@ def test_CancelAllForPartyMarket(context, order_param):
     )
     ordersMod.cancel_order(context, market=context["MarketID"], trader=traders[-1])
     time.sleep(6)
-    jsons = ordersMod.GetOrdersByParty(context, traders[-1])
+    jsons = ordersMod.orders_by_party(context, traders[-1])
     if not jsons["orders"]:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons["orders"])):
@@ -1667,7 +1667,7 @@ def test_CancelAllPartyMultiMarkets(
     )
     ordersMod.cancel_order(context, trader=traders[-3])
     time.sleep(6)
-    jsons = ordersMod.GetOrdersByParty(context, traders[-3])
+    jsons = ordersMod.orders_by_party(context, traders[-3])
     if not jsons["orders"]:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons["orders"])):
@@ -1987,7 +1987,7 @@ def test_CancelMultiParkedPeggedForTrader(
         )
     ordersMod.cancel_order(context, trader=traders[-3])
     time.sleep(6)
-    jsons = ordersMod.GetOrdersByParty(context, traders[-3])
+    jsons = ordersMod.orders_by_party(context, traders[-3])
     if not jsons["orders"]:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons["orders"])):
@@ -2097,7 +2097,7 @@ def test_CancelMultiActivePeggedForTrader(
         )
     ordersMod.cancel_order(context, trader=traders[-3])
     time.sleep(6)
-    jsons = ordersMod.GetOrdersByParty(context, traders[-3])
+    jsons = ordersMod.orders_by_party(context, traders[-3])
     if not jsons["orders"]:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons["orders"])):
