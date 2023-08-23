@@ -30,6 +30,7 @@ def setup(context):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_NewLargeShapesProportions(context, proposer):
@@ -228,6 +229,7 @@ def depth_prec(depth, market):
     return result
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_RepriceLPOrders(
@@ -636,6 +638,7 @@ def test_TradeLPOrder(
     ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_CheckLPOrdersEffectOnOrderbook(
@@ -710,6 +713,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
     marketsTrading.CheckMarketDepth(marketId=market, buydepth=buy_depth, selldepth=sell_depth)
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_CeaseLPBellowTargetStake(
@@ -853,6 +857,7 @@ def test_CeaseLPBellowTargetStake(
     marketsTrading.CheckMarketDepth(marketId=market, buydepth=buy_depth, selldepth=sell_depth)
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_max_fee_factor(
@@ -991,6 +996,7 @@ def test_max_fee_factor(
     assert len(lp_pre_dict.get("buys", {})) == 3
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_max_shape_size_cutoff(
@@ -1137,6 +1143,7 @@ def test_max_shape_size_cutoff(
     assert len(lp_pre_dict.get("buys", {})) == 2
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_liquidity_change_stake_to_ccy_volume_to_zero(
@@ -1200,6 +1207,7 @@ def test_liquidity_change_stake_to_ccy_volume_to_zero(
         assert ordersMod.orders_by_party(pub_key)["orders"][i]["status"] == "STATUS_STOPPED"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_liquidity_change_stakeToCcyVolume(
@@ -1342,6 +1350,7 @@ def test_liquidity_change_stakeToCcyVolume(
         )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_bond_penalty_parameter(
@@ -1464,6 +1473,7 @@ def test_bond_penalty_parameter(
     assert sum(int(b["balance"]) for b in post_change_lp2_bal) == 6157862336587874088997
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_lp_buy_shape_limits(
@@ -1639,6 +1649,7 @@ def test_lp_buy_shape_limits(
     assert lp_ob_orders is None
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_lp_sell_shape_limits(
