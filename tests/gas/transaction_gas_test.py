@@ -20,6 +20,7 @@ import hashlib
 pytestmark = pytest.mark.wallet_v1  # checktx not implemented
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.gas
 @pytest.mark.full
 def test_transaction_gas(market):
@@ -41,6 +42,7 @@ def test_transaction_gas(market):
     gm.assert_block_layout(max_txn_per_block=5)
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.gas
 @pytest.mark.full
 def test_transaction_gas_large_limit_accepted(context, market):
@@ -75,6 +77,7 @@ def test_transaction_gas_large_limit_accepted(context, market):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.gas
 @pytest.mark.full
 def test_transaction_gas_no_overfill(market):
