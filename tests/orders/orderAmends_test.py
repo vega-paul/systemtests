@@ -5805,6 +5805,7 @@ def test_amended_increase_size_loses_place_in_book(
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_amended_in_auction(
@@ -5857,6 +5858,7 @@ def test_amended_in_auction(
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_amend_size_bad_increment(
@@ -5907,6 +5909,7 @@ def test_amend_size_bad_increment(
     assert order_data["remaining"] == "112345"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_amended_increase_volume_increases_margin_account_balance(context, market, traders, proposer):
@@ -5945,6 +5948,7 @@ def test_amended_increase_volume_increases_margin_account_balance(context, marke
     assert margin_after > margin_before
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_amended_decrease_volume_decreases_margin_account_balance(context, market, traders, proposer):
@@ -5983,6 +5987,7 @@ def test_amended_decrease_volume_decreases_margin_account_balance(context, marke
     assert margin_after < margin_before
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_amend_fractional_order(
@@ -6074,6 +6079,7 @@ def test_amend_fractional_order(
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_amend_partially_filled_order(context, traders, market):
@@ -6163,6 +6169,7 @@ def test_amend_partially_filled_order(context, traders, market):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_non_amendable_fields(

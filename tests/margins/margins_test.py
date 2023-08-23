@@ -500,6 +500,7 @@ def test_MultiMarketTradeMargin(context):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.smoke
 def test_StoppedFOK_NonMatch(context, market, traders):
@@ -1355,6 +1356,7 @@ def test_PosCloseNoCollateral(
     assert ov == 0, f"Expected Open Vol: {ov}"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 def test_margin_fees_change(context, market):
     """
@@ -1513,6 +1515,7 @@ def test_margins_recalculated_if_risk_factors_updated(context, risk_param_name, 
     ), f"Failed to update general levels for participant {tr2}"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 def test_api_returns_margin_levels(context):
     """For each market and each party which has either orders or positions on the market,

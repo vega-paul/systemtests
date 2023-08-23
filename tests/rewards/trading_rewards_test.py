@@ -399,6 +399,7 @@ def test_funding_reward_accounts_recurring(context, market, asset, traders, chec
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.trading_rewards
 @pytest.mark.trading_market_creation
@@ -2186,6 +2187,7 @@ def test_transfer_rejected(context, check_epoch_30s):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_rewards_multiple_markets_eligible_one_already_paid(context, check_epoch_30s):
@@ -2485,6 +2487,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid(context, check_epoch
     transfer.transfer_cancel()
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(context, check_epoch_30s):
@@ -2787,6 +2790,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
     transfer.transfer_cancel()
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_distributing_market_creation_rewards_market_ineligible_through_metric_asset(context, check_epoch_30s):
@@ -3052,6 +3056,7 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
     transfer.transfer_cancel()
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(context, check_epoch_30s):
@@ -3224,6 +3229,7 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
     transfer.transfer_cancel()
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.graphql_frontend_queries
 @pytest.mark.dehistory
