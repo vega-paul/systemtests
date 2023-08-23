@@ -57,14 +57,12 @@ async def test_multiple_clients_can_listen_to_stream(context):
     "order_type, expiry, new_depth_items_count",
     [("GTC", None, 2), ("GTT", 300, 2), ("FOK", None, 0), ("IOC", None, 0), ("GFN", None, 2), ("GFA", None, 2)],
 )
-async def test_orders_created_updates_via_api_and_stream(context, order_type, expiry, new_depth_items_count):
+async def test_orders_created_updates_via_api_and_stream(context, market, order_type, expiry, new_depth_items_count):
     """
     0039-MKTD-001: The market depth builder must be able to handle all available order types
     """
     traders = marketsTrading.traders(context, 2)
-    market_id = governMod.market(
-        context, create_new=True
-    )  # new market each time to keep test assertions test independent
+    market_id = market
     _executor = ThreadPoolExecutor(2)
 
     # send the market to auction mode to test for GFA orders
@@ -86,7 +84,7 @@ async def test_orders_created_updates_via_api_and_stream(context, order_type, ex
         {
             "market": market_id,
             "size": 15,
-            "price": 1115,
+            "price": 950,
             "side": "Buy",
             "trader": traders[0],
             "tforce": order_type,
@@ -95,7 +93,7 @@ async def test_orders_created_updates_via_api_and_stream(context, order_type, ex
         {
             "market": market_id,
             "size": 25,
-            "price": 1125,
+            "price": 960,
             "side": "Buy",
             "trader": traders[0],
             "tforce": order_type,
@@ -104,7 +102,7 @@ async def test_orders_created_updates_via_api_and_stream(context, order_type, ex
         {
             "market": market_id,
             "size": 33,
-            "price": 1125,
+            "price": 960,
             "side": "Buy",
             "trader": traders[0],
             "tforce": order_type,
@@ -133,7 +131,7 @@ async def test_orders_created_updates_via_api_and_stream(context, order_type, ex
     utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     # check stream
-    bdepth = {"price": "112500000", "numberOfOrders": "2", "volume": "5800000"}
+    bdepth = {"price": "96000000", "numberOfOrders": "2", "volume": "5800000"}
     if order_type not in ["FOK", "IOC"]:
         assert marketsTrading.market_depth_stream_check_matches(mdstrm, bdepth=bdepth)
 
