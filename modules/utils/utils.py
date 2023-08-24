@@ -607,7 +607,7 @@ def scan_events(
 
                         if "TRADE" in event_type:
                             if row_check(row, marketId):
-                                if len(search_list) > 0 and not any(
+                                if len(search_list) > 0 and not all(
                                     [search_string in row for search_string in search_list]
                                 ):
                                     continue

@@ -1758,6 +1758,10 @@ def apply_position_precision(market, size=None):
 
 
 def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30):
+    """
+    Waits for a trade to take place between the two orders, on the given market. Will wait for both the event and
+    data node API to report the event.
+    """
     event_trade = []
     if ord1 and ord2 is None:
         search_crit = [marketId]
@@ -1779,8 +1783,8 @@ def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30):
     assert len(event_trade) > 0, f"Core did not match orders {search_crit} in {wait_time}s- trade missing"
     # Wait for the trade to also appear in the data node API, since there is a fractional gap between the event
     # being emitted and the data node database (and hence, APIs) catching up.
-    api_trade = get_trade_for_orders([[ordersMod.get_order_by_id(ord1)["reference"]]])
-    assert api_trade[0]["id"] == json.loads(event_trade[0])["trade"]["id"]
+    api_trade = wait_for_trade_with_orders(ord1, ord2)
+    assert api_trade["id"] == json.loads(event_trade[0])["trade"]["id"]
     logging.info(f"Trade confirmed for {search_crit}")
 
 
@@ -2125,6 +2129,24 @@ def calculate_market_threshold_value(market_id):
     return market_threshold
 
 
+def wait_for_trade_with_orders(ord_id1, ord_id2, timeout=10):
+    """
+    Waits for a trade to take place between the two provided order ids.
+    """
+    now = time.time()
+    logging.info(f"Looking for trade between orders: {ord_id1}, {ord_id2}")
+    orders = [[ordersMod.get_order_by_id(o)["reference"]] for o in [ord_id1, ord_id2]]
+    while time.time() < now + timeout:
+        api_trades = get_trade_for_orders(orders)
+        api_trades = [t for t in api_trades if sorted([t["sellOrder"], t["buyOrder"]]) == sorted([ord_id1, ord_id2])]
+        if len(api_trades) > 0:
+            break
+        time.sleep(0.2)
+
+    assert len(api_trades) == 1
+    return api_trades[0]
+
+
 def get_trade_for_orders(orders: list, expected_orders=True, wait_time=5):
     """Takes a list of order tuples, where the first element of each tuple is an order ref.
     i.e: [(ord_ref, ord_id),(ord_ref), (ord_ref)]
@@ -2140,7 +2162,7 @@ def get_trade_for_orders(orders: list, expected_orders=True, wait_time=5):
                 response = api.grpc_stub_trd_data_v2.ListTrades(request)
                 trade_json = json.loads(MessageToJson(response, including_default_value_fields=True))
                 if len(trade_json) > 0:
-                    trades.append(trade_json["trades"]["edges"][0]["node"])
+                    [trades.append(trade["node"]) for trade in trade_json["trades"]["edges"]]
                     break
             except:
                 continue
