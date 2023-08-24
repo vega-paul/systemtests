@@ -1,6 +1,8 @@
 import json
 import logging
 import uuid
+import base64
+import time
 
 import grpc
 from google.protobuf.json_format import MessageToDict
@@ -12,7 +14,7 @@ from modules import exceptionHandler
 from modules.apiMod import apiMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
-from modules.utils import utils
+from modules.utils import tendermint, utils
 from modules.walletMod import walletsMod
 from settings import oraclePropKeyType, oracleCondOper
 from vega import (
@@ -20,6 +22,7 @@ from vega import (
 )
 from vega.commands.v1 import data_pb2 as orcl
 from vega.data.v1 import spec_pb2 as spec
+import vega.commands.v1.transaction_pb2 as transaction_proto
 
 api = apiMod.get_api()
 
@@ -529,6 +532,17 @@ def list_oracle_data(oracle_spec_id):
             return {}
     except Exception as e:
         raise e
+    return [edge.node for edge in response.oracle_data.edges]
+
+
+def assert_datanode_data_source_status(
+    ds_graphql_query=None, data_spec_id=None, datanode_client=None, status="STATUS_ACTIVE"
+):
+    ds_graphql_query = ds_graphql_query.replace("oracleSpecId_value", data_spec_id)
+    # Retrieve the data source form the restored data node and assert the status of the data source
+    data_source = apiMod.API.execute_graphql_query(ds_graphql_query, client=datanode_client)
+    assert data_source["oracleSpec"]["dataSourceSpec"]["spec"]["id"] == data_spec_id
+    assert data_source["oracleSpec"]["dataSourceSpec"]["spec"]["status"] == status
 
 
 def assert_oracle_data(oracle_spec_id, count=0):
@@ -536,6 +550,95 @@ def assert_oracle_data(oracle_spec_id, count=0):
     assert (
         len(termination_oracle_data) == count
     ), f"Expected only one settlement data source event, received {termination_oracle_data}"
+
+
+def find_chain_events(validator_pub_key=None, party_id=None, start_block=None, end_block=None, event_type=None):
+    """
+    Search in tendermint between blocks st_block and nd_block for any chain-events of the given type
+    and that involve the given party.
+    """
+
+    logging.info(
+        f"scraping chain events of type {event_type} event for {party_id} submitted by {validator_pub_key}, search interval {start_block},  {end_block}"
+    )
+    evts = []
+    while True:
+        # get the block details from tendermint for this block
+        res = tendermint.block_details(start_block)
+
+        # read out all the transactions
+        txns = res["block"]["data"]["txs"]
+
+        # extract the chain events of the given type, and to the given party
+        evts.extend(
+            get_chain_events(txs=txns, submitter_pub_key=validator_pub_key, party_id=party_id, event_type=event_type)
+        )
+
+        # move to the next block
+        start_block += 1
+        if start_block >= end_block:
+            break
+    return evts
+
+
+def get_chain_events(txs=None, submitter_pub_key=None, party_id=None, event_type=None):
+    """
+    Return a list of proto input_data from the given list of base64 encoded transactions
+    from tendermint, matching where possibile with party_id.
+    """
+    assert event_type is not None
+
+    chain_evts = []
+    for tx in txs:
+        # decode from base64 into bytes
+        bb = base64.b64decode(tx)
+
+        # unmarhshal the bytes into the transactions
+        proto_txn = transaction_proto.Transaction()
+        proto_txn.ParseFromString(bb)
+
+        # unmarshal the input_data inside the transaction
+        proto_input = transaction_proto.InputData()
+        proto_input.ParseFromString(proto_txn.input_data)
+
+        # transform into a dictionary
+        msg = MessageToDict(proto_input)
+        if msg.get("chainEvent") is None:
+            continue
+
+        found_party = ""
+        if event_type == "DEPOSIT":
+            if msg["chainEvent"].get("erc20") is None:
+                continue
+            if msg["chainEvent"]["erc20"].get("deposit") is None:
+                continue
+
+            # grab the party from the erc20-deposit event
+            found_party = msg["chainEvent"]["erc20"]["deposit"]["targetPartyId"]
+        elif event_type == "STAKE_DEPOSIT":
+            if msg["chainEvent"].get("stakingEvent") is None:
+                continue
+            if msg["chainEvent"]["stakingEvent"].get("stakeDeposited") is None:
+                continue
+            # grab the party from the stake deposit event
+            found_party = msg["chainEvent"]["stakingEvent"]["stakeDeposited"]["vegaPublicKey"]
+        elif event_type == "ETH_CONTRACT_CALL":
+            if msg["chainEvent"].get("contractCall")["specId"] is None:
+                continue
+
+        if found_party != party_id and party_id is not None:
+            continue
+
+        if submitter_pub_key is not None:
+            if submitter_pub_key != proto_txn.pub_key:
+                continue
+            else:
+                logging.info(f"Found chain event for validator {proto_txn}")
+
+        logging.info(f"found chain event match: {proto_input}")
+        chain_evts.append(proto_input)
+
+    return chain_evts
 
 
 def assert_oracle_data_events(
@@ -573,3 +676,22 @@ def assert_oracle_spec_in_matched_spec_id_list(data_source_spec_id=None, count=0
         assert (
             data_source_spec_id not in settle_oracle_data[0].external_data.data.matched_spec_ids
         ), f"Settlement data source spec ID {data_source_spec_id} not found in data source data {settle_oracle_data}"
+
+
+def assert_chain_event_exists(validator_pub_key=None, initial_block_height=None):
+    # find a chain event for this node
+    now = time.time()
+    while time.time() < now + 10:
+        curr_block_height = int(networkMod.get_api_statistics().statistics.block_height)
+        chain_events = find_chain_events(
+            validator_pub_key=validator_pub_key,
+            start_block=initial_block_height,
+            end_block=curr_block_height,
+            event_type="ETH_CONTRACT_CALL",
+        )
+
+        if len(chain_events) > 0:
+            return
+        time.sleep(0.5)
+
+    assert False, f"unable to find a chain event for {node['pubKey']} since {initial_block_height}"

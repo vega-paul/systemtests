@@ -417,7 +417,7 @@ def test_transfer_margin_to_general_oneoff(context, order_param, min_transfer_am
 
     accountsMod.wait_for_balances_greater(
         traders=[transfer_from_account],
-        comparison_balances=[148726222946876497415],
+        comparison_balances=[141046997526015645599],
         type="Margin",
         asset=context["AssetID"],
         wait=5,

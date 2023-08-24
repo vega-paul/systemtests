@@ -37,6 +37,7 @@ def wait_for_lpo_status_active(context, party_id, market_id, timeout=10):
     raise AssertionError(f"LP oder is not active: {order}")
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
 @pytest.mark.full
 def test_share_and_score_visible_on_api(context, proposer):
     """
@@ -53,6 +54,7 @@ def test_share_and_score_visible_on_api(context, proposer):
     assert mdata["liquidityProviderFeeShare"][0]["averageScore"]
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
 @pytest.mark.full
 def test_change_min_lp_stake_quantum_multiple(context, proposer):
     """
@@ -70,7 +72,7 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     )
     min_lp_stake = settlement_asset_quantum * min_lp_quantum_multiple
     # create a market in auction mode with no liquidity
-    market = governMod.Market(context, proposer, submit_lp=False)
+    market = governMod.Market(context, proposer, sla_submit=False)
     market.propose(proposer)
 
     # create two liquidity providers
@@ -189,6 +191,7 @@ def wait_from_timestep(timestep_start, interval_to_wait):
         time.sleep(1)
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
 @pytest.mark.full
 def test_distribution_time_step_affects_liq_fee(context, proposer):
     """

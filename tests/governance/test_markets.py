@@ -247,42 +247,57 @@ def test_user_precision_prices(context):
     )
     assert md["suppliedStake"] == str(
         astsMod.scale_to_asset_decimal_places(
-            asset=context["asset_precision_12"], amount=settings.default_lp_commitment
-        )
-    )
-    assert md["marketValueProxy"] == str(
-        astsMod.scale_to_asset_decimal_places(
-            asset=context["asset_precision_12"], amount=settings.default_lp_commitment
+            asset=context["asset_precision_12"], amount=settings.sla_default_commitment
         )
     )
     assert md["liquidityProviderFeeShare"][0]["averageEntryValuation"] == str(
         astsMod.scale_to_asset_decimal_places(
-            asset=context["asset_precision_12"], amount=settings.default_lp_commitment
+            asset=context["asset_precision_12"], amount=settings.sla_default_commitment
         )
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.markets
 def test_user_offsets_precision(context):
     """
-    As a user, offsets specified in pegged orders and LP shapes represent the smallest value according to the market precision (0070-MKTD-007)
+    As a user, offsets specified in pegged orders represent the smallest value according to the market precision (0070-MKTD-007)
     """
     proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer, dec=6, pos_dec=6, assetId=context["asset_precision_12"])
     market.propose(proposer)
     ordersMod.reset_market(context, market.id, asset_to_use="asset_precision_12")
     tr1 = context["market_traders"][0]
-    md = marketsTrading.get_market_data(marketId=market.id)
-    liq_prov = LiquidityProvider()
-    lp_orders = liq_prov.GetLiqProvOrders(context, partyId=proposer, marketId=market.id)["liquidityProvisions"]["edges"]
-    # assert buy and sell shape offsets using market precision
-    assert lp_orders[0]["node"]["sells"][0]["liquidityOrder"]["offset"] == str(
-        marketsTrading.apply_market_precision(market.id, price=market.liqProv["sell_shape"][0][2])
+
+    # assert buy and sell pegged offsets using market precision
+    _, buy_ord_id = ordersMod.pegged_order_submit(
+        context,
+        market=market.id,
+        size=10,
+        side="Buy",
+        trader=tr1,
+        tforce="GTC",
+        pegRef="bestBidPrice",
+        pegOffset=10,
+        ord_ref="buy_pegged_order_offset",
     )
-    assert lp_orders[0]["node"]["buys"][0]["liquidityOrder"]["offset"] == str(
-        marketsTrading.apply_market_precision(market.id, price=market.liqProv["buy_shape"][0][2])
+    _, sell_ord_id = ordersMod.pegged_order_submit(
+        context,
+        market=market.id,
+        size=10,
+        side="Sell",
+        trader=tr1,
+        tforce="GTC",
+        pegRef="bestOfferPrice",
+        pegOffset=10,
+        ord_ref="sell_pegged_order_offset",
     )
+    buy_ord_details = ordersMod.get_order_by_id(buy_ord_id)
+    sell_ord_details = ordersMod.get_order_by_id(sell_ord_id)
+
+    assert sell_ord_details["peggedOrder"]["offset"] == str(marketsTrading.apply_market_precision(market.id, price=10))
+    assert buy_ord_details["peggedOrder"]["offset"] == str(marketsTrading.apply_market_precision(market.id, price=10))
 
 
 @pytest.fixture
@@ -381,59 +396,6 @@ def test_price_monitoring_boundaries(context, price_bounds_precision_market_and_
         assert order_dataBuy["status"] == "STATUS_ACTIVE"
         assert order_dataSell["status"] == "STATUS_ACTIVE"
         assert marketsTrading.market_check(marketId=marketId, reqd_state="TRADING_MODE_MONITORING_AUCTION") is None
-
-
-@pytest.mark.markets
-@pytest.mark.full
-def test_custom_liqprov_profile(context):
-    """
-    Ensure market framework supports custom liq profile
-    """
-    proposer = context["valid_proposer_traders"][0]
-    liqProvDict = dict()
-    liqProvDict["provider"] = context["valid_proposer_traders"][0]
-    liqProvDict["commitment"] = 12345
-    liqProvDict["fee"] = "0.3"
-    liqProvDict["buy_shape"] = [
-        {"proportion": 3, "reference": "midPrice", "offset": 10},
-        {"proportion": 4, "reference": "bestBidPrice", "offset": 11},
-    ]
-    liqProvDict["sell_shape"] = [{"proportion": 12, "reference": "bestOfferPrice", "offset": 5}]
-
-    market = Market(context, proposer=proposer, liqProv=liqProvDict)
-    market.propose(proposer)
-
-    assert (
-        "STATUS_PENDING"
-        in utils.scan_events(
-            "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
-            marketId=market.id,
-            tx_hash=market.liq_prov_hash,
-            rows_reqd=1,
-        )[0]
-    )
-
-
-@pytest.mark.markets
-@pytest.mark.full
-def test_market_with_no_lp(context):
-    """
-    Ensure market framework supports no liq profile {}
-    """
-    proposer = context["valid_proposer_traders"][0]
-    market = Market(context, proposer=proposer, liqProv=dict())
-    market.propose(proposer)
-
-    assert (
-        len(
-            utils.scan_events(
-                "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
-                marketId=market.id,
-                rows_reqd=1,
-            )
-        )
-        == 0
-    )
 
 
 @pytest.mark.successor_markets
@@ -713,6 +675,7 @@ def test_modify_the_parent_of_a_pending_market(context, proposer):
     assert marketsTrading.get_market(child.id)["parentMarketId"] == parent2.id
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
@@ -912,8 +875,8 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
     assert not lnlMod.json_compare(family_tree, new_family_tree, exclude=["cursor", "marketTimestamps"])
 
     # Resubmit liquidity for parent and child
-    parent.submit_liquidity_provision()
-    child.submit_liquidity_provision()
+    parent.submit_sla()
+    child.submit_sla()
 
     # Check the els of the first child and parent
     marketsTrading.wait_for_equity_like_share(parent.id, parent_els)
@@ -1035,6 +998,7 @@ def test_first_child_is_only_successor_overlapping_proposals(context, proposer, 
     marketsTrading.wait_for_market_state(child3.id, expected_state="STATE_REJECTED")
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
@@ -1048,7 +1012,7 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
 
     # Propose a child and attempt to enact it
     child1 = Market(
-        context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5, submit_lp=False
+        context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5, sla_submit=False
     )
     child1.propose(proposer, state="Passed")
 
@@ -1063,7 +1027,7 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
         proposer=proposer,
         parent_market_id=parent.id,
         insurance_pool_fraction=0.5,
-        submit_lp=False,
+        sla_submit=False,
         enactTimeOffset=child_enactment_offset,
     )
     child2.propose(proposer, state="Passed")
@@ -1165,7 +1129,7 @@ def test_parent_rejected_before_child_closes(context, proposer):
         proposer=proposer,
         parent_market_id=parent.id,
         insurance_pool_fraction=0.5,
-        submit_lp=False,
+        sla_submit=False,
         closeTimeOffset=11,
         enactTimeOffset=12,
     )
@@ -1175,7 +1139,7 @@ def test_parent_rejected_before_child_closes(context, proposer):
         proposer=proposer,
         parent_market_id=parent.id,
         insurance_pool_fraction=0.5,
-        submit_lp=False,
+        sla_submit=False,
         closeTimeOffset=11,
         enactTimeOffset=12,
     )

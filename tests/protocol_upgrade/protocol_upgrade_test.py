@@ -1927,9 +1927,8 @@ def test_oracle_terminate_during_protocol_upgrade(context):
     marketsTrading.wait_for_market_state(market.id, expected_state="STATE_TRADING_TERMINATED")
 
     # Prove we can't submit liquidity
-    wallet_response = LiquidityProvider().ProvideLiquidity(
-        context, marketId=market.id, trader=proposer, commitment=1, error_msg="commitment submission not allowed"
-    )
+    lp = LiquidityProvider(market_id=market.id, asset_id=asset, sla_provider=proposer, commit_amount=1)
+    lp.new_provision(error_msg="commitment submission not allowed")
 
     # Prove we cannot trade on the market.
     for o in order_profile_dict:
