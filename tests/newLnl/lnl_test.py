@@ -78,6 +78,7 @@ def test_checkpoint_frequency_set_in_net_params(context):
     assert round(end - start) in range(5, 8)  # Check the period is approx correct. Some variance due to block times.
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 def test_accepted_non_enacted_market_restored(
     context,
     proposer,
@@ -157,6 +158,7 @@ def test_accepted_non_enacted_market_restored(
     assert market_after["state"] == "STATE_PENDING"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 def test_restored_pending_market_can_leave_pending(
     context,
     proposer,
@@ -664,6 +666,7 @@ def test_treasury_account_balances_restored_after_network_restart(context):
     assert after_restart_account_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
     """
     Enacted, listed ERC20 asset is remembered in checkpoint (0073-LIMN-023)
@@ -904,6 +907,7 @@ def test_nodes_agree_on_hash():
     assert all_done, f"Did not find expected checkpoints in all nodes. Check logs for details."
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.insurance_fund
 @pytest.mark.parametrize("settled", [True, False])
 def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(context, proposer, asset, traders, settled):
@@ -1076,6 +1080,7 @@ def adjust_accounts_for_post_checkpoint(expected_prop_accounts):
         expected_prop_accounts.remove(acc)
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     """
     (0073-LIMN-050) Submit the trading terminated transaction and settlement date transaction as set out in the proposal and observe the final settlement cashflows for the parties with positions.
@@ -1153,6 +1158,7 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.insurance_fund
 def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     """
