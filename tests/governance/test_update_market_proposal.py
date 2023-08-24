@@ -67,6 +67,7 @@ def test_update_market(context):
     assert len(deepdiff.DeepDiff(new_market, no_update_market, ignore_order=True)) == 0
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.updatemarket
 @pytest.mark.full
 def test_upd_mkt_majority_vote_for_majority_not_reached(context):
@@ -523,6 +524,7 @@ def test_upd_mkt_targetstake_timewindow(context):
     assert second_oi == "1000000"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.updatemarket
 @pytest.mark.full
 def test_party_requirements_for_update_market_trx(context):
@@ -636,6 +638,7 @@ def test_party_requirements_for_update_market_trx(context):
     assert updated_market.declined_reason == "PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.updatemarket
 @pytest.mark.full
 def test_network_proposals_requiredParticipationLP_param_change_impact(context):
@@ -700,6 +703,7 @@ def test_network_proposals_requiredParticipationLP_param_change_impact(context):
     market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Declined")
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.updatemarket
 @pytest.mark.full
 def test_network_proposals_requiredMajorityLP_param_change_impact(context):

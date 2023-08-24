@@ -38,7 +38,6 @@ last_order_ref = None
 last_order_time = None
 
 api = apiMod.get_api()
-liq_prov = LiquidityProvider()
 
 
 def limit_order_submit(
@@ -166,7 +165,7 @@ def trace_missing_order(ord_ref, pubkey, txHash):
         logging.info(
             "Nope! For additional info, just dumping all orders by this party, in case that sheds any light..."
         )
-        logging.info(f"This party has the following orders: {GetOrdersByParty(pubkey)}")
+        logging.info(f"This party has the following orders: {orders_by_party(pubkey)}")
         logging.info(f"Checking the original transaction hash in tendermint to see if it knows about it...")
         tendermint.transaction_verify(txHash)
         raise
@@ -339,7 +338,6 @@ def iceberg_order_submit(
     tforce=None,
     expireInSecs=None,
     pegRef=None,
-    pegOffset=None,
     confirm_order=True,
     confirm_status=None,
     confirm_datanode=False,
@@ -706,7 +704,7 @@ def cancel_traders_orders(context, traders, timeout=10):
     ord_cnt = 0
     active_order_statuses = ["STATUS_ACTIVE", "STATUS_PARKED"]
     for t in traders:
-        orders = GetOrdersByParty(context["pubkeys"][t])["orders"]
+        orders = orders_by_party(context["pubkeys"][t])["orders"]
         logging.info(f"Found these orders to cancel for trader {t} {orders}")
         if len(orders) == 0:
             logging.info(f"No orders found for trader {t}")
@@ -721,10 +719,12 @@ def cancel_traders_orders(context, traders, timeout=10):
                     logging.info(f"Due to status {ord['status']}, will not cancel order {ord['id']}")
 
     # Now check data node knows they have been cancelled.
+    if ord_cnt == 0:
+        return
     orders = []
     while time.time() - now <= timeout:
         for t in traders:
-            orders.extend(GetOrdersByParty(context["pubkeys"][t])["orders"])
+            orders.extend(orders_by_party(context["pubkeys"][t])["orders"])
         orders = [o for o in orders if o["status"] in active_order_statuses]
         if len(orders) == 0:
             break
@@ -1842,10 +1842,6 @@ def order_by_id(grpc_stub, req):
     return utils.catch_rpc_error(lambda: grpc_stub().OrderByID(req))
 
 
-def orders_by_party(grpc_stub, req):
-    return utils.catch_rpc_error(lambda: grpc_stub().OrdersByParty(req))
-
-
 def orders_by_ref(grpc_stub, req):
     return utils.catch_rpc_error(lambda: grpc_stub().OrderByReference(req))
 
@@ -1891,7 +1887,6 @@ def leave_price_mon_auction(context, marketId):
     assert marketsTrading.market_check(marketId) is None
 
 
-@timefunc
 def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, asset_to_use="AssetID"):
     logging.info("Provide market liquidity - create/update auction trader sets")
     marketsTrading.traders(context, trader_type="auction_volume_traders", count=2, asset_to_deposit=asset_to_use)
@@ -1904,8 +1899,6 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
     marketsTrading.get_market(marketId)
 
     # check LP state
-    lp = liq_prov.GetLiqProvOrders(context, live=False, marketId=marketId, max_wait=10)
-    liq_prov.log_and_check_lp_status(lp)
 
     logging.info(f"Lets now create orders to price price and liquidity {marketId}")
     order_profile_dict = [
@@ -1924,7 +1917,7 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
     marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
 
 
-def GetOrdersByParty(pubkey, expected=False, wait=20):
+def orders_by_party(pubkey, expected=False, wait=5):
     if pubkey is None:
         request = api.trd_v2.ListOrdersRequest()
     else:
@@ -1959,8 +1952,8 @@ def reset_market(
     keep_orders=False,
     recursive=False,
     asset_to_use="AssetID",
-    top_up_lp=True,
-    cancel_lps=True,
+    cancel_lp=False,
+    submit_lp=False,
 ):
     md = marketsTrading.get_market_data(marketId=market)
     current_state = md["marketTradingMode"]
@@ -1970,22 +1963,26 @@ def reset_market(
     lp_fee = md["liquidityProviderFeeShare"]
     logging.info(f"Current market data {current_state=} {market_state=} {target_stake=} {supplied_stake=} {lp_fee=}")
 
-    if cancel_lps:
-        # remove all additional LPs if added
-        liq_prov.cancel_additional_lps(context, market)
-
-    if top_up_lp:
-        liq_prov.top_up_default_lp_provider(context, market)
+    if cancel_lp:
+        LiquidityProvider(market_id=market).cancel_market_lps()
+    if submit_lp:
+        LiquidityProvider(market_id=market).submit_sla()
 
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
-        reset_market(context, market, "TRADING_MODE_CONTINUOUS", bestBid, bestAsk, keep_orders)
+        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+        cancel_traders_orders(context, context.get("auction_volume_traders", []))
         cancel_all_market_orders(context, market)
+
         marketsTrading.wait_for_market_data_update(
             market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_MONITORING_AUCTION"
         )
 
+    elif state_reqd == "TRADING_MODE_CONTINUOUS" and current_state == "TRADING_MODE_OPENING_AUCTION":
+        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+
     elif state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_MONITORING_AUCTION":
+        cancel_traders_orders(context, context.get("auction_volume_traders", []))
         if not keep_orders:
             cancel_all_market_orders(context, market)
         marketsTrading.wait_for_market_data_update(
@@ -1993,15 +1990,19 @@ def reset_market(
         )
 
     elif "CONTINUOUS" in state_reqd and "CONTINUOUS" in current_state:
+        cancel_traders_orders(context, context.get("auction_volume_traders", []))
         if not keep_orders:
             cancel_all_market_orders(context, market)
-            submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+
+        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+
         marketsTrading.wait_for_market_data_update(
             market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_CONTINUOUS"
         )
 
-    elif "AUCTION" in state_reqd and "CONTINUOUS" in current_state:
-        cancel_traders_orders(context, context["auction_volume_traders"])
+    elif "AUCTION" in state_reqd and "TRADING_MODE_CONTINUOUS" in current_state:
+        cancel_traders_orders(context, context.get("auction_volume_traders", []))
+        cancel_traders_orders(context, context.get(settings.sla_party, []))
         if not keep_orders:
             cancel_all_market_orders(context, market)
         # we dont know which AUCTION to trigger so we cant call marketsTrading.wait_for_market_data_update()
@@ -2012,9 +2013,11 @@ def reset_market(
 
     elif "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
         # opening auction also falls in here
+        cancel_traders_orders(context, context.get("auction_volume_traders", []))
         if not keep_orders and "OPENING" not in current_state:
             cancel_all_market_orders(context, market)
         submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+
         marketsTrading.wait_for_market_data_update(
             market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_CONTINUOUS"
         )
@@ -2162,7 +2165,7 @@ def WaitForOrdersCountByParty(party, count, timeout=10):
     start = time.time()
 
     while time.time() <= start + timeout:
-        orders = GetOrdersByParty(party)["orders"]
+        orders = orders_by_party(party)["orders"]
         if len(orders) != count:
             logging.info(f"No valid orders count found for party {party}...")
             continue

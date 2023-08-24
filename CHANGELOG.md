@@ -299,4 +299,6 @@
 - [2461](https://github.com/vegaprotocol/system-tests/pull/2461) - Single oracle class handling all combinations using `DataSource` class for building the specifications
 - [2477](https://github.com/vegaprotocol/system-tests/pull/2477) - Ethereum oracle test for `0082-ETHD-022`
 - [2493](https://github.com/vegaprotocol/system-tests/pull/2493) - Ethereum oracle test for `0082-ETHD-024`
+- [2540](https://github.com/vegaprotocol/system-tests/pull/2540) - Ethereum oracle test for market governance `0028-GOVE-152` and `0028-GOVE-153`
+- [2325](https://github.com/vegaprotocol/system-tests/issues/2325) - Support for SLA default market
 - [2438](https://github.com/vegaprotocol/system-tests/issues/2438) - Successor market governance transfer AC `0028-GOVE-093`.
