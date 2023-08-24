@@ -146,15 +146,6 @@ class Proposal:
         self.event_wait_time = None
         self.exception = None
         self.submit_only = False
-        self._market_update_type = None
-
-    # @property
-    # def market_update_type(self):
-    #     return self._market_update_type
-    #
-    # @market_update_type.setter
-    # def market_update_type(self, type):
-    #     self._market_update_type = type
 
     @property
     def closing_time(self):
@@ -193,7 +184,6 @@ class Proposal:
         vote_wallet_exception=None,
         vote_exception_expected=None,
         submit_only=False,
-        market_update_type=None,
         **kwargs,
     ):
         if vote_exception_expected is None:
@@ -272,7 +262,7 @@ class Proposal:
 
         if no_vote:
             return
-        if state in ["Enacted", "Passed", "Declined", "Rejected"]:
+        if state in ["Enacted", "Passed", "Declined", "Rejected", "Failed"]:
             # move reqd_event_state to end state
             self.reqd_event_state = utils.proposalStateDict[reqd_state].get("Name")
             logging.info(f"Proposal process will continue until required state {self.reqd_event_state} is found")
@@ -312,7 +302,10 @@ class Proposal:
                 voter_profile = [voter_profile] if type(voter_profile) != list else voter_profile
                 for voter in voter_profile:
                     self.log_balance(voter)
-                raise AssertionError(error_message)
+                if proposal_exception_expected:
+                    logging.info(error_message)
+                else:
+                    raise AssertionError(error_message)
 
         else:
             raise AssertionError(f"Unknown required proposal state supplied {state}")
@@ -613,6 +606,8 @@ class Proposal:
             self.error_details = event.get("proposal").get("errorDetails")
         elif state == "STATE_DECLINED":
             self.declined_reason = event["proposal"]["reason"]
+        elif state == "STATE_FAILED":
+            self.error_details = event.get("proposal").get("errorDetails")
 
 
 def just_submit_vote(context, id, voter, vote_yn):
@@ -684,6 +679,11 @@ class UpdateMarket(Proposal):
         linear_slippage_factor=None,
         parent_market_id=None,
         insurance_pool_fraction=None,
+        sla_price_range=None,
+        sla_commitment_min_time_fraction=None,
+        sla_providers_fee_calculation_time_step=None,
+        sla_performance_hysteresis_epochs=None,
+        sla_competition_factor=None,
         data_sources=None,
     ):
         super().__init__()
@@ -710,6 +710,37 @@ class UpdateMarket(Proposal):
         # settlementAsset
         # name
         # oracle setlement number_decimal_places
+
+        if sla_price_range is not None:
+            self.sla_price_range = sla_price_range
+        else:
+            self.sla_price_range = self.curr_market_details["liquiditySlaParams"]["priceRange"]
+
+        if sla_commitment_min_time_fraction is not None:
+            self.sla_commitment_min_time_fraction = sla_commitment_min_time_fraction
+        else:
+            self.sla_commitment_min_time_fraction = self.curr_market_details["liquiditySlaParams"][
+                "commitmentMinTimeFraction"
+            ]
+
+        if sla_providers_fee_calculation_time_step is not None:
+            self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
+        else:
+            self.sla_providers_fee_calculation_time_step = self.curr_market_details["liquiditySlaParams"][
+                "providersFeeCalculationTimeStep"
+            ]
+
+        if sla_performance_hysteresis_epochs is not None:
+            self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
+        else:
+            self.sla_performance_hysteresis_epochs = self.curr_market_details["liquiditySlaParams"][
+                "performanceHysteresisEpochs"
+            ]
+
+        if sla_competition_factor is not None:
+            self.sla_competition_factor = sla_competition_factor
+        else:
+            self.sla_competition_factor = self.curr_market_details["liquiditySlaParams"]["slaCompetitionFactor"]
 
         if lp_price_range is not None:
             self.lp_price_range = lp_price_range
@@ -856,6 +887,13 @@ class UpdateMarket(Proposal):
                         lp_price_range=str(self.lp_price_range),
                         linear_slippage_factor=str(self.linear_slippage_factor),
                         quadratic_slippage_factor=str(self.quadratic_slippage_factor),
+                        liquidity_sla_parameters=mrkt.LiquiditySLAParameters(
+                            price_range=str(self.sla_price_range),
+                            commitment_min_time_fraction=str(self.sla_commitment_min_time_fraction),
+                            providers_fee_calculation_time_step=int(self.sla_providers_fee_calculation_time_step),
+                            performance_hysteresis_epochs=int(self.sla_performance_hysteresis_epochs),
+                            sla_competition_factor=self.sla_competition_factor,
+                        ),
                     ),
                 ),
             ),
@@ -1501,25 +1539,28 @@ class Market(Proposal):
         scaling_factor=5,
         triggering_ratio=0.01,
         auction_extension=1,
-        lp_price_range=1.0,
-        lp_provider=None,
         quadratic_slippage_factor=0,
         linear_slippage_factor=0.01,
-        submit_lp=True,
         data_sources=None,
         rationale_title="Market Proposal",
         rationale_description=f"Proposal submitted to enact a new Market",
         parent_market_id=None,
         insurance_pool_fraction=None,
+        sla_submit=True,
+        sla_provider=None,
+        sla_price_range=1.0,
+        sla_fee=0.3,
+        sla_commitment=None,
+        sla_commitment_min_time_fraction=0,
+        sla_providers_fee_calculation_time_step=1,
+        sla_performance_hysteresis_epochs=1,  # issue with setting to 0
+        sla_competition_factor="1",
     ):
         super().__init__()
-        self.submit_lp = submit_lp
         self.liq_prov_hash = None
         self.quadratic_slippage_factor = quadratic_slippage_factor
         self.linear_slippage_factor = linear_slippage_factor
-        self.lp_price_range = lp_price_range
         self.liqProv = liqProv
-        self.cmt_amnt = 0
         self.context = context
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
@@ -1527,7 +1568,6 @@ class Market(Proposal):
         self.enact_time = enact_time
         self.assetId = assetId
         self.proposer = proposer
-        self.lp_provider = lp_provider
         self.rmod_ravp = rmod_ravp
         self.rmodp_r = rmodp_r
         self.rmodp_sgm = rmodp_sgm
@@ -1535,8 +1575,15 @@ class Market(Proposal):
         self.price_monitoring_triggers = price_mon_triggers
         self.liq_monitoring_triggers = liq_mon_triggers
         self.maturity = maturity
-        self.liq_prov = LiquidityProvider()
-
+        self.sla_submit = sla_submit
+        self.sla_commitment = sla_commitment
+        self.sla_provider = sla_provider
+        self.sla_price_range = sla_price_range
+        self.sla_fee = sla_fee
+        self.sla_commitment_min_time_fraction = sla_commitment_min_time_fraction
+        self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
+        self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
+        self.sla_competition_factor = sla_competition_factor
         self.perp = None
         self.fut = None
 
@@ -1575,38 +1622,6 @@ class Market(Proposal):
         if self.assetId is None:
             # Utility function grabs default asset from context, or creates if necessary.
             self.assetId = astsMod.create_asset(context)
-
-        if self.liqProv is None:
-            logging.info(f"Will build and supply default liqProv")
-            self.liqProv = LiquidityProvider().build_liq_profile(self.assetId)
-        else:
-            # use custom liq profile whatever provided
-            if self.liqProv != {}:
-                logging.info(f"Custom liqProv supplied")
-                lp_keys = ["assetId", "provider", "commitment", "fee", "buy_shape", "sell_shape"]
-
-                # check structure supplied for unexpected keys
-                if not all([key in lp_keys for key in self.liqProv]):
-                    raise AssertionError(f"Custom liqprov structure incorrect - example {settings.example_liqprov()}")
-
-                # pass supplied liq_prov therough liqprov formatter to format shapes
-                # takes dict and list ->list[list]
-
-                self.liqProv = self.liq_prov.build_liq_profile(
-                    self.liqProv.get("assetId", self.assetId),
-                    commitment=self.liqProv.get("commitment", None),
-                    fee=self.liqProv.get("fee", None),
-                    sell_shape=self.liqProv.get("sell_shape", None),
-                    buy_shape=self.liqProv.get("buy_shape", None),
-                )
-            else:
-                logging.info(f"No liq provision required for this proposal")
-
-        if len(self.liqProv) > 0:
-            self.cmt_amnt = self.liqProv.get("commitment")
-            self.lpfee = self.liqProv.get("fee")
-            self.lp_buys = self.liqProv.get("buy_shape")
-            self.lp_sells = self.liqProv.get("sell_shape")
 
         if self.maturity is None:
             fmt = "%Y-%m-%dT%H:%M:%SZ"
@@ -1693,14 +1708,17 @@ class Market(Proposal):
             vote_exception_expected,
             submit_only,
         )
+
+        # proposal made - submit SLA
+
+        # only submit SLA if required state is not a rejection or decline
         if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED"] and not self.spam_expected:
             if not self.exception and not self.wallet_exception:
-                if not self.submit_only and self.submit_lp:
-                    logging.info(f"Proposal Enacted - now submitting liquidity provision order")
-                    # only submit liquidity if required state is not a rejection or decline
-                    if self.cmt_amnt > 0:
-                        self.submit_liquidity_provision()
-                    return
+                if not self.submit_only and self.sla_submit:
+                    commitment_amount = (
+                        self.sla_commitment if self.sla_commitment is not None else settings.sla_default_commitment
+                    )
+                    self.submit_sla(commitment_amount, self.sla_fee)
 
     def generate_submission(self):
         successor = None
@@ -1731,10 +1749,16 @@ class Market(Proposal):
                         position_decimal_places=self.pos_dec,
                         metadata=self.tags,
                         price_monitoring_parameters=self.pmParams,
-                        lp_price_range=str(self.lp_price_range),
                         linear_slippage_factor=str(self.linear_slippage_factor),
                         quadratic_slippage_factor=str(self.quadratic_slippage_factor),
                         successor=successor,
+                        liquidity_sla_parameters=mrkt.LiquiditySLAParameters(
+                            price_range=str(self.sla_price_range),
+                            commitment_min_time_fraction=str(self.sla_commitment_min_time_fraction),
+                            providers_fee_calculation_time_step=self.sla_providers_fee_calculation_time_step,
+                            performance_hysteresis_epochs=self.sla_performance_hysteresis_epochs,
+                            sla_competition_factor=self.sla_competition_factor,
+                        ),
                     ),
                 ),
             ),
@@ -1744,46 +1768,28 @@ class Market(Proposal):
             ),
         )
 
-    def submit_liquidity_provision(self):
-        logging.info(f"[{type(self).__name__.upper()}] submitting liquidity provision {self.id}")
+    def submit_sla(self, commitment_amount, sla_fee):
+        LiquidityProvider(
+            market_id=self.id,
+            sla_provider=self.sla_provider,
+            asset_id=self.assetId,
+            commit_amount=commitment_amount,
+            fee=sla_fee,
+        ).submit_sla()
 
-        asset_name = next((key for key, value in self.context.items() if value == self.assetId))
-        #
-        # setup/topup lp_provider if provided
-        #
-        if self.lp_provider is not None:
-            lp_provider = self.lp_provider
-        else:
-            lp_provider = self.proposer
 
-        networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
+# Rename this later once we rename Market(Proposal) into MarketProposal(Propsal)
+class BaseMarket:
+    @classmethod
+    def from_proposal(cls, proposal):
+        """Returns a market from a proposal"""
+        market = cls()
+        market.proposal = proposal
+        return market
 
-        liq_prov = self.liq_prov.ProvideLiquidity(
-            context=self.context,
-            marketId=self.id,
-            trader=lp_provider,
-            commitment=str(self.cmt_amnt),
-            fee=self.lpfee,
-            buyshape=self.lp_buys,
-            sellshape=self.lp_sells,
-            ref="default_market_lp",
-            already_scaled=True,
-        )
-        try:
-            self.liq_prov_hash = liq_prov["transactionHash"]
-            assert (
-                len(
-                    utils.scan_events(
-                        "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
-                        marketId=self.id,
-                        tx_hash=liq_prov["transactionHash"],
-                        rows_reqd=1,
-                    )
-                )
-                == 1
-            )
-        except KeyError:
-            raise AssertionError(f"Liquidity Provision failed - no hash {liq_prov}")
+    @property
+    def id(self):
+        return self.proposal.id
 
 
 class BaseAssetProposal(Proposal):
@@ -3031,6 +3037,12 @@ def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=PROP
     return _market.wallet_response
 
 
+def just_propose_state(market_id, proposer, update_type, settle_price, **kwargs):
+    _proposal_state = UpdateMarketStateProposal(market_id, update_type=update_type, settle_price=settle_price, **kwargs)
+    _proposal_state.propose(proposer, **kwargs)
+    return _proposal_state.event
+
+
 def get_proposals():
     try:
         request = api.trd_v2.ListGovernanceDataRequest()
@@ -3055,6 +3067,7 @@ def market(
     create_new=False,
     continuous=True,
     reset=False,
+    submit_lp=True,
     price_monitoring_triggers: dict | list = None,
     proposal_exception_expected=None,
     data_sources=None,
@@ -3064,6 +3077,13 @@ def market(
     logging.info(f"Create [Market] - {marketKey} - force new {create_new}")
 
     state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
+
+    # check if market is in a resettable state (not closed/suspended) - if so force create new
+
+    if marketKey in context:
+        current_state = marketsTrading.get_market_state(context[marketKey])
+        create_new = True if not any(map(current_state.__contains__, ["AUCTION", "CONTINUOUS"])) else create_new
+
     if not marketKey in context or create_new:
         if not asset_to_use in context:
             logging.info(f"Create [Market] - No existing asset {asset_to_use}")
@@ -3088,30 +3108,27 @@ def market(
             rmodp_sgm=sgm,
             price_mon_triggers=price_mon_triggers,
             data_sources=data_sources,
+            sla_submit=submit_lp,
         )
         _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
         assert (
             _market.success is True
         ), f"Market proposal fails to reach state required {state} - check logs for event found"
         context[marketKey] = _market.id
-        if continuous:
-            logging.info(f"Create [Market] - {marketKey} - resetting market")
-            if "traders" not in context:
-                context["traders"] = []
-            ordersMod.reset_market(
-                context,
-                market=context[marketKey],
-                asset_to_use=asset_to_use,
-                state_reqd=state_reqd,
-            )
+        logging.info(f"Create [Market] - {marketKey} - {reset=}")
+        if "traders" not in context:
+            context["traders"] = []
+        ordersMod.reset_market(
+            context,
+            market=context[marketKey],
+            asset_to_use=asset_to_use,
+            state_reqd=state_reqd,
+        )
     else:
         logging.info(f"Create [Market] - {marketKey} - found existing")
         found_market = context[marketKey]
 
         if reset or USE_CACHE:  # If we're using the cache, we want to reset the market instead of creating new.
-            logging.info(
-                f"Create [Market] - {marketKey} - resetting order book and price data and then submitting default LP"
-            )
             ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
         md = marketsTrading.get_market_data(marketId=context[marketKey])
         current_state = md["marketTradingMode"]
@@ -3342,27 +3359,29 @@ class UpdateMarketStateProposal(Proposal):
         submit_price=True,
         closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
         enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
-        validTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        already_scaled=True,
+        **kwargs,
     ):
         super().__init__()
         self.context = settings.context
         self.closeTimeOffset = closeTimeOffSec
         self.enactTimeOffset = enactTimeOffSec
-        self.valTimeOffset = validTimeOffSec
         self.market_id = market_id
-        self.settle_price = str(settle_price)
+        self.settle_price = settle_price
         self.update_type = update_type
         self.submit_price = submit_price
+        self.already_scaled = already_scaled
 
     def generate_submission(self):
         logging.info(f"Generate submission for {self.update_type=} for {self.market_id=}")
         sub = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + self.closeTimeOffset,
+                enactment_timestamp=calendar.timegm(time.gmtime()) + self.enactTimeOffset,
                 update_market_state=gov.UpdateMarketState(
                     changes=gov.UpdateMarketStateConfiguration(
                         market_id=self.market_id,
                         update_type=settings.gov_market_state_update.get(self.update_type)["Val"],
-                        price=self.settle_price,
                     )
                 ),
             ),
@@ -3371,6 +3390,10 @@ class UpdateMarketStateProposal(Proposal):
                 description="Market State Update",
             ),
         )
-        if self.submit_price:
-            sub.terms.update_market_state.changes.price = self.settle_price
+        if self.submit_price and self.update_type == "Terminate":
+            if not self.already_scaled:
+                self.settle_price = marketsTrading.apply_market_precision(
+                    market=self.market_id, price=self.settle_price
+                )
+            sub.terms.update_market_state.changes.price = str(self.settle_price)
         return sub

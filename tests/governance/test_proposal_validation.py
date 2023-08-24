@@ -1226,6 +1226,7 @@ def test_erc20_asset_vote_y_under_min_tokens(context):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.erc20
 @pytest.mark.proposals
@@ -1255,6 +1256,7 @@ def test_erc20_asset_InvalidEnactTime(context):
     assert "cannot be after enactment time" in erc20_asset.current_proposal.wallet_response
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.erc20
 @pytest.mark.proposals

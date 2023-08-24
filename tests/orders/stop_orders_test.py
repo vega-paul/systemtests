@@ -107,7 +107,9 @@ def test_stop_order_once_triggered_can_not_be_cancelled(context, market, traders
     Stop orders once triggered can not be cancelled. (0014-ORDT-078)
     """
     # First retrieve the positions if any for the trader
-    party_position_open_volume = int(marketsTrading.GetPartyPosition(context, context["traders"][0], "openVolume"))
+    party_position_open_volume = int(
+        marketsTrading.get_position_size_for_market(party=context["traders"][0], market=market)
+    )
 
     # If a position exists for the trader,then need to ensure that the stop order placed will reduce this position
     # Else , the stop order will be rejected

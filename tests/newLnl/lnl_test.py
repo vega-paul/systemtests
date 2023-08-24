@@ -152,9 +152,8 @@ def test_accepted_non_enacted_market_restored(
     assert len(orders_after_checkpoint) == 0
     # Submit the orders again, check the market is still in pending.
     # Also submit liquidity, so that the enactment date is the only thing preventing continuous trading.
-    liq_prov = LiquidityProvider()
-    liq_prov.top_up_default_lp_provider(context, market.id)
-    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    LiquidityProvider(market_id=market).submit_sla()
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     assert market_after["state"] == "STATE_PENDING"
 
 
@@ -176,9 +175,8 @@ def test_restored_pending_market_can_leave_pending(
     assert market_before["state"] == "STATE_PENDING"
     # Now restart
     network.Network.restart_network_from_checkpoint()
-    # submit default liqudity and pricing orders to move market to continuous
-    liq_prov = LiquidityProvider()
-    liq_prov.top_up_default_lp_provider(context, market.id)
+    # submit default liquidity and pricing orders to move market to continuous
+    LiquidityProvider(market_id=market).submit_sla()
     # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
     order_profile_dict = [
         {
@@ -389,8 +387,7 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
 
     # submit default liquidity and pricing orders to move market to continuous
-    liq_prov = LiquidityProvider()
-    liq_prov.top_up_default_lp_provider(context, market)
+    LiquidityProvider(market_id=market).submit_sla()
     marketsTrading.wait_for_market_details_update(market, ["fees", "factors", "liquidityFee"], exp_value=0.3)
     # Now we can check that all the market state has been preserved correctly.
     market_after = marketsTrading.get_market(marketId=market)
@@ -1300,9 +1297,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     marketsTrading.wait_for_market_state(market.id, expected_state="STATE_CANCELLED")
 
     # Prove we can't submit liquidity
-    liq_prov = LiquidityProvider()
-    wallet_response = liq_prov.top_up_default_lp_provider(context, market.id, exception=True)
-    assert "Invalid Market ID" in utils.find_failed_transaction_by_hash(wallet_response["txHash"])
+    LiquidityProvider(market_id=market).submit_sla(error_msg="Invalid Market ID")
 
     # Prove we cannot trade on the market.
     for o in order_profile_dict:
@@ -1400,6 +1395,7 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     Enacted and active recurring governance transfers must be included in LNL banking checkpoint and resume after
     the checkpoint restore.(0028-GOVE-105)
 
+    Recurring transfer
     Active or dormant governance transfer (one-off or recurring) must be included in checkpoint and where the network
     is down during the proposed delivery time, the transfer will occur as soon as the network is available. For
     recurring transfers the transfers spanning the restore will continue until the end epoch. (0028-GOVE-103)
@@ -1408,18 +1404,6 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     # setup three reward assets - deposited
 
     destination_accounts, assets = rewardMod.setup_treasury_data(count=3)
-
-    # active one-off - will attempt delivery during restart
-    _transfer_one_off = governMod.GovernanceTransfer(
-        transfer_type="All_Or_Nothing",
-        amount=0.1,
-        transfer_deliver_on=int(time.time() + 70),
-        source_type="Reward",
-        destination_type="General",
-        destination=destination_accounts[0],
-        asset_id=assets[0],
-    )
-    _transfer_one_off.propose(proposer)
 
     # active recurring
     _transfer_recurr = governMod.GovernanceTransfer(
@@ -1449,7 +1433,6 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     _transfer_recurr_dormant.propose(proposer)
     number_of_epochs2 = (_transfer_recurr_dormant.end_offset - _transfer_recurr_dormant.start_offset) + 1
 
-    _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
     _transfer_recurr.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
     _transfer_recurr_dormant.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
 
@@ -1482,6 +1465,46 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
         number_of_epochs2 * _transfer_recurr_dormant.calc_transfer_amount
     )
 
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9148")
+@pytest.mark.gov_transfers
+def test_governance_oneoff_transfer_network_resume(context, proposer):
+    """
+    One-off transfer
+    Active or dormant governance transfer (one-off or recurring) must be included in checkpoint and where the network
+    is down during the proposed delivery time, the transfer will occur as soon as the network is available. For
+    recurring transfers the transfers spanning the restore will continue until the end epoch. (0028-GOVE-103)
+    """
+
+    # setup  reward assets - deposited
+
+    destination_accounts, assets = rewardMod.setup_treasury_data(count=1)
+
+    # active one-off - will attempt delivery during restart
+    deliver_at = int(time.time() + 25)
+    _transfer_one_off = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.1,
+        transfer_deliver_on=deliver_at,
+        source_type="Reward",
+        destination_type="General",
+        destination=destination_accounts[0],
+        asset_id=assets[0],
+    )
+    _transfer_one_off.propose(proposer)
+
+    _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+
+    checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
+    # wait just enouch time so that deliver_on is during checkpoint restart
+    while (deliver_at - 4) > int(time.time()):
+        time.sleep(0.2)
+
+    assert deliver_at > int(time.time()), "Test prerequisite not met"
+    network.Network.start_network_from_checkpoint(checkpoint_file)
+    assert time.time() > deliver_at, "Test prerequisite not met"
+
+    # confirm balances received
     _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_DONE", vote_count=0)
     post_source_balance = _transfer_one_off.get_source_account_balance()
     post_destination_balance = _transfer_one_off.get_destination_account_balance()

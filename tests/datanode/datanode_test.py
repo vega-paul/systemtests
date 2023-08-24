@@ -8,6 +8,7 @@ import pytest
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
 from modules.govMod import governMod
+from modules.oraclesMod import oracleMod
 from modules.vegacapsule import network
 from modules.vegacapsule.network import Network
 from modules.assetsMod import astsMod
@@ -1506,4 +1507,86 @@ def test_datanode_governance_transfers(context, proposer):
     # Run a graphql query and assert that the rate limit headers are returned
     apiMod.execute_and_compare_graphql_query_results(
         query=transfer_query, restored_datanode_client=restored_datanode_client, assert_data_match=True
+    )
+
+
+@pytest.mark.full
+@pytest.mark.network_history
+@pytest.mark.ethereum_oracles
+def test_datanode_ethereum_oracles(context, proposer):
+    """
+    Oracle data sources linked to markets should be stored on snapshots and should be able to be restored from snapshots.
+    The states of the oracle data sources should be maintained across any markets where they are linked to
+    ethereum data sources. (0082-ETHD-042)
+    """
+    # First create a market with ethereum oracles
+
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec()
+    data_sources.ethereum_settle_spec(filter_value="5")
+
+    _market = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    _market.propose(proposer)
+    ordersMod.reset_market(settings.context, _market.id)
+    termination_ds, settlement_ds = networkMod.get_data_sources(_market.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # Then wait for a new snapshot to be created
+    utils.wait_for_new_snapshot()
+
+    # Then create a new datanode from latest network history
+    datanode = networkMod.add_datanode(
+        context=context,
+        datanode_start_block="FROM_LATEST",
+        core_node_start_block="FROM_OLD_SNAPSHOT",
+        enable_rate_limiting=False,
+    )
+
+    # Then retrieve the data sources and check the details
+    restored_datanode_graphql_url = settings.get_restored_datanode_url(
+        datanode_index=datanode.get_index(), service_type="graphql"
+    )
+    restored_datanode_client = apiMod.API.get_graphql_client(url=restored_datanode_graphql_url)
+
+    # Run the data sources graphql query, compare and assert the data against the golden node
+    apiMod.execute_and_compare_graphql_query_results(
+        query=data_sources_query, restored_datanode_client=restored_datanode_client, assert_data_match=True
+    )
+
+    # Retrieve and assert the termination data source
+    oracleMod.assert_datanode_data_source_status(
+        ds_graphql_query=data_source_query,
+        datanode_client=restored_datanode_client,
+        data_spec_id=termination_ds["id"],
+    )
+
+    # Retrieve and assert the settlement data source
+    oracleMod.assert_datanode_data_source_status(
+        ds_graphql_query=data_source_query, datanode_client=restored_datanode_client, data_spec_id=settlement_ds["id"]
+    )
+
+    # Now terminate and settle the market and ensure the data sources are updated in the restored datanode
+    data_sources.eth_send_termination_value(True)
+    marketsTrading.wait_for_market_terminated(_market.id, timeout=20)
+
+    settle_price = 30
+    data_sources.eth_send_settlement_data(price=settle_price)
+    marketsTrading.wait_for_market_settled(_market.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market.id, including_settlement=True)
+
+    # Retrieve and assert the termination data source in the restored datanode is updated
+    oracleMod.assert_datanode_data_source_status(
+        ds_graphql_query=data_source_query,
+        datanode_client=restored_datanode_client,
+        data_spec_id=termination_ds["id"],
+        status="STATUS_DEACTIVATED",
+    )
+
+    # Retrieve and assert the settlement data source in the restored datanode is updated
+    oracleMod.assert_datanode_data_source_status(
+        ds_graphql_query=data_source_query,
+        datanode_client=restored_datanode_client,
+        data_spec_id=settlement_ds["id"],
+        status="STATUS_DEACTIVATED",
     )

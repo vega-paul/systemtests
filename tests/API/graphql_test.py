@@ -55,6 +55,29 @@ stop_orders_query = """query AllStopOrders{
     }
   }
 }"""
+data_sources_query = """query OracleDataSpecs {oracleSpecsConnection {
+    edges {
+      node {
+        dataSourceSpec {
+          spec {
+            id
+            status
+          }
+        }
+      }
+    }
+  }
+}"""
+data_source_query = """query OracleSpec {
+  oracleSpec (oracleSpecId: "oracleSpecId_value") {
+    dataSourceSpec {
+      spec {
+        id
+        status
+      }
+    }
+  }
+}"""
 
 
 def test_Assets():

@@ -66,6 +66,7 @@ def test_market_data_empty_orderbook(context, auction_market):
     assert current_market_data.get("bestOfferPrice") == "0"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_mid_price_buy
@@ -181,6 +182,7 @@ def test_market_data_multiple_orders(context, traders):
     assert current_market_data.get("bestOfferVolume") == "1500000"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_open_interest_no_positions
@@ -359,6 +361,7 @@ def test_market_data_pegged_and_dynamic_orders(context, traders):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.market_data
 def test_mark_price_calculation(context, proposer, traders):
