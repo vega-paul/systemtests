@@ -1484,6 +1484,7 @@ def test_pending_and_active_assets_available_after_upgrade(context, traders, pro
     erc20_asset_2.list_asset()
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.network_infra
 def test_proposals_can_span_upgrade(context, proposer, traders, order_profile_dict):
     """

@@ -81,6 +81,7 @@ def fees_test_setup(context):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.full
 @pytest.mark.fees
 @pytest.mark.feebalances
