@@ -158,7 +158,11 @@ def test_mtm_behavior(context, proposer):
     tr1, tr2, tr3 = marketsTrading.traders(context, count=3, new_trader_set=True)
     # create a new pending market, and make sure it has no mark price
 
-    market = governMod.market(context, create_new=True, continuous=False)
+    market_proposal = governMod.Market(context, proposer)
+    market_proposal.propose(proposer)
+    market = market_proposal.id
+
+    marketsTrading.market_check(marketId=market, reqd_state="TRADING_MODE_OPENING_AUCTION")
     mdata0 = marketsTrading.get_market_data(market)
     # make sure there is no info for MTM yet
     assert mdata0["markPrice"] == "0"
