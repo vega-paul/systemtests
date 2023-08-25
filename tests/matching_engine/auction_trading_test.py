@@ -149,7 +149,7 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(context, traders, order_param):
     As a user, the market depth API provides the same data that would be sent during continuous trading (0026-AUCT-007)
     As an API user, I can identify if and why a market is in Auction, auction start and end times (0026-AUCT-008)
     """
-    governMod.market(context, create_new=True, reset=True)
+    governMod.market(context, create_new=True)
     marketId = context["MarketID"]
     # Now that we have a market in Continuous trading mode
     # Get market data and assert the data elements to satisfy acceptance criteria
