@@ -1475,7 +1475,7 @@ def test_SubmitMarketInsuffAssets(
     Submit Market orders where the trader has no sufficient funds.
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    governMod.market(context)  # reset market
+    governMod.market(context, reset=True)  # reset market
     oref, oid = ordersMod.market_order_submit(
         context,
         market=context["MarketID"],

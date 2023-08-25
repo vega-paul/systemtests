@@ -284,7 +284,7 @@ async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api
     """
     traders = marketsTrading.traders(context, 2)
     market_id = governMod.market(
-        context, create_new=True
+        context, create_new=True, reset=True
     )  # new market each time to keep test assertions test independent
 
     # start listening to stream

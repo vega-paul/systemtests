@@ -384,7 +384,7 @@ def test_transfer_margin_to_general_oneoff(context, order_param, min_transfer_am
     marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type="traders")
 
     # First create a market and make sure there are some trades and margin account for traders
-    governMod.market(context, create_new=True)
+    governMod.market(context, create_new=True, reset=True)
 
     ord_ref, id = ordersMod.limit_order_submit(
         context,

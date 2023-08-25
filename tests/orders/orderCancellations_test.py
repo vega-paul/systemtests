@@ -27,7 +27,7 @@ for n in range(8):
 def setup(context):
     marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type="whales")
     marketsTrading.traders(context, count=5, deposit=True, new_trader_set=True)
-    governMod.market(context)
+    governMod.market(context, reset=True)
 
 
 @pytest.mark.parametrize(
