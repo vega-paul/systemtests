@@ -2137,7 +2137,7 @@ def wait_for_trade_with_orders(ord_id1, ord_id2, timeout=10):
     logging.info(f"Looking for trade between orders: {ord_id1}, {ord_id2}")
     orders = [[ordersMod.get_order_by_id(o)["reference"]] for o in [ord_id1, ord_id2]]
     while time.time() < now + timeout:
-        api_trades = get_trade_for_orders(orders)
+        api_trades = get_trade_for_orders(orders, expected_orders=False)
         api_trades = [t for t in api_trades if sorted([t["sellOrder"], t["buyOrder"]]) == sorted([ord_id1, ord_id2])]
         if len(api_trades) > 0:
             break
