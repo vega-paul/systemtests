@@ -739,6 +739,20 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     ordersMod.reset_market(context, child3.id, cancel_lp=False)
     md_child3 = marketsTrading.get_market_data(child3.id)
     md_child3_els = int(md_child3["liquidityProviderFeeShare"][0]["equityLikeShare"])
+
+
+    # Test purposes only, can remove this block once finished
+    utils.reset_epoch(context, "25s")
+
+    # wait 3 epochs because 25 x 3 = 75 and which is market.value.windowLength =60s + 15s margin
+    utils.pause_until_new_epoch(no_epochs=3)
+
+    # we should expect els to be 1
+    md_child3_els1 = int(md_child3["liquidityProviderFeeShare"][0]["equityLikeShare"])
+    assert md_child3_els1 == 1
+    # end of test
+
+
     assert md_child3_els == md_child1_equity_like_share
 
     # Now enact child2 and make sure it goes into continuous trading
