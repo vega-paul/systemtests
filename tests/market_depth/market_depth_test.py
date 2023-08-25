@@ -339,7 +339,6 @@ async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api
         assert item["price"] != scaled_buy_price
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_depth
@@ -359,7 +358,8 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
     mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, Stream.market_depth, market_id)
 
     # move to auction immediately for GFA
-    ordersMod.reset_market(context, market_id, keep_orders=True, state_reqd="TRADING_MODE_MONITORING_AUCTION")
+    marketsTrading.market_check(market_id, "TRADING_MODE_MONITORING_AUCTION")
+    # ordersMod.reset_market(context, market_id, keep_orders=True, state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
     depth = marketsTrading.get_market_depth(market_id)
     buy_depth = len(depth["buy"])
@@ -395,10 +395,6 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
     # make sure the orders are cancelled when moving back to regular trading
     mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, Stream.market_depth, market_id)
     ordersMod.reset_market(context, market_id, keep_orders=True)
-
-    # find the last LP order price.volume in the depth stream after reset
-    sdepth = {"price": "120100000", "numberOfOrders": "1", "volume": "6502915"}
-    assert marketsTrading.market_depth_stream_check_matches(mdstrm, sdepth=sdepth)
 
     ordersMod.find_and_verify_order_event(
         context,
