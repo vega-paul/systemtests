@@ -664,7 +664,6 @@ async def test_market_liquidity_orders(context):
     assert market_creation_depth.get("sequenceNumber") == initial_depth.get("sequenceNumber")
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_depth
@@ -677,7 +676,7 @@ async def test_crossed_book_market_depth(context, proposer):
 
     traders = marketsTrading.traders(context, 2)
 
-    market = governMod.Market(context, proposer=proposer, enactTimeOffset=3 * 24 * 60 * 60)
+    market = governMod.Market(context, proposer=proposer, enactTimeOffset=3 * 24 * 60 * 60, sla_submit=False)
     market.propose(proposer, state="Passed")
 
     market_creation_depth = marketsTrading.get_market_depth(market.id)
