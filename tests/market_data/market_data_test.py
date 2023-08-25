@@ -361,7 +361,6 @@ def test_market_data_pegged_and_dynamic_orders(context, traders):
     )
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.market_data
 def test_mark_price_calculation(context, proposer, traders):
@@ -382,16 +381,9 @@ def test_mark_price_calculation(context, proposer, traders):
         public_key=utils.trader_lookup(proposer), key_name="oracle.test.termination", filter_value=True
     )
 
-    # Create the market
-    market_id = governMod.market(
-        context,
-        create_new=True,
-        reset=True,
-        continuous=False,
-        data_sources=data_sources,
-        prefix="test_mark_price_calculation_auction",
-    )
-    auction_m = context["test_mark_price_calculation_auction"]
+    market_proposal = governMod.Market(context, proposer)
+    market_proposal.propose(proposer)
+    auction_m = market_proposal.id
 
     # Get the newly created market data
     current_market_data = marketsTrading.get_market_data(auction_m)
