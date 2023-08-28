@@ -52,7 +52,7 @@ def test_mixed_oracles(context, proposer, traders):
     )
 
     # propose market
-    _market1 = governMod.Market(context=context, proposer=proposer, data_sources=data_sources1, submit_lp=False)
+    _market1 = governMod.Market(context=context, proposer=proposer, data_sources=data_sources1)
     _market1.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
