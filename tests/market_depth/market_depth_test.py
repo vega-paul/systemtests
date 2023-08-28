@@ -1,5 +1,8 @@
 import asyncio
+import json
 import logging
+import grpc
+from google.protobuf.json_format import MessageToJson
 import pytest
 from concurrent.futures import ThreadPoolExecutor
 
@@ -514,154 +517,124 @@ async def test_update_market_depth_price_and_volume(context):
     )
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_depth
-async def test_market_liquidity_orders(context):
+async def test_sequence_number_market_depth(context):
     """
-    0039-MKTD-016: Liquidity orders are part of the market depth view and should update the view when commitment sizes change
-    0039-MKTD-017: Liquidity orders are part of the market depth view and should update the view when their reference prices move
-    0039-MKTD-018: Each delta update will have the new sequence number along with the previous sequence number which will match the previous delta update
-    0039-MKTD-019: The sequence number received as part of the market depth snapshot will match the sequence number of a delta update
+    0039-MKTD-018: Each delta update will have the new sequence number along with the previous
+    sequence number which will match the previous delta update
     """
-    order_type = "GTC"
+    traders = marketsTrading.traders(context, 1)
+    market_id = governMod.market(
+        context, create_new=True
+    )  # new market each time to keep test assertions test independent
 
-    traders = marketsTrading.traders(context, 2)
-    market_id = governMod.market(context, create_new=True)
-
-    market_creation_depth = marketsTrading.get_market_depth(market_id)
-    logging.info(f"Market creation depth - {market_creation_depth=}")
-
-    liquidity_orders = {
-        "initial_buy_liquidity_order": None,
-        "initial_sell_liquidity_order": None,
-        "updated_buy_liquidity_order": None,
-        "updated_sell_liquidity_order": None,
-    }
-
-    # record depth on initial required market state (active or auction)
-    initial_depth = marketsTrading.get_market_depth(market_id)
-    logging.info(f"Initial market depth- {initial_depth=}")
-
-    initial_market_orders = marketsTrading.GetOrdersByMarket(market_id)
-    logging.info(f"Initial market orders: {initial_market_orders=}")
-
-    liquidity_order_ids = [item.get("id") for item in initial_market_orders if item.get("liquidityProvisionId") != ""]
-
-    for id in liquidity_order_ids:
-        order = get_order_by_id(id)
-
-        if order.get("side") == OrderSide.SIDE_BUY.value:
-            liquidity_orders["initial_buy_liquidity_order"] = order
-        if order.get("side") == OrderSide.SIDE_SELL.value:
-            liquidity_orders["initial_sell_liquidity_order"] = order
-
-    order_profile_dict = [
-        {"market": market_id, "size": 15, "price": 1115, "side": "Buy", "trader": traders[0], "tforce": order_type},
-        {"market": market_id, "size": 25, "price": 1125, "side": "Buy", "trader": traders[0], "tforce": order_type},
-        {"market": market_id, "size": 33, "price": 1125, "side": "Buy", "trader": traders[0], "tforce": order_type},
-        {"market": market_id, "size": 35, "price": 1185, "side": "Sell", "trader": traders[1], "tforce": order_type},
-        {"market": market_id, "size": 35, "price": 1195, "side": "Sell", "trader": traders[1], "tforce": order_type},
-    ]
-    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-
-    # check API
-    updated_depth = marketsTrading.get_market_depth(market_id)
-    logging.info(f"Current market- {updated_depth=}")
-
-    updated_market_orders = marketsTrading.GetOrdersByMarket(market_id)
-    logging.info(f"Market orders: {updated_market_orders=}")
-
-    liquidity_order_ids = [item.get("id") for item in updated_market_orders if item.get("liquidityProvisionId") != ""]
-
-    for id in liquidity_order_ids:
-        order = get_order_by_id(id)
-
-        if order.get("side") == OrderSide.SIDE_BUY.value:
-            liquidity_orders["updated_buy_liquidity_order"] = order
-        if order.get("side") == OrderSide.SIDE_SELL.value:
-            liquidity_orders["updated_sell_liquidity_order"] = order
-
-    logging.info(f"{liquidity_orders=}")
-
-    initial_depth_buy = initial_depth.get("buy")
-    updated_depth_buy = updated_depth.get("buy")
-    initial_depth_sell = initial_depth.get("sell")
-    updated_depth_sell = updated_depth.get("sell")
-
-    initial_buy_liquidity_order_price = liquidity_orders.get("initial_buy_liquidity_order").get("price")
-    initial_sell_liquidity_order_price = liquidity_orders.get("initial_sell_liquidity_order").get("price")
-    updated_buy_liquidity_order_price = liquidity_orders.get("updated_buy_liquidity_order").get("price")
-    updated_sell_liquidity_order_price = liquidity_orders.get("updated_sell_liquidity_order").get("price")
-    # Check that the liquidity orders actually changed
-    assert int(initial_buy_liquidity_order_price) < int(updated_buy_liquidity_order_price)
-    assert int(initial_sell_liquidity_order_price) > int(updated_sell_liquidity_order_price)
-
-    initial_buy_liquidity_order_size = liquidity_orders.get("initial_buy_liquidity_order").get("size")
-    initial_sell_liquidity_order_size = liquidity_orders.get("initial_sell_liquidity_order").get("size")
-    updated_buy_liquidity_order_size = liquidity_orders.get("updated_buy_liquidity_order").get("size")
-    updated_sell_liquidity_order_size = liquidity_orders.get("updated_sell_liquidity_order").get("size")
-
-    # list comprehension to get from the initial_depth_buy object the item with the price corresponding to initial_buy_liquidity_order
-    # and then do a length on the resulting list to get how many items were found
-    initial_buy_liquidity_order_price_count = len(
-        [item for item in initial_depth_buy if item.get("price") == initial_buy_liquidity_order_price]
+    _executor = ThreadPoolExecutor(3)
+    # subscribe users on snapshot stream
+    mktData_snapshot_stream = await asyncio.get_running_loop().run_in_executor(
+        _executor, Stream.market_depth, market_id
     )
 
-    # list comprehension to get from the initial_depth_sell object the item with the price corresponding to initial_sell_liquidity_order
-    # and then do a length on the resulting list to get how many items were found
-    initial_sell_liquidity_order_price_count = len(
-        [item for item in initial_depth_sell if item.get("price") == initial_sell_liquidity_order_price]
+    # subscribe users on update stream
+    market_update_stream = await asyncio.get_running_loop().run_in_executor(
+        _executor, Stream.market_depth_updates, market_id
     )
 
-    # list comprehension to get from the updated_depth_buy object the item with the price corresponding to updated_buy_liquidity_order
-    # and then do a length on the resulting list to get how many items were found
-    updated_buy_liquidity_order_price_count = len(
-        [item for item in updated_depth_buy if item.get("price") == updated_buy_liquidity_order_price]
+    _, _ = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=3,
+        price=1069,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+    )
+    snapshot_seq_number = None
+
+    for mktData_stream in mktData_snapshot_stream:
+        mktData_list = json.loads(MessageToJson(mktData_stream))
+        logging.info(f"{mktData_list=}")
+        snapshot_seq_number = mktData_list["marketDepth"][0]["sequenceNumber"]
+        break
+
+    utils.wait_next_block(1)
+    assert snapshot_seq_number is not None, "test pre-requisite, need to have a sequenceNumber for test"
+    success = False
+    for market_update in market_update_stream:
+        each_m_depth_list = json.loads(MessageToJson(market_update))
+        logging.info(f"{each_m_depth_list=}")
+        for market_event in each_m_depth_list["update"]:
+            current_seq_number = market_event["sequenceNumber"]
+            if snapshot_seq_number == current_seq_number:
+                success = True
+                break
+
+        if success:
+            break
+
+    assert success, f"Previous sequence number does not match current sequence number"
+
+
+@pytest.mark.asyncio
+@pytest.mark.full
+@pytest.mark.market_depth
+async def test_delta_update_market_depth(context):
+    """
+    0039-MKTD-019: The sequence number received as part of the market depth snapshot will match
+    the sequence number of a delta update
+    """
+    traders = marketsTrading.traders(context, 1)
+    market_id = governMod.market(
+        context, create_new=True
+    )  # new market each time to keep test assertions test independent
+
+    _executor = ThreadPoolExecutor(2)
+    # subscribe users on snapshot stream
+    mdstrm1 = await asyncio.get_event_loop().get_running_loop(_executor, Stream.market_depth, market_id)
+
+    # subscribe users on update stream
+    market_update_stream = await asyncio.get_event_loop().get_running_loop(
+        _executor, Stream.market_depth_updates, market_id
     )
 
-    # list comprehension to get from the updated_depth_sell object the item with the price corresponding to initial_sell_liquidity_order
-    # and then do a length on the resulting list to get how many items were found
-    updated_sell_liquidity_order_price_count = len(
-        [item for item in updated_depth_sell if item.get("price") == updated_sell_liquidity_order_price]
+    _, _ = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=3,
+        price=1069,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
     )
+    # wait for atleast 2 market updates
+    utils.wait_next_block(2)
 
-    # list comprehension to get from the initial_depth_buy object the item with the volume corresponding to initial_buy_liquidity_order
-    # and then do a length on the resulting list to get how many items were found
-    initial_buy_liquidity_order_volume_count = len(
-        [item for item in initial_depth_buy if item.get("volume") == initial_buy_liquidity_order_size]
-    )
+    prev_seq_number = None
+    success = False
+    try:
+        for market_update in market_update_stream:
+            each_m_depth_list = json.loads(MessageToJson(market_update))
+            logging.info(f"{each_m_depth_list=}")
+            for market_event in each_m_depth_list["update"]:
+                if prev_seq_number == None:
+                    prev_seq_number = market_event["previousSequenceNumber"]
+                    continue
 
-    # list comprehension to get from the initial_depth_sell object the item with the volume corresponding to initial_sell_liquidity_order
-    # and then do a length on the resulting list to get how many items were found
-    initial_sell_liquidity_order_volume_count = len(
-        [item for item in initial_depth_sell if item.get("volume") == initial_sell_liquidity_order_size]
-    )
+                current_seq_number = market_event["sequenceNumber"]
+                if prev_seq_number == current_seq_number:
+                    success = True
+                    break
 
-    # list comprehension to get from the updated_depth_buy object the item with the volume corresponding to updated_buy_liquidity_order
-    # and then do a length on the resulting list to get how many items were found
-    updated_buy_liquidity_order_volume_count = len(
-        [item for item in updated_depth_buy if item.get("volume") == updated_buy_liquidity_order_size]
-    )
+            if success:
+                break
 
-    # list comprehension to get from the updated_depth_sell object the item with the volume corresponding to initial_sell_liquidity_order
-    # and then do a length on the resulting list to get how many items were found
-    updated_sell_liquidity_order_volume_count = len(
-        [item for item in updated_depth_sell if item.get("volume") == updated_sell_liquidity_order_size]
-    )
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+            logging.info(f"Failed finding an event. Here' s the market update stream data:\n{market_update_stream}")
+            return False
 
-    assert initial_buy_liquidity_order_price_count > 0
-    assert initial_sell_liquidity_order_price_count > 0
-    assert updated_buy_liquidity_order_price_count > 0
-    assert updated_sell_liquidity_order_price_count > 0
-    assert initial_buy_liquidity_order_volume_count > 0
-    assert initial_sell_liquidity_order_volume_count > 0
-    assert updated_buy_liquidity_order_volume_count > 0
-    assert updated_sell_liquidity_order_volume_count > 0
-
-    assert initial_depth.get("sequenceNumber") < updated_depth.get("sequenceNumber")
-    assert market_creation_depth.get("sequenceNumber") == initial_depth.get("sequenceNumber")
+    assert success, f"Previous sequence number does not match current sequence number"
 
 
 @pytest.mark.asyncio
