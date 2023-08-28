@@ -636,7 +636,6 @@ def test_amend_tif_persistent_orders_in_auction(context, auction_market, traders
     )
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.matching_engine
 def test_update_cancelled_orders_rejected_auction(context, auction_market, traders):
@@ -738,7 +737,7 @@ def test_update_cancelled_orders_rejected_auction(context, auction_market, trade
             "status": "Parked",
         },
     ]
-    utils.submit_to_pool(context, auction_market, ordersMod.amend_order, profile_dict)
+    utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
     profile_dict = [
         {
             "market": marketId,
@@ -765,7 +764,7 @@ def test_update_cancelled_orders_rejected_auction(context, auction_market, trade
             "status": "Parked",
         },
     ]
-    utils.submit_to_pool(context, auction_market, ordersMod.amend_order, profile_dict)
+    utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
     profile_dict = [
         {
             "market": marketId,
@@ -794,7 +793,7 @@ def test_update_cancelled_orders_rejected_auction(context, auction_market, trade
             "wallet_error_msg": "cannot amend to time in force GFA",
         },
     ]
-    utils.submit_to_pool(context, auction_market, ordersMod.amend_order, profile_dict)
+    utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
 
 
 @pytest.mark.full
