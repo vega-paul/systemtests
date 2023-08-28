@@ -740,7 +740,6 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     md_child3 = marketsTrading.get_market_data(child3.id)
     md_child3_els = int(md_child3["liquidityProviderFeeShare"][0]["equityLikeShare"])
 
-
     # Test purposes only, can remove this block once finished
     utils.reset_epoch(context, "25s")
 
@@ -751,7 +750,6 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     md_child3_els1 = int(md_child3["liquidityProviderFeeShare"][0]["equityLikeShare"])
     assert md_child3_els1 == 1
     # end of test
-
 
     assert md_child3_els == md_child1_equity_like_share
 
