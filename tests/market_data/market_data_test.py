@@ -66,7 +66,6 @@ def test_market_data_empty_orderbook(context, auction_market):
     assert current_market_data.get("bestOfferPrice") == "0"
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_mid_price_buy
