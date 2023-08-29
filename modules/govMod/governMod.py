@@ -3070,6 +3070,8 @@ def market(
     price_monitoring_triggers: dict | list = None,
     proposal_exception_expected=None,
     data_sources=None,
+    return_proposal_object=False,
+    sla_providers_fee_calculation_time_step=1,
 ):
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"
@@ -3108,6 +3110,7 @@ def market(
             price_mon_triggers=price_mon_triggers,
             data_sources=data_sources,
             sla_submit=submit_lp,
+            sla_providers_fee_calculation_time_step=sla_providers_fee_calculation_time_step,
         )
         _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
         assert (
@@ -3139,7 +3142,11 @@ def market(
             )
             ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
         marketsTrading.market_check(found_market, reqd_state=state_reqd)
-    return context[marketKey]
+
+    if return_proposal_object:
+        return _market
+    else:
+        return context[marketKey]
 
 
 def pool_np_proposals(context, profile, a_sync=False):

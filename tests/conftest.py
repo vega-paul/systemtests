@@ -1,6 +1,7 @@
 import logging
 import time
 import pytest
+from modules.marketMod.marketMod import FuturesMarket
 import settings
 import requests
 import yaml
@@ -233,6 +234,17 @@ def market(context):
             logging.error(f"Removed market from context: {context.pop('MarketID')}")
         # Still raise the error. We were only hoping to clean up test state for future tests. We should still raise it.
         raise
+
+
+@pytest.fixture(scope="function")
+def market_object(context):
+    _proposal = governMod.market(
+        context,
+        reset=True,
+        return_proposal_object=True,
+        sla_providers_fee_calculation_time_step=0,
+    )
+    return FuturesMarket(_proposal)
 
 
 @pytest.fixture(scope="function")
