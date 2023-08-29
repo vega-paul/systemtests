@@ -1515,9 +1515,8 @@ def test_margins_recalculated_if_risk_factors_updated(context, risk_param_name, 
     ), f"Failed to update general levels for participant {tr2}"
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
-def test_api_returns_margin_levels(context):
+def test_api_returns_margin_levels(context, market):
     """For each market and each party which has either orders or positions on the market,
     the API provides the 4 margin levels. 0019-MCAL-009
     """
@@ -1530,7 +1529,6 @@ def test_api_returns_margin_levels(context):
         new_trader_set=True,
         trader_type="unique",
     )
-    market = context["MarketID"]
 
     # orders and trade to trigger first margin account balance
     order_profile_dict = [
