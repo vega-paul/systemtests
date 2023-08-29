@@ -965,9 +965,7 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     """
 
     enactTimeOffset = 45
-    _market = governMod.Market(
-        context, proposer, enactTimeOffset=enactTimeOffset, sla_submit=False
-    )
+    _market = governMod.Market(context, proposer, enactTimeOffset=enactTimeOffset, sla_submit=False)
     _market.propose(proposer, state="Passed")
 
     expected_auction_start = _market.closing_time
