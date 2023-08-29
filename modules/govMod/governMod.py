@@ -3197,8 +3197,14 @@ def pool_np_proposals(context, profile, a_sync=False):
     return props
 
 
-def propose_market_open_state(context, proposer, closeTimeOffset=15, enactTimeOffset=20):
-    _market = Market(context, proposer=proposer, closeTimeOffset=closeTimeOffset, enactTimeOffset=enactTimeOffset)
+def propose_market_open_state(context, proposer, closeTimeOffset=15, enactTimeOffset=20, submit_liquidity=False):
+    _market = Market(
+        context,
+        proposer=proposer,
+        closeTimeOffset=closeTimeOffset,
+        enactTimeOffset=enactTimeOffset,
+        sla_submit=submit_liquidity,
+    )
     ref = utils.stringRand(10)
 
     expected_state = "Open"
