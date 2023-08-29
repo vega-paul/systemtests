@@ -22,9 +22,8 @@ def test_open_auction_liquidity_provider_increase_commitment(test_auction_market
     """
     _market = request.getfixturevalue(test_auction_market)
     _traders = request.getfixturevalue(all_traders)
-    # global lp_trader
-    lp_trader = settings.context[settings.sla_party][0]
 
+    lp_trader = settings.context[settings.sla_party][0]
     trader1 = _traders[1]
     trader2 = _traders[2]
     logging.info(f"{lp_trader=} {trader1=} {trader2=}")
@@ -40,7 +39,6 @@ def test_open_auction_liquidity_provider_increase_commitment(test_auction_market
     assert len(lp_data) > 0, "pre test condition, expected lp commitment"
     default_lp_commitment = lp_data[0]["node"]["commitmentAmount"]
 
-    # (0044-LIME-050)
     delta = astsMod.scale_to_asset_decimal_places(asset_id, 100)
     increase_commitment = Decimal(default_lp_commitment) + delta
     lp.amend_provision(commit_amount=increase_commitment, fee=0.15)
