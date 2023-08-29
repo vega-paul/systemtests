@@ -540,7 +540,7 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
     # Need a longer epoch length to ensure the
     # ACCOUNT_TYPE_LP_LIQUIDITY_FEES is not distributed before checkpoint restore
     context = settings.get_context()
-    utils.reset_epoch(context, "30s")
+    utils.reset_epoch(context, "45s")
     start_epoch = networkMod.getEpochData().epoch.seq
     logging.info(f"start_epoch {start_epoch=}")
 
@@ -575,7 +575,7 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
     post_restore_lp_general_acct_balance = accountsMod.get_balances([lp1_trader], asset=asset)
 
     current_epoch = networkMod.getEpochData().epoch.seq
-    assert start_epoch == current_epoch, f"expected restore to happen in same epoch: st {start_epoch}, current {current_epoch}"
+    assert start_epoch == current_epoch, f"expected restore to happen in same epoch: {start_epoch=}, {current_epoch=}"
 
     assert post_restore_agg_lp_fees_acct_balance[0] == 0
     assert post_restore_lp_general_acct_balance[0] == expected_general_account_balance
