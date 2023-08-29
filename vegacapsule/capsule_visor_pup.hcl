@@ -59,7 +59,7 @@ EOT
     }
 
     docker_service "postgres-1" {
-      image = "vegaprotocol/timescaledb:2.8.0-pg14"
+      image = "vegaprotocol/timescaledb:2.8.0-pg14-patch2"
       cmd = "postgres"
       args = ["-c", "max_connections=101",
               "-c", "timescaledb.telemetry_level=off",
@@ -67,9 +67,9 @@ EOT
               ]
 
       env = {
-        POSTGRES_USER="vega"
-        POSTGRES_PASSWORD="vega"
-        POSTGRES_DBS="vega0,vega1,vega2,vega3,vega4,vega5,vega6,vega7,vega8,vega9,vega10,vega11,vega12"
+        VEGA_POSTGRES_USER="vega"
+        VEGA_POSTGRES_PASSWORD="vega"
+        VEGA_POSTGRES_DBS="vega0,vega1,vega2,vega3,vega4,vega5,vega6,vega7,vega8,vega9,vega10,vega11,vega12"
       }
       static_port {
         value = 5532

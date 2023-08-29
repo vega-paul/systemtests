@@ -39,7 +39,7 @@ EOT
 
   pre_start {
     docker_service "postgres-1" {
-      image = "vegaprotocol/timescaledb:2.8.0-pg14"
+      image = "vegaprotocoltimescaledb:2.8.0-pg14-patch2"
       cmd = "postgres"
       args = [
         // We want to log all the queries executed on the postgresql
@@ -47,9 +47,9 @@ EOT
         "-c", "log_destination=stderr",
       ]
       env = {
-        POSTGRES_USER="vega"
-        POSTGRES_PASSWORD="vega"
-        POSTGRES_DBS="vega,vega0,vega11,vega12,vega13,vega14,vega15,vega16,vega17,vega18,vega19"
+        VEGA_POSTGRES_USER="vega"
+        VEGA_POSTGRES_PASSWORD="vega"
+        VEGA_POSTGRES_DBS="vega,vega0,vega11,vega12,vega13,vega14,vega15,vega16,vega17,vega18,vega19"
       }
       static_port {
         value = 5532
