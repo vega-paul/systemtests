@@ -10,6 +10,7 @@ import requests
 
 import pytest
 import subprocess
+from modules.acctsMod import accountsMod
 
 from modules.vegacapsule.vega_commands import vega_tools_snapshot, vega_datanode_last_block
 from modules.networkMod import networkMod
@@ -21,6 +22,7 @@ from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.vegacapsule.network import Network
 from modules.oraclesMod import oracleMod
+import settings
 from tests.chain_events import erc20_chain_events_test
 import vega.commands.v1.transaction_pb2 as transaction_proto
 
@@ -511,3 +513,70 @@ def test_snapshot_market_with_ethereum_oracle_data_sources(context, new_node_gen
 
     # check new node is still in consensus
     network_node.wait_until_ready()
+
+
+@pytest.mark.parametrize(
+    "test_market, all_traders",
+    [
+        ("market_object", "traders"),
+    ],
+)
+@pytest.mark.full
+def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request):
+    """
+    Each market's aggregate LP fee accounts must be included in the checkpoint and
+    where the network is restored, the aggregate LP fee account balance will be
+    transferred to the LP's general account. (0044-LIME-034)
+    """
+    _market = request.getfixturevalue(test_market)
+    _traders = request.getfixturevalue(all_traders)
+
+    lp1_trader = settings.context[settings.sla_party][0]
+    trader1 = _traders[1]
+    trader2 = _traders[2]
+    logging.info(f"{lp1_trader=} {trader1=} {trader2=}")
+    asset = _market.proposal.assetId
+
+    # Need a longer epoch length to ensure the
+    # ACCOUNT_TYPE_LP_LIQUIDITY_FEES is not distributed before checkpoint restore
+    context = settings.get_context()
+    utils.reset_epoch(context, "30s")
+    start_epoch = networkMod.getEpochData().epoch.seq
+    logging.info(f"start_epoch {start_epoch=}")
+
+    # cross orders to generate lp fees
+    cross_orders_profile_dict = [
+        {"market": _market.id, "size": 1, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
+        {"market": _market.id, "size": 1, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
+    ]
+
+    cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_profile_dict)
+    for order in cross_orders_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
+
+    # get account balances before checkpoint
+    pre_restore_agg_lp_fees_acct_balance = accountsMod.get_balances([lp1_trader], "Aggregate_LPFees", asset=asset)
+    pre_restore_lp_general_acct_balance = accountsMod.get_balances([lp1_trader], asset=asset)
+    pre_restore_lp_bond_acct_balance = accountsMod.get_balances([lp1_trader], "Bond", asset=asset)
+    pre_restore_lp_margin_acct_balance = accountsMod.get_balances([lp1_trader], "Margin", asset=asset)
+    expected_general_account_balance = (
+        pre_restore_agg_lp_fees_acct_balance[0]
+        + pre_restore_lp_general_acct_balance[0]
+        + pre_restore_lp_bond_acct_balance[0]
+        + pre_restore_lp_margin_acct_balance[0]
+    )
+    # Need to have funds in this account
+    # After checkpoint it will be transferred to general account
+    assert pre_restore_agg_lp_fees_acct_balance[0] > 0
+
+    network.Network.restart_network_from_checkpoint()
+
+    post_restore_agg_lp_fees_acct_balance = accountsMod.get_balances([lp1_trader], "Aggregate_LPFees", asset=asset)
+    post_restore_lp_general_acct_balance = accountsMod.get_balances([lp1_trader], asset=asset)
+
+    current_epoch = networkMod.getEpochData().epoch.seq
+    assert start_epoch == current_epoch, f"expected restore to happen in same epoch: st {start_epoch}, current {current_epoch}"
+
+    assert post_restore_agg_lp_fees_acct_balance[0] == 0
+    assert post_restore_lp_general_acct_balance[0] == expected_general_account_balance
+
