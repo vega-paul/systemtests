@@ -302,3 +302,4 @@
 - [2540](https://github.com/vegaprotocol/system-tests/pull/2540) - Ethereum oracle test for market governance `0028-GOVE-152` and `0028-GOVE-153`
 - [2325](https://github.com/vegaprotocol/system-tests/issues/2325) - Support for SLA default market
 - [2438](https://github.com/vegaprotocol/system-tests/issues/2438) - Successor market governance transfer AC `0028-GOVE-093`.
+- [2470](https://github.com/vegaprotocol/system-tests/pull/2470) - add SLA test `0044-LIME-033`
