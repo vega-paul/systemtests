@@ -1356,7 +1356,6 @@ def test_PosCloseNoCollateral(
     assert ov == 0, f"Expected Open Vol: {ov}"
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 def test_margin_fees_change(context, market):
     """
