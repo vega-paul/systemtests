@@ -17,7 +17,7 @@ from modules.oraclesMod import oracleMod
 from modules.orderMod import ordersMod
 from modules.rewardMod import rewardMod
 from modules.transferMod import transferMod
-from modules.utils import utils
+from modules.utils import utils, tendermint
 from modules.vegacapsule import network
 from modules.walletMod import walletsMod
 from settings import VEGA_POOL_ADDR, GLOBAL_REWARDS_ACCOUNT_NUMBER
@@ -58,6 +58,40 @@ def test_restart_from_checkpoint_basic():
     utils.pause_until_new_epoch()
 
 
+def assert_checkpoint_duration(interval):
+    """
+    Use the data node api for checkpoints to scrape the block heights of the last two checkpoints and checks
+    the difference in time by asking tendermint.
+    """
+    checkpoints = networkMod.get_api_core_checkpoints()
+    assert (
+        len(checkpoints) > 1
+    ), f"expected data node to tell use about the two new checkpoints, it didn't: {checkpoints}"
+
+    # now ask tendermint for those block times (note checkpoints are returned newest first)
+    checkpoint_block1 = checkpoints[1]["atBlock"]
+    checkpoint_block2 = checkpoints[0]["atBlock"]
+    checkpoint_time1 = utils.vega_time_to_timestamp(tendermint.block_time(checkpoint_block1))
+    checkpoint_time2 = utils.vega_time_to_timestamp(tendermint.block_time(checkpoint_block2))
+
+    # also get the block time of the block *before* the second checkpoint, this should be before
+    # the expected next checkpoint time
+    block_before = int(checkpoints[0]["atBlock"]) - 1
+    block_before_time = utils.vega_time_to_timestamp(tendermint.block_time(block_before))
+
+    # time we expect the next checkpoint to be given the time of the previous
+    expected_at = checkpoint_time1 + interval
+
+    logging.info(
+        f"checkpoint1 block: {checkpoint_block1}, checkpoint2 block {checkpoint_block2}, expected_at: {expected_at}"
+    )
+    logging.info(
+        f"checkpoint1 time: {checkpoint_time1}, before_block time: {block_before_time}, checkpoint2 time: {checkpoint_time2}"
+    )
+    assert checkpoint_time2 >= expected_at, f"checkpoint too soon: {checkpoint_time2} not >= {expected_at}"
+    assert block_before_time < expected_at, f"checkpoint too late: {block_before_time} not < {expected_at}"
+
+
 def test_checkpoint_frequency_set_in_net_params(context):
     """
     Checkpoints are created every networkMod.checkpoint.timeElapsedBetweenCheckpoints period of time passes.
@@ -65,17 +99,16 @@ def test_checkpoint_frequency_set_in_net_params(context):
     """
     if not governMod.network_param_equals("network.checkpoint.timeElapsedBetweenCheckpoints", "10s"):
         governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "10s")
-    lnlMod.wait_for_new_checkpoint(timeout=12)
-    start = time.time()
+
+    # wait for two new checkpoints files to appear
     lnlMod.wait_for_new_checkpoint()
-    end = time.time()
-    assert round(end - start) in range(10, 13)  # Check the period is approx correct. Some variance due to block times.
+    lnlMod.wait_for_new_checkpoint()
+    assert_checkpoint_duration(10)
+
     governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "5s")
-    lnlMod.wait_for_new_checkpoint(timeout=7)
-    start = time.time()
     lnlMod.wait_for_new_checkpoint()
-    end = time.time()
-    assert round(end - start) in range(5, 8)  # Check the period is approx correct. Some variance due to block times.
+    lnlMod.wait_for_new_checkpoint()
+    assert_checkpoint_duration(5)
 
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
