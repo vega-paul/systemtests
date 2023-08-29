@@ -540,7 +540,7 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
     # Need a longer epoch length to ensure the
     # ACCOUNT_TYPE_LP_LIQUIDITY_FEES is not distributed before checkpoint restore
     context = settings.get_context()
-    utils.reset_epoch(context, "45s")
+    utils.reset_epoch(context, "2m")
     start_epoch = networkMod.getEpochData().epoch.seq
     logging.info(f"start_epoch {start_epoch=}")
 
