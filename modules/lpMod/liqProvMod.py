@@ -24,14 +24,23 @@ from settings import peggOrdRef, INVALID_TEST_ASSET_ID, sla_default_commitment, 
 
 class LiquidityProvider:
     def __init__(
-        self, asset_id, market_id=None, trader=None, commit_amount=None, fee=None, ref=None, already_scaled=False
+        self,
+        market_id=None,
+        asset_id=None,
+        sla_provider=None,
+        commit_amount=None,
+        fee=0.3,
+        ref=None,
+        already_scaled=False,
     ):
         self._api = apiMod.get_api()
         self.market_id = market_id
         self.commit_amount = commit_amount
         self.fee = str(fee)
         self.ref = ref
-
+        self.asset_id = asset_id
+        self.sla_provider = sla_provider
+        self.already_scaled = already_scaled
         self._new_prov_wallet_response = None
         self._amend_prov_wallet_response = None
         self._context = get_context()
@@ -115,8 +124,17 @@ class LiquidityProvider:
             logging.info(f"LP API returns empty response - no data to log")
 
     def _build_request(self, request_template):
-        request_template.market_id = self.marketId
-        request_template.commitment_amount = self.commit_amount
+        assert self.market_id is not None
+        request_template.market_id = self.market_id
+        if self.asset_id is None:
+            market_details = marketsTrading.get_market(marketId=self.market_id)
+            self.asset_id = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+        if self.commit_amount is None:
+            self.commit_amount = settings.sla_default_commitment
+        self.raw_commit_amount = self.commit_amount
+        if not self.already_scaled:
+            self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.raw_commit_amount)
+        request_template.commitment_amount = str(self.commit_amount)
         request_template.fee = self.fee
 
         if self.ref is None:
@@ -180,8 +198,8 @@ class LiquidityProvider:
         logging.info(f"New liquidity provision response is: {self.new_prov_wallet_response=} ")
         walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
 
-    def cancel_provision(self, error_msg=None):
-        logging.info(f"Cancel liquidity provision {self.market_id=} {self.sla_provider=}")
+    def cancel_provision(self, cancel_orders, error_msg=None):
+        logging.info(f"Cancel liquidity provision {self.market_id=} {self.sla_provider=} {cancel_orders=}")
 
         submission = cmd.LiquidityProvisionCancellation(market_id=self.market_id)
         req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
@@ -226,8 +244,10 @@ class LiquidityProvider:
         for lp_nodes in lps:
             lp = lp_nodes["node"]
             lp_trader = utils.inverse_trader_lookup(self._context, lp["partyId"])
-            self.LiqProvisionCancellation(self._context, lp_trader, marketId=self.marketId)
-        return default_lp
+            self.LiqProvisionCancellation(self._context, lp_trader, marketId=self.market_id)
+            # cancel LPs orders
+            ordersMod.cancel_traders_orders(settings.context, [lp_trader])
+        return
 
     def get_lps_by_market_trader(self, live=True, expected_count=0, max_wait=5):
         return self._get_lps(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
@@ -239,13 +259,30 @@ class LiquidityProvider:
         except KeyError or IndexError:
             return []
 
-    def get_lp_orders_by_market(self, live=True, expected_count=0, max_wait=5):
-        return self._get_lp_orders(LPOrdersFilter.MARKET, live, expected_count, max_wait)
+    def get_lps_by_market(self, live=True, expected_count=0, max_wait=5):
+        return self._get_lps(LPOrdersFilter.MARKET, live, expected_count, max_wait)
 
-    def submit_sla(self):
-        logging.info(f"Proposal Enacted - submitting liquidity provision {self.commit_amount=} {self.trader=}")
-        self.new_provision()
-        assert self.get_lp_orders_by_market_reference()["status"] == "STATUS_ACTIVE"
+    def submit_sla(
+        self, submit_orders=True, buy_price=None, sell_price=None, order_size=None, error_msg=None, already_scaled=False
+    ):
+        logging.info(f"[{type(self).__name__.upper()}] SLA setup...")
+
+        self.new_provision(error_msg)
+        if error_msg is not None:
+            assert self.get_lps_by_market_reference()["status"] == "STATUS_ACTIVE"
+
+        if not submit_orders:
+            return
+
+        if order_size is None:
+            total_order_size = self.raw_commit_amount
+        else:
+            total_order_size = order_size
+        if not already_scaled:
+            total_order_size = marketsTrading.apply_position_precision(self.market_id, size=total_order_size)
+
+        buy_price = 1 if buy_price is None else buy_price
+        sell_price = 10000 if sell_price is None else sell_price
 
         # use un scaled commitment
         if not already_scaled:
