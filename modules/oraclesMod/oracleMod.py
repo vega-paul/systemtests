@@ -694,4 +694,4 @@ def assert_chain_event_exists(validator_pub_key=None, initial_block_height=None)
             return
         time.sleep(0.5)
 
-    assert False, f"unable to find a chain event for {node['pubKey']} since {initial_block_height}"
+    assert False, f"unable to find a chain event for {validator_pub_key} since {initial_block_height}"
