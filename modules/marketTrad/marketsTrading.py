@@ -100,6 +100,27 @@ def WaitMarkPriceUpdate(marketId, markPriceupdt):  # used in obsolete tests only
         return None
 
 
+def wait_for_lp_fee_share(marketId, lp_trader=None):
+    assert lp_trader is not None
+    lp_partyId = settings.get_context()["pubkeys"][lp_trader]
+    start = time.time()
+    max_wait = 20
+    while time.time() - start <= max_wait:
+        request = trd_v2.ListLatestMarketDataResponse()
+        response = api.grpc_stub_trd_data_v2.ListLatestMarketData(request)
+        if response:
+            jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+            logging.info(f"market data payload {jsons=}")
+            for i in range(0, len(jsons["marketsData"])):
+                if jsons["marketsData"][i]["market"] == marketId:
+                    for j in range(0, len(jsons["marketsData"][i]["liquidityProviderFeeShare"])):
+                        if jsons["marketsData"][i]["liquidityProviderFeeShare"][j]["party"] == lp_partyId:
+                            return True
+        time.sleep(1)
+
+    return False
+
+
 def WaitTradeByOrderId(order_id, wait=5):
     now = time.time()
     trade = None
