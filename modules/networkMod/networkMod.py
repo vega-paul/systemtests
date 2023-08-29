@@ -770,6 +770,23 @@ def get_api_core_snapshots():
     return snapshots
 
 
+def get_api_core_checkpoints():
+    try:
+        request = api.trd_v2.ListCheckpointsRequest()
+        response = api.grpc_stub_trd_data_v2.ListCheckpoints(request)
+    except grpc.RpcError as e:
+        if e.code() == api.grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    assert response is not None
+
+    checkpoints = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.checkpoints.edges]
+    return checkpoints
+
+
 def get_parties_stake(partyId=None):
     try:
         if partyId is not None:
