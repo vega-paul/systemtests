@@ -579,4 +579,3 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
 
     assert post_restore_agg_lp_fees_acct_balance[0] == 0
     assert post_restore_lp_general_acct_balance[0] == expected_general_account_balance
-
