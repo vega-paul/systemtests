@@ -687,6 +687,16 @@ accTypeDict = {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_NETWORK_TREASURY,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_NETWORK_TREASURY),
     },
+    # Network controlled liquidity provider's account, per market, to hold accrued liquidity fees
+    "Aggregate_LPFees": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_LP_LIQUIDITY_FEES,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_LP_LIQUIDITY_FEES),
+    },
+    # Network controlled liquidity fees bonus distribution account, per market
+    "Bonus": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_LIQUIDITY_FEES_BONUS_DISTRIBUTION,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_LIQUIDITY_FEES_BONUS_DISTRIBUTION),
+    },
 }
 
 txferTypeDict = {
