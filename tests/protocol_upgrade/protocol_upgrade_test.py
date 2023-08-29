@@ -2183,12 +2183,12 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(test_market, all_t
     logging.info(f"start_epoch {start_epoch=}")
 
     # create trades to generate fee
-    cross_orders_with_lp_profile_dict = [
+    cross_orders_dict = [
         {"market": market_id, "size": 1, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
         {"market": market_id, "size": 1, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
     ]
-    cross_orders_with_lp_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_with_lp_profile_dict)
-    for order in cross_orders_with_lp_submitted:
+    cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_dict)
+    for order in cross_orders_submitted:
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
     # get account balances before PUP
