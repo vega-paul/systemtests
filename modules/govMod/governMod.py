@@ -262,7 +262,7 @@ class Proposal:
 
         if no_vote:
             return
-        if state in ["Enacted", "Passed", "Declined", "Rejected"]:
+        if state in ["Enacted", "Passed", "Declined", "Rejected", "Failed"]:
             # move reqd_event_state to end state
             self.reqd_event_state = utils.proposalStateDict[reqd_state].get("Name")
             logging.info(f"Proposal process will continue until required state {self.reqd_event_state} is found")
@@ -302,7 +302,10 @@ class Proposal:
                 voter_profile = [voter_profile] if type(voter_profile) != list else voter_profile
                 for voter in voter_profile:
                     self.log_balance(voter)
-                raise AssertionError(error_message)
+                if proposal_exception_expected:
+                    logging.info(error_message)
+                else:
+                    raise AssertionError(error_message)
 
         else:
             raise AssertionError(f"Unknown required proposal state supplied {state}")
@@ -603,6 +606,8 @@ class Proposal:
             self.error_details = event.get("proposal").get("errorDetails")
         elif state == "STATE_DECLINED":
             self.declined_reason = event["proposal"]["reason"]
+        elif state == "STATE_FAILED":
+            self.error_details = event.get("proposal").get("errorDetails")
 
 
 def just_submit_vote(context, id, voter, vote_yn):
@@ -1579,6 +1584,8 @@ class Market(Proposal):
         self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
         self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
         self.sla_competition_factor = sla_competition_factor
+        self.perp = None
+        self.fut = None
 
         # if datasources supplied use both of them and bind
         if data_sources is not None:
@@ -1651,8 +1658,13 @@ class Market(Proposal):
                 term_spec=self.term_spec,
                 binding_spec=self.binding_spec,
             )
-        else:
+        elif self.product == "Perpetual":
             self.fut = None
+            self.perp = create_perpetual_product(
+                self.assetId,
+                self.ins_quote,
+            )
+
         self.rationale_title = rationale_title
         self.rationale_description = rationale_description
 
@@ -1725,7 +1737,9 @@ class Market(Proposal):
             terms=gov.ProposalTerms(
                 new_market=gov.NewMarket(
                     changes=gov.NewMarketConfiguration(
-                        instrument=gov.InstrumentConfiguration(code=self.ins_code, name=self.ins_name, future=self.fut),
+                        instrument=gov.InstrumentConfiguration(
+                            code=self.ins_code, name=self.ins_name, future=self.fut, perpetual=self.perp
+                        ),
                         log_normal=mrkt.LogNormalRiskModel(
                             risk_aversion_parameter=self.rmod_ravp,
                             tau=self.rmod_tau,
@@ -1762,6 +1776,19 @@ class Market(Proposal):
             commit_amount=commitment_amount,
             fee=sla_fee,
         ).submit_sla()
+
+# Rename this later once we rename Market(Proposal) into MarketProposal(Propsal)
+class BaseMarket:
+    @classmethod
+    def from_proposal(cls, proposal):
+        """Returns a market from a proposal"""
+        market = cls()
+        market.proposal = proposal
+        return market
+
+    @property
+    def id(self):
+        return self.proposal.id
 
 
 class BaseAssetProposal(Proposal):
@@ -2517,6 +2544,28 @@ def create_future_product(context, f_asset, ins_quote, settl_spec, term_spec, bi
     return fut
 
 
+def create_perpetual_product(f_asset, ins_quote):
+    # TODO needs to be configurable somehow if a test needs non-defaults
+    data_sources = oracleMod.DataSource().default_perpetual()
+
+    binding_spec = mrkt.DataSourceSpecToPerpetualBinding(
+        settlement_data_property=data_sources.settle_key_name,
+        settlement_schedule_property=data_sources.term_key_name,
+    )
+    perp = gov.PerpetualProduct(
+        settlement_asset=f_asset,
+        quote_name=ins_quote,
+        margin_funding_factor="0",
+        clamp_lower_bound="0",
+        clamp_upper_bound="0",
+        interest_rate="0",
+        data_source_spec_binding=binding_spec,
+        data_source_spec_for_settlement_data=data_sources.settle_spec,
+        data_source_spec_for_settlement_schedule=data_sources.settlement_schedule_spec,
+    )
+    return perp
+
+
 def update_future_product(context, ins_quote, settl_spec, term_spec, binding_spec):
     try:
         fut = gov.UpdateFutureProduct(
@@ -2987,6 +3036,12 @@ def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=PROP
     return _market.wallet_response
 
 
+def just_propose_state(market_id, proposer, update_type, settle_price, **kwargs):
+    _proposal_state = UpdateMarketStateProposal(market_id, update_type=update_type, settle_price=settle_price, **kwargs)
+    _proposal_state.propose(proposer, **kwargs)
+    return _proposal_state.event
+
+
 def get_proposals():
     try:
         request = api.trd_v2.ListGovernanceDataRequest()
@@ -3021,6 +3076,13 @@ def market(
     logging.info(f"Create [Market] - {marketKey} - force new {create_new}")
 
     state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
+
+    # check if market is in a resettable state (not closed/suspended) - if so force create new
+
+    if marketKey in context:
+        current_state = marketsTrading.get_market_state(context[marketKey])
+        create_new = True if not any(map(current_state.__contains__, ["AUCTION", "CONTINUOUS"])) else create_new
+
     if not marketKey in context or create_new:
         if not asset_to_use in context:
             logging.info(f"Create [Market] - No existing asset {asset_to_use}")
@@ -3128,8 +3190,14 @@ def pool_np_proposals(context, profile, a_sync=False):
     return props
 
 
-def propose_market_open_state(context, proposer, closeTimeOffset=15, enactTimeOffset=20):
-    _market = Market(context, proposer=proposer, closeTimeOffset=closeTimeOffset, enactTimeOffset=enactTimeOffset)
+def propose_market_open_state(context, proposer, closeTimeOffset=15, enactTimeOffset=20, submit_liquidity=False):
+    _market = Market(
+        context,
+        proposer=proposer,
+        closeTimeOffset=closeTimeOffset,
+        enactTimeOffset=enactTimeOffset,
+        sla_submit=submit_liquidity,
+    )
     ref = utils.stringRand(10)
 
     expected_state = "Open"
@@ -3297,27 +3365,29 @@ class UpdateMarketStateProposal(Proposal):
         submit_price=True,
         closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
         enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
-        validTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        already_scaled=True,
+        **kwargs,
     ):
         super().__init__()
         self.context = settings.context
         self.closeTimeOffset = closeTimeOffSec
         self.enactTimeOffset = enactTimeOffSec
-        self.valTimeOffset = validTimeOffSec
         self.market_id = market_id
-        self.settle_price = str(settle_price)
+        self.settle_price = settle_price
         self.update_type = update_type
         self.submit_price = submit_price
+        self.already_scaled = already_scaled
 
     def generate_submission(self):
         logging.info(f"Generate submission for {self.update_type=} for {self.market_id=}")
         sub = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + self.closeTimeOffset,
+                enactment_timestamp=calendar.timegm(time.gmtime()) + self.enactTimeOffset,
                 update_market_state=gov.UpdateMarketState(
                     changes=gov.UpdateMarketStateConfiguration(
                         market_id=self.market_id,
                         update_type=settings.gov_market_state_update.get(self.update_type)["Val"],
-                        price=self.settle_price,
                     )
                 ),
             ),
@@ -3326,6 +3396,10 @@ class UpdateMarketStateProposal(Proposal):
                 description="Market State Update",
             ),
         )
-        if self.submit_price:
-            sub.terms.update_market_state.changes.price = self.settle_price
+        if self.submit_price and self.update_type == "Terminate":
+            if not self.already_scaled:
+                self.settle_price = marketsTrading.apply_market_precision(
+                    market=self.market_id, price=self.settle_price
+                )
+            sub.terms.update_market_state.changes.price = str(self.settle_price)
         return sub

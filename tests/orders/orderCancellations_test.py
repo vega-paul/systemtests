@@ -680,6 +680,7 @@ def test_ParkActivePeggedRefCancelled(context, order_param):
     time.sleep(3)
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.smoke
 def test_CancelGTCOrder(context, market):

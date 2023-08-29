@@ -968,6 +968,7 @@ def test_info_endpoint(context):
     assert info.get("commitHash") is not None, f"commitHash is null"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.rest
 def test_market_data_latest_endpoint(context, market_id=None):
@@ -1383,6 +1384,7 @@ def test_key_rotation_endpoint(context):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.rest
 @pytest.mark.stop_orders
@@ -1438,7 +1440,7 @@ def test_stop_order_endpoint(context, market, traders):
                 trigger_direction="TRIGGER_DIRECTION_RISES_ABOVE",
                 trigger_price=marketsTrading.apply_market_precision(market, 980),
                 status="Pending",
-                market_id=market_id,
+                market_id=market,
                 size=marketsTrading.apply_market_precision(market, 10),
                 price=marketsTrading.apply_market_precision(market, 1200),
                 side="Sell",
@@ -1463,7 +1465,7 @@ def test_stop_order_endpoint(context, market, traders):
                 trigger_direction="TRIGGER_DIRECTION_RISES_ABOVE",
                 trigger_price=marketsTrading.apply_market_precision(market, 980),
                 status="Pending",
-                market_id=market_id,
+                market_id=market,
                 size=marketsTrading.apply_market_precision(market, 10),
                 price=marketsTrading.apply_market_precision(market, 1200),
                 side="Sell",

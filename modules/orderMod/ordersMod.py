@@ -1898,9 +1898,6 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
     # ensure market exists on datanode
     marketsTrading.get_market(marketId)
 
-    # market data
-    logging.info(f"market data before price_orders_volume {marketsTrading.get_market_data(marketId=marketId)}")
-
     logging.info(f"Lets now create orders to price price and liquidity {marketId}")
     order_profile_dict = [
         {"market": marketId, "size": 5, "price": 1001, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
@@ -2438,25 +2435,6 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
     accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "Margin", context[asset_name], 0)
     logging.info(f"Insurance pool value now {insurance_pool_bal} for {market.id}")
     return market, insurance_pool_bal
-
-
-def wait_for_all_lp_status(context, market, status="STATUS_STOPPED", timeout=10):
-    """
-    Iterate over LP orders in market and ensure all match expected status
-    """
-    now = time.time()
-    while now + timeout > time.time():
-        found_diff_status = False
-        all_lp_for_market = liq_prov.GetLiqProvOrders(context, marketId=market)
-        for node in all_lp_for_market.get("liquidityProvisions").get("edges"):
-            if node.get("node").get("status") != status:
-                found_diff_status = True
-                break
-        if not found_diff_status:
-            # all match so lets return
-            return
-    raise AssertionError(f"Unable to confirm LP orders are all at {status=} {market=}")
-
 
 def assert_iceberg_order_fields(iceberg_order=None):
     assert int(iceberg_order["icebergOrder"].get("peakSize")) > 0, f"Iceberg order peakSize field not found"

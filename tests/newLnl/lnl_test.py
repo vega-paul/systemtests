@@ -17,7 +17,7 @@ from modules.oraclesMod import oracleMod
 from modules.orderMod import ordersMod
 from modules.rewardMod import rewardMod
 from modules.transferMod import transferMod
-from modules.utils import utils
+from modules.utils import utils, tendermint
 from modules.vegacapsule import network
 from modules.walletMod import walletsMod
 from settings import VEGA_POOL_ADDR, GLOBAL_REWARDS_ACCOUNT_NUMBER
@@ -58,6 +58,40 @@ def test_restart_from_checkpoint_basic():
     utils.pause_until_new_epoch()
 
 
+def assert_checkpoint_duration(interval):
+    """
+    Use the data node api for checkpoints to scrape the block heights of the last two checkpoints and checks
+    the difference in time by asking tendermint.
+    """
+    checkpoints = networkMod.get_api_core_checkpoints()
+    assert (
+        len(checkpoints) > 1
+    ), f"expected data node to tell use about the two new checkpoints, it didn't: {checkpoints}"
+
+    # now ask tendermint for those block times (note checkpoints are returned newest first)
+    checkpoint_block1 = checkpoints[1]["atBlock"]
+    checkpoint_block2 = checkpoints[0]["atBlock"]
+    checkpoint_time1 = utils.vega_time_to_timestamp(tendermint.block_time(checkpoint_block1))
+    checkpoint_time2 = utils.vega_time_to_timestamp(tendermint.block_time(checkpoint_block2))
+
+    # also get the block time of the block *before* the second checkpoint, this should be before
+    # the expected next checkpoint time
+    block_before = int(checkpoints[0]["atBlock"]) - 1
+    block_before_time = utils.vega_time_to_timestamp(tendermint.block_time(block_before))
+
+    # time we expect the next checkpoint to be given the time of the previous
+    expected_at = checkpoint_time1 + interval
+
+    logging.info(
+        f"checkpoint1 block: {checkpoint_block1}, checkpoint2 block {checkpoint_block2}, expected_at: {expected_at}"
+    )
+    logging.info(
+        f"checkpoint1 time: {checkpoint_time1}, before_block time: {block_before_time}, checkpoint2 time: {checkpoint_time2}"
+    )
+    assert checkpoint_time2 >= expected_at, f"checkpoint too soon: {checkpoint_time2} not >= {expected_at}"
+    assert block_before_time < expected_at, f"checkpoint too late: {block_before_time} not < {expected_at}"
+
+
 def test_checkpoint_frequency_set_in_net_params(context):
     """
     Checkpoints are created every networkMod.checkpoint.timeElapsedBetweenCheckpoints period of time passes.
@@ -65,19 +99,19 @@ def test_checkpoint_frequency_set_in_net_params(context):
     """
     if not governMod.network_param_equals("network.checkpoint.timeElapsedBetweenCheckpoints", "10s"):
         governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "10s")
-    lnlMod.wait_for_new_checkpoint(timeout=12)
-    start = time.time()
+
+    # wait for two new checkpoints files to appear
     lnlMod.wait_for_new_checkpoint()
-    end = time.time()
-    assert round(end - start) in range(10, 13)  # Check the period is approx correct. Some variance due to block times.
+    lnlMod.wait_for_new_checkpoint()
+    assert_checkpoint_duration(10)
+
     governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "5s")
-    lnlMod.wait_for_new_checkpoint(timeout=7)
-    start = time.time()
     lnlMod.wait_for_new_checkpoint()
-    end = time.time()
-    assert round(end - start) in range(5, 8)  # Check the period is approx correct. Some variance due to block times.
+    lnlMod.wait_for_new_checkpoint()
+    assert_checkpoint_duration(5)
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 def test_accepted_non_enacted_market_restored(
     context,
     proposer,
@@ -157,6 +191,7 @@ def test_accepted_non_enacted_market_restored(
     assert market_after["state"] == "STATE_PENDING"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 def test_restored_pending_market_can_leave_pending(
     context,
     proposer,
@@ -664,6 +699,7 @@ def test_treasury_account_balances_restored_after_network_restart(context):
     assert after_restart_account_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
     """
     Enacted, listed ERC20 asset is remembered in checkpoint (0073-LIMN-023)
@@ -904,6 +940,7 @@ def test_nodes_agree_on_hash():
     assert all_done, f"Did not find expected checkpoints in all nodes. Check logs for details."
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.insurance_fund
 @pytest.mark.parametrize("settled", [True, False])
 def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(context, proposer, asset, traders, settled):
@@ -1076,6 +1113,7 @@ def adjust_accounts_for_post_checkpoint(expected_prop_accounts):
         expected_prop_accounts.remove(acc)
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     """
     (0073-LIMN-050) Submit the trading terminated transaction and settlement date transaction as set out in the proposal and observe the final settlement cashflows for the parties with positions.
@@ -1153,6 +1191,7 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.insurance_fund
 def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     """
@@ -1395,6 +1434,7 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     Enacted and active recurring governance transfers must be included in LNL banking checkpoint and resume after
     the checkpoint restore.(0028-GOVE-105)
 
+    Recurring transfer
     Active or dormant governance transfer (one-off or recurring) must be included in checkpoint and where the network
     is down during the proposed delivery time, the transfer will occur as soon as the network is available. For
     recurring transfers the transfers spanning the restore will continue until the end epoch. (0028-GOVE-103)
@@ -1403,18 +1443,6 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     # setup three reward assets - deposited
 
     destination_accounts, assets = rewardMod.setup_treasury_data(count=3)
-
-    # active one-off - will attempt delivery during restart
-    _transfer_one_off = governMod.GovernanceTransfer(
-        transfer_type="All_Or_Nothing",
-        amount=0.1,
-        transfer_deliver_on=int(time.time() + 70),
-        source_type="Reward",
-        destination_type="General",
-        destination=destination_accounts[0],
-        asset_id=assets[0],
-    )
-    _transfer_one_off.propose(proposer)
 
     # active recurring
     _transfer_recurr = governMod.GovernanceTransfer(
@@ -1444,7 +1472,6 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     _transfer_recurr_dormant.propose(proposer)
     number_of_epochs2 = (_transfer_recurr_dormant.end_offset - _transfer_recurr_dormant.start_offset) + 1
 
-    _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
     _transfer_recurr.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
     _transfer_recurr_dormant.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
 
@@ -1477,6 +1504,46 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
         number_of_epochs2 * _transfer_recurr_dormant.calc_transfer_amount
     )
 
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9148")
+@pytest.mark.gov_transfers
+def test_governance_oneoff_transfer_network_resume(context, proposer):
+    """
+    One-off transfer
+    Active or dormant governance transfer (one-off or recurring) must be included in checkpoint and where the network
+    is down during the proposed delivery time, the transfer will occur as soon as the network is available. For
+    recurring transfers the transfers spanning the restore will continue until the end epoch. (0028-GOVE-103)
+    """
+
+    # setup  reward assets - deposited
+
+    destination_accounts, assets = rewardMod.setup_treasury_data(count=1)
+
+    # active one-off - will attempt delivery during restart
+    deliver_at = int(time.time() + 25)
+    _transfer_one_off = governMod.GovernanceTransfer(
+        transfer_type="All_Or_Nothing",
+        amount=0.1,
+        transfer_deliver_on=deliver_at,
+        source_type="Reward",
+        destination_type="General",
+        destination=destination_accounts[0],
+        asset_id=assets[0],
+    )
+    _transfer_one_off.propose(proposer)
+
+    _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_PENDING")
+
+    checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
+    # wait just enouch time so that deliver_on is during checkpoint restart
+    while (deliver_at - 4) > int(time.time()):
+        time.sleep(0.2)
+
+    assert deliver_at > int(time.time()), "Test prerequisite not met"
+    network.Network.start_network_from_checkpoint(checkpoint_file)
+    assert time.time() > deliver_at, "Test prerequisite not met"
+
+    # confirm balances received
     _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_DONE", vote_count=0)
     post_source_balance = _transfer_one_off.get_source_account_balance()
     post_destination_balance = _transfer_one_off.get_destination_account_balance()

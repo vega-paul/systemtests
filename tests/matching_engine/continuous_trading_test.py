@@ -643,7 +643,7 @@ def test_LimitOrderWashTrades(
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_UncrossBookOnExitAuction(context, market, marketId, traders):
+def test_UncrossBookOnExitAuction(context, market, marketId, new_traders):
     """
     0068-MATC-029
     When a market market exits an auction:
@@ -656,27 +656,27 @@ def test_UncrossBookOnExitAuction(context, market, marketId, traders):
         market=marketId,
         side="Buy",
         price=970,
-        trader=traders[2],
+        trader=new_traders[2],
         tforce="GTC",
     )
 
     gtt_order_match, gtt_mach_id = ordersMod.limit_order_submit(
-        context, market=marketId, side="Buy", price=980, trader=traders[2], tforce="GTT", expireInSecs=120
+        context, market=marketId, side="Buy", price=980, trader=new_traders[2], tforce="GTT", expireInSecs=120
     )
 
     gtc_order_match, gtc_mach_id = ordersMod.limit_order_submit(
-        context, market=marketId, side="Sell", price=970, trader=traders[3], tforce="GTC"
+        context, market=marketId, side="Sell", price=970, trader=new_traders[3], tforce="GTC"
     )
 
     gtt_order, gtt_id = ordersMod.limit_order_submit(
-        context, market=marketId, side="Sell", price=980, trader=traders[3], tforce="GTC"
+        context, market=marketId, side="Sell", price=980, trader=new_traders[3], tforce="GTC"
     )
 
     marketsTrading.market_check(marketId)
     assert ordersMod.find_and_verify_order_event(
         context,
         market=marketId,
-        trader=traders[2],
+        trader=new_traders[2],
         side="Sell",
         status="Filled",
         ordRef=gtc_order_match,
@@ -687,7 +687,7 @@ def test_UncrossBookOnExitAuction(context, market, marketId, traders):
     assert ordersMod.find_and_verify_order_event(
         context,
         market=marketId,
-        trader=traders[2],
+        trader=new_traders[2],
         side="Buy",
         status="Filled",
         ordRef=gtt_order_match,
@@ -1278,22 +1278,22 @@ def test_amend_tif_persistent_orders_in_trading(context, market, marketId, trade
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.matching_engine
-def test_update_cancelled_orders_rejected_trading(context, market, marketId, traders):
+def test_update_cancelled_orders_rejected_trading(context, market, marketId, new_traders):
     """
     0068-MATC-037, 0004-AMND-017, 0004-AMND-018, 0004-AMND-019
     An update to an order that is not ACTIVE or PARKED (Stopped, Cancelled, Expired, Filled) will be rejected
     """
     ordersMod.limit_order_submit(
-        context, market=marketId, side="Buy", price=960, trader=traders[1], tforce="GFN", confirm_order=True
+        context, market=marketId, side="Buy", price=960, trader=new_traders[1], tforce="GFN", confirm_order=True
     )
     limit_filled_a, lm_fl_a_id = ordersMod.limit_order_submit(
-        context, market=marketId, side="Sell", price=960, trader=traders[3], tforce="GFN"
+        context, market=marketId, side="Sell", price=960, trader=new_traders[3], tforce="GFN"
     )
 
     limit_filled = ordersMod.find_and_verify_order_event(
         context,
         market=marketId,
-        trader=traders[1],
+        trader=new_traders[1],
         side="Sell",
         status="Filled",
         ordRef=limit_filled_a,
@@ -1302,13 +1302,13 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId, tra
     )
 
     limit_expired_ref, lm_ex_id = ordersMod.limit_order_submit(
-        context, market=marketId, side="Sell", price=960, trader=traders[1], tforce="GTT", expireInSecs=5
+        context, market=marketId, side="Sell", price=960, trader=new_traders[1], tforce="GTT", expireInSecs=5
     )
 
     limit_expired = ordersMod.find_and_verify_order_event(
         context,
         market=marketId,
-        trader=traders[1],
+        trader=new_traders[1],
         side="Sell",
         status="Expired",
         ordRef=limit_expired_ref,
@@ -1317,14 +1317,14 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId, tra
     )
 
     cancel_ref, cancel_id = ordersMod.limit_order_submit(
-        context, market=marketId, side="Buy", price=900, trader=traders[3], tforce="GTC", confirm_order=True
+        context, market=marketId, side="Buy", price=900, trader=new_traders[3], tforce="GTC", confirm_order=True
     )
 
-    ordersMod.cancel_order(context, marketId, traders[3], cancel_id)
+    ordersMod.cancel_order(context, marketId, new_traders[3], cancel_id)
     profile_dict = [
         {
             "market": marketId,
-            "trader": traders[1],
+            "trader": new_traders[1],
             "orderId": limit_filled,
             "price": 971,
             "error_msg": "Invalid Order ID",
@@ -1332,7 +1332,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId, tra
         },
         {
             "market": marketId,
-            "trader": traders[1],
+            "trader": new_traders[1],
             "orderId": limit_expired,
             "price": 971,
             "error_msg": "Invalid Order ID",
@@ -1340,7 +1340,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId, tra
         },
         {
             "market": marketId,
-            "trader": traders[3],
+            "trader": new_traders[3],
             "orderId": cancel_id,
             "price": 971,
             "error_msg": "Invalid Order ID",
@@ -1348,7 +1348,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId, tra
         },
         {
             "market": marketId,
-            "trader": traders[1],
+            "trader": new_traders[1],
             "orderId": limit_filled,
             "timeInForce": "GTC",
             "error_msg": "Invalid Order ID",
@@ -1356,7 +1356,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId, tra
         },
         {
             "market": marketId,
-            "trader": traders[1],
+            "trader": new_traders[1],
             "orderId": limit_expired,
             "timeInForce": "GTC",
             "error_msg": "Invalid Order ID",
@@ -1364,7 +1364,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId, tra
         },
         {
             "market": marketId,
-            "trader": traders[3],
+            "trader": new_traders[3],
             "orderId": cancel_id,
             "timeInForce": "GTC",
             "error_msg": "Invalid Order ID",
@@ -1372,7 +1372,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId, tra
         },
         {
             "market": marketId,
-            "trader": traders[1],
+            "trader": new_traders[1],
             "orderId": limit_filled,
             "sizeDelta": 2,
             "error_msg": "Invalid Order ID",
@@ -1380,7 +1380,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId, tra
         },
         {
             "market": marketId,
-            "trader": traders[1],
+            "trader": new_traders[1],
             "orderId": limit_expired,
             "sizeDelta": 2,
             "error_msg": "Invalid Order ID",
@@ -1388,7 +1388,7 @@ def test_update_cancelled_orders_rejected_trading(context, market, marketId, tra
         },
         {
             "market": marketId,
-            "trader": traders[3],
+            "trader": new_traders[3],
             "orderId": cancel_id,
             "sizeDelta": 4,
             "error_msg": "Invalid Order ID",
