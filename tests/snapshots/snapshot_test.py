@@ -522,6 +522,75 @@ def test_snapshot_market_with_ethereum_oracle_data_sources(context, new_node_gen
     ],
 )
 @pytest.mark.full
+@pytest.mark.snapshot
+def test_snapshot_has_lp_fee_account(with_new_node, test_market, all_traders, request):
+    """
+    A snapshot must include the aggregate LP fee accounts and their balances so that after a node is started using the snapshot
+    it can retain the aggregate LP fee accounts and their balances for each market. (0044-LIME-032)
+    """
+    new_node = with_new_node
+    logging.info(f"starting {new_node.get_name()}")
+    new_node.start(snapshot="statesync")
+    new_node.wait_until_ready()
+
+    _market = request.getfixturevalue(test_market)
+    _traders = request.getfixturevalue(all_traders)
+
+    lp1_trader = settings.context[settings.sla_party][0]
+    trader1 = _traders[0]
+    trader2 = _traders[1]
+    logging.info(f"{lp1_trader=} {trader1=} {trader2=}")
+
+    asset = _market.proposal.assetId
+
+    # Need a longer epoch length to ensure the
+    # ACCOUNT_TYPE_LP_LIQUIDITY_FEES is not distributed after the snapshot
+    # we need to check this account's balance is maintained after snapshot
+    context = settings.get_context()
+    utils.reset_epoch(context, "45s")
+    start_epoch = networkMod.getEpochData().epoch.seq
+
+    # cross orders to generate lp fees
+    cross_orders_profile_dict = [
+        {"market": _market.id, "size": 1, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
+        {"market": _market.id, "size": 1, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
+    ]
+
+    cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_profile_dict)
+    for order in cross_orders_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
+
+    # fees are transferred next block
+    utils.wait_next_block()
+
+    # get account balances before checkpoint
+    pre_snapshot_lp_fees_paid_acct_balances = accountsMod.get_balances([lp1_trader], "Aggregate_LPFees", asset=asset)
+    assert pre_snapshot_lp_fees_paid_acct_balances[0] > 0
+
+    # ensure we have a snapshot with this state and restart a node from it
+    utils.wait_for_new_snapshot()
+
+    # restart the node from the snapshot
+    new_node.stop()
+    new_node.start(snapshot="local")
+    new_node.wait_until_ready()
+
+    post_snapshot_lp_fees_paid_acct_balances = accountsMod.get_balances([lp1_trader], "Aggregate_LPFees", asset=asset)
+
+    current_epoch = networkMod.getEpochData().epoch.seq
+    assert (
+        start_epoch == current_epoch
+    ), f"expected restore to happen in same epoch: st {start_epoch}, current {current_epoch}"
+    assert pre_snapshot_lp_fees_paid_acct_balances[0] == post_snapshot_lp_fees_paid_acct_balances[0]
+
+
+@pytest.mark.parametrize(
+    "test_market, all_traders",
+    [
+        ("market_object", "traders"),
+    ],
+)
+@pytest.mark.full
 def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request):
     """
     Each market's aggregate LP fee accounts must be included in the checkpoint and
