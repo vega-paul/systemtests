@@ -500,7 +500,6 @@ def test_MultiMarketTradeMargin(context):
     )
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.smoke
 def test_StoppedFOK_NonMatch(context, market, traders):
