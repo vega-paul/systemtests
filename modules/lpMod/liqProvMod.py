@@ -23,7 +23,9 @@ from settings import peggOrdRef, INVALID_TEST_ASSET_ID, sla_default_commitment, 
 
 
 class LiquidityProvider:
-    def __init__(self, asset_id, market_id=None, trader=None, commit_amount=None, fee=None, ref=None, already_scaled=False):
+    def __init__(
+        self, asset_id, market_id=None, trader=None, commit_amount=None, fee=None, ref=None, already_scaled=False
+    ):
         self._api = apiMod.get_api()
         self.market_id = market_id
         self.commit_amount = commit_amount
@@ -241,7 +243,6 @@ class LiquidityProvider:
         return self._get_lp_orders(LPOrdersFilter.MARKET, live, expected_count, max_wait)
 
     def submit_sla(self):
-
         logging.info(f"Proposal Enacted - submitting liquidity provision {self.commit_amount=} {self.trader=}")
         self.new_provision()
         assert self.get_lp_orders_by_market_reference()["status"] == "STATUS_ACTIVE"
