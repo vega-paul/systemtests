@@ -182,30 +182,27 @@ def test_market_data_multiple_orders(context, traders):
     assert current_market_data.get("bestOfferVolume") == "1500000"
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_open_interest_no_positions
-def test_market_data_open_interest_no_positions(context, traders):
+def test_market_data_open_interest_no_positions(context, proposer, traders):
     """0021-MDAT-009 - The Open interest (total volume of open orders) returns 0 if there are no positions on the market"""
 
-    # Create the Market
-    market_id = governMod.market(context, create_new=True, reset=True, continuous=False)
+    # create a market with no positions
+    market = governMod.Market(context, proposer, sla_submit=False)
+    market.propose(proposer)
+    market_id = market.id
 
     # Add traders needed for the following additional orders
     _tr = traders
 
-    # Add orders needed to reach no open positions on the market
+    # Add orders
     order_profile_dict = [
-        {"market": market_id, "size": 5, "price": 900, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
-        {"market": market_id, "size": 5, "price": 1200, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
         {"market": market_id, "size": 5, "price": 900, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
         {"market": market_id, "size": 5, "price": 1200, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
     ]
     utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
 
-    # Wait for market updates
-    marketsTrading.wait_for_market_data_update(market_id, "bestBidVolume", "1000000")
     marketsTrading.wait_for_market_data_update(market_id, "openInterest", "0")
 
     # Get the newly created market data
