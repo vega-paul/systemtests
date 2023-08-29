@@ -1384,7 +1384,6 @@ def test_key_rotation_endpoint(context):
     )
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.rest
 @pytest.mark.stop_orders
