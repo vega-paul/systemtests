@@ -590,11 +590,8 @@ async def test_delta_update_market_depth(context):
     )  # new market each time to keep test assertions test independent
 
     _executor = ThreadPoolExecutor(2)
-    # subscribe users on snapshot stream
-    mdstrm1 = await asyncio.get_event_loop().get_running_loop(_executor, Stream.market_depth, market_id)
-
     # subscribe users on update stream
-    market_update_stream = await asyncio.get_event_loop().get_running_loop(
+    market_update_stream = await asyncio.get_running_loop().run_in_executor(
         _executor, Stream.market_depth_updates, market_id
     )
 
