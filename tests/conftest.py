@@ -252,6 +252,26 @@ def auction_market(context):
     return governMod.market(context, prefix="MarketAuction", continuous=False, reset=True)
 
 
+@pytest.fixture(scope="function")
+def opening_auction_market(context):
+    _market_proposal = governMod.market(
+        context,
+        prefix="MarketOpeningAuction",
+        create_new=True,
+        continuous=False,
+        reset=False,
+        submit_lp=False,
+        return_proposal_object=True,
+    )
+    _market = FuturesMarket(_market_proposal)
+
+    open_auction = settings.tradingModeDict.get("OpenAuction")["Name"]
+    marketsTrading.market_check(_market.id, reqd_state=open_auction)
+
+    logging.info(f"Market in opening auction created")
+    return _market
+
+
 @pytest.fixture(scope="function", autouse=False)
 def opening_auction_future_market(proposer):
     logging.info(f"Create new market in opening auction")
