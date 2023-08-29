@@ -19,6 +19,7 @@ import hashlib
 
 pytestmark = pytest.mark.wallet_v1  # checktx not implemented
 
+
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.gas
 @pytest.mark.full

@@ -2436,6 +2436,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
     logging.info(f"Insurance pool value now {insurance_pool_bal} for {market.id}")
     return market, insurance_pool_bal
 
+
 def assert_iceberg_order_fields(iceberg_order=None):
     assert int(iceberg_order["icebergOrder"].get("peakSize")) > 0, f"Iceberg order peakSize field not found"
     assert (

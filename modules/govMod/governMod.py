@@ -1777,6 +1777,7 @@ class Market(Proposal):
             fee=sla_fee,
         ).submit_sla()
 
+
 # Rename this later once we rename Market(Proposal) into MarketProposal(Propsal)
 class BaseMarket:
     @classmethod
@@ -3117,13 +3118,12 @@ def market(
         logging.info(f"Create [Market] - {marketKey} - {reset=}")
         if "traders" not in context:
             context["traders"] = []
-            if reset:
-                ordersMod.reset_market(
-                    context,
-                    market=context[marketKey],
-                    asset_to_use=asset_to_use,
-                    state_reqd=state_reqd,
-                )
+        ordersMod.reset_market(
+            context,
+            market=context[marketKey],
+            asset_to_use=asset_to_use,
+            state_reqd=state_reqd,
+        )
     else:
         logging.info(f"Create [Market] - {marketKey} - found existing")
         found_market = context[marketKey]
