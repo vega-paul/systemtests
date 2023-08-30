@@ -2154,7 +2154,7 @@ def test_successor_markets_protocol_upgrade(context, proposer, new_node_generato
 @pytest.mark.parametrize(
     "test_market, all_traders",
     [
-        ("market_object", "traders"),
+        ("market_future", "traders"),
     ],
 )
 def test_liquidity_providers_accounts_during_protocol_upgrade(test_market, all_traders, request):
