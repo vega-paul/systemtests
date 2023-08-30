@@ -252,14 +252,14 @@ def auction_market(context):
     return governMod.market(context, prefix="MarketAuction", continuous=False, reset=True)
 
 
-@pytest.fixture(scope="function", autouse=False)
+@pytest.fixture(scope="function")
 def opening_auction_future_market(proposer):
     logging.info(f"Create new market in opening auction")
     _market_proposal = governMod.Market(settings.context, proposer)
     _market_proposal.propose(proposer=proposer, state="Enacted", proposal_exception_expected=False)
     assert (
         _market_proposal.success is True
-    ), f"Market proposal fails to reach state required Enacted - check logs for event found"
+    ), "Market proposal fails to reach state required Enacted - check logs for event found"
 
     _market = FuturesMarket(_market_proposal)
 
