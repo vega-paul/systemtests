@@ -2217,3 +2217,20 @@ def wait_for_equity_like_share_greater(market_id, value, timeout=5):
         time.sleep(0.2)
 
     raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} > {value}. Found: {found_value}")
+
+
+def list_market_funding_periods(market_id=None, timeout=5):
+    request = trd_v2.ListFundingPeriodsRequest(market_id=market_id)
+    now = time.time()
+    while time.time() <= now + timeout:
+        try:
+            response = api.grpc_stub_trd_data_v2.ListFundingPeriods(request)
+            if response:
+                jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+                return jsons
+        except grpc.RpcError as err:
+            logging.info(f"listing funding periods has failed: {err}")
+        except Exception as e:
+            raise e
+        time.sleep(0.1)
+    raise AssertionError(f"Unable to ListFundingPeriods within {timeout}")
