@@ -832,5 +832,20 @@ def test_reject_update_due_to_ELS(context, opening_auction_future_market, trader
     els = marketsTrading.get_party_els(market_id=market.id, pubkey=utils.trader_lookup(vega_trader_lp))
     assert els < min_proposer_els
     market_upd = UpdateMarket(context, proposer=vega_trader_lp, marketId=market.id)
-    market_upd.propose(vega_trader_lp, state="Declined")
+    market_upd.propose(vega_trader_lp, state="Declined", proposal_exception_expected=True)
     assert market_upd.declined_reason == "PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED"
+
+
+@pytest.mark.updatemarket
+@pytest.mark.full
+def test_update_during_voting(context, proposer):
+    """
+    A market that's attempting to modify any parameters on a market in proposed state (i.e. voting hasn't completed)
+    will be rejected. (0028-GOVE-069)
+    """
+    _m = governMod.Market(context, proposer, closeTimeOffset=30, enactTimeOffset=32)
+    _m.propose(proposer, state="Open")
+    market_upd = UpdateMarket(context, marketId=_m.id, proposer=proposer)
+    market_upd.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert market_upd.rejection_reason == "PROPOSAL_ERROR_INVALID_MARKET"
+    assert market_upd.error_details == "market has been enacted yet"
