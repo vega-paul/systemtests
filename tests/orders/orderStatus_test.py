@@ -596,7 +596,7 @@ def test_invalid_market_id(context):
         confirm_order=False,
         already_scaled=True,
     )
-    assert "order_submission.market_id" and "should be a valid vega ID" in wallet_response
+    assert "order_submission.market_id (should be a valid vega id)" in wallet_response.lower()
 
 
 @pytest.mark.full
@@ -967,26 +967,27 @@ def test_order_market_closed(context, proposer):
     """
     tr1 = context["order_status_traders"][0]
 
-    oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
-        term_key_name="oracle.test.termination",
-        term_filter_value=True,
-        settle_wallet_id=proposer,
-        settle_filter_value="130",
-        settle_filter_condition="GtThanEqual",
-        settle_key_name="oracle.test.settlement",
+    data_sources = oracleMod.DataSource()
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        key_name="oracle.test.settlement",
+        filter_value="130",
+        filter_condition="GtThanEqual",
+    )
+    data_sources.external_term_spec(
+        public_key=utils.trader_lookup(proposer), key_name="oracle.test.termination", filter_value=True
     )
 
     _market = governMod.Market(
         context=context,
         proposer=proposer,
-        oracle=oracle,
+        data_sources=data_sources,
     )
     _market.propose(proposer, state="Enacted")
 
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
-    oracle.send_message({oracle.term_key_name: "True"})
+    data_sources.send_message({data_sources.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     order_ref = f"market_closed-{utils.stringRand(10)}"

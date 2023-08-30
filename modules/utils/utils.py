@@ -787,6 +787,12 @@ def scan_events(
                             ):
                                 continue
                             add_row = True
+                        if event_type == "BUS_EVENT_TYPE_BEGIN_BLOCK":
+                            if len(search_list) != 0 and not all(
+                                [search_string in row for search_string in search_list]
+                            ):
+                                continue
+                            add_row = True
 
                     if add_row:
                         events_selected.append(row)
@@ -858,11 +864,11 @@ def get_vegatime_for_block_event(event):
     event_block_height = int(json_dict["id"].split("-")[0])
     from modules.utils.tendermint import block_details
 
-    details = block_details(event_block_height)
+    details = block_details(event_block_height, tmout=0)
     return details["block"]["header"]["time"]
 
 
-def vega_time_to_timetstamp(vega_time):
+def vega_time_to_timestamp(vega_time):
     """Converts a vega time string to a python datettime timestamp"""
     desired_date_precision = 26  # Vega sometimes strips/adds precision
     from_zone = tz.tzutc()
@@ -1158,9 +1164,22 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
 
         reset_dependent_parameters(context, param_key)
 
+        # It's possible for network parameters to be overridden using Jenkins params
+        # And they are stored in the env variable - SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES
+        # So first loop through those network params and assert that those vales are reset if required
+        exception_list = [epoch_param]
+        for key, val in SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES.items():
+            if key not in exception_list:
+                current_val = networkMod.return_network_param(key)
+                if current_val != val:
+                    logging.info(f"Resetting overriden param {key} to {val} was {current_val}")
+                    governMod.param_change(context, key, val)
+                # Now add the key to the exception list so that the same keys aren't reset again in the below loop
+                exception_list.append(key)
+
         already_reset_epoch = False
         for key, val in context[param_key].items():
-            if key != epoch_param:
+            if key not in exception_list:
                 logging.debug(f"Comparing param {key} : {val}")
                 current_val = networkMod.return_network_param(key)
                 if current_val != val:

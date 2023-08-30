@@ -70,9 +70,15 @@ def check_balances(balances):
         balance = party["balance"]
         asset = party["asset"]
         logging.info(f"Expect party {party_id} has balance {balance}")
+
+        # mapping reference: https://github.com/vegaprotocol/vega/blob/2a257d8dd0da1d784eb7865873091d497b9a5b04/core/collateral/checkpoint.go#L49
         if party_id == "*":
+            logging.info(f"party_id: {party_id}, asset: {asset}, balance: {balance}")
             # reward pool
-            reward_balance = rewardMod.get_api_asset_reward_pool(asset)
+            accounts = accountsMod.list_accounts(asset_id=asset, party_id="network", account_type="Network_Treasury")
+            assert len(accounts) == 1
+            reward_balance = int(accounts[0].balance)
+
             assert int(balance) == reward_balance
             continue
         elif party_id == "*ACCOUNT_TYPE_FEES_INFRASTRUCTURE":
@@ -200,6 +206,28 @@ def check_network_params(network_params):
         "spam.protection.max.stopOrdersPerMarket",  # https://github.com/vegaprotocol/vega/pull/8537
         "limits.markets.proposeSpotEnabled",  # https://github.com/vegaprotocol/vega/pull/8416
         "ethereum.oracles.enabled",  # https://github.com/vegaprotocol/vega/pull/8742
+        "limits.markets.proposePerpetualEnabled",  # https://github.com/vegaprotocol/vega/pull/8958
+        # START: https://github.com/vegaprotocol/vega/pull/9006
+        "referralProgram.maxBenefitTiers",
+        "referralProgram.maxReferralRewardFactor",
+        "referralProgram.maxReferralDiscountFactor",
+        "referralProgram.maxPartyNotionalVolumeByQuantumPerEpoch",
+        "referralProgram.minStakedVegaTokens",
+        # END: https://github.com/vegaprotocol/vega/pull/9006
+        # START: https://github.com/vegaprotocol/vega/pull/9008
+        "rewards.vesting.baseRate",
+        "rewards.vesting.minimumTransfer",
+        # END: https://github.com/vegaprotocol/vega/pull/9008
+        # START: https://github.com/vegaprotocol/vega/pull/9015
+        "governance.proposal.referralProgram.minClose",
+        "governance.proposal.referralProgram.maxClose",
+        "governance.proposal.referralProgram.minEnact",
+        "governance.proposal.referralProgram.maxEnact",
+        "governance.proposal.referralProgram.requiredParticipation",
+        "governance.proposal.referralProgram.requiredMajority",
+        "governance.proposal.referralProgram.minProposerBalance",
+        "governance.proposal.referralProgram.minVoterBalance",
+        # END: https://github.com/vegaprotocol/vega/pull/9015
     ]
 
     # With that done, we can compare, and keep a list of the different params
@@ -334,14 +362,15 @@ def check_pending_and_auto_delegates(delegates, broken_party_totals):
         delegates_before_load = sorted(
             delegates["pending"], key=lambda set: (set["party"] + set["node"] + set["amount"])
         )
+
         delegates_after_load = sorted(
-            after_checkpoint_load_json["delegate"]["pending"],
+            after_checkpoint_load_json["delegation"]["pending"],
             key=lambda set: (set["party"] + set["node"] + set["amount"]),
         )
         assert not json_compare(delegates_before_load, delegates_after_load)
 
     difference = set(delegates["autoDelegation"]).difference(
-        set(after_checkpoint_load_json["delegate"]["autoDelegation"])
+        set(after_checkpoint_load_json["delegation"]["autoDelegation"])
     )
     logging.info(f"Found differences in expected/resultant autodelegation.")
     while len(difference) > 0:

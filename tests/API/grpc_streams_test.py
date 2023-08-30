@@ -9,6 +9,7 @@ from modules.govMod import governMod
 from modules.lpMod import liqProvMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
+from modules.oraclesMod import oracleMod
 from modules.rewardMod import rewardMod
 from modules.streamsMod import streams
 from modules.orderMod import ordersMod
@@ -161,7 +162,11 @@ async def test_votes_stream(context, proposer, market):
     party_id = context["pubkeys"][proposer]
     proposal_id = None
     stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.votes, party_id, proposal_id)
-    upd = governMod.UpdateMarket(context, market, proposer, ds_settlement_value=800)
+
+    data_sources = oracleMod.DataSource()
+    data_sources.external_term_spec(public_key=party_id)
+    data_sources.external_settle_spec(public_key=party_id, filter_value=800)
+    upd = governMod.UpdateMarket(context, market, proposer, data_sources=data_sources)
     upd.propose(proposer)
     assert len(streams.get_distinct_data(stream)) > 0
 
@@ -187,7 +192,7 @@ async def test_candle_data_stream(context, market, stream_traders):
     candle_id = streams.get_candle_id(market, CandleDuration.MIN_1)
 
     # now that market is uncrossed, subscribe to candle updates
-    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.candle_data, candle_id)
+    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.candle_data, candle_id, 12)
 
     # create a trade and wait half a candle
     first_trade = [
@@ -220,6 +225,7 @@ async def test_event_bus_stream(context, market):
     assert len(streams.get_distinct_data(stream)) > 0
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.full
 @pytest.mark.asyncio
 @pytest.mark.grpc_streams

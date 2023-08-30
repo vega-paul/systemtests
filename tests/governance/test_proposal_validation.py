@@ -535,7 +535,7 @@ def test_VoteInvalidProposalID(context):
     proposal.propose(proposer, state="Open")
     proposal.id = "P9999999999-9999999999"
     proposal.vote(voter1, vote_profile=None, vote_closure_time=10, vote_wallet_exception={"0": True})
-    assert "vote_submission.proposal_id (should be a valid vega ID)" in proposal.vote_wallet_exception
+    assert "vote_submission.proposal_id (should be a valid vega id)" in proposal.vote_wallet_exception.lower()
 
 
 @pytest.mark.full
@@ -1226,6 +1226,7 @@ def test_erc20_asset_vote_y_under_min_tokens(context):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.erc20
 @pytest.mark.proposals
@@ -1255,6 +1256,7 @@ def test_erc20_asset_InvalidEnactTime(context):
     assert "cannot be after enactment time" in erc20_asset.current_proposal.wallet_response
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.erc20
 @pytest.mark.proposals

@@ -107,7 +107,9 @@
 - [1514](https://github.com/vegaprotocol/system-tests/issues/1514) - Add cover for `0010-MARG-018` margins after scaling factor update
 - [1584](https://github.com/vegaprotocol/system-tests/issues/1584) - Add cover for `0057-TRAN-060`, `0057-TRAN-061`, `0057-TRAN-062`
 - [1824](https://github.com/vegaprotocol/system-tests/pull/1824) - Add extended LNL pipeline with protocol upgrade
+- [2345](https://github.com/vegaprotocol/system-tests/pull/2345) - Add `Ethereum` call oracle amendment tests
 - [1868](https://github.com/vegaprotocol/system-tests/pull/1868) - Separate internal and external data sources for termination
+- [2386](https://github.com/vegaprotocol/system-tests/pull/2386) - Add tests for Ethereum oracle validation
 - [2171](https://github.com/vegaprotocol/system-tests/pull/2171) - Added initial happy path tests for successor markets.
 
 ### 🔨 Chores
@@ -115,6 +117,7 @@
 - [799](https://github.com/vegaprotocol/system-tests/pull/799) - Use new ganache image (`v1.2.2`) with improved `ERC20` bridge and `ERC20` token. Update `ABI` for new smart contracts.
 - [731](https://github.com/vegaprotocol/system-tests/pull/731) - Update smart contract image for VC system-tests
 - [941](https://github.com/vegaprotocol/system-tests/pull/941) - Add dynamic environment variable for VC configuration filename
+- [2422](https://github.com/vegaprotocol/system-tests/pull/2422) - call smart contract to decide on termination for Ethereum oracle tests
 
 ### 🐛 Fixes
 - [665](https://github.com/vegaprotocol/system-tests/issues/665) - Add ability to wait for orders at price and fix scenarios
@@ -276,7 +279,28 @@
 - [2190](https://github.com/vegaprotocol/system-tests/issues/2190) - Fix failing `test_network_parameters_parameter_data_types`  
 - [2232](https://github.com/vegaprotocol/system-tests/pull/2232) - Fix majority, participation and equity like share tests
 - [2259](https://github.com/vegaprotocol/system-tests/issues/2259) - Test coverage `0044-LIME-037` `0044-LIME-038` `0044-LIME-039` `0044-LIME-040` `0044-LIME-041` `0044-LIME-042`
+- [2264](https://github.com/vegaprotocol/system-tests/pull/2264) - Add basic support for spot market proposals
+- [2208](https://github.com/vegaprotocol/system-tests/pull/2208) - Fix failing test `test_rewards_after_rotation`
+- [2224](https://github.com/vegaprotocol/system-tests/pull/2224) - Add more successor markets tests: `0081-SUCM`
+- [2266](https://github.com/vegaprotocol/system-tests/pull/2266) - Add basic spot tests and rework for spot market support
 - [2184](https://github.com/vegaprotocol/system-tests/pull/2184) - `Ethereum oracles` module support
 - [2208](https://github.com/vegaprotocol/system-tests/pull/2208) - Fix failing test `test_rewards_after_rotation`
 - [2224](https://github.com/vegaprotocol/system-tests/pull/2224) - Add more successor markets tests: `0081-SUCM`
-
+- [2336](https://github.com/vegaprotocol/system-tests/pull/2336) - Ethereum oracle confirmation height
+- [2322](https://github.com/vegaprotocol/system-tests/issues/2322) - Refactor test `0034-PROB-006`
+- [2297](https://github.com/vegaprotocol/system-tests/pull/2297) - fix tests for `0026-AUCT-014 0026-AUCT-013 0026-AUCT-011 0024-OSTA-007 0029-FEES-008 0037-OPEG-008 0024-OSTA-02 0025-OCRE-additional-tests test_VoteInvalidProposalID`
+- [2370](https://github.com/vegaprotocol/system-tests/pull/2370) - fix one issue with test `test_rewards_after_rotation`
+- [2304](https://github.com/vegaprotocol/system-tests/pull/2304) - Add more successor markets tests: `0081-SUCM`
+- [2382](https://github.com/vegaprotocol/system-tests/pull/2382) - Add more successor markets tests: `0081-SUCM`
+- [2368](https://github.com/vegaprotocol/system-tests/issues/2368) - skip test for `0069-VCBS-073` until vega bug is resolved
+- [2450](https://github.com/vegaprotocol/system-tests/pull/2450) - Add more ethereum oracle tests: `0082-ETHD-023`
+- [2449](https://github.com/vegaprotocol/system-tests/pull/2449) - Ethereum oracle chain events test `0082-ETHD-019`
+- [2440](https://github.com/vegaprotocol/system-tests/pull/2440) - Single oracle class handling all combinations using `DataSource` class for building the specifications
+- [2461](https://github.com/vegaprotocol/system-tests/pull/2461) - Single oracle class handling all combinations using `DataSource` class for building the specifications
+- [2477](https://github.com/vegaprotocol/system-tests/pull/2477) - Ethereum oracle test for `0082-ETHD-022`
+- [2493](https://github.com/vegaprotocol/system-tests/pull/2493) - Ethereum oracle test for `0082-ETHD-024`
+- [2540](https://github.com/vegaprotocol/system-tests/pull/2540) - Ethereum oracle test for market governance `0028-GOVE-152` and `0028-GOVE-153`
+- [2325](https://github.com/vegaprotocol/system-tests/issues/2325) - Support for SLA default market
+- [2438](https://github.com/vegaprotocol/system-tests/issues/2438) - Successor market governance transfer AC `0028-GOVE-093`.
+- [2470](https://github.com/vegaprotocol/system-tests/pull/2470) - add SLA test `0044-LIME-033`
+- [2469](https://github.com/vegaprotocol/system-tests/pull/2569) - add snapshot test `0044-LIME-032`

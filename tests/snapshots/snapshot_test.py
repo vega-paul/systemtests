@@ -4,11 +4,13 @@ Test set for a core node's snapshotting functionality
 import json
 import logging
 import time
+import base64
 
 import requests
 
 import pytest
 import subprocess
+from modules.acctsMod import accountsMod
 
 from modules.vegacapsule.vega_commands import vega_tools_snapshot, vega_datanode_last_block
 from modules.networkMod import networkMod
@@ -19,6 +21,11 @@ from modules.vegacapsule import network
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.vegacapsule.network import Network
+from modules.oraclesMod import oracleMod
+import settings
+from tests.chain_events import erc20_chain_events_test
+import vega.commands.v1.transaction_pb2 as transaction_proto
+
 
 from google.protobuf.json_format import MessageToDict
 from settings import *
@@ -194,8 +201,8 @@ def test_snapshot_settled_market(context, with_new_node, proposer):
     ordersMod.reset_market(context, market.id)
 
     logging.info("terminating and settling market...")
-    market.oracle.send_message({market.oracle.term_key_name: "True"})
-    market.oracle.send_settlement_data(price="1300")
+    market.data_sources.send_message({market.data_sources.term_key_name: "True"})
+    market.data_sources.send_settlement_data(price="1300")
     marketsTrading.wait_for_market_settled(market.id)
 
     utils.wait_for_new_snapshot()
@@ -312,9 +319,8 @@ def test_snapshot_amend_when_in_auction(context, with_new_node, proposer):
         tforce="GTC",
     )
 
-    # cancel all orders and plunge the market back into an auction
-    ordersMod.cancel_traders_orders(context, context["auction_volume_traders"])
-    marketsTrading.market_check(market.id, reqd_state="TRADING_MODE_MONITORING_AUCTION")
+    # cancel all other orders and plunge the market back into an auction
+    ordersMod.reset_market(context, market.id, keep_orders=True, state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
     # amend the limit order
     ordersMod.amend_order(context, market.id, proposer, order_id, sizeDelta=10000)
@@ -452,3 +458,127 @@ def find_mid_snapshot(new_node, start_block, end_block):
         start_block
     ), f"{mid_snapshot} is not in ({start_block}, {end_block})"
     return mid_snapshot
+
+
+@pytest.mark.network_infra
+@pytest.mark.snapshot
+def test_snapshot_market_with_ethereum_oracle_data_sources(context, new_node_generator, proposer):
+    """
+    Oracle data sources linked to markets should be stored on snapshots and should be able to be restored from snapshots.
+    The states of the oracle data sources should be maintained across any markets where they are linked to
+    ethereum data sources. (0082-ETHD-042)
+    """
+
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec()
+    data_sources.ethereum_settle_spec(filter_value="100")
+
+    _market = governMod.Market(context, proposer, data_sources=data_sources)
+    _market.propose(proposer)
+    ordersMod.reset_market(context, _market.id)
+    termination_ds, settlement_ds = networkMod.get_data_sources(_market.id)
+
+    utils.wait_for_new_snapshot()
+
+    # start the node and wait until its ready
+    new_node = new_node_generator()
+    new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
+    networkMod.self_delegate(context, new_node["id"], 10000, already_scaled=False)
+
+    network_node = new_node["network_node"]
+
+    # Get the block height of the new node
+    initial_block_height = int(network_node.statistics().block_height)
+
+    settle_price = 120
+    data_sources.eth_send_settlement_data(price=settle_price)
+
+    # check that a chain event exist for each genesis node
+    for node in networkMod.get_node_details():
+        oracleMod.assert_chain_event_exists(
+            validator_pub_key=node["pubKey"],
+            initial_block_height=initial_block_height,
+        )
+
+    # Now do the same for the new node started from the snapshot
+    validator_pub_key = network_node.get_vega_pub_key()
+    logging.info(f"New node vega pub key is {validator_pub_key}")
+    curr_block_height = int(network_node.statistics().block_height)
+    oracleMod.assert_chain_event_exists(network_node.get_vega_pub_key(), initial_block_height=initial_block_height)
+
+    # Now terminate and settle the market and ensure the data sources are deactivated
+    data_sources.eth_send_termination_value(True)
+    marketsTrading.wait_for_market_settled(_market.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market.id, including_settlement=True)
+
+    # check new node is still in consensus
+    network_node.wait_until_ready()
+
+
+@pytest.mark.parametrize(
+    "test_market, all_traders",
+    [
+        ("market_object", "traders"),
+    ],
+)
+@pytest.mark.full
+@pytest.mark.snapshot
+def test_snapshot_has_lp_fee_account(with_new_node, test_market, all_traders, request):
+    """
+    A snapshot must include the aggregate LP fee accounts and their balances so that after a node is started using the snapshot
+    it can retain the aggregate LP fee accounts and their balances for each market. (0044-LIME-032)
+    """
+    new_node = with_new_node
+    logging.info(f"starting {new_node.get_name()}")
+    new_node.start(snapshot="statesync")
+    new_node.wait_until_ready()
+
+    _market = request.getfixturevalue(test_market)
+    _traders = request.getfixturevalue(all_traders)
+
+    lp1_trader = settings.context[settings.sla_party][0]
+    trader1 = _traders[0]
+    trader2 = _traders[1]
+    logging.info(f"{lp1_trader=} {trader1=} {trader2=}")
+
+    asset = _market.proposal.assetId
+
+    # Need a longer epoch length to ensure the
+    # ACCOUNT_TYPE_LP_LIQUIDITY_FEES is not distributed after the snapshot
+    # we need to check this account's balance is maintained after snapshot
+    context = settings.get_context()
+    utils.reset_epoch(context, "45s")
+    start_epoch = networkMod.getEpochData().epoch.seq
+
+    # cross orders to generate lp fees
+    cross_orders_profile_dict = [
+        {"market": _market.id, "size": 1, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
+        {"market": _market.id, "size": 1, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
+    ]
+
+    cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_profile_dict)
+    for order in cross_orders_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
+
+    # fees are transferred next block
+    utils.wait_next_block()
+
+    # get account balances before checkpoint
+    pre_snapshot_lp_fees_paid_acct_balances = accountsMod.get_balances([lp1_trader], "Aggregate_LPFees", asset=asset)
+    assert pre_snapshot_lp_fees_paid_acct_balances[0] > 0
+
+    # ensure we have a snapshot with this state and restart a node from it
+    utils.wait_for_new_snapshot()
+
+    # restart the node from the snapshot
+    new_node.stop()
+    new_node.start(snapshot="local")
+    new_node.wait_until_ready()
+
+    post_snapshot_lp_fees_paid_acct_balances = accountsMod.get_balances([lp1_trader], "Aggregate_LPFees", asset=asset)
+
+    current_epoch = networkMod.getEpochData().epoch.seq
+    assert (
+        start_epoch == current_epoch
+    ), f"expected restore to happen in same epoch: st {start_epoch}, current {current_epoch}"
+    assert pre_snapshot_lp_fees_paid_acct_balances[0] == post_snapshot_lp_fees_paid_acct_balances[0]

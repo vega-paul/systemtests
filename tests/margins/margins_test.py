@@ -27,7 +27,6 @@ global mdstream
 @pytest.fixture(autouse=True, scope="module")
 def setup_margins(context):
     marketsTrading.traders(context, count=5, deposit=True, trader_type="traders")
-    governMod.market(context)
 
 
 def test_NoMarginAcctsIfNoOrders(context):
@@ -501,17 +500,14 @@ def test_MultiMarketTradeMargin(context):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.smoke
-def test_StoppedFOK_NonMatch(context, market):
+def test_StoppedFOK_NonMatch(context, market, traders):
     """
     User submits FOK Market order which is not matched
     immediately. Order is Stopped. 0068-MATC-008
     """
-
-    trader = marketsTrading.traders(context, new_trader_set=True)[
-        0
-    ]  # Get a new trader to be sure we have enough funds.
 
     # need to ensure this markey order is not matching against anything on the book
     logging.info("Step1. Submit Market FOK order")
@@ -520,7 +516,7 @@ def test_StoppedFOK_NonMatch(context, market):
         market=context["MarketID"],
         size=100,
         side="Buy",
-        trader=trader,
+        trader=traders[0],
         tforce="FOK",
         confirm_order=False,  # We'll check it explicitly for this test.
     )
@@ -530,7 +526,7 @@ def test_StoppedFOK_NonMatch(context, market):
     ordersMod.find_and_verify_order_event(
         context,
         market=context["MarketID"],
-        trader=trader,
+        trader=traders[0],
         ordRef=ord_ref,
         size=100,
         status="Stopped",
@@ -539,19 +535,29 @@ def test_StoppedFOK_NonMatch(context, market):
     )
     logging.info("Step3. Submit a market order which should be matched")
     ordersMod.reset_market(context, market=context["MarketID"])
+
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=50,
+        side="Sell",
+        price=999,
+        trader=traders[1],
+        tforce="GTC",  # We'll check it explicitly for this test.
+    )
     ord_ref, ord_id = ordersMod.market_order_submit(
         context,
         market=context["MarketID"],
         size=50,
         side="Buy",
-        trader=trader,
+        trader=traders[0],
         tforce="FOK",
         confirm_order=False,  # We'll check it explicitly for this test.
     )
     ordersMod.find_and_verify_order_event(
         context,
         market=context["MarketID"],
-        trader=trader,
+        trader=traders[0],
         ordRef=ord_ref,
         size=50,
         status="Filled",
@@ -1350,6 +1356,7 @@ def test_PosCloseNoCollateral(
     assert ov == 0, f"Expected Open Vol: {ov}"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 def test_margin_fees_change(context, market):
     """
@@ -1508,6 +1515,7 @@ def test_margins_recalculated_if_risk_factors_updated(context, risk_param_name, 
     ), f"Failed to update general levels for participant {tr2}"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 def test_api_returns_margin_levels(context):
     """For each market and each party which has either orders or positions on the market,

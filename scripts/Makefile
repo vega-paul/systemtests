@@ -226,7 +226,6 @@ poetry-install:
 	@echo "Poetry install: Start"
 	@cd "$(call unquote,$(SYSTEM_TEST_DIR))" \
 		&& PYTHON_KEYRING_BACKEND=keyring.backends.fail.Keyring poetry install --no-interaction
-	@poetry run pip3 install git+https://github.com/ethereum/web3.py.git@804682622ff02ba7b9d15c58416b346b3e14f99e
 	@echo "Poetry install: End"
 
 # The start-nomad-only has no dependencies because we do not want to run them in jenkins file.
@@ -277,7 +276,7 @@ generate-network: check
 .PHONY: start-network-only
 start-network-only: check
 	@echo "Start network: Start"
-	@cd "${TESTS_DIR}" && PATH="${TESTS_DIR}:${PATH}" vegacapsule network start --home-path "${NETWORK_HOME_PATH}" --do-not-stop-on-failure;
+	@cd "${TESTS_DIR}" && PATH="${TESTS_DIR}:${PATH}" vegacapsule network start --home-path "${NETWORK_HOME_PATH}";
 
 	@cd "${TESTS_DIR}" && mkdir -p ${NETWORK_HOME_PATH}/smartcontracts \
 	&& ./vegacapsule state get-smartcontracts-addresses --home-path "${NETWORK_HOME_PATH}/" \

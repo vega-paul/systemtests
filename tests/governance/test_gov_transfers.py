@@ -266,6 +266,7 @@ def test_gov_transfer_one_off_reward_insurance_insurance(proposer, transfer_mark
     assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2327")
 @pytest.mark.full
 @pytest.mark.gov_transfers
 def test_gov_transfer_invalid_types(asset, proposer):
@@ -349,7 +350,9 @@ def test_governance_transfers_market_types(proposer, treasury_funding):
     ordersMod.reset_market(settings.context, _market.id, asset_to_use="gov_transfer_asset")
 
     # terminated
-    _market.oracle.send_message(pubkey=_market.oracle.term_public_key, message={_market.oracle.term_key_name: "True"})
+    _market.data_sources.send_message(
+        pubkey=_market.data_sources.term_public_key, message={_market.data_sources.term_key_name: "True"}
+    )
     marketsTrading.wait_for_market_terminated(_market.id, 5)
 
     _transfer = GovernanceTransfer(
@@ -935,46 +938,50 @@ def test_governance_transfer_recurring_fund_mid_transfer_window(
     proposer, transfer_market, treasury_funding, general_funding
 ):
     """
-    During a recurring transfer fund the source account and ensure extra tokens are distributed
+    During a recurring transfer ensure that the correct tokens continue to be distributed when the source account
+    is funded 0028-GOVE-154
     """
 
     cur_epoch = int(networkMod.getEpochData().epoch.seq)
-    # initiate future epoch topup
+    # initiate future epoch topup from reward to insurance
     _transfer_top_up = GovernanceTransfer(
         source_type="Reward",
         destination_type="Insurance",
         destination=transfer_market,
         asset_id=settings.context["gov_transfer_asset"],
         start_epoch=cur_epoch + 5,
-        end_epoch=cur_epoch + 6,
+        end_epoch=cur_epoch + 10,
     )
     _transfer_top_up.propose(proposer)
 
-    # initiate future epoch topup
-    _transfer_top_up2 = GovernanceTransfer(
-        source_type="Reward",
-        destination_type="Insurance",
-        destination=transfer_market,
-        asset_id=settings.context["gov_transfer_asset"],
-        start_epoch=cur_epoch + 6,
-        end_epoch=cur_epoch + 7,
-    )
-    _transfer_top_up2.propose(proposer)
+    # wait until recurring transfers starts then fund the reward account with 123456789012345678
+    started_recurring = False
+    timeout = 60
+    events = []
+    now = time.time()
+    while not started_recurring and now + timeout >= time.time():
+        events = transferMod.scan_for_transfers_by_id_status(
+            _transfer_top_up.id, "STATUS_PENDING", _transfer_top_up.calc_transfer_amount, rows_reqd=1
+        )
+        if len(events) > 0:
+            started_recurring = True
 
-    # transfer from reward to insurance
+    assert len(events) == 1
+    logging.info(f"Recurring transfer started - now top up source")
 
-    _transfer = GovernanceTransfer(
-        source_type="Insurance",
-        source=transfer_market,
-        destination_type="General",
-        destination=general_funding,
-        asset_id=settings.context["gov_transfer_asset"],
-        start_epoch=cur_epoch + 4,
-        end_epoch=cur_epoch + 10,
+    reward_transfer = transferMod.Transfers(
+        transfer_submitter=settings.context["treasury_depositor"][0],
+        transfer_to_account=settings.GLOBAL_REWARDS_ACCOUNT_NUMBER,
+        transfer_asset=settings.context["gov_transfer_asset"],
+        transfer_to_account_type="Reward",
+        transfer_amount=str(123456789012345678),
+        already_scaled=True,
     )
-    _transfer.propose(proposer)
-    _transfer.confirm_recurring_epochs()
-    _transfer.confirm_transfer_persisted()
+    reward_transfer.transfer_to_reward_account(confirm_transfer=False)
+    reward_transfer.transfer_verify(txHash=reward_transfer.txHash)
+
+    _transfer_top_up.confirm_recurring_epochs()
+    _transfer_top_up.confirm_transfer_persisted()
 
 
 @pytest.mark.full

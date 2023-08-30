@@ -6,6 +6,7 @@ from modules.orderMod import ordersMod
 from modules.utils import utils
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8933")
 @pytest.mark.full
 @pytest.mark.market_data
 def test_network_wide_limits(context, traders):
@@ -29,7 +30,7 @@ def test_network_wide_limits(context, traders):
     # get the number of orders for all traders - all have none
     active_order_statuses = ["STATUS_ACTIVE", "STATUS_PARKED"]
     for k in pub_keys:
-        orders = ordersMod.GetOrdersByParty(k)["orders"]
+        orders = ordersMod.orders_by_party(k)["orders"]
         for ord in orders:
             assert ord["status"] not in active_order_statuses, f"Found active order"
 

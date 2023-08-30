@@ -434,7 +434,8 @@
       "spam.protection.minimumWithdrawalQuantumMultiple": "10",
       "network.transactions.minBlockCapacity": "32",
       "network.transactions.maxgasperblock": "3000000",
-      "spam.protection.max.batchSize": "30"
+      "spam.protection.max.batchSize": "30",
+      "limits.markets.proposeSpotEnabled": "1"
     },
     "network_parameters_checkpoint_overwrite": [
       "market.liquidity.stakeToCcyVolume",

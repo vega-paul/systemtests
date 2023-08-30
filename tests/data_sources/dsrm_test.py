@@ -47,24 +47,15 @@ def test_invalid_oracle_fails_proposal(context, proposer, traders):
     # set a timestamp in the past
     timestamp = str(int(time.time()) - 10)
 
-    oracle = oracleMod.Oracle(
-        term_data_source_spec_type="internal",
-        term_filter_value=timestamp,
-        settle_wallet_id=traders[0],
-        settle_filter_value="-40",
-        settle_filter_condition="LessThan",
-    )
-
-    market = governMod.Market(
-        context=context,
-        proposer=proposer,
-        oracle=oracle,
-    )
+    data_sources = oracleMod.DataSource()
+    public_key = context["pubkeys"][traders[0]]
+    data_sources.internal_term_spec(filter_value=timestamp)
+    data_sources.external_settle_spec(public_key=public_key, filter_value="-40", filter_condition="LessThan")
 
     _market = governMod.Market(
         context,
         proposer=proposer,
-        oracle=oracle,
+        data_sources=data_sources,
     )
     # try to propose a market with above oracle and fail the attempt
     _market.propose(proposer, state="Rejected", proposal_exception_expected=True)
@@ -81,31 +72,28 @@ def test_oracle_invalid_data(context, proposer, traders):
     Send an invalid oracle message and see it is ignored on the market
     """
 
-    oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
-        term_key_name="oracle.test.termination",
-        settle_wallet_id=proposer,
-        settle_filter_value="130",
-        settle_filter_condition="GtThanEqual",
-    )
+    data_sources = oracleMod.DataSource()
+    public_key = context["pubkeys"][proposer]
+    data_sources.external_term_spec(public_key=public_key, key_name="oracle.test.termination")
+    data_sources.external_settle_spec(public_key=public_key, filter_value="130", filter_condition="GtThanEqual")
 
-    _market = governMod.Market(context=context, proposer=proposer, oracle=oracle)
+    _market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
     ordersMod.reset_market(context, _market.id)
 
     # check invalid termination message
-    oracle.send_message({oracle.term_key_name: "invalid"}, error="error parsing boolean")
+    data_sources.send_message({data_sources.term_key_name: "invalid"}, error="error parsing boolean")
 
     wait_for_market_state(_market.id, "STATE_ACTIVE")
 
     # terminate the market with valid message
-    oracle.send_message({oracle.term_key_name: "True"})
+    data_sources.send_message({data_sources.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     # check invalid settlement message
-    oracle.send_message({oracle.settle_key_name: "invalid"}, error="is not a valid integer")
+    data_sources.send_message({data_sources.settle_key_name: "invalid"}, error="is not a valid integer")
     wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED")
 
 
@@ -127,29 +115,26 @@ def test_ignore_data_source_tx_not_required(
     (assuming it is not used anywhere else) and data from that source is no longer processed
     """
 
-    oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
-        term_key_name="oracle.test.termination_market1",
-        settle_wallet_id=proposer,
-        settle_filter_value="130",
-        settle_filter_condition="GtThanEqual",
-    )
+    data_sources = oracleMod.DataSource()
+    public_key = context["pubkeys"][proposer]
+    data_sources.external_term_spec(public_key=public_key, key_name="oracle.test.termination_market1")
+    data_sources.external_settle_spec(public_key=public_key, filter_value="130", filter_condition="GtThanEqual")
 
     # propose, terminate and settle first market
-    _market = governMod.Market(context=context, proposer=proposer, oracle=oracle, enactTimeOffset=18)
+    _market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources, enactTimeOffset=18)
 
     _market.propose(proposer, state="Open")
 
     # attemp term/settle before passing vote - both should  be ignored
-    oracle.send_message({oracle.term_key_name: "True"})
-    oracle.send_message({oracle.settle_key_name: "130"})
+    data_sources.send_message({data_sources.term_key_name: "True"})
+    data_sources.send_message({data_sources.settle_key_name: "130"})
 
     governMod.just_submit_vote(context, _market.id, proposer, "Yes")
     governMod.wait_for_proposal_state(prop_id=_market.id, state="STATE_PASSED", wait=10)
 
     # attempt term/settle before enactment - both should  be ignored
-    oracle.send_message({oracle.term_key_name: "True"})
-    oracle.send_message({oracle.settle_key_name: "130"})
+    data_sources.send_message({data_sources.term_key_name: "True"})
+    data_sources.send_message({data_sources.settle_key_name: "130"})
     governMod.wait_for_proposal_state(prop_id=_market.id, state="STATE_ENACTED", wait=15)
 
 
@@ -173,21 +158,22 @@ def test_oracles_can_be_signed_with_multiple_keys(context, dsrm_available_stakeh
     settl_key_name = "oracle.test.settlement" + randomstring
     term_key_name = "oracle.test.termination" + randomstring
 
-    oracle = oracleMod.Oracle(
-        term_wallet_id=oracle_signers,
-        term_data_source_spec_type="external",
-        term_key_name=term_key_name,
-        settle_wallet_id=oracle_signers,
-        settle_key_name=settl_key_name,
-        settle_filter_value="0",
-        settle_filter_condition="GtThanEqual",
+    data_sources = oracleMod.DataSource()
+    data_sources.external_term_spec(
+        public_key=[utils.trader_lookup(signer) for signer in oracle_signers], key_name=term_key_name
+    )
+    data_sources.external_settle_spec(
+        public_key=[utils.trader_lookup(signer) for signer in oracle_signers],
+        filter_value="0",
+        filter_condition="GtThanEqual",
+        key_name=settl_key_name,
     )
 
     # propose, terminate and settle first market
     _market1 = governMod.Market(
         context=context,
         proposer=proposer,
-        oracle=oracle,
+        data_sources=data_sources,
     )
     _market1.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, _market1.id)
@@ -197,17 +183,17 @@ def test_oracles_can_be_signed_with_multiple_keys(context, dsrm_available_stakeh
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
 
     # attempt to terminate trading with an oracle message signed by a key never used in an oracle
-    oracle.send_message(
-        pubkey=utils.trader_lookup(trader_bad), message={oracle.term_key_name: "True"}, exception_expected=True
+    data_sources.send_message(
+        pubkey=utils.trader_lookup(trader_bad), message={data_sources.term_key_name: "True"}, exception_expected=True
     )
 
     # terminate trading using one oracle key from the set and recheck oracle status
-    oracle.send_message(pubkey=utils.trader_lookup(trader_good_1), message={oracle.term_key_name: "True"})
+    data_sources.send_message(pubkey=utils.trader_lookup(trader_good_1), message={data_sources.term_key_name: "True"})
     wait_for_market_terminated(_market1.id)
     marketsTrading.wait_for_oracle_spec_deactivation(_market1.id)
 
     # settle using another oracle key from the set and wait until oracle deactivates
-    oracle.send_message(pubkey=utils.trader_lookup(trader_good_2), message={oracle.settle_key_name: "90"})
+    data_sources.send_message(pubkey=utils.trader_lookup(trader_good_2), message={data_sources.settle_key_name: "90"})
     wait_for_market_settled(_market1.id)
     marketsTrading.wait_for_oracle_spec_deactivation(_market1.id, including_settlement=True)
 
@@ -223,33 +209,27 @@ def test_oracle_messages_signed_with_wrong_key_are_rejected(context, proposer, t
     Reject any data source tx that is not explicitly required, so this would include a tx:
     For a pubkey never used in a data source
     """
-    oracle = oracleMod.Oracle(
-        term_wallet_id=proposer,
-        term_data_source_spec_type="external",
-        term_key_name="oracle.test.termination",
-        settle_wallet_id=proposer,
-        settle_filter_value="130",
-        settle_filter_condition="GtThanEqual",
-    )
+
+    data_sources = oracleMod.DataSource()
+    public_key = context["pubkeys"][proposer]
+    data_sources.external_term_spec(public_key=public_key)
+    data_sources.external_settle_spec(public_key=public_key, filter_value="130", filter_condition="GtThanEqual")
 
     _market = governMod.Market(
         context,
         proposer=proposer,
-        oracle=oracle,
+        data_sources=data_sources,
     )
     _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
     ordersMod.reset_market(context, _market.id)
 
-    # update oracle with wrong pubkey
-    oracle.public_key = context["pubkeys"][traders[1]]
-
-    # submit termination for unknow key -  no data source is listening for transactions
+    # submit termination for unknown key -  no data source is listening for transactions
     # try to terminate market and catch the error from wallet
-    oracle.send_message(
+    data_sources.send_message(
         pubkey=utils.trader_lookup(traders[1]),
-        message={oracle.term_key_name: "True"},
+        message={data_sources.term_key_name: "True"},
         error="no one listens to the public keys that signed this oracle data",
     )
     # make sure market is still active
@@ -271,34 +251,33 @@ def test_reject_duplicated_or_filtered_out_messages(context, proposer):
     Filtering should cause the transaction containing the data source definition to be rejected when using filters which
     are deemed out scope
     """
-
-    oracle = oracleMod.Oracle(
-        term_wallet_id=proposer,
-        term_data_source_spec_type="external",
-        term_key_name="oracle.test.termination",
-        settle_wallet_id=proposer,
-        settle_filter_value="130",
-        settle_filter_condition="GtThanEqual",
-    )
+    data_sources = oracleMod.DataSource()
+    public_key = context["pubkeys"][proposer]
+    data_sources.external_term_spec(public_key=public_key)
+    data_sources.external_settle_spec(public_key=public_key, filter_value="130", filter_condition="GtThanEqual")
 
     _market = governMod.Market(
         context=context,
         proposer=proposer,
-        oracle=oracle,
+        data_sources=data_sources,
     )
     _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading
     ordersMod.reset_market(context, _market.id)
 
-    oracle.send_message({oracle.term_key_name: "True"})
+    data_sources.send_message({data_sources.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
+    # Check and ensure that the termination data source is deactivated before submitting the duplicate message
+    termination_oracle, settlement_oracle = networkMod.get_data_sources(_market.id)
+    assert termination_oracle["status"] == "STATUS_DEACTIVATED"
+
     # duplicate message, same key. must be ignored, market remains terminated
-    oracle.send_message({oracle.term_key_name: "True"}, exception_expected=True)
+    data_sources.send_message({data_sources.term_key_name: "True"}, exception_expected=True)
     marketsTrading.wait_for_market_terminated(_market.id)
     # filtered out settlement price. must be ignored, market remains terminated
-    oracle.send_message({oracle.settle_key_name: "70"}, exception_expected=True)
+    data_sources.send_message({data_sources.settle_key_name: "70"}, exception_expected=True)
     logging.info("Market remains terminated, as expected")
     wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED")
 
@@ -310,7 +289,7 @@ def test_reject_duplicated_or_filtered_out_messages(context, proposer):
     "condition",
     ["GtThan", "LessThan", "LessThanEqual", "Equals"],
 )
-def test_open_oracle(context, proposer, condition):
+def test_open_data_source(context, proposer, condition):
     """
     Coinbase/open oracle group
     0046-DSRM-012
@@ -327,7 +306,7 @@ def test_open_oracle(context, proposer, condition):
 
     COINBASE_KEY = "0xfCEAdAFab14d46e20144F48824d0C09B1a03F2BC"
 
-    timestamp_termination = str(int(time.time() + 20))
+    timestamp_termination = str(int(time.time() + 30))
 
     MESSAGE = {
         "timestamp": "1660832460",
@@ -384,15 +363,18 @@ def test_open_oracle(context, proposer, condition):
         # ("prices.BTC.timestamp", "Timestamp", condition, value),
     ]
 
-    # open oracles are determined by submitting an ethereum address filter
-    oracle = oracleMod.Oracle(
-        term_data_source_spec_type="open",
-        term_filter_condition=condition,
-        term_filter_value=timestamp_termination,
-        term_key_name="vegaprotocol.builtin.timestamp",
+    # open data source types are determined by submitting an ethereum address filter
+
+    data_sources = oracleMod.DataSource()
+    public_key = context["pubkeys"][proposer]
+    data_sources.external_term_spec(
+        public_key=public_key, filter_condition=condition, filter_value=timestamp_termination
+    )
+    data_sources.external_settle_spec(
+        public_key=public_key,
+        filter_value="130",
+        filter_condition="GtThanEqual",
         open_oracle_keys=[COINBASE_KEY],
-        settle_data_source_spec_type="external",
-        settle_public_key=utils.trader_lookup(proposer),
         settlement_filters=sttl_spec_filters,
         settlement_number_decimal_places=3,
     )
@@ -400,7 +382,7 @@ def test_open_oracle(context, proposer, condition):
     _market = governMod.Market(
         context,
         proposer=proposer,
-        oracle=oracle,
+        data_sources=data_sources,
     )
     if condition in ["LessThan", "LessThanEqual"]:
         _market.propose(proposer, state="Rejected", proposal_exception_expected=True)
@@ -416,8 +398,8 @@ def test_open_oracle(context, proposer, condition):
 
         wait_for_market_terminated(_market.id, timeout=50)
 
-        oracle.send_message(source="ORACLE_SOURCE_OPEN_ORACLE", message=MESSAGE)
+        data_sources.send_message(source="ORACLE_SOURCE_OPEN_ORACLE", message=MESSAGE)
 
-        logging.info(f"ORACLE SPEC TERMINATION:{oracle.term_spec}")
-        logging.info(f"ORACLE SPEC SETTLEMENT:{oracle.settle_spec}")
+        logging.info(f"ORACLE SPEC TERMINATION:{data_sources.term_spec}")
+        logging.info(f"ORACLE SPEC SETTLEMENT:{data_sources.settle_spec}")
         wait_for_market_settled(_market.id)
