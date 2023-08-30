@@ -767,3 +767,70 @@ def test_network_proposals_requiredMajorityLP_param_change_impact(context):
 
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)
     market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Declined")
+
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9239")
+@pytest.mark.updatemarket
+@pytest.mark.full
+def test_reject_update_due_to_ELS(context, opening_auction_future_market, traders):
+    """
+    Verify that a party with 0 balance of the governance token and insufficient ELS sees their market change proposal rejected after submission. (0028-GOVE-118)
+    """
+
+    # market is opening auction
+    market = opening_auction_future_market
+
+    min_proposal_token = governMod.token_threshold(type="UpdateMarket")
+    stake_holder_profiles = [("lp_proposer_for_update", 1, min_proposal_token)]
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
+    vega_trader_lp = context["lp_proposer_for_update"][0][0]
+
+    # submit orders to increase target stake
+
+    oref1, oid1 = ordersMod.limit_order_submit(
+        context,
+        market=market.id,
+        size=1,
+        price=1000,
+        side="Buy",
+        trader=traders[0],
+        tforce="GFA",
+    )
+
+    oref2, oid2 = ordersMod.limit_order_submit(
+        context,
+        market=market.id,
+        size=1,
+        price=1000,
+        side="Sell",
+        trader=traders[1],
+        tforce="GFA",
+    )
+
+    marketsTrading.market_check(market.id, "TRADING_MODE_OPENING_AUCTION")
+
+    ordersMod.wait_for_order_status(oref2, status="STATUS_ACTIVE")
+    ordersMod.wait_for_order_status(oref1, status="STATUS_ACTIVE")
+
+    min_proposer_els = float(
+        networkMod.get_network_param(
+            "governance.proposal.updateMarket.minProposerEquityLikeShare"
+        ).network_parameter.value
+    )
+
+    # one party submits sufficient liquidity commitment
+    lp = LiquidityProvider(market_id=market.id)
+    lp.new_provision()
+    lp.wait_for_lp_state()
+
+    # submit insufficient liquidity commitment
+    lp = LiquidityProvider(market_id=market.id, sla_provider=vega_trader_lp, commit_amount=1)
+    lp.new_provision()
+    lp.wait_for_lp_state()
+
+    # LP provider attempts market update = should be declined
+    els = marketsTrading.get_party_els(market_id=market.id, pubkey=utils.trader_lookup(vega_trader_lp))
+    assert els < min_proposer_els
+    market_upd = UpdateMarket(context, proposer=vega_trader_lp, marketId=market.id)
+    market_upd.propose(vega_trader_lp, state="Declined")
+    assert market_upd.declined_reason == "PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED"
