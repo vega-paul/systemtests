@@ -60,7 +60,8 @@ EOT
     }
 
     docker_service "postgres-1" {
-      image = "vegaprotocol/timescaledb:2.8.0-pg14-v0.0.1-pre"
+      # Read me for more details: https://github.com/vegaprotocol/docker/tree/main/timescaledb#timescaledb
+      image = "vegaprotocol/vegacapsule-timescaledb:2.8.0-pg14-v0.0.1"
       cmd = "postgres"
       args = []
 
