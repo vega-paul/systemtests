@@ -60,20 +60,12 @@ EOT
     }
 
     docker_service "postgres-1" {
-      image = "vegaprotocol/timescaledb:2.8.0-pg14"
+      # Read me for more details: https://github.com/vegaprotocol/docker/tree/main/timescaledb#timescaledb
+      image = "vegaprotocol/vegacapsule-timescaledb:2.8.0-pg14-v0.0.1"
       cmd = "postgres"
-      args = ["-c", "max_connections=101",
-              "-c", "timescaledb.telemetry_level=off",
-              "-c", "timescaledb.max_background_workers=100",
-              "-c", "max_worker_processes=100"
-              ]
+      args = []
 
-      env = {
-        POSTGRES_USER="vega"
-        POSTGRES_PASSWORD="vega"
-        POSTGRES_DBS="vega0,vega1,vega2,vega3,vega4,vega5,vega6,vega7,vega8,vega9,vega10,vega11,vega12"
-        TS_TUNE_NUM_CPUS="4"
-      }
+      env = {}
       static_port {
         value = 5532
         to = 5432
