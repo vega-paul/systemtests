@@ -8,6 +8,7 @@ from modules.orderMod import ordersMod
 from modules.assetsMod import astsMod
 from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.walletMod import walletsMod as Wallet
+from modules.walletMod import utils as wutils
 from modules.marketTrad import marketsTrading
 from modules.utils import utils, tendermint
 
@@ -305,17 +306,6 @@ class GasManager:
             ), f"max txns per block is {max_txn_per_block}, but test only managed to fill a block with at most {fullest_block}"
 
 
-def deterministic_id(wallet_response):
-    """
-    Return the ID that core deterministically creates from the transaction signature
-    """
-    m = hashlib.sha3_256()
-
-    sig = wallet_response["tx"]["signature"]["value"]
-    m.update(bytes.fromhex(sig))
-    return m.digest().hex()
-
-
 def send_transactions(context, sender, n_proposals, n_orders, market_id):
     """
     Send n_proposals and n_orders into the network from sender.
@@ -338,7 +328,7 @@ def send_transactions(context, sender, n_proposals, n_orders, market_id):
             proposal.propose(proposer=sender, submit_only=True)
             resp = proposal.wallet_response
             assert "txHash" in resp, f"proposal did not pass spam checks: {resp}"
-            proposal_ids.append(deterministic_id(resp))
+            proposal_ids.append(wutils.deterministic_id(resp))
             proposal_tx_hashes.append(resp["txHash"])
 
         if i < n_orders:
@@ -353,7 +343,7 @@ def send_transactions(context, sender, n_proposals, n_orders, market_id):
             )
             resp = Wallet.wallet_sign_submit_txn_v2(settings.context, sender, order)
             assert "txHash" in resp
-            order_ids.append(deterministic_id(resp))
+            order_ids.append(wutils.deterministic_id(resp))
             order_tx_hashes.append(resp["txHash"])
 
     # now find everything we sent in the datanode so that we know it made it into a block
