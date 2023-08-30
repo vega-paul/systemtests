@@ -775,7 +775,12 @@ class Node:
         logging.info(f"waiting for {self.get_name()} to replay chain, max timeout {target_block_height} seconds")
         while time.time() <= end_time and not replay_finished:
             time.sleep(1)
-            stats = self.statistics(as_json=True)
+            try:
+                stats = self.statistics(as_json=True)
+            except grpc.FutureTimeoutError as e:
+                logging.info(f"{self.get_name()} Node not ready: FutureTimeoutError.")
+                continue
+
             block_height = stats.get("blockHeight")
             if block_height is None:
                 logging.info("no block height in statistics, node is maybe still starting")

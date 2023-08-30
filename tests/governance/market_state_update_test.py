@@ -12,6 +12,7 @@ from modules.orderMod import ordersMod
 from modules.spotMod import spotMod
 from modules.utils import utils
 from modules.oraclesMod import oracleMod
+from modules.networkMod import networkMod
 
 pytestmark = [pytest.mark.full, pytest.mark.market_states]
 
@@ -483,3 +484,121 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
     accountsMod.check_account_balances(
         traders, starting_balances, [-2480000000, +975000000], wait=30, asset=market_settlement_asset
     )
+
+
+@pytest.mark.ethereum_oracles
+def test_gov_suspend_market_with_shared_eth_oracles(proposer):
+    """
+    Oracle data sources shared between multiple markets are not deactivated if one of the markets sharing the oracle
+    data sources is terminated and settled using governance proposals. Now the status of the data sources should still
+    be ACTIVE as Market2 is still using them. (0028-GOVE-152)
+    """
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec(eth_call_trigger_every=5)
+    data_sources.ethereum_settle_spec(filter_value="100")
+
+    _market1 = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    _market1.propose(proposer)
+    ordersMod.reset_market(settings.context, _market1.id)
+    termination_ds_1, settlement_ds_1 = networkMod.get_data_sources(_market1.id)
+    assert termination_ds_1["status"] == "STATUS_ACTIVE"
+    assert settlement_ds_1["status"] == "STATUS_ACTIVE"
+
+    # Create another with exactly the same data sources
+
+    _market2 = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    _market2.propose(proposer)
+    ordersMod.reset_market(settings.context, _market2.id)
+    termination_ds_2, settlement_ds_2 = networkMod.get_data_sources(_market2.id)
+    assert termination_ds_2["status"] == "STATUS_ACTIVE"
+    assert settlement_ds_2["status"] == "STATUS_ACTIVE"
+
+    # The termination spec ID for both the markets should be the same
+    assert (
+        termination_ds_1["id"] == termination_ds_2["id"]
+    ), f"Termination data source spec ID do not match {termination_ds_1['id']} vs {termination_ds_2['id']} "
+    # And the settlement spec ID for both the markets should be the same
+    assert (
+        settlement_ds_1["id"] == settlement_ds_2["id"]
+    ), f"Settlement data source spec ID for both markets are the same {settlement_ds_1['id']} and {settlement_ds_2['id']}"
+
+    # Now Settle market1 via market governance
+    proposal_state_update = governMod.UpdateMarketStateProposal(_market1.id, update_type="Terminate", settle_price=1000)
+    proposal_state_update.propose(proposer)
+    marketsTrading.wait_for_market_closed(_market1.id)
+
+    # Now check the status of the data sources attached to the market - they should be ACTIVE
+    termination_ds, settlement_ds = networkMod.get_data_sources(_market1.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # Once again check the status of the data sources attached to the market2
+    termination_ds, settlement_ds = networkMod.get_data_sources(_market2.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # And market2 is still ACTIVE
+    marketsTrading.wait_for_market_state(market_id=_market2.id, expected_state="STATE_ACTIVE", wait_timeout=True)
+
+    # Now , terminate and settle the market2
+    data_sources.eth_send_termination_value(True)
+    marketsTrading.wait_for_market_terminated(_market2.id)
+
+    settle_price = 130
+    data_sources.eth_send_settlement_data(price=settle_price)
+
+    marketsTrading.wait_for_market_settled(_market2.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market2.id, including_settlement=True)
+
+
+@pytest.mark.ethereum_oracles
+def test_gov_resumed_market_can_be_terminated_settled_using_eth_oracles(proposer):
+    """
+    Ensure that when a market is suspended and then resumed via a governance proposal we can still terminate and settle
+    the market using ethereum oracle. (0028-GOVE-153)
+    """
+    # Create a new market using eth oracles for termination and settlement
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec()
+    data_sources.ethereum_settle_spec(filter_value="15")
+
+    market = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    market.propose(proposer)
+    ordersMod.reset_market(settings.context, market.id)
+
+    # Check and make sure the data sources are ACTIVE
+    termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # Now suspend the market
+    proposal_state_update = governMod.UpdateMarketStateProposal(market.id, update_type="Suspend", submit_price=False)
+    proposal_state_update.propose(proposer)
+    marketsTrading.wait_for_market_state(market.id, "STATE_SUSPENDED_VIA_GOVERNANCE")
+    marketsTrading.market_check(market.id, "TRADING_MODE_SUSPENDED_VIA_GOVERNANCE")
+
+    # Once again check the status of the data sources attached to the market - they should be ACTIVE
+    termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # Now resume the market via market governance
+    proposal_state_update = governMod.UpdateMarketStateProposal(market.id, update_type="Resume")
+    proposal_state_update.propose(proposer)
+    marketsTrading.wait_for_market_state(market.id, expected_state="STATE_ACTIVE", wait_timeout=10)
+    marketsTrading.market_check(market.id, "TRADING_MODE_CONTINUOUS")
+
+    # Once again check the status of the data sources attached to the market
+    termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # Now , terminate and settle the market
+    data_sources.eth_send_termination_value(True)
+    marketsTrading.wait_for_market_terminated(market.id)
+
+    settle_price = 30
+    data_sources.eth_send_settlement_data(price=settle_price)
+
+    marketsTrading.wait_for_market_settled(market.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(market.id, including_settlement=True)

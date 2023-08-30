@@ -177,7 +177,7 @@ class DataSource:
         filter_key_type="Timestamp",
         filter_condition="GtThanEqual",
         initial=None,
-        every=10,
+        every=5,
     ):
         self.term_key_name = "vegaprotocol.builtin.timetrigger"
         self.term_filter_key_type = filter_key_type
@@ -694,4 +694,4 @@ def assert_chain_event_exists(validator_pub_key=None, initial_block_height=None)
             return
         time.sleep(0.5)
 
-    assert False, f"unable to find a chain event for {node['pubKey']} since {initial_block_height}"
+    assert False, f"unable to find a chain event for {validator_pub_key} since {initial_block_height}"

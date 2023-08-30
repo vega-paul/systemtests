@@ -29,7 +29,6 @@ core_rest_base_url = None
 
 @pytest.fixture(scope="module", autouse=True)
 def dehistory_test_setup(context, pull_selectors):
-    context["restored_datanodes"] = []
     # Add 2 nodes as at the start so that there are adequate ipfs peers and the datanode ipfs network is robust
     dn_from_block_zero_1 = networkMod.add_datanode(context=context)
     dn_from_block_zero_2 = networkMod.add_datanode(context=context)
@@ -1020,7 +1019,7 @@ def test_datanode_rate_limiting(context):
         assert int(rest_result.status_code) == 200
 
     # Now pump in more requests and ensure that an error is returned as the rate limit has been exceeded
-    for i in range(burst_rate * 5):
+    for i in range(burst_rate * 10):
         rest_result = api.get_rest(rest_base_url=restored_datanode_rest_url, urls=["/api/v2/assets"])
         if int(rest_result.status_code) == 403:
             ban_start_timestamp = time.time()

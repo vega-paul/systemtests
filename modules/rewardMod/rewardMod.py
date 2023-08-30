@@ -710,7 +710,7 @@ def fund_global_reward_account(context, token_amount=None, asset_id=None, from_a
     transfer_amount = wanted_amount - current_balance
     logging.info(f"Transferring {transfer_amount} into global account, current balance is {current_balance}")
     assert (
-        transfer_amount >= 0
+        transfer_amount > 0
     ), f"cannot set global reward account to {wanted_amount}, as current balance is {current_balance} "
 
     # All set - perform the transfer
@@ -723,6 +723,7 @@ def fund_global_reward_account(context, token_amount=None, asset_id=None, from_a
     )
 
     transfer_response = transfers.transfer_oneoff()
+    assert "txHash" in transfer_response
 
     # Check for Balances after Transfer
     now = time.time()

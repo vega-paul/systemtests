@@ -153,6 +153,7 @@ def test_propose_new_erc20_after_first_rejected(proposer):
     identical_asset.list_asset()
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.full
 @pytest.mark.erc20
 def test_trade_with_erc20_asset_in_market(context, traders, proposer):
