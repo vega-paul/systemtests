@@ -12,7 +12,7 @@ from modules.assetsMod import astsMod
 @pytest.mark.parametrize(
     "test_auction_market, all_traders",
     [
-        ("opening_auction_market", "traders"),
+        ("opening_auction_future_market", "traders"),
     ],
 )
 def test_open_auction_liquidity_provider_increase_commitment(test_auction_market, all_traders, request):
@@ -23,18 +23,15 @@ def test_open_auction_liquidity_provider_increase_commitment(test_auction_market
     _market = request.getfixturevalue(test_auction_market)
     _traders = request.getfixturevalue(all_traders)
 
-    # lp_trader = settings.context[settings.sla_party][0]
-    lp_trader = _traders[0]
+    lp_trader = settings.context[settings.sla_party][0]
     trader1 = _traders[1]
     trader2 = _traders[2]
-    logging.info(f"{trader1=} {trader2=}")
+    logging.info(f"{lp_trader=} {trader1=} {trader2=}")
     asset_id = _market.proposal.assetId
 
     # lp commitment is provided in the fixture
     # we need the lp object to amend/cancel provision
-    lp_commitment = astsMod.scale_to_asset_decimal_places(asset_id, 1000)
-    lp = LiquidityProvider(_market.id, asset_id, lp_trader, lp_commitment, 0.3, already_scaled=True)
-    lp.new_provision()
+    lp = LiquidityProvider(_market.id, asset_id, lp_trader, 1000, 0.3, already_scaled=True)
     lp_data = lp.get_lps_by_market_trader()
     lp_bond_acct_balance = accountsMod.get_balances([lp_trader], "Bond", asset=asset_id)
     lp_general_acct_balance = accountsMod.get_balances([lp_trader], "General", asset=asset_id)

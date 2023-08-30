@@ -3078,11 +3078,13 @@ def market(
     marketKey = f"{prefix}"
     logging.info(f"Create [Market] - {marketKey} - force new {create_new}")
 
+    state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
+
     # check if market is in a resettable state (not closed/suspended) - if so force create new
-    if reset:
-        state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
-    else:
-        state_reqd = "TRADING_MODE_OPENING_AUCTION"
+
+    if marketKey in context:
+        current_state = marketsTrading.get_market_state(context[marketKey])
+        create_new = True if not any(map(current_state.__contains__, ["AUCTION", "CONTINUOUS"])) else create_new
 
     if not marketKey in context or create_new:
         if not asset_to_use in context:
@@ -3100,7 +3102,6 @@ def market(
         else:
             price_mon_triggers = {"horizon": None, "probability": None, "auctionExtension": None}
             sgm = 1.5
-
         logging.info(f"Create [Market] - {marketKey} - in progress")
         _market = Market(
             context=context,
@@ -3120,13 +3121,12 @@ def market(
         logging.info(f"Create [Market] - {marketKey} - {reset=}")
         if "traders" not in context:
             context["traders"] = []
-        if reset:
-            ordersMod.reset_market(
-                context,
-                market=context[marketKey],
-                asset_to_use=asset_to_use,
-                state_reqd=state_reqd,
-            )
+        ordersMod.reset_market(
+            context,
+            market=context[marketKey],
+            asset_to_use=asset_to_use,
+            state_reqd=state_reqd,
+        )
     else:
         logging.info(f"Create [Market] - {marketKey} - found existing")
         found_market = context[marketKey]
