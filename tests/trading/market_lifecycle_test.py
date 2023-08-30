@@ -138,17 +138,22 @@ def test_market_lifecycle(context, proposer, asset, unusual_price, tradeprice):
         trader=traders[1],
         tforce="GFA",
     )
+
+    # submit LP again as its cancelled
+    LiquidityProvider(market_id=_market.id).submit_sla()
+
     logging.info("\n\nThis is where we add missing orders and get back to normal trading\n")
     ordersMod.submit_price_orders_volume(context, _market.id)
+
     wait_for_market_state(_market.id, "STATE_ACTIVE")
     assert get_market(marketId=_market.id)["tradingMode"] == "TRADING_MODE_CONTINUOUS"
 
     logging.info("Terminate trading")
-    _market.oracle.send_message({_market.oracle.term_key_name: "True"})
+    _market.data_sources.send_message({_market.data_sources.term_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     logging.info("Settle the market")
-    _market.oracle.send_settlement_data(price="1300")
+    _market.data_sources.send_settlement_data(price="1300")
     wait_for_market_settled(_market.id)
 
 
@@ -179,23 +184,9 @@ def test_market_cancelled(
     market.propose(proposer, state="Passed")
     wait_for_market_state(market.id, "STATE_PENDING")
 
-    buy_shape = [[2, "bestBidPrice", 50], [7, "midPrice", 100]]
-    sell_shape = [[13, "bestOfferPrice", 50], [5, "midPrice", 150]]
-
     # submit LP
-    liq_prov = LiquidityProvider()
-    result = liq_prov.ProvideLiquidity(
-        context,
-        marketId=market.id,
-        trader=ruser,
-        commitment=200000,
-        fee="0.01",
-        buyshape=buy_shape,
-        sellshape=sell_shape,
-        ref=utils.stringRand(10),
-    )
-    # assert result hash is correct
-    assert result.get("txHash") != ""
+    liq_prov = LiquidityProvider(market_id=market.id, sla_provider=ruser, commit_amount=200000, fee=0.01)
+    liq_prov.new_provision()
 
     accountsMod.WaitUpdatePartyAccountBal(
         context,
@@ -239,7 +230,9 @@ def test_market_cancelled(
     assert get_market(marketId=market.id)["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
 
     # terminate the market prematurely to get it cancelled
-    market.oracle.send_message(pubkey=utils.trader_lookup(ruser), message={market.oracle.term_key_name: "True"})
+    market.data_sources.send_message(
+        pubkey=utils.trader_lookup(ruser), message={market.data_sources.term_key_name: "True"}
+    )
 
     # wait for the market to get cancelled
     wait_for_market_state(market.id, "STATE_CANCELLED", timeout=10)
@@ -282,7 +275,7 @@ def test_market_termination_before_voting(
     # the market is in proposed state and the proposal is open
     # now let's terminate the market - we expect this to be ignored
     # terminate the market prematurely to get it cancelled
-    market.oracle.send_message({market.oracle.term_key_name: "True"})
+    market.data_sources.send_message({market.data_sources.term_key_name: "True"})
 
     # nothing should happen
     wait_for_market_state(market.id, "STATE_PROPOSED")
@@ -290,3 +283,32 @@ def test_market_termination_before_voting(
     # now vote to get the proposal rejected
     governMod.SubmitVoteForProposal(context, voter_profile=ruser, propID=market.id, vote_profile="N")
     wait_for_market_state(market.id, "STATE_REJECTED", timeout=20)
+
+
+@pytest.mark.full
+@pytest.mark.market_lifecycle
+@pytest.mark.smoke
+def test_market_perpetual_termination(
+    context,
+    proposer,
+    asset,
+):
+    """
+    0053-PERP-001: Create a Cash Settled Perpetual Future with the settlement data provided by an external data source
+    0053-PERP-002: Create a Cash Settled Perpetual Future for any settlement asset that's configured in Vega.
+    """
+
+    market = governMod.Market(context=context, product="Perpetual", proposer=proposer)
+    market.propose(proposer, state="Enacted")
+    ordersMod.reset_market(context, market.id)
+
+    # check some API
+    r = marketsTrading.get_market(marketId=market.id)
+    assert r["tradableInstrument"]["instrument"].get("perpetual"), f"expected perpetual market to have perpetual field"
+    assert marketsTrading.get_market_depth(marketId=market.id), f"unable to get market depth for perpetual market"
+    assert marketsTrading.get_market_data(marketId=market.id), f"unable to get market data for perpetual market"
+
+    # market termination
+    proposal = governMod.UpdateMarketStateProposal(market.id, update_type="Terminate", submit_price=True)
+    proposal.propose(proposer, state="Enacted")
+    wait_for_market_state(market.id, "STATE_CLOSED")

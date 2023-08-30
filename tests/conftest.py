@@ -1,12 +1,14 @@
 import logging
 import time
 import pytest
+from modules.marketMod.marketMod import FuturesMarket
 import settings
 import requests
 import yaml
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
+from modules.spotMod import spotMod
 from modules.utils import utils
 from modules.vegacapsule import network
 from modules.vegacapsule.network import Network, NodeDropper
@@ -170,6 +172,16 @@ def traders(
 
 
 @pytest.fixture(scope="function")
+def spot_traders(context):
+    return marketsTrading.traders(
+        context,
+        count=2,
+        asset_to_deposit=["base_asset", "quote_asset"],
+        new_trader_set=True,
+        trader_type="spot_traders",
+    )
+
+
 def lp_trader(
     context,
 ):
@@ -194,6 +206,22 @@ def asset(context):
     return new_asset
 
 
+@pytest.fixture(scope="module")
+def spot_assets(context):
+    base_asset = (astsMod.create_asset(context=context, asset_name="base_asset"),)
+    quote_asset = (astsMod.create_asset(context=context, asset_name="quote_asset"),)
+    return [base_asset, quote_asset]
+
+
+@pytest.fixture(scope="function")
+def spot_market(context, proposer):
+    spot_proposal = spotMod.SpotMarketProposal()
+    spot_proposal.propose(proposer)
+    spot_market = spotMod.SpotMarket.from_proposal(spot_proposal)
+    spot_market.reset_market()
+    return spot_market.id  # returns market id
+
+
 @pytest.fixture(scope="function")
 def market(context):
     try:
@@ -206,6 +234,17 @@ def market(context):
             logging.error(f"Removed market from context: {context.pop('MarketID')}")
         # Still raise the error. We were only hoping to clean up test state for future tests. We should still raise it.
         raise
+
+
+@pytest.fixture(scope="function")
+def market_object(context):
+    _proposal = governMod.market(
+        context,
+        reset=True,
+        return_proposal_object=True,
+        sla_providers_fee_calculation_time_step=0,
+    )
+    return FuturesMarket(_proposal)
 
 
 @pytest.fixture(scope="function")

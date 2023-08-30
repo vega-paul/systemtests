@@ -276,7 +276,7 @@ generate-network: check
 .PHONY: start-network-only
 start-network-only: check
 	@echo "Start network: Start"
-	@cd "${TESTS_DIR}" && PATH="${TESTS_DIR}:${PATH}" vegacapsule network start --home-path "${NETWORK_HOME_PATH}" --do-not-stop-on-failure;
+	@cd "${TESTS_DIR}" && PATH="${TESTS_DIR}:${PATH}" vegacapsule network start --home-path "${NETWORK_HOME_PATH}";
 
 	@cd "${TESTS_DIR}" && mkdir -p ${NETWORK_HOME_PATH}/smartcontracts \
 	&& ./vegacapsule state get-smartcontracts-addresses --home-path "${NETWORK_HOME_PATH}/" \

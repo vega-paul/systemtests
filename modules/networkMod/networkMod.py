@@ -302,8 +302,8 @@ def confirm_withdraw_success(context, pre_bal, amount, trader, acc_type, erc20_a
 
 def get_erc20_signature_length():
     # First get Node details
-    node_details = get_node_details()
-    node_count = len(node_details)
+    tendermint_nodes, _, _ = utils.get_node_types()
+    node_count = len(tendermint_nodes)
     # Each signature for a validator is 132 bytes, and we only need the leading 0x which is 2 bytes
     erc20_signature_length = ((132 * node_count) - (node_count * 2)) + 2
     return erc20_signature_length
@@ -370,11 +370,12 @@ def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_
     return token, tx_receipt
 
 
-def deploy_ethereum_oracle_test_contract(price):
+def deploy_ethereum_oracle_test_contract(eth_contract_name, price=0):
     """
     Deploys a new test contract for ethereum oracles
     """
-    contract_id, contract_interface, contract_instance, abi = build_contract(contract_name="TestOracle")
+
+    contract_id, contract_interface, contract_instance, abi = build_contract(contract_name=eth_contract_name)
     tx_receipt, tx_hash = deploy_contract(contract_instance, price)
     contract = get_w3().eth.contract(address=tx_receipt.contractAddress, abi=abi)
     contract_address = tx_receipt.contractAddress
@@ -769,6 +770,23 @@ def get_api_core_snapshots():
     return snapshots
 
 
+def get_api_core_checkpoints():
+    try:
+        request = api.trd_v2.ListCheckpointsRequest()
+        response = api.grpc_stub_trd_data_v2.ListCheckpoints(request)
+    except grpc.RpcError as e:
+        if e.code() == api.grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    assert response is not None
+
+    checkpoints = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.checkpoints.edges]
+    return checkpoints
+
+
 def get_parties_stake(partyId=None):
     try:
         if partyId is not None:
@@ -1016,7 +1034,7 @@ def get_erc20_multisig_signer_added_bundles(node_id, submitter, epoch_seq, confi
         if response:
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             try:
-                if len(jsons["bundles"]["edges"][0]["node"]["signatures"]) > 4:  # ignore just '0x'
+                if len(jsons["bundles"]["edges"][0]["node"]["signatures"]) == get_erc20_signature_length():
                     return jsons
             except IndexError:
                 continue
@@ -1061,7 +1079,7 @@ def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq, con
         if response:
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             try:
-                if len(jsons["bundles"]["edges"][0]["node"]["signatures"]) > 4:  # ignore just '0x'
+                if len(jsons["bundles"]["edges"][0]["node"]["signatures"]) == get_erc20_signature_length():
                     return jsons
             except IndexError:
                 continue
@@ -2673,7 +2691,6 @@ def get_history_segments_from_node(golden_node=False, datanode_home=None):
                 node_home=datanode_home
             )
             # Check if all history segments are available without a break
-            logging.info(f"History Segments for {datanode_home} are {history_segments}")
             if count_of_history_segments_expected == history_segments.count("id:"):
                 break
             else:
@@ -2948,6 +2965,10 @@ def add_datanode(
     enable_network_history=True,
 ):
     logging.info("Calling create datanode 5 times")
+
+    context["restored_datanodes"] = []
+    context["failed_datanodes"] = []
+
     datanode = add_and_wait_for_datanode(
         context=context,
         datanode_start_block=datanode_start_block,
@@ -3012,9 +3033,16 @@ def add_and_wait_for_datanode(
         # Wait for the datanode to start successfully
         datanode_start_status = wait_for_datanode(datanode=datanode)
         if datanode_start_status:
+            # Once we have a successful datanode started , remove the ones that have failed previously
+            for node in Network.list_nodes("full"):
+                if node.get_name() in context["failed_datanodes"]:
+                    Network.remove_node(node=node)
+                    context["restored_datanodes"].remove(node.get_name())
+                    logging.info(f"Full node removed {node.get_name()}")
             return datanode
         else:
             # New datanode hasn't started, so wait for the golden node to produce a new history segment
+            context["failed_datanodes"].append(datanode.get_name())
             utils.wait_for_new_snapshot()
 
     # Fail the test if the datanode doesn't start successfully after 10 attempts

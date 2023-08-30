@@ -29,7 +29,7 @@ Host = "0.0.0.0"
 
 [API]
   [API.GRPC]
-    Hosts = ["127.0.0.1:3002"]
+    Hosts = ["127.0.0.1:3052"]
     Retries = 5
 EOT
   }

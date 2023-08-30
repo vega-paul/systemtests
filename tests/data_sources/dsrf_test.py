@@ -44,22 +44,15 @@ def test_mixed_oracles(context, proposer, traders):
     0047-DSRF-001 - make sure both oracles filter out invalid data
     0047-DSRF-002 - settle markets with the same message
     """
-
-    oracle1 = oracleMod.Oracle(
-        term_wallet_id=proposer,
-        term_data_source_spec_type="external",
-        term_key_name="oracle.test.termination",
-        settle_filter_value="130",
-        settle_key_name="test_mixed_oracles",
-        settle_filter_condition="GtThanEqual",
+    data_sources1 = oracleMod.DataSource()
+    public_key = context["pubkeys"][proposer]
+    data_sources1.external_term_spec(public_key=public_key, key_name="oracle.test.termination")
+    data_sources1.external_settle_spec(
+        public_key=public_key, filter_value="130", filter_condition="GtThanEqual", key_name="test_mixed_oracles"
     )
 
     # propose market
-    _market1 = governMod.Market(
-        context=context,
-        proposer=proposer,
-        oracle=oracle1,
-    )
+    _market1 = governMod.Market(context=context, proposer=proposer, data_sources=data_sources1)
     _market1.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
@@ -84,21 +77,18 @@ def test_mixed_oracles(context, proposer, traders):
     time_delta = 40  # just enough to place a couple of orders and create a trade
     trading_stamp = str(int(time.time()) + time_delta)
 
-    oracle2 = oracleMod.Oracle(
-        term_data_source_spec_type="internal",
-        term_filter_value=trading_stamp,
-        term_filter_condition="GtThanEqual",
-        settle_wallet_id=proposer,
-        settle_filter_value="130",
-        settle_key_name="test_mixed_oracles",
-        settle_filter_condition="GtThanEqual",
+    data_sources2 = oracleMod.DataSource()
+    public_key = context["pubkeys"][proposer]
+    data_sources2.internal_term_spec(filter_value=trading_stamp)
+    data_sources2.external_settle_spec(
+        public_key=public_key, filter_value="130", filter_condition="GtThanEqual", key_name="test_mixed_oracles"
     )
 
     # propose market
     _market2 = governMod.Market(
         context=context,
         proposer=proposer,
-        oracle=oracle2,
+        data_sources=data_sources2,
     )
     _market2.propose(proposer)
 
@@ -121,13 +111,13 @@ def test_mixed_oracles(context, proposer, traders):
     WaitOrderFilled(order4ref)
 
     # terminate market1.
-    oracle1.send_message({oracle1.term_key_name: "True"})
+    data_sources1.send_message({data_sources1.term_key_name: "True"})
     wait_for_market_terminated(_market1.id)
     # trading termination on market2 happens automatically at specified time. no need for oracle message
     wait_for_market_terminated(_market2.id, time_delta)
 
     # DSRF-001 - send a value the filter will ignore on both markets
-    oracle1.send_message({oracle1.settle_key_name: "100"}, exception_expected=True)
+    data_sources1.send_message({data_sources1.settle_key_name: "100"}, exception_expected=True)
     for market in [_market1.id, _market2.id]:
         try:
             wait_for_market_settled(market.id)
@@ -136,6 +126,6 @@ def test_mixed_oracles(context, proposer, traders):
             wait_for_market_state(_market2.id, "STATE_TRADING_TERMINATED")
 
     # DSRF-002 settle both markets with a valid value in either oracle message
-    oracle1.send_settlement_data(130)
+    data_sources1.send_settlement_data(130)
     wait_for_market_settled(_market1.id)
     wait_for_market_settled(_market2.id)

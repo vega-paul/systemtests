@@ -245,16 +245,15 @@ def test_load_proposal(context, proposer):
     timestamp_termination = str(int(time.time()) + 60)
     s = time.time()
     logging.info(f"start={s}")
-    oracle = oracleMod.Oracle(
-        context,
-        settle_public_key=utils.trader_lookup(proposer),
-        term_data_source_spec_type="open",
-        term_filter_value=timestamp_termination,
-        settle_data_source_spec_type="external",
+
+    data_sources = oracleMod.DataSource()
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
         settlement_filters=sttl_spec_filters,
         settlement_number_decimal_places=int(dps),
         open_oracle_keys=[COINBASE_KEY],
     )
+    data_sources.external_term_spec(public_key=utils.trader_lookup(proposer), filter_value=timestamp_termination)
 
     _market = governMod.Market(
         context,
@@ -267,7 +266,7 @@ def test_load_proposal(context, proposer):
         price_mon_triggers=new_market_changes["priceMonitoringParameters"]["triggers"],
         liq_mon_triggers=liq_mon_formatted,
         maturity=None,
-        oracle=oracle,
+        data_sources=data_sources,
         product="Future",
         dec=int(new_market_changes["decimalPlaces"]),
         pos_dec=int(new_market_changes["positionDecimalPlaces"]),
@@ -276,11 +275,11 @@ def test_load_proposal(context, proposer):
         ins_base=new_market_changes["metadata"][0],
         ins_quote=new_market_changes["instrument"]["future"]["quoteName"],
         rmod_tau=new_market_changes["logNormal"]["tau"],
-        lp_price_range=new_market_changes["lpPriceRange"],
-        lp_provider=None,
+        sla_price_range=new_market_changes["lpPriceRange"],
+        sla_provider=None,
         quadratic_slippage_factor=new_market_changes["quadraticSlippageFactor"],
         linear_slippage_factor=new_market_changes["linearSlippageFactor"],
-        submit_lp=True,
+        sla_submit=True,
         rationale_title=proposal["proposalSubmission"]["rationale"]["title"],
         rationale_description=proposal["proposalSubmission"]["rationale"]["description"],
     )
@@ -306,7 +305,7 @@ def test_load_proposal(context, proposer):
     logging.info(f"Time left before market termination {delta_time} and Max wait time is {wait_time}")
     marketsTrading.wait_for_market_terminated(_market.id, timeout=wait_time)
 
-    oracle.send_message(source="ORACLE_SOURCE_OPEN_ORACLE", message=MESSAGE)
+    data_sources.send_message(source="ORACLE_SOURCE_OPEN_ORACLE", message=MESSAGE)
     marketsTrading.wait_for_market_settled(_market.id)
 
     return

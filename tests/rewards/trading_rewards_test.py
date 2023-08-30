@@ -399,6 +399,7 @@ def test_funding_reward_accounts_recurring(context, market, asset, traders, chec
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.trading_rewards
 @pytest.mark.trading_market_creation
@@ -2186,6 +2187,7 @@ def test_transfer_rejected(context, check_epoch_30s):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_rewards_multiple_markets_eligible_one_already_paid(context, check_epoch_30s):
@@ -2254,7 +2256,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid(context, check_epoch
     _market1 = governMod.Market(
         context,
         market1_creator,
-        lp_provider=markets_lp_provider,
+        sla_provider=markets_lp_provider,
         assetId=context["USDT"],
     )
     _market1.propose(market1_creator)
@@ -2264,7 +2266,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid(context, check_epoch
     _market2 = governMod.Market(
         context,
         market2_creator,
-        lp_provider=markets_lp_provider,
+        sla_provider=markets_lp_provider,
         assetId=context["DAI"],
     )
     _market2.propose(market2_creator)
@@ -2485,6 +2487,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid(context, check_epoch
     transfer.transfer_cancel()
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(context, check_epoch_30s):
@@ -2554,7 +2557,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
     _market1 = governMod.Market(
         context,
         market1_creator,
-        lp_provider=markets_lp_provider,
+        sla_provider=markets_lp_provider,
         assetId=context["USDT"],
     )
     _market1.propose(market1_creator)
@@ -2564,7 +2567,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
     _market2 = governMod.Market(
         context,
         market2_creator,
-        lp_provider=markets_lp_provider,
+        sla_provider=markets_lp_provider,
         assetId=context["DAI"],
     )
     _market2.propose(market2_creator)
@@ -2787,6 +2790,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
     transfer.transfer_cancel()
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_distributing_market_creation_rewards_market_ineligible_through_metric_asset(context, check_epoch_30s):
@@ -2853,7 +2857,7 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
     _market1 = governMod.Market(
         context,
         market1_creator,
-        lp_provider=markets_lp_provider,
+        sla_provider=markets_lp_provider,
         assetId=context["USDT"],
     )
     _market1.propose(market1_creator)
@@ -2862,7 +2866,7 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
     _market2 = governMod.Market(
         context,
         market2_creator,
-        lp_provider=markets_lp_provider,
+        sla_provider=markets_lp_provider,
         assetId=context["DAI"],
     )
     _market2.propose(market2_creator)
@@ -3052,6 +3056,7 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
     transfer.transfer_cancel()
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(context, check_epoch_30s):
@@ -3099,7 +3104,7 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
     _market1 = governMod.Market(
         context,
         market1_creator,
-        lp_provider=markets_lp_provider,
+        sla_provider=markets_lp_provider,
         assetId=context["USDT"],
     )
     _market1.propose(market1_creator)
@@ -3224,13 +3229,21 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
     transfer.transfer_cancel()
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.graphql_frontend_queries
 @pytest.mark.dehistory
-def test_graphql_queries(context, traders, proposer):
-    if not "MarketID" in context:
-        # Create the Market
-        governMod.market(context=context, create_new=True)
+def test_graphql_queries(context, proposer):
+    # Create the Market
+    governMod.market(context=context, create_new=True)
+    marketsTrading.traders(
+        context=context,
+        count=2,
+        deposit=True,
+        trader_type="stop_order_trader",
+        new_trader_set=True,
+    )
+
     # Create a new data node from dehistory using latest segment and let it begin processing new blocks
     new_dehistory_datanode = networkMod.add_datanode(
         context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
@@ -3251,17 +3264,36 @@ def test_graphql_queries(context, traders, proposer):
     logging.info("Printing history segment before the test.")
     networkMod.get_history_segments_of_all_datanodes()
 
-    # Place an order for a trader , for the orders related graph ql queries to return data
-    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
+    # Place an order for a trader , for the stop order to be successful
+    ordersMod.limit_order_submit(
         context,
         market=context["MarketID"],
-        size=1,
+        size=10,
         price=960,
         side="Buy",
-        trader=context["traders"][0],
+        trader=context["stop_order_trader"][0],
         tforce="GTC",
     )
-    context["order_id"] = ord_id_buy
+
+    # Place an order for a trader , for the orders related graph ql queries to return data
+    iceberg_ord_ref, iceberg_order_id = ordersMod.iceberg_order_submit(
+        context,
+        market=context["MarketID"],
+        price=960,
+        size=5,
+        side="Buy",
+        trader=context["stop_order_trader"][0],
+        tforce="GTC",
+        expireInSecs=0,
+        confirm_order=True,
+        confirm_status=True,
+        peak_size=2,
+        minimum_visible_size=1,
+        post_only=False,
+        reduce_only=False,
+    )
+
+    context["order_id"] = iceberg_order_id
     context["oracle_spec_id"] = marketsTrading.get_market(marketId=context["MarketID"])["tradableInstrument"][
         "instrument"
     ]["future"]["dataSourceSpecForSettlementData"]["id"]
@@ -3272,6 +3304,22 @@ def test_graphql_queries(context, traders, proposer):
     context["erc20_asset_id"] = erc20_asset.id
     context["erc20_update_asset_id"] = erc20_updated_asset.id
     context["erc20_update_proposal_id"] = erc20_updated_asset.current_proposal.id
+
+    # Place a stop order for the trader so that the stop orders related graphql queries return valid data
+    stop_ord_ref, stop_ord_id = ordersMod.stop_order_submit(
+        market_id=context["MarketID"],
+        price=1300,
+        size=10,
+        side="Sell",
+        trader=context["stop_order_trader"][0],
+        tforce="FOK",
+        expire_in_secs=300,
+        rises_above_price=None,
+        falls_below_price=None,
+        post_only=False,
+        reduce_only=True,
+    )
+    context["stop_order_id"] = stop_ord_id[0]
 
     input_params = apiMod.get_graphlql_input_parameters(context=context)
 

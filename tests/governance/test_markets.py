@@ -14,20 +14,15 @@ from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.govMod import governMod
 from modules.govMod.governMod import Market, Asset
 from modules.orderMod import ordersMod
+from modules.rewardMod import rewardMod
 from modules.vegacapsule.network import Network
 from settings import busEventTypeDict, INVALID_TEST_ASSET_ID
 from modules.apiMod import apiMod
 from modules.lnlMod import lnlMod
-from google.protobuf.json_format import MessageToDict
+
 
 context = None
 
-
-# num = 974858347
-# num2 = 977142641
-# minValidPrice = marketsTrading.remove_market_precision(market=None, precision_amount=num, override_market_precision=6)
-# maxValidPrice = marketsTrading.remove_market_precision(market=None, precision_amount=num2, override_market_precision=6)
-# print(minValidPrice, maxValidPrice)
 
 api = apiMod.get_api()
 
@@ -253,42 +248,57 @@ def test_user_precision_prices(context):
     )
     assert md["suppliedStake"] == str(
         astsMod.scale_to_asset_decimal_places(
-            asset=context["asset_precision_12"], amount=settings.default_lp_commitment
-        )
-    )
-    assert md["marketValueProxy"] == str(
-        astsMod.scale_to_asset_decimal_places(
-            asset=context["asset_precision_12"], amount=settings.default_lp_commitment
+            asset=context["asset_precision_12"], amount=settings.sla_default_commitment
         )
     )
     assert md["liquidityProviderFeeShare"][0]["averageEntryValuation"] == str(
         astsMod.scale_to_asset_decimal_places(
-            asset=context["asset_precision_12"], amount=settings.default_lp_commitment
+            asset=context["asset_precision_12"], amount=settings.sla_default_commitment
         )
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.markets
 def test_user_offsets_precision(context):
     """
-    As a user, offsets specified in pegged orders and LP shapes represent the smallest value according to the market precision (0070-MKTD-007)
+    As a user, offsets specified in pegged orders represent the smallest value according to the market precision (0070-MKTD-007)
     """
     proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer, dec=6, pos_dec=6, assetId=context["asset_precision_12"])
     market.propose(proposer)
     ordersMod.reset_market(context, market.id, asset_to_use="asset_precision_12")
     tr1 = context["market_traders"][0]
-    md = marketsTrading.get_market_data(marketId=market.id)
-    liq_prov = LiquidityProvider()
-    lp_orders = liq_prov.GetLiqProvOrders(context, partyId=proposer, marketId=market.id)["liquidityProvisions"]["edges"]
-    # assert buy and sell shape offsets using market precision
-    assert lp_orders[0]["node"]["sells"][0]["liquidityOrder"]["offset"] == str(
-        marketsTrading.apply_market_precision(market.id, price=market.liqProv["sell_shape"][0][2])
+
+    # assert buy and sell pegged offsets using market precision
+    _, buy_ord_id = ordersMod.pegged_order_submit(
+        context,
+        market=market.id,
+        size=10,
+        side="Buy",
+        trader=tr1,
+        tforce="GTC",
+        pegRef="bestBidPrice",
+        pegOffset=10,
+        ord_ref="buy_pegged_order_offset",
     )
-    assert lp_orders[0]["node"]["buys"][0]["liquidityOrder"]["offset"] == str(
-        marketsTrading.apply_market_precision(market.id, price=market.liqProv["buy_shape"][0][2])
+    _, sell_ord_id = ordersMod.pegged_order_submit(
+        context,
+        market=market.id,
+        size=10,
+        side="Sell",
+        trader=tr1,
+        tforce="GTC",
+        pegRef="bestOfferPrice",
+        pegOffset=10,
+        ord_ref="sell_pegged_order_offset",
     )
+    buy_ord_details = ordersMod.get_order_by_id(buy_ord_id)
+    sell_ord_details = ordersMod.get_order_by_id(sell_ord_id)
+
+    assert sell_ord_details["peggedOrder"]["offset"] == str(marketsTrading.apply_market_precision(market.id, price=10))
+    assert buy_ord_details["peggedOrder"]["offset"] == str(marketsTrading.apply_market_precision(market.id, price=10))
 
 
 @pytest.fixture
@@ -389,59 +399,6 @@ def test_price_monitoring_boundaries(context, price_bounds_precision_market_and_
         assert marketsTrading.market_check(marketId=marketId, reqd_state="TRADING_MODE_MONITORING_AUCTION") is None
 
 
-@pytest.mark.markets
-@pytest.mark.full
-def test_custom_liqprov_profile(context):
-    """
-    Ensure market framework supports custom liq profile
-    """
-    proposer = context["valid_proposer_traders"][0]
-    liqProvDict = dict()
-    liqProvDict["provider"] = context["valid_proposer_traders"][0]
-    liqProvDict["commitment"] = 12345
-    liqProvDict["fee"] = "0.3"
-    liqProvDict["buy_shape"] = [
-        {"proportion": 3, "reference": "midPrice", "offset": 10},
-        {"proportion": 4, "reference": "bestBidPrice", "offset": 11},
-    ]
-    liqProvDict["sell_shape"] = [{"proportion": 12, "reference": "bestOfferPrice", "offset": 5}]
-
-    market = Market(context, proposer=proposer, liqProv=liqProvDict)
-    market.propose(proposer)
-
-    assert (
-        "STATUS_PENDING"
-        in utils.scan_events(
-            "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
-            marketId=market.id,
-            tx_hash=market.liq_prov_hash,
-            rows_reqd=1,
-        )[0]
-    )
-
-
-@pytest.mark.markets
-@pytest.mark.full
-def test_market_with_no_lp(context):
-    """
-    Ensure market framework supports no liq profile {}
-    """
-    proposer = context["valid_proposer_traders"][0]
-    market = Market(context, proposer=proposer, liqProv=dict())
-    market.propose(proposer)
-
-    assert (
-        len(
-            utils.scan_events(
-                "BUS_EVENT_TYPE_LIQUIDITY_PROVISION",
-                marketId=market.id,
-                rows_reqd=1,
-            )
-        )
-        == 0
-    )
-
-
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
@@ -461,9 +418,10 @@ def test_successor_market_with_invalid_parent_fails(context, proposer):
 def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
     """
     Ensure a market can be proposed, specifying a parent market.
-    001-MKTF-006 The parent market is visible via APIs in the form of the MarketID of the parent market.
-    001-MKTF-007 The success market is visible via APIs in the form of the MarketID of the successor market.
+    0001-MKTF-006 The parent market is visible via APIs in the form of the MarketID of the parent market.
+    0001-MKTF-007 The success market is visible via APIs in the form of the MarketID of the successor market.
     0081-SUCM-003 - It is possible for the successor to specify different trading termination and settlement oracle data
+
     """
     tr1 = traders[0]
     tr2 = traders[1]
@@ -501,12 +459,12 @@ def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
     assert api_successor["parentMarketId"] == parent.id
 
     # Terminate parent
-    parent.oracle.send_termination_value("True")
+    parent.data_sources.send_termination_value("True")
     marketsTrading.wait_for_market_terminated(parent.id)
     # Check child is still active.
     marketsTrading.wait_for_market_state(market_id=child.id, expected_state="STATE_ACTIVE")
     # Terminate child
-    child.oracle.send_termination_value("True")
+    child.data_sources.send_termination_value("True")
     marketsTrading.wait_for_market_terminated(child.id)
 
 
@@ -718,6 +676,7 @@ def test_modify_the_parent_of_a_pending_market(context, proposer):
     assert marketsTrading.get_market(child.id)["parentMarketId"] == parent2.id
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
@@ -797,6 +756,7 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     assert md_child3_els == md_child1_equity_like_share
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.network_infra
@@ -834,8 +794,8 @@ def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, 
     ordersMod.reset_market(context, parent2.id)
 
     # Now terminate/settle
-    parent2.oracle.send_termination_value("True")
-    parent2.oracle.send_settlement_data(price=500)
+    parent2.data_sources.send_termination_value("True")
+    parent2.data_sources.send_settlement_data(price=500)
     marketsTrading.wait_for_market_settled(parent2.id)
     settled_at = time.time()
 
@@ -849,7 +809,7 @@ def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, 
     child3 = Market(context, proposer=proposer, parent_market_id=parent1.id, insurance_pool_fraction=0.5)
     child3.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert child3.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"
-    assert f"the market was already succeeded by a prior proposal" in child3.error_details
+    assert f"the parent market was already succeeded by a prior proposal" in child3.error_details
 
     # Now check data node APIs.
     # Not restored until opening auction finishes. https://github.com/vegaprotocol/vega/issues/8912
@@ -893,8 +853,8 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
     ordersMod.reset_market(context, child.id)
 
     # Now terminate/settle
-    parent.oracle.send_termination_value("True")
-    parent.oracle.send_settlement_data(price=500)
+    parent.data_sources.send_termination_value("True")
+    parent.data_sources.send_settlement_data(price=500)
     marketsTrading.wait_for_market_settled(parent.id)
 
     marketsTrading.wait_for_successor_window_passed(parent.id)
@@ -917,8 +877,8 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
     assert not lnlMod.json_compare(family_tree, new_family_tree, exclude=["cursor", "marketTimestamps"])
 
     # Resubmit liquidity for parent and child
-    parent.submit_liquidity_provision()
-    child.submit_liquidity_provision()
+    parent.submit_sla()
+    child.submit_sla()
 
     # Check the els of the first child and parent
     marketsTrading.wait_for_equity_like_share(parent.id, parent_els)
@@ -940,8 +900,8 @@ def test_expired_settled_market_not_saved_in_checkpoint(context, proposer, trade
     ordersMod.reset_market(context, parent.id)
 
     # Now terminate/settle
-    parent.oracle.send_termination_value("True")
-    parent.oracle.send_settlement_data(price=500)
+    parent.data_sources.send_termination_value("True")
+    parent.data_sources.send_settlement_data(price=500)
     marketsTrading.wait_for_market_settled(parent.id)
 
     marketsTrading.wait_for_successor_window_passed(parent.id)
@@ -1040,6 +1000,7 @@ def test_first_child_is_only_successor_overlapping_proposals(context, proposer, 
     marketsTrading.wait_for_market_state(child3.id, expected_state="STATE_REJECTED")
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
@@ -1048,12 +1009,12 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     0081-SUCM-008 - Successor markets cannot be enacted if the parent market is still in the "proposed" state. There is no virtual stake to copy over and no insurance pool balance to transfer
     """
     # Make a parent which will still be "proposed" when the new market leaves opening auction
-    parent = Market(context, proposer=proposer, closeTimeOffset=15, enactTimeOffset=16)
+    parent = Market(context, proposer=proposer, closeTimeOffset=22, enactTimeOffset=23)
     parent.propose(proposer, state="Open")
 
     # Propose a child and attempt to enact it
     child1 = Market(
-        context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5, submit_lp=False
+        context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5, sla_submit=False
     )
     child1.propose(proposer, state="Passed")
 
@@ -1068,7 +1029,7 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
         proposer=proposer,
         parent_market_id=parent.id,
         insurance_pool_fraction=0.5,
-        submit_lp=False,
+        sla_submit=False,
         enactTimeOffset=child_enactment_offset,
     )
     child2.propose(proposer, state="Passed")
@@ -1112,8 +1073,8 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
         ordersMod.reset_market(context, parent.id)
 
     # Terminate and settle market
-    parent.oracle.send_termination_value("True")
-    parent.oracle.send_settlement_data(500)
+    parent.data_sources.send_termination_value("True")
+    parent.data_sources.send_settlement_data(500)
 
     if not continuous_case:
         marketsTrading.wait_for_market_state(parent.id, expected_state="STATE_CANCELLED")
@@ -1161,7 +1122,7 @@ def test_parent_rejected_before_child_closes(context, proposer):
     0081-SUCM-027 - Parent market is rejected and proposal closed down before a successor market reaches vote closing/enacted
     """
     # Make a parent which will be declined before the child leaves opening auction
-    parent = Market(context, proposer=proposer, closeTimeOffset=9, enactTimeOffset=10)
+    parent = Market(context, proposer=proposer, closeTimeOffset=9, enactTimeOffset=10, sla_submit=False)
     parent.propose(proposer, state="Open")
 
     # Propose two children, one of which you vote for. Check both fail to succeed the parent when it is rejected.
@@ -1170,7 +1131,7 @@ def test_parent_rejected_before_child_closes(context, proposer):
         proposer=proposer,
         parent_market_id=parent.id,
         insurance_pool_fraction=0.5,
-        submit_lp=False,
+        sla_submit=False,
         closeTimeOffset=11,
         enactTimeOffset=12,
     )
@@ -1180,7 +1141,7 @@ def test_parent_rejected_before_child_closes(context, proposer):
         proposer=proposer,
         parent_market_id=parent.id,
         insurance_pool_fraction=0.5,
-        submit_lp=False,
+        sla_submit=False,
         closeTimeOffset=11,
         enactTimeOffset=12,
     )
@@ -1217,8 +1178,8 @@ def test_successor_markets_snapshots(context, proposer, new_node_generator):
     ordersMod.reset_market(context, parent.id)
     parent_equity_like_share = marketsTrading.wait_for_equity_like_share_greater(parent.id, 0)
 
-    parent.oracle.send_termination_value("True")
-    parent.oracle.send_settlement_data(500)
+    parent.data_sources.send_termination_value("True")
+    parent.data_sources.send_settlement_data(500)
     marketsTrading.wait_for_market_settled(parent.id)
 
     # wait for next snapshot then restart the node from that snapshot
@@ -1242,3 +1203,62 @@ def test_successor_markets_snapshots(context, proposer, new_node_generator):
     # Renable assert after https://github.com/vegaprotocol/vega/issues/8972
     # assert marketsTrading.get_market(parent.id)["successorMarketId"] == child.id
     Network.node_up(new_node, target_block_height=int(networkMod.get_api_statistics().statistics.block_height))
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+@pytest.mark.successor_markets
+def test_can_transfer_from_parent_to_child_insurance_pool(context, proposer, asset, traders):
+    """
+    0028-GOVE-093 - For successor markets we allow transfer between Market insurance pool account of parent market to Market insurance pool account of child market
+    """
+
+    # Create parent and child. Get both into continuous trading.
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+    ordersMod.reset_market(context, parent.id)
+    child = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child.propose(proposer)
+    ordersMod.reset_market(context, child.id, asset_to_use="asset_precision_12")
+
+    # Transfer to parent insurance pool. Must go via reward pool since direct transfer is invalid.
+    rewardMod.fund_global_reward_account(
+        context=settings.context,
+        token_amount=1,
+        asset_id=asset,
+        from_account=traders[0],
+    )
+    _transfer = governMod.GovernanceTransfer(
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=parent.id,
+        asset_id=asset,
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - int(_transfer.calc_transfer_amount)
+    assert post_destination_balance == _transfer.pre_destination_balance + int(_transfer.calc_transfer_amount)
+
+    # now transfer back to insurance
+
+    _transfer = governMod.GovernanceTransfer(
+        source_type="Insurance",
+        source=parent.id,
+        destination_type="Insurance",
+        destination=child.id,
+        asset_id=asset,
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount

@@ -8,6 +8,7 @@ import pytest
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
 from modules.govMod import governMod
+from modules.oraclesMod import oracleMod
 from modules.vegacapsule import network
 from modules.vegacapsule.network import Network
 from modules.assetsMod import astsMod
@@ -28,7 +29,6 @@ core_rest_base_url = None
 
 @pytest.fixture(scope="module", autouse=True)
 def dehistory_test_setup(context, pull_selectors):
-    context["restored_datanodes"] = []
     # Add 2 nodes as at the start so that there are adequate ipfs peers and the datanode ipfs network is robust
     dn_from_block_zero_1 = networkMod.add_datanode(context=context)
     dn_from_block_zero_2 = networkMod.add_datanode(context=context)
@@ -256,6 +256,33 @@ def test_datanode_restore_from_dehistory(context, market, proposer):
     context["erc20_asset_id"] = erc20_asset.id
     context["erc20_update_asset_id"] = erc20_updated_asset.id
     context["erc20_update_proposal_id"] = erc20_updated_asset.current_proposal.id
+
+    # Place an order for a trader , for the stop order to be successful
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=10,
+        price=960,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+
+    # Place a stop order for the trader so that the stop orders related graphql queries return valid data
+    stop_ord_ref, stop_ord_id = ordersMod.stop_order_submit(
+        market_id=context["MarketID"],
+        price=1300,
+        size=10,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="FOK",
+        expire_in_secs=300,
+        rises_above_price=None,
+        falls_below_price=None,
+        post_only=False,
+        reduce_only=True,
+    )
+    context["stop_order_id"] = stop_ord_id[0]
 
     input_params = apiMod.get_graphlql_input_parameters(context=context)
 
@@ -992,7 +1019,7 @@ def test_datanode_rate_limiting(context):
         assert int(rest_result.status_code) == 200
 
     # Now pump in more requests and ensure that an error is returned as the rate limit has been exceeded
-    for i in range(burst_rate * 5):
+    for i in range(burst_rate * 10):
         rest_result = api.get_rest(rest_base_url=restored_datanode_rest_url, urls=["/api/v2/assets"])
         if int(rest_result.status_code) == 403:
             ban_start_timestamp = time.time()
@@ -1479,4 +1506,86 @@ def test_datanode_governance_transfers(context, proposer):
     # Run a graphql query and assert that the rate limit headers are returned
     apiMod.execute_and_compare_graphql_query_results(
         query=transfer_query, restored_datanode_client=restored_datanode_client, assert_data_match=True
+    )
+
+
+@pytest.mark.full
+@pytest.mark.network_history
+@pytest.mark.ethereum_oracles
+def test_datanode_ethereum_oracles(context, proposer):
+    """
+    Oracle data sources linked to markets should be stored on snapshots and should be able to be restored from snapshots.
+    The states of the oracle data sources should be maintained across any markets where they are linked to
+    ethereum data sources. (0082-ETHD-042)
+    """
+    # First create a market with ethereum oracles
+
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec()
+    data_sources.ethereum_settle_spec(filter_value="5")
+
+    _market = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    _market.propose(proposer)
+    ordersMod.reset_market(settings.context, _market.id)
+    termination_ds, settlement_ds = networkMod.get_data_sources(_market.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # Then wait for a new snapshot to be created
+    utils.wait_for_new_snapshot()
+
+    # Then create a new datanode from latest network history
+    datanode = networkMod.add_datanode(
+        context=context,
+        datanode_start_block="FROM_LATEST",
+        core_node_start_block="FROM_OLD_SNAPSHOT",
+        enable_rate_limiting=False,
+    )
+
+    # Then retrieve the data sources and check the details
+    restored_datanode_graphql_url = settings.get_restored_datanode_url(
+        datanode_index=datanode.get_index(), service_type="graphql"
+    )
+    restored_datanode_client = apiMod.API.get_graphql_client(url=restored_datanode_graphql_url)
+
+    # Run the data sources graphql query, compare and assert the data against the golden node
+    apiMod.execute_and_compare_graphql_query_results(
+        query=data_sources_query, restored_datanode_client=restored_datanode_client, assert_data_match=True
+    )
+
+    # Retrieve and assert the termination data source
+    oracleMod.assert_datanode_data_source_status(
+        ds_graphql_query=data_source_query,
+        datanode_client=restored_datanode_client,
+        data_spec_id=termination_ds["id"],
+    )
+
+    # Retrieve and assert the settlement data source
+    oracleMod.assert_datanode_data_source_status(
+        ds_graphql_query=data_source_query, datanode_client=restored_datanode_client, data_spec_id=settlement_ds["id"]
+    )
+
+    # Now terminate and settle the market and ensure the data sources are updated in the restored datanode
+    data_sources.eth_send_termination_value(True)
+    marketsTrading.wait_for_market_terminated(_market.id, timeout=20)
+
+    settle_price = 30
+    data_sources.eth_send_settlement_data(price=settle_price)
+    marketsTrading.wait_for_market_settled(_market.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market.id, including_settlement=True)
+
+    # Retrieve and assert the termination data source in the restored datanode is updated
+    oracleMod.assert_datanode_data_source_status(
+        ds_graphql_query=data_source_query,
+        datanode_client=restored_datanode_client,
+        data_spec_id=termination_ds["id"],
+        status="STATUS_DEACTIVATED",
+    )
+
+    # Retrieve and assert the settlement data source in the restored datanode is updated
+    oracleMod.assert_datanode_data_source_status(
+        ds_graphql_query=data_source_query,
+        datanode_client=restored_datanode_client,
+        data_spec_id=settlement_ds["id"],
+        status="STATUS_DEACTIVATED",
     )

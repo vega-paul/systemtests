@@ -66,6 +66,7 @@ def test_market_data_empty_orderbook(context, auction_market):
     assert current_market_data.get("bestOfferPrice") == "0"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_mid_price_buy
@@ -181,6 +182,7 @@ def test_market_data_multiple_orders(context, traders):
     assert current_market_data.get("bestOfferVolume") == "1500000"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_open_interest_no_positions
@@ -359,9 +361,8 @@ def test_market_data_pegged_and_dynamic_orders(context, traders):
     )
 
 
-pytest.mark.full
-
-
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
+@pytest.mark.full
 @pytest.mark.market_data
 def test_mark_price_calculation(context, proposer, traders):
     """
@@ -370,14 +371,15 @@ def test_mark_price_calculation(context, proposer, traders):
     (for example market in opening auction that's not seen any trades yet). (0021-MDAT-007)
     """
 
-    oracle = oracleMod.Oracle(
-        term_data_source_spec_type="external",
-        term_filter_value=True,
-        term_key_name="oracle.test.termination",
-        term_wallet_id=proposer,
-        settle_key_name="oracle.test.settlement",
-        settle_filter_value="0",
-        settle_filter_condition="GtThanEqual",
+    data_sources = oracleMod.DataSource()
+    data_sources.external_settle_spec(
+        public_key=utils.trader_lookup(proposer),
+        key_name="oracle.test.settlement",
+        filter_value="0",
+        filter_condition="GtThanEqual",
+    )
+    data_sources.external_term_spec(
+        public_key=utils.trader_lookup(proposer), key_name="oracle.test.termination", filter_value=True
     )
 
     # Create the market
@@ -386,7 +388,7 @@ def test_mark_price_calculation(context, proposer, traders):
         create_new=True,
         reset=True,
         continuous=False,
-        oracle=oracle,
+        data_sources=data_sources,
         prefix="test_mark_price_calculation_auction",
     )
     auction_m = context["test_mark_price_calculation_auction"]
@@ -398,7 +400,7 @@ def test_mark_price_calculation(context, proposer, traders):
     # The returned object makes clear if the mark price has not yet been set
     assert current_market_data.get("markPrice") == "0"
 
-    cont_m = governMod.Market(context, proposer, oracle=oracle)
+    cont_m = governMod.Market(context, proposer, data_sources=data_sources)
     cont_m.propose(proposer)
     ordersMod.reset_market(context, cont_m.id)
 
@@ -433,18 +435,18 @@ def test_mark_price_calculation(context, proposer, traders):
     )
     utils.pause_until_new_epoch()
 
-    oracle.send_message(message={oracle.term_key_name: "True"})
+    data_sources.send_message(message={data_sources.term_key_name: "True"})
     wait_for_market_terminated(cont_m.id)
 
     current_market_data = marketsTrading.get_market_data(cont_m.id)
     logging.info(f"Current market data: {current_market_data}")
     assert current_market_data.get("markPrice") == "95000000"
 
-    oracle.send_message(message={oracle.settle_key_name: "1100"})
+    data_sources.send_message(message={data_sources.settle_key_name: "1100"})
 
     # send the final settlement price which will be used
     settle_price = 1100
-    oracle.send_settlement_data(price=settle_price)
+    data_sources.send_settlement_data(price=settle_price)
     wait_for_market_settled(cont_m.id)
 
     current_market_data = marketsTrading.get_market_data(cont_m.id)

@@ -876,7 +876,7 @@ def test_spam_party_pre_block_banned_for_exceeding_max_votes_can_trade(context, 
     proposer = context["spam_np_proposer"][0]
 
     _market = governMod.propose_market_open_state(context, proposer, closeTimeOffset=35, enactTimeOffset=40)
-    _market_for_trade = governMod.propose_market_open_state(context, proposer)
+    _market_for_trade = governMod.propose_market_open_state(context, proposer, submit_liquidity=True)
 
     voter = governMod.Voter(context["spam_np_proposer"][0], context["spam_np_proposer"][1])
 

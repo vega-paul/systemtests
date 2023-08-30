@@ -37,7 +37,7 @@ def test_network_wide_limits(context, traders, proposer):
     # get the number of orders for all traders - all have none
     active_order_statuses = ["STATUS_ACTIVE", "STATUS_PARKED"]
     for k in pub_keys:
-        orders = ordersMod.GetOrdersByParty(k)["orders"]
+        orders = ordersMod.orders_by_party(k)["orders"]
         for ord in orders:
             assert ord["status"] not in active_order_statuses, f"Found active order"
 
