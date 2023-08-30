@@ -1000,7 +1000,6 @@ def test_first_child_is_only_successor_overlapping_proposals(context, proposer, 
     marketsTrading.wait_for_market_state(child3.id, expected_state="STATE_REJECTED")
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
