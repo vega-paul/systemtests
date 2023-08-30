@@ -564,7 +564,9 @@ def test_snapshot_has_lp_fee_account(with_new_node, test_market, all_traders, re
     utils.wait_next_block()
 
     # get account balances before checkpoint
-    pre_snapshot_lp_fees_paid_acct_balances = accountsMod.get_balances([lp1_trader], "Aggregate_LPFees", asset=asset, market=_market.id)
+    pre_snapshot_lp_fees_paid_acct_balances = accountsMod.get_balances(
+        [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market.id
+    )
     assert pre_snapshot_lp_fees_paid_acct_balances[0] > 0
 
     # ensure we have a snapshot with this state and restart a node from it
@@ -575,7 +577,9 @@ def test_snapshot_has_lp_fee_account(with_new_node, test_market, all_traders, re
     new_node.start(snapshot="local")
     new_node.wait_until_ready()
 
-    post_snapshot_lp_fees_paid_acct_balances = accountsMod.get_balances([lp1_trader], "Aggregate_LPFees", asset=asset, market=_market.id)
+    post_snapshot_lp_fees_paid_acct_balances = accountsMod.get_balances(
+        [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market.id
+    )
 
     current_epoch = networkMod.getEpochData().epoch.seq
     assert (
