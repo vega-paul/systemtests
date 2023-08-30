@@ -676,7 +676,7 @@ def test_modify_the_parent_of_a_pending_market(context, proposer):
     assert marketsTrading.get_market(child.id)["parentMarketId"] == parent2.id
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9202")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
