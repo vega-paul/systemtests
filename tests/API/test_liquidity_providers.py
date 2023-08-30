@@ -117,7 +117,6 @@ def test_not_active_liquidity_providers_api(test_market, all_traders, request):
     _market = request.getfixturevalue(test_market)
     traders = request.getfixturevalue(all_traders)
 
-    # lp1_trader = settings.context[settings.sla_party][0]
     lp1_trader = traders[0]
     lp2_trader = traders[1]
     trader1 = traders[2]
