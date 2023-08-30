@@ -117,10 +117,11 @@ def test_not_active_liquidity_providers_api(test_market, all_traders, request):
     _market = request.getfixturevalue(test_market)
     traders = request.getfixturevalue(all_traders)
 
-    lp1_trader = settings.context[settings.sla_party][0]
-    lp2_trader = traders[0]
-    trader1 = traders[1]
-    trader2 = traders[2]
+    # lp1_trader = settings.context[settings.sla_party][0]
+    lp1_trader = traders[0]
+    lp2_trader = traders[1]
+    trader1 = traders[2]
+    trader2 = traders[3]
     logging.info(f"{lp1_trader=} {lp2_trader=} {trader1=} {trader2=}")
     assetId = _market.proposal.assetId
     commitment = settings.sla_default_commitment
@@ -128,6 +129,7 @@ def test_not_active_liquidity_providers_api(test_market, all_traders, request):
     # lp commitment is provided in the fixture
     # we need the lp object to query the api
     lp1 = LiquidityProvider(_market.id, assetId, lp1_trader, commitment, 0.3)
+    lp1.submit_sla()
 
     lp2 = LiquidityProvider(_market.id, assetId, lp2_trader, commitment, 0.2)
     lp2.new_provision()
