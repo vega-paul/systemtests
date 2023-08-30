@@ -1122,7 +1122,7 @@ def test_parent_rejected_before_child_closes(context, proposer):
     0081-SUCM-027 - Parent market is rejected and proposal closed down before a successor market reaches vote closing/enacted
     """
     # Make a parent which will be declined before the child leaves opening auction
-    parent = Market(context, proposer=proposer, closeTimeOffset=9, enactTimeOffset=10)
+    parent = Market(context, proposer=proposer, closeTimeOffset=9, enactTimeOffset=10, sla_submit=False)
     parent.propose(proposer, state="Open")
 
     # Propose two children, one of which you vote for. Check both fail to succeed the parent when it is rejected.
