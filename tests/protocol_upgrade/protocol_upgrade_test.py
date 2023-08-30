@@ -2192,7 +2192,7 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(test_market, all_t
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
     # get account balances before PUP
-    pre_pup_lp1_fees_paid_acct_balances = accountsMod.get_balances([lp1_trader], "Aggregate_LPFees", asset=asset)
+    pre_pup_lp1_fees_paid_acct_balances = accountsMod.get_balances([lp1_trader], "Aggregate_LPFees", asset=asset, market=market_id)
     assert pre_pup_lp1_fees_paid_acct_balances[0] > 0
 
     # Ask VC to prep the directories for upgrade
@@ -2219,7 +2219,7 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(test_market, all_t
     )
 
     # get account balances after PUP
-    post_pup_lp1_fees_paid_acct_balances = accountsMod.get_balances([lp1_trader], "Aggregate_LPFees", asset=asset)
+    post_pup_lp1_fees_paid_acct_balances = accountsMod.get_balances([lp1_trader], "Aggregate_LPFees", asset=asset, market=market_id)
     current_epoch = networkMod.getEpochData().epoch.seq
     assert start_epoch == current_epoch
 
