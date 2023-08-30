@@ -248,7 +248,7 @@ def market_object(context):
 
 
 @pytest.fixture(scope="function")
-def new_market_object(context):
+def new_market_future(context):
     _proposal = governMod.market(
         context,
         create_new=True,
