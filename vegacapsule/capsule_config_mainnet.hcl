@@ -39,18 +39,11 @@ EOT
 
   pre_start {
     docker_service "postgres-1" {
-      image = "vegaprotocol/timescaledb:2.8.0-pg14"
+      # Read me for more details: https://github.com/vegaprotocol/docker/tree/main/timescaledb#timescaledb
+      image = "vegaprotocol/vegacapsule-timescaledb:2.8.0-pg14-v0.0.1"
       cmd = "postgres"
-      args = [
-        // We want to log all the queries executed on the postgresql
-        "-c", "log_statement=all",
-        "-c", "log_destination=stderr",
-      ]
-      env = {
-        POSTGRES_USER="vega"
-        POSTGRES_PASSWORD="vega"
-        POSTGRES_DBS="vega,vega0,vega11,vega12,vega13,vega14,vega15,vega16,vega17,vega18,vega19"
-      }
+      args = []
+      env = {}
       static_port {
         value = 5532
         to = 5432

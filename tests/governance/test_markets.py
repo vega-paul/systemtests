@@ -1126,7 +1126,7 @@ def test_parent_rejected_before_child_closes(context, proposer):
     0081-SUCM-027 - Parent market is rejected and proposal closed down before a successor market reaches vote closing/enacted
     """
     # Make a parent which will be declined before the child leaves opening auction
-    parent = Market(context, proposer=proposer, closeTimeOffset=9, enactTimeOffset=10)
+    parent = Market(context, proposer=proposer, closeTimeOffset=9, enactTimeOffset=10, sla_submit=False)
     parent.propose(proposer, state="Open")
 
     # Propose two children, one of which you vote for. Check both fail to succeed the parent when it is rejected.
@@ -1179,8 +1179,19 @@ def test_successor_markets_snapshots(context, proposer, new_node_generator):
     # Create a parent, do some trading. Confirm ELS is non-zero.
     parent = Market(context, proposer=proposer)
     parent.propose(proposer)
+    # Propose a new market using that as parent. Check the new node is still running.
+    child = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+    )
+    child.propose(proposer)
+    ordersMod.reset_market(context, child.id)
+
     ordersMod.reset_market(context, parent.id)
     parent_equity_like_share = marketsTrading.wait_for_equity_like_share_greater(parent.id, 0)
+    assert parent_equity_like_share > 0
 
     parent.data_sources.send_termination_value("True")
     parent.data_sources.send_settlement_data(500)
@@ -1194,18 +1205,8 @@ def test_successor_markets_snapshots(context, proposer, new_node_generator):
     # Wait until it's caught up then check its version is the new one
     new_node.wait_until_ready()
 
-    # Propose a new market using that as parent. Check the new node is still running.
-    child = Market(
-        context,
-        proposer=proposer,
-        parent_market_id=parent.id,
-        insurance_pool_fraction=0.5,
-    )
-    child.propose(proposer)
-    ordersMod.reset_market(context, child.id)
     assert marketsTrading.get_market(child.id)["parentMarketId"] == parent.id
-    # Renable assert after https://github.com/vegaprotocol/vega/issues/8972
-    # assert marketsTrading.get_market(parent.id)["successorMarketId"] == child.id
+    assert marketsTrading.get_market(parent.id)["successorMarketId"] == child.id
     Network.node_up(new_node, target_block_height=int(networkMod.get_api_statistics().statistics.block_height))
 
 
