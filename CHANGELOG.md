@@ -306,3 +306,4 @@
 - [2469](https://github.com/vegaprotocol/system-tests/pull/2569) - add snapshot test `0044-LIME-032`
 - [2413](https://github.com/vegaprotocol/system-tests/pull/2479) - add test for `0044-LIME-034`
 - [2488](https://github.com/vegaprotocol/system-tests/pull/2488) - add test for `0044-LIME-050`
+- [2488](https://github.com/vegaprotocol/system-tests/pull/2490) - add test for `0044-LIME-051`
