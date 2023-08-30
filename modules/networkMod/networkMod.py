@@ -3034,11 +3034,9 @@ def add_and_wait_for_datanode(
         datanode_start_status = wait_for_datanode(datanode=datanode)
         if datanode_start_status:
             # Once we have a successful datanode started , remove the ones that have failed previously
-            for node in Network.list_nodes("full"):
-                if node.get_name() in context["failed_datanodes"]:
-                    Network.remove_node(node=node)
-                    context["restored_datanodes"].remove(node.get_name())
-                    logging.info(f"Full node removed {node.get_name()}")
+            # TODO: Enable the below code when this issue is resolved
+            #  https://github.com/vegaprotocol/vegacapsule/issues/382
+            # remove_failed_datanodes()
             return datanode
         else:
             # New datanode hasn't started, so wait for the golden node to produce a new history segment
@@ -3047,6 +3045,14 @@ def add_and_wait_for_datanode(
 
     # Fail the test if the datanode doesn't start successfully after 10 attempts
     assert False, "Unable to start datanode after 10 attempts"
+
+
+def remove_failed_datanodes():
+    for node in Network.list_nodes("full"):
+        if node.get_name() in settings.context["failed_datanodes"]:
+            Network.remove_node(node=node)
+            settings.context["restored_datanodes"].remove(node.get_name())
+            logging.info(f"Full node removed {node.get_name()}")
 
 
 def get_datanode_most_recent_history_segment():
