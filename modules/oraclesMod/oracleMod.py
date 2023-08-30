@@ -177,7 +177,7 @@ class DataSource:
         filter_key_type="Timestamp",
         filter_condition="GtThanEqual",
         initial=None,
-        every=10,
+        every=5,
     ):
         self.term_key_name = "vegaprotocol.builtin.timetrigger"
         self.term_filter_key_type = filter_key_type
