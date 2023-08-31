@@ -53,7 +53,7 @@ def test_share_and_score_visible_on_api(context, proposer):
 
 
 @pytest.mark.full
-def test_change_min_lp_stake_quantum_multiple(market, traders):
+def test_change_min_lp_stake_quantum_multiple(market, proposer, traders):
     """
     0042-LIQF-021
     Change of network parameter market.liquidityProvision.minLpStakeQuantumMultiple will change the multiplier of the
@@ -69,6 +69,10 @@ def test_change_min_lp_stake_quantum_multiple(market, traders):
         networkMod.return_network_param("market.liquidityProvision.minLpStakeQuantumMultiple")
     )
     min_lp_stake = settlement_asset_quantum * min_lp_quantum_multiple
+    # create a market in auction mode with no liquidity
+    market = governMod.Market(context, proposer, sla_submit=False)
+    market.propose(proposer)
+
 
     lp1_trader = traders[0]
     lp2_trader = traders[1]
@@ -78,14 +82,14 @@ def test_change_min_lp_stake_quantum_multiple(market, traders):
     # assign and provide liquidity commitments for each: insufficient, bare minimum
     commitments = [min_lp_stake - 1, min_lp_stake]
 
-    liq_prov1 = LiquidityProvider(
-        market_id=market, sla_provider=lp1_trader, commit_amount=commitments[0], fee=0.005, already_scaled=True
-    )
     # expect provision to be rejected
+    liq_prov1 = LiquidityProvider(
+        market_id=market.id, sla_provider=lp1_trader, commit_amount=commitments[0], fee=0.005, already_scaled=True
+    )
     liq_prov1.new_provision(error_msg="commitment amount is too low")
 
     liq_prov2 = LiquidityProvider(
-        market_id=market, sla_provider=lp2_trader, commit_amount=commitments[1], fee=0.005, already_scaled=True
+        market_id=market.id, sla_provider=lp2_trader, commit_amount=commitments[1], fee=0.005, already_scaled=True
     )
     liq_prov2.new_provision()
 
@@ -114,17 +118,16 @@ def test_change_min_lp_stake_quantum_multiple(market, traders):
     liq_prov2.amend_provision(commit_amount=new_commitments[1])
     liq_prov2.wait_for_lp_status()
 
-    liq_prov3 = LiquidityProvider(
-        market_id=market,
+    LiquidityProvider(
+        market_id=market.id,
         sla_provider=lp3_trader,
         commit_amount=new_commitments[0],
         fee=0.005,
         already_scaled=True,
-    )
-    liq_prov3.new_provision(error_msg="commitment amount is too low")
+    ).new_provision(error_msg="commitment amount is too low")
 
     liq_prov4 = LiquidityProvider(
-        market_id=market, sla_provider=lp4_trader, commit_amount=new_commitments[1], fee=0.005, already_scaled=True
+        market_id=market.id, sla_provider=lp4_trader, commit_amount=new_commitments[1], fee=0.005, already_scaled=True
     )
     liq_prov4.new_provision()
     liq_prov4.wait_for_lp_status()

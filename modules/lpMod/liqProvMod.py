@@ -186,7 +186,7 @@ class LiquidityProvider:
         else:
             return lps
 
-    def new_provision(self, error_msg=None):
+    def new_provision(self, error_msg=None, confirm_status="STATUS_ACTIVE"):
         request_template = cmd.LiquidityProvisionSubmission()
         request = self._build_request(request_template)
         logging.info(
@@ -197,6 +197,8 @@ class LiquidityProvider:
         self.new_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.sla_provider, req)
         logging.info(f"New liquidity provision response is: {self.new_prov_wallet_response=} ")
         walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
+        if confirm_status:
+            self.wait_for_lp_status(status=confirm_status)
 
     def cancel_provision(self, cancel_orders, error_msg=None):
         logging.info(f"Cancel liquidity provision {self.market_id=} {self.sla_provider=} {cancel_orders=}")
@@ -322,6 +324,7 @@ class LiquidityProvider:
                 return
             time.sleep(0.2)
         raise AssertionError(f"Did not find the expected status : {status} and current status : {curr_status}")
+
 
     #  -------------------------- OLD LP ------------------------------
     #  This can all be removed and replaced with the above methods

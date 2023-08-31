@@ -61,6 +61,414 @@ def test_OpenAuctLPGFA(context, proposer):
         context,
         market=auction_market,
         size=5,
+<<<<<<< HEAD
+=======
+        price=980,
+        side="Buy",
+        trader=context["traders"][1],
+        tforce="GFA",
+    )
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
+    # ebus = utils.scan_events(
+    #     grpc_stub_trd_data, evtBusTypeList, tmout=10)
+    ordersMod.limit_order_submit(
+        context,
+        market=newMarketId,
+        size=5,
+        price=1250,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    ordersMod.limit_order_submit(
+        context, market=newMarketId, size=5, price=1150, side="Buy", trader=ruser, tforce="GTC"
+    )
+    # allevts = marketsTrading.EBusGetAllEvents(ebus)
+    time.sleep(2)
+    marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
+    # print(allevts)
+    liq_prov = LiquidityProvider()
+    lp = liq_prov.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    lpdict = marketsTrading.GetLPResponseData(lp)
+    assert "" not in lpdict.get("sells")
+    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
+    assert "" not in lpdict.get("buys")
+    assert len(lpdict.get("buys")) == 2
+    assert len(lpdict.get("sells")) == 2
+    # check marketValue proxy
+    # ts = marketsTrading.CalcAssertTargetStakeForMarket(
+    #     busEvents=allevts,
+    #     marketId=newMarketId)
+    # txfrList = marketsTrading.GetTxfrBalListFromEBus(
+    #     allevts,
+    #     fromAcct=pubKey,
+    #     toAcct=pubKey)
+    # lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 22)
+    #                 ]
+    # txfrFList = [x in txfrList for x in lfeedistList]
+    # assert any(txfrFList), f"No liq fee distrib txfer of 22 for {pubKey}"
+    ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
+    accountsMod.WaitUpdatePartyAccountBal(
+        context, party=ruser, accType="General", assetId=context["AssetID"], expbal=49675187
+    )
+    accountsMod.WaitUpdatePartyAccountBal(
+        context, party=ruser, accType="Margin", assetId=context["AssetID"], expbal=124813
+    )
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"], marketId=newMarketId) == "200000"
+
+
+def test_OpenAuctLPPegged(context):
+    """
+    Liquidity is provided during an Opening Auction.
+    Buy Pegged order is also provided by the LP during
+    Open Auction which contributes to the party's LP.
+    No Buy Pegged orders are deployed.
+    """
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
+    liqProvDict = dict()
+    liqProvDict["provider"] = ruser
+    liqProvDict["commitment"] = 200000
+    liqProvDict["fee"] = "0.01"
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -50], [7, "midPrice", -50]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 50], [5, "midPrice", 50]]
+    newMarketId = governMod.propose_new_market(
+        context,
+        proposer=ruser,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        sgm=20.0,
+        enactTimeOffset=20,
+        state="Passed",
+        liqProv=liqProvDict,
+    )
+    ordersMod.pegged_order_submit(
+        context,
+        market=newMarketId,
+        size=1000,
+        side="Buy",
+        trader=ruser,
+        tforce="GTC",
+        pegRef="bestBidPrice",
+        pegOffset=-50,
+    )
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
+
+    lp = LiquidityProvider().GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    lpdict = marketsTrading.GetLPResponseData(lp)
+    assert "" not in lpdict.get("sells")
+    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
+    assert "" not in lpdict.get("buys")
+    # check marketValue proxy
+    # ts = marketsTrading.CalcAssertTargetStakeForMarket(
+    #     busEvents=allevts,
+    #     marketId=newMarketId)
+    # txfrList = marketsTrading.GetTxfrBalListFromEBus(
+    #     allevts,
+    #     fromAcct=pubKey,
+    #     toAcct=pubKey)
+    # lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 630)]
+    # txfrFList = [x in txfrList for x in lfeedistList]
+    # assert any(txfrFList)
+    accountsMod.WaitUpdatePartyAccountBal(
+        context, party=ruser, accType="General", assetId=context["AssetID"], expbal=49172208
+    )
+    accountsMod.WaitUpdatePartyAccountBal(
+        context, party=ruser, accType="Margin", assetId=context["AssetID"], expbal=627792
+    )
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"], marketId=newMarketId) == "200000"
+    ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
+
+
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/3365")
+def test_ReplenishLPExpirePeggedGTT(context):
+    """
+    Liquidity is provided during an Opening Auction.
+    Pegged GTT order is also provided by the LP during
+    Order expires before the Open Auction ends so
+    it doesn't contributes to the party's LP.
+    """
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
+    liqProvDict = dict()
+    liqProvDict["provider"] = ruser
+    liqProvDict["commitment"] = 200000
+    liqProvDict["fee"] = "0.01"
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [7, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [5, "midPrice", 5]]
+    newMarketId = governMod.propose_new_market(
+        context,
+        proposer=ruser,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        sgm=20.0,
+        enactTimeOffset=20,
+        state="Passed",
+        liqProv=liqProvDict,
+    )
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
+    print(newMarketId)
+    marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
+    liq_prov = LiquidityProvider()
+    lp = liq_prov.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    lpdict_init = marketsTrading.GetLPResponseData(lp)
+    ordersMod.pegged_order_submit(
+        context,
+        market=newMarketId,
+        size=50,
+        side="Buy",
+        trader=ruser,
+        tforce="GTT",
+        pegRef="bestBidPrice",
+        pegOffset=-40,
+        expireInSecs=6,
+    )
+    # allevts = marketsTrading.EBusGetAllEvents(ebus)
+    # print(allevts)
+    time.sleep(8)
+    lp = liq_prov.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    lpdict = marketsTrading.GetLPResponseData(lp)
+    assert "" not in lpdict.get("sells")
+    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
+    assert "" not in lpdict.get("buys")
+    accountsMod.WaitUpdatePartyAccountBal(
+        context, party=ruser, accType="General", assetId=context["AssetID"], expbal=49642470
+    )
+    accountsMod.WaitUpdatePartyAccountBal(
+        context, party=ruser, accType="Margin", assetId=context["AssetID"], expbal=157530
+    )
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"], marketId=newMarketId) == "200000"
+    ordersMod.CheckLPOrders(lpd=lpdict_init, status="Active")
+
+
+def test_ContLPPegged(context):
+    """
+    Liquidity is provided during an Opening Auction.
+    Pegged order is also provided by the LP
+    during Cont. trading and that order counts
+    towards the party's LP.
+    """
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
+    # ebus = utils.scan_events(
+    #     grpc_stub_trd_data, evtBusTypeList, tmout=35)
+
+    liqProvDict = dict()
+    liqProvDict["provider"] = ruser
+    liqProvDict["commitment"] = 200000
+    liqProvDict["fee"] = "0.01"
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -3]]
+    # [7, 'midPrice', -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5]]
+    # [5, 'midPrice', 5]]
+    newMarketId = governMod.propose_new_market(
+        context,
+        proposer=ruser,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        sgm=20.0,
+        enactTimeOffset=20,
+        state="Passed",
+        liqProv=liqProvDict,
+    )
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
+    liq_prov = LiquidityProvider()
+    lp = liq_prov.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    # lpdict_init = marketsTrading.GetLPResponseData(lp)
+    ordersMod.pegged_order_submit(
+        context,
+        market=newMarketId,
+        size=50,
+        side="Buy",
+        trader=ruser,
+        tforce="GTC",
+        pegRef="bestBidPrice",
+        pegOffset=-10,
+    )
+    # allevts = marketsTrading.EBusGetAllEvents(ebus)
+    # print(allevts)
+    time.sleep(5)
+    lp = liq_prov.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    lpdict = marketsTrading.GetLPResponseData(lp)
+    assert "" not in lpdict.get("sells")
+    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
+    assert "" not in lpdict.get("buys")
+    accountsMod.WaitUpdatePartyAccountBal(
+        context, party=ruser, accType="General", assetId=context["AssetID"], expbal=49621870
+    )
+    accountsMod.WaitUpdatePartyAccountBal(
+        context, party=ruser, accType="Margin", assetId=context["AssetID"], expbal=178130
+    )
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"], marketId=newMarketId) == "200000"
+    # ordersMod.CheckLPOrders(lpd=lpdict_init, status='Active', sides='buys')
+    ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
+
+
+def test_LPOpenAuctThenCont(context):
+    """
+    Provides Liquidity in both OpenAuction and Cont. trading.
+    Liquidity provided in Cont. trading replaces the liq.
+    from Opening Auction.
+    """
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
+    liqProvDict = dict()
+    liqProvDict["provider"] = ruser
+    liqProvDict["commitment"] = 44000
+    liqProvDict["fee"] = "0.04"
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -50]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 50]]
+    newMarketId = governMod.propose_new_market(
+        context,
+        proposer=ruser,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        sgm=20.0,
+        enactTimeOffset=20,
+        state="Passed",
+        liqProv=liqProvDict,
+    )
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
+    time.sleep(3)
+    liq_prov = LiquidityProvider()
+    lp = liq_prov.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    lpdict_init = marketsTrading.GetLPResponseData(lp)
+    assert "" not in lpdict_init.get("sells")
+    assert "" not in lpdict_init.get("buys")
+    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict_init.get("status")
+    marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
+    ordersMod.limit_order_submit(
+        context,
+        market=newMarketId,
+        size=5,
+        price=10000,
+        side="Sell",
+        trader=context["traders"][2],
+        tforce="GFN",
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=newMarketId,
+        size=5,
+        price=9000,
+        side="Buy",
+        trader=context["traders"][1],
+        tforce="GFN",
+    )
+    bshape = [[10, "bestBidPrice", -20]]
+    sshape = [[5, "bestOfferPrice", 30]]
+    liq_prov.ProvideLiquidity(
+        marketId=newMarketId,
+        trader=ruser,
+        commitment=50000,
+        fee="0.01",
+        buyshape=bshape,
+        sellshape=sshape,
+    )
+    time.sleep(3)
+    lp = liq_prov.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    lpdict = marketsTrading.GetLPResponseData(lp)
+    assert "" not in lpdict.get("sells")
+    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
+    assert "" not in lpdict.get("buys")
+    time.sleep(3)
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"]) == "50000"
+    ordersMod.CheckLPOrders(lpd=lpdict_init, status="Cancelled", sides="buys")
+    ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
+
+
+# to finish once 3282 fixed
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3282")
+def test_CloseOutLPFromLPOrders(context):
+    """
+    LP party gets closed out as the LP orders get traded
+    and party's position is distressed.
+    """
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=6000)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
+    ruser_1 = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
+    context["pubkeys"][ruser_1] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000)
+    liqProvDict = dict()
+    liqProvDict["provider"] = ruser
+    liqProvDict["commitment"] = 6000
+    liqProvDict["fee"] = "0.02"
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -2]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5]]
+    newMarketId = governMod.propose_new_market(
+        context,
+        proposer=ruser,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        sgm=20.0,
+        enactTimeOffset=20,
+        state="Passed",
+        liqProv=liqProvDict,
+    )
+    bshape = [[7, "bestBidPrice", -2]]
+    sshape = [[3, "bestOfferPrice", 5]]
+    liq_prov = LiquidityProvider()
+    liq_prov.ProvideLiquidity(
+        marketId=newMarketId,
+        trader=ruser_1,
+        commitment=600000,
+        fee="0.05",
+        buyshape=bshape,
+        sellshape=sshape,
+    )
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
+    # EndAuctionBidAsk(newMarketId, traders)
+    ordersMod.limit_order_submit(
+        context,
+        market=newMarketId,
+        size=1,
+>>>>>>> develop
         price=1000,
         side="Sell",
         trader=liq_trader,
@@ -117,6 +525,7 @@ def test_CeaseLP(context):
     """
     When LP decreases their commitment to zero are rejected (0044-LIME-067)
     """
+<<<<<<< HEAD
     market = context["MarketSLA"]
     sla_trader = settings.context[settings.sla_party][0]
     trader = context["counter_party"]
@@ -130,6 +539,145 @@ def test_CeaseLP(context):
     liq_provision.amend_provision(commit_amount=0, fee=0.3, error_msg="commitment amount is too low")
 
     assert bond_balance == get_full_balance(context, traders=[sla_trader])[2]
+=======
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    liqProvDict = dict()
+    liqProvDict["provider"] = ruser
+    liqProvDict["commitment"] = 0
+    liqProvDict["fee"] = "0.02"
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5]]
+    governMod.FailPreparepropose_new_market(
+        context,
+        proposer=ruser,
+        assetId=context["AssetID"],
+        errmsg="proposal commitment amount is 0 or missing",
+        liqProv=liqProvDict,
+    )
+
+
+def test_CeaseLPOpenAuction(context):
+    """
+    Stops providing initial liquidity when sending
+    additional liquidity with zero commitment during
+    an Opening Auction.
+    """
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=5000000)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
+    liqProvDict = dict()
+    liqProvDict["provider"] = ruser
+    liqProvDict["commitment"] = 150000
+    liqProvDict["fee"] = "0.01"
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -50], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    newMarketId = governMod.propose_new_market(
+        context,
+        proposer=ruser,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        sgm=20.0,
+        state="Passed",
+        liqProv=liqProvDict,
+    )
+    liq_prov = LiquidityProvider()
+    liq_prov.ProvideLiquidity(
+        marketId=newMarketId,
+        trader=ruser,
+        commitment=0,
+        fee=None,
+        buyshape=None,
+        sellshape=None,
+    )
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
+    lp = liq_prov.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    lpdict = marketsTrading.GetLPResponseData(lp)
+    assert conftest.liqProvisionDict.get("Cancelled")["Name"] in lpdict.get("status")
+    time.sleep(3)
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Margin", context["AssetID"]) == "0"
+    assert accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"]) == "5000000"
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"]) == "0"
+    assert conftest.liqProvisionDict.get("Cancelled")["Name"] in lpdict.get("status")
+
+
+def test_CeaseLPAboveTargetStake(context):
+    """
+    Party tries to stops providing LP, the
+    request is Accepted as it is above the target
+    stake threshold.
+    """
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=500000)
+    ruser_1 = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
+    context["pubkeys"][ruser_1] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser_1,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
+    liqProvDict = dict()
+    liqProvDict["provider"] = ruser_1
+    liqProvDict["commitment"] = 26000
+    liqProvDict["fee"] = "0.01"
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    newMarketId = governMod.propose_new_market(
+        context,
+        proposer=ruser_1,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        sgm=20.0,
+        state="Passed",
+        liqProv=liqProvDict,
+    )
+    bshape = [[2, "bestBidPrice", -15], [8, "midPrice", -25]]
+    sshape = [[15, "bestOfferPrice", 45], [19, "midPrice", 65]]
+    liq_prov = LiquidityProvider()
+    liq_prov.ProvideLiquidity(
+        marketId=newMarketId,
+        trader=ruser,
+        commitment=15000,
+        fee="0.02",
+        buyshape=bshape,
+        sellshape=sshape,
+    )
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
+    marketsTrading.CheckMarketData(marketId=newMarketId, sstake="41000")
+    liq_prov.ProvideLiquidity(marketId=newMarketId, trader=ruser, commitment=0, buyshape=None, sellshape=None)
+
+    # allevts = marketsTrading.EBusGetAllEvents(auct_ebus)
+    # print(allevts)
+    time.sleep(5)
+    lp = LiquidityProvider().GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    print(lp)
+    lpdict = marketsTrading.GetLPResponseData(lp)
+    jsons = ordersMod.orders_by_party(context, ruser)
+    if not jsons["orders"]:
+        assert False, "Expected orders but got none"
+    for i in range(0, len(jsons["orders"])):
+        assert jsons["orders"][i]["status"] == conftest.statusDict.get("Cancelled")["Name"]
+    marketsTrading.CheckMarketData(marketId=newMarketId, sstake="26000")
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Margin", context["AssetID"]) == "0"
+    assert int(accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"])) == 500000
+    assert conftest.liqProvisionDict.get("Cancelled")["Name"] in lpdict.get("status")
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"]) == "0"
+>>>>>>> develop
 
 
 @pytest.mark.liquidity
@@ -335,7 +883,610 @@ def test_InsufficientCommitment(context):
         error_msg="commitment submission not allowed",
     )
 
+<<<<<<< HEAD
     assert bond_acc == get_full_balance(context, traders=[sla_trader])[2]
+=======
+
+def test_NoBuyShape(context):
+    """
+    Provides Liquidity Provision without the Buy shape
+    LP Submission is Rejected.
+    """
+    liqProvDict = dict()
+    liqProvDict["provider"] = traders[2]
+    liqProvDict["commitment"] = 10000
+    liqProvDict["fee"] = "0.01"
+    liqProvDict["buy_shape"] = [[]]
+    liqProvDict["sell_shape"] = [[10, "bestOfferPrice", 500]]
+    governMod.FailPreparepropose_new_market(
+        context,
+        proposer=traders[2],
+        assetId=context["AssetID"],
+        errmsg="empty SIDE_BUY shape",
+        liqProv=liqProvDict,
+    )
+
+
+def test_NoSellShape(context):
+    """
+    Provides Liquidity Provision without the Sell shape
+    LP Submission is Rejected.
+    """
+    liqProvDict = dict()
+    liqProvDict["provider"] = traders[2]
+    liqProvDict["commitment"] = 10000
+    liqProvDict["fee"] = "0.01"
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -500]]
+    liqProvDict["sell_shape"] = [[]]
+    governMod.FailPreparepropose_new_market(
+        context,
+        proposer=traders[2],
+        assetId=context["AssetID"],
+        errmsg="empty SIDE_SELL shape",
+        liqProv=liqProvDict,
+    )
+
+
+def test_TradeReplenishLP(context):
+    """
+    LP orders are traded
+    during Cont. trading with the Market orders.
+    LP orders are constantly being replenished.
+    """
+    ruser_1 = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
+    context["pubkeys"][ruser_1] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000)
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=140000)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
+    liqProvDict = dict()
+    liqProvDict["provider"] = ruser
+    liqProvDict["commitment"] = 135000
+    liqProvDict["fee"] = "0.000001"
+    liqProvDict["buy_shape"] = [
+        [2, "bestBidPrice", -2],
+    ]
+    liqProvDict["sell_shape"] = [
+        [13, "bestOfferPrice", 2],
+    ]
+    # ebus = utils.scan_events(
+    #     grpc_stub_trd_data, evtBusTypeList, tmout=35)
+    newMarketId = governMod.propose_new_market(
+        context,
+        proposer=ruser,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        sgm=20.0,
+        enactTimeOffset=20,
+        state="Passed",
+        liqProv=liqProvDict,
+    )
+    liq_prov = LiquidityProvider()
+    liq_prov.ProvideLiquidity(
+        marketId=newMarketId,
+        trader=ruser_1,
+        commitment=200000,
+        fee="0.000001",
+        buyshape=liqProvDict["buy_shape"],
+        sellshape=liqProvDict["sell_shape"],
+    )
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
+    marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
+    # allevts = marketsTrading.EBusGetAllEvents(ebus)
+    # print(allevts)
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"], marketId=newMarketId) == "21247"
+    for i in range(25):
+        ordersMod.market_order_submit(
+            context, market=newMarketId, size=2, side="Sell", trader=context["traders"][2], tforce="FOK"
+        )
+        ordersMod.limit_order_submit(
+            context,
+            market=newMarketId,
+            size=1,
+            price=1060,
+            side="Sell",
+            trader=context["traders"][1],
+            tforce="GTC",
+        )
+        ordersMod.limit_order_submit(
+            context,
+            market=newMarketId,
+            size=1,
+            price=1050,
+            side="Buy",
+            trader=context["traders"][0],
+            tforce="GTC",
+        )
+        time.sleep(2)
+        marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
+
+    # assert accountsMod.GetPartyAccountBal(
+    #     ruser, 'Bond', context["AssetID"],
+    #     marketId=newMarketId) == '37000'
+    lp = LiquidityProvider().GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    print(lp)
+    # lpdict = marketsTrading.GetLPResponseData(lp)
+    # print(lpdict)
+    # assert '' not in lpdict.get('sells')
+    # assert conftest.liqProvisionDict.get('Active')['Name'] in \
+    #        lpdict.get('status')
+    # assert '' not in lpdict.get('buys')
+    # assert len(lpdict.get('buys')) == 1
+    # assert len(lpdict.get('sells')) == 1
+    # ordersMod.CheckLPOrders(lpd=lpdict, status='Active')
+
+
+def test_LPValidThenInvalid(context):
+    """
+    Provides Liquidity Provision which is Accepted.
+    Trader resubmits LP which gets Rejected.
+    Initial submission is still Active.
+    """
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
+    liqProvDict = dict()
+    liqProvDict["provider"] = ruser
+    liqProvDict["commitment"] = 150000
+    liqProvDict["fee"] = "0.01"
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    newMarketId = governMod.propose_new_market(
+        context,
+        proposer=ruser,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        sgm=20.0,
+        enactTimeOffset=20,
+        state="Passed",
+        liqProv=liqProvDict,
+    )
+    bshape = [[10, "bestBidPrice", 10], [13, "midPrice", -15]]
+    sshape = [[10, "bestOfferPrice", -20], [13, "bestOfferPrice", 10]]
+    liq_prov = LiquidityProvider()
+    liq_prov.ProvideLiquidity(
+        marketId=newMarketId,
+        trader=ruser,
+        commitment=200000,
+        fee="0.01",
+        buyshape=bshape,
+        sellshape=sshape,
+    )
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
+    ordersMod.limit_order_submit(
+        context,
+        market=newMarketId,
+        size=1,
+        price=1900,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTC",
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=newMarketId,
+        size=1,
+        price=1500,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    time.sleep(4)
+    lp = liq_prov.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    print(lp)
+    # check LP is still active, commitment etc.
+
+    accountsMod.WaitUpdatePartyAccountBal(
+        context, party=ruser, accType="General", assetId=context["AssetID"], expbal=788199
+    )
+    accountsMod.WaitUpdatePartyAccountBal(
+        context, party=ruser, accType="Margin", assetId=context["AssetID"], expbal=61801
+    )
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"]) == "150000"
+    lpdict = marketsTrading.GetLPResponseData(lp)
+    ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
+    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
+
+
+def test_CloseOutLPWithLimitTrades(context):
+    """
+    Trader has been closed out shortly after
+    providing Liquidity during Cont.Trading.
+    by placing Limit Orders.
+    """
+    ruser_1 = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
+    context["pubkeys"][ruser_1] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=500000)
+    ruser_2 = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser_2, good_wallet_pass())
+    context["pubkeys"][ruser_2] = pubKey
+    print(pubKey)
+    astsMod.deposit_asset(context, trader_id=ruser_2, pubKey=pubKey, asset_id=context["AssetID"], amount=28600)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser_2,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
+    ruser_3 = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser_3, good_wallet_pass())
+    context["pubkeys"][ruser_3] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser_3, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000)
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get("Account")["Val"],
+        conftest.busEventTypeDict.get("Trade")["Val"],
+        conftest.busEventTypeDict.get("LiqProvision")["Val"],
+        conftest.busEventTypeDict.get("Txfer")["Val"],
+    ]
+    liqProvDict = dict()
+    liqProvDict["provider"] = ruser_2
+    liqProvDict["commitment"] = 26000
+    liqProvDict["fee"] = "0.01"
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5]]
+    liqProvDict["sell_shape"] = [[2, "bestOfferPrice", 5]]
+    marketId = governMod.propose_new_market(
+        context,
+        proposer=ruser_2,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        sgm=20.0,
+        enactTimeOffset=20,
+        state="Passed",
+        liqProv=liqProvDict,
+    )
+    ordersMod.submit_price_orders_volume(context, marketId, traders)
+    ordersMod.EndAuctionBidAsk(context, marketId, traders)
+    time.sleep(15)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=25)
+    marketsTrading.CheckMarketData(marketId=marketId, state="Continuous")
+    ordersMod.limit_order_submit(
+        context, market=marketId, size=10, price=5000, side="Sell", trader=ruser_3, tforce="GTC"
+    )
+    ordersMod.limit_order_submit(
+        context, market=marketId, size=7, price=4500, side="Sell", trader=ruser_2, tforce="GTC"
+    )
+    ordersMod.limit_order_submit(
+        context, market=marketId, size=28, price=4500, side="Buy", trader=ruser_1, tforce="GTC"
+    )
+
+    time.sleep(5)
+    assert (
+        marketsTrading.CheckTradesForParty(context, partyId=ruser_3, direction="buyer", nettradeType="CloseOutGood")
+        == 1
+    )
+    assert (
+        marketsTrading.CheckTradesForParty(context, partyId=ruser_2, direction="seller", nettradeType="CloseOutBad")
+        == 1
+    )
+    marketsTrading.CheckNetworkOrder(context, partyId=ruser_2, side="Buy")
+    marketsTrading.wait_for_party_positions(
+        context, ruser_2, openVolume=0, unrealisedPNL=0, realisedPNL=-28726, averageEntryPrice=0
+    )
+    # wait_for_market_acc_balance(marketId=marketId,
+    #                    acctype='Insurance',
+    #                    asset=context["AssetID"],
+    #                    balance='28201')
+    marketsTrading.AssertLastTrade(
+        context, marketId=marketId, price="5000", buyer=ruser_2, seller="networkMod", size="7"
+    )
+    allEvents = marketsTrading.EBusGetAllEvents(ebus)
+    # print(allEvents)
+    txfrList = marketsTrading.GetTxfrBalListFromEBus(
+        allEvents,
+        fromAcct=context["pubkeys"][ruser_2],
+        toAcct=context["pubkeys"][ruser_2],
+    )
+    assert (conftest.txferTypeDict.get("Confiscated")["Name"], 28201) in txfrList
+    accountsMod.CheckTraderAcctBal(context, ruser_2, context["AssetID"], "General", 0)
+    accountsMod.CheckTraderAcctBal(context, ruser_2, context["AssetID"], "Bond", 0)
+    accountsMod.CheckTraderAcctBal(context, ruser_2, context["AssetID"], "Margin", 0)
+    liq_prov = LiquidityProvider()
+    lp = liq_prov.GetLiqProvOrders(context, partyId=ruser_2, marketId=marketId)
+    lpdict = marketsTrading.GetLPResponseData(lp)
+    assert conftest.liqProvisionDict.get("Cancelled")["Name"] in lpdict.get("status")
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser_2,
+        pubKey=context["pubkeys"][ruser_2],
+        asset_id=context["AssetID"],
+        amount=90000000,
+    )
+    bshape = [[10, "bestBidPrice", -10], [13, "midPrice", -15]]
+    sshape = [[10, "bestOfferPrice", 20], [13, "midPrice", 10]]
+    liq_prov.ProvideLiquidity(
+        marketId=marketId,
+        trader=ruser_2,
+        commitment=1000,
+        fee="0.01",
+        buyshape=bshape,
+        sellshape=sshape,
+    )
+    ordersMod.limit_order_submit(
+        context, market=marketId, size=4, price=1200, side="Sell", trader=ruser_3, tforce="GTC"
+    )
+
+    accbal = int(accountsMod.GetPartyAccountBal(context, ruser_2, "Bond", context["AssetID"], marketId=marketId))
+    i = 0
+    while accbal != 1000:
+        time.sleep(1)
+        i += 1
+        accbal = int(accountsMod.GetPartyAccountBal(ruser_2, "Bond", context["AssetID"], marketId=marketId))
+        if i > 15:
+            assert False, f"Bond acc bal: {accbal}, Exp: 1000"
+    lp = liq_prov.GetLiqProvOrders(context, partyId=ruser_2, marketId=marketId)
+    lpdict = marketsTrading.GetLPResponseData(lp)
+    assert "" not in lpdict.get("sells")
+    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
+    assert "" not in lpdict.get("buys")
+    ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
+
+
+def test_CancelAllOrdersMarketLiqMon(context):
+    """
+    Provides Liquidity during Opening Auction.
+    During Liq Mon trader cancels all
+    of the orders for the market.
+    """
+
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
+    liqProvDict = dict()
+    liqProvDict["provider"] = ruser
+    liqProvDict["commitment"] = 150000
+    liqProvDict["fee"] = "0.01"
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    newMarketId = governMod.propose_new_market(
+        context,
+        proposer=ruser,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        sgm=20.0,
+        enactTimeOffset=20,
+        state="Passed",
+        liqProv=liqProvDict,
+    )
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
+    liq_prov = LiquidityProvider()
+    lp = liq_prov.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    lpdict_init = marketsTrading.GetLPResponseData(lp)
+    ordersMod.cancel_order(context, market=newMarketId, trader=ruser)
+    ordersMod.EndAuctionBidAsk(context, newMarketId, traders, bestBid=1050, bestAsk=1060)
+    time.sleep(3)
+    ordersMod.CheckLPOrders(lpd=lpdict_init, status="Active")
+    accountsMod.WaitUpdatePartyAccountBal(
+        context, party=ruser, accType="General", assetId=context["AssetID"], expbal=89771235
+    )
+    accountsMod.WaitUpdatePartyAccountBal(
+        context, party=ruser, accType="Margin", assetId=context["AssetID"], expbal=78765
+    )
+    marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
+    lp = liq_prov.GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    print(lp)
+    lpdict = marketsTrading.GetLPResponseData(lp)
+    ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
+    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"]) == "150000"
+    marketsTrading.CheckMarketData(marketId=newMarketId, sstake="150000")
+
+
+def test_CancelAllOrdersPartyCont(context):
+    """
+    Provides Liquidity during Opening Auction.
+    During Cont. trading trader cancels all
+    of the orders for the party. LP orders
+    cannot be cancelled and are Active.
+    """
+
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
+    liqProvDict = dict()
+    liqProvDict["provider"] = ruser
+    liqProvDict["commitment"] = 150000
+    liqProvDict["fee"] = "0.01"
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    newMarketId = governMod.propose_new_market(
+        context,
+        proposer=ruser,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        sgm=20.0,
+        enactTimeOffset=20,
+        state="Passed",
+        liqProv=liqProvDict,
+    )
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
+    ordersMod.EndAuctionBidAsk(context, newMarketId, traders, bestBid=1050, bestAsk=1060)
+    ordersMod.cancel_order(context, trader=ruser)
+    time.sleep(6)
+    lp = LiquidityProvider().GetLiqProvOrders(context, partyId=ruser, marketId=newMarketId)
+    print(lp)
+    lpdict = marketsTrading.GetLPResponseData(lp)
+    ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
+    accountsMod.WaitUpdatePartyAccountBal(
+        context, party=ruser, accType="General", assetId=context["AssetID"], expbal=89771235
+    )
+    accountsMod.WaitUpdatePartyAccountBal(
+        context, party=ruser, accType="Margin", assetId=context["AssetID"], expbal=78765
+    )
+    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"]) == "150000"
+    marketsTrading.CheckMarketData(marketId=newMarketId, sstake="150000")
+    # jsons = GetOrdersByParty(ruser)
+    # print(jsons)
+
+
+def test_WashTradeTradeLP(context):
+    """
+    Liquidity orders are not Traded as it
+    will create a Wash Trade.
+    """
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=95500000)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
+    liqProvDict = dict()
+    liqProvDict["provider"] = ruser
+    liqProvDict["commitment"] = 150000
+    liqProvDict["fee"] = "0.01"
+    liqProvDict["buy_shape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    newMarketId = governMod.propose_new_market(
+        context,
+        proposer=ruser,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        sgm=20.0,
+        enactTimeOffset=20,
+        state="Passed",
+        liqProv=liqProvDict,
+    )
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders, openBook=True)
+    # limit_order_submit(market=newMarketId,
+    #                    size=100,
+    #                    price=800,
+    #                    side='Sell',
+    #                    trader=context["traders"][0],
+    #                    tforce='GTC',
+    #                    )
+    oref, oid = ordersMod.limit_order_submit(
+        context,
+        market=newMarketId,
+        size=1300,
+        price=9500,
+        side="Buy",
+        trader=ruser,
+        tforce="GTC",
+    )
+    assert (
+        ordersMod.find_and_verify_order_event(
+            context,
+            market=newMarketId,
+            trader=ruser,
+            ordRef=oref,
+            size=1300,
+            price=9500,
+            side="Buy",
+            status="Stopped",
+            reason="SelfTrading",
+            tforce="GTC",
+            ordtype="Limit",
+        )
+        is not None
+    )
+
+
+def test_MarginCheckFailLPAfterUncross(context):
+    """
+    Liquidity orders fail margin check after uncrossing.
+    All of the LP orders should be Rejected or Cancelled.
+    """
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=550)
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser,
+        pubKey=pubKey,
+        asset_id="d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
+        amount=1000,
+    )
+    ruser_2 = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser_2, good_wallet_pass())
+    context["pubkeys"][ruser_2] = pubKey
+    astsMod.deposit_asset(
+        context,
+        trader_id=ruser_2,
+        pubKey=context["pubkeys"][ruser_2],
+        asset_id=context["AssetID"],
+        amount=90000000,
+    )
+    liqProvDict = dict()
+    liqProvDict["provider"] = ruser
+    liqProvDict["commitment"] = 150
+    liqProvDict["fee"] = "0.01"
+    liqProvDict["buy_shape"] = [[52, "bestBidPrice", -5], [2, "midPrice", -5]]
+    liqProvDict["sell_shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    newMarketId = governMod.propose_new_market(
+        context,
+        proposer=ruser,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        sgm=20.0,
+        enactTimeOffset=20,
+        state="Passed",
+        liqProv=liqProvDict,
+    )
+    bshape = [[10, "bestBidPrice", -10], [13, "midPrice", -15]]
+    sshape = [[10, "bestOfferPrice", 20], [13, "midPrice", 10]]
+    liq_prov = LiquidityProvider()
+    liq_prov.ProvideLiquidity(
+        marketId=newMarketId,
+        trader=ruser_2,
+        commitment=30000,
+        fee="0.01",
+        buyshape=bshape,
+        sellshape=sshape,
+    )
+    ordersMod.submit_price_orders_volume(context, newMarketId, traders)
+    marketsTrading.EndLiqMonAuct(context, newMarketId, traders)
+    # check LP orders not Stopped/Cancelled
+    time.sleep(5)
+    jsons = ordersMod.orders_by_party(context, ruser)
+    if not jsons["orders"]:
+        assert False, "Expected orders but got none"
+    for i in range(0, len(jsons["orders"])):
+        assert (
+            jsons["orders"][i]["status"] == conftest.statusDict.get("Rejected")["Name"]
+            or jsons["orders"][i]["status"] == conftest.statusDict.get("Cancelled")["Name"]
+        )
+>>>>>>> develop
 
 
 @pytest.mark.liquidity

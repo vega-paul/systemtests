@@ -29,7 +29,7 @@ Host = "0.0.0.0"
 
 [API]
   [API.GRPC]
-    Hosts = ["127.0.0.1:3002"]
+    Hosts = ["127.0.0.1:3022"]
     Retries = 5
 EOT
   }
@@ -60,20 +60,12 @@ EOT
     }
 
     docker_service "postgres-1" {
-      image = "vegaprotocol/timescaledb:2.8.0-pg14"
+      # Read me for more details: https://github.com/vegaprotocol/docker/tree/main/timescaledb#timescaledb
+      image = "vegaprotocol/vegacapsule-timescaledb:2.8.0-pg14-v0.0.1"
       cmd = "postgres"
-      args = ["-c", "max_connections=201",
-              "-c", "timescaledb.telemetry_level=off",
-              "-c", "timescaledb.max_background_workers=100",
-              "-c", "max_worker_processes=100"
-              ]
+      args = []
 
-      env = {
-        POSTGRES_USER="vega"
-        POSTGRES_PASSWORD="vega"
-        POSTGRES_DBS="vega0,vega1,vega2,vega3,vega4,vega5,vega6,vega7,vega8,vega9,vega10,vega11,vega12"
-        TS_TUNE_NUM_CPUS="4"
-      }
+      env = {}
       static_port {
         value = 5532
         to = 5432
@@ -193,12 +185,12 @@ EOT
         "governance.proposal.transfer.maxAmount": "100000000000000000000",
         "governance.proposal.transfer.maxFraction": "1",
 		"market.auction.maximumDuration": "168h0m0s",
-    "market.liquidityV2.bondPenaltyParameter": "0.1",
+        "market.liquidityV2.bondPenaltyParameter": "0.1",
 		"market.liquidityV2.maximumLiquidityFeeFactorLevel": "1",
-    "market.liquidityV2.earlyExitPenalty": "0.1",
-    "market.liquidityV2.sla.nonPerformanceBondPenaltySlope": "2",
-    "market.liquidityV2.sla.nonPerformanceBondPenaltyMax": "0.5",
-    "market.liquidityV2.stakeToCcyVolume": "1",
+        "market.liquidityV2.earlyExitPenalty": "0.1",
+        "market.liquidityV2.sla.nonPerformanceBondPenaltySlope": "2",
+        "market.liquidityV2.sla.nonPerformanceBondPenaltyMax": "0.5",
+        "market.liquidityV2.stakeToCcyVolume": "1",
 		"market.liquidity.bondPenaltyParameter": "0.1",
 		"market.liquidity.maximumLiquidityFeeFactorLevel": "0.3",
 		"market.liquidityProvision.shapes.maxSize": "10",
@@ -214,7 +206,9 @@ EOT
 		"governance.proposal.freeform.requiredParticipation": "0.00000015",
         "limits.assets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
         "limits.markets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
-        "ethereum.oracles.enabled": "1"
+        "limits.markets.proposeSpotEnabled": "1",
+        "ethereum.oracles.enabled": "1",
+        "limits.markets.proposePerpetualEnabled": "1"
 	  },
 	  "network_limits": {
 		"propose_asset_enabled": true,

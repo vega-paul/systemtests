@@ -378,9 +378,10 @@ def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(p
     data_sources.ethereum_term_spec(eth_call_trigger_every=5)
     data_sources.ethereum_settle_spec(filter_value="100")
 
-    _market1 = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    context = settings.context
+    _market1 = governMod.Market(context, proposer, data_sources=data_sources)
     _market1.propose(proposer)
-    ordersMod.reset_market(settings.context, _market1.id)
+    ordersMod.reset_market(context, _market1.id)
     termination_ds_1, settlement_ds_1 = networkMod.get_data_sources(_market1.id)
     assert termination_ds_1["status"] == "STATUS_ACTIVE"
     assert settlement_ds_1["status"] == "STATUS_ACTIVE"
@@ -390,9 +391,9 @@ def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(p
 
     data_sources.ethereum_settle_spec(key_name=data_sources.settle_key_name, filter_value="200")
 
-    _market2 = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    _market2 = governMod.Market(context, proposer, data_sources=data_sources)
     _market2.propose(proposer)
-    ordersMod.reset_market(settings.context, _market2.id)
+    ordersMod.reset_market(context, _market2.id)
     termination_ds_2, settlement_ds_2 = networkMod.get_data_sources(_market2.id)
     assert termination_ds_2["status"] == "STATUS_ACTIVE"
     assert settlement_ds_2["status"] == "STATUS_ACTIVE"
@@ -487,13 +488,14 @@ def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources
     is set to DEACTIVATED. (0082-ETHD-024)
     """
 
+    context = settings.context
     data_sources = oracleMod.DataSource()
     data_sources.ethereum_term_spec(eth_call_trigger_every=5)
     data_sources.ethereum_settle_spec(filter_value="100")
 
-    _market1 = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    _market1 = governMod.Market(context, proposer, data_sources=data_sources)
     _market1.propose(proposer)
-    ordersMod.reset_market(settings.context, _market1.id)
+    ordersMod.reset_market(context, _market1.id)
     termination_ds_1, settlement_ds_1 = networkMod.get_data_sources(_market1.id)
     assert termination_ds_1["status"] == "STATUS_ACTIVE"
     assert settlement_ds_1["status"] == "STATUS_ACTIVE"
@@ -503,9 +505,9 @@ def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources
 
     data_sources.ethereum_settle_spec(key_name=data_sources.settle_key_name, filter_value="200")
 
-    _market2 = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    _market2 = governMod.Market(context, proposer, data_sources=data_sources)
     _market2.propose(proposer)
-    ordersMod.reset_market(settings.context, _market2.id)
+    ordersMod.reset_market(context, _market2.id)
     termination_ds_2, settlement_ds_2 = networkMod.get_data_sources(_market2.id)
     assert termination_ds_2["status"] == "STATUS_ACTIVE"
     assert settlement_ds_2["status"] == "STATUS_ACTIVE"
@@ -564,14 +566,14 @@ def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources
     oracleMod.assert_oracle_spec_in_matched_spec_id_list(data_source_spec_id=settlement_ds_1["id"], count=1)
     oracleMod.assert_oracle_spec_in_matched_spec_id_list(data_source_spec_id=settlement_ds_2["id"], match=False)
 
-    # Now send a settlement price such that it matches the filter for the first market
+    # Now send a settlement price such that it matches the filter for the second market
     settle_price = 250
     data_sources.eth_send_settlement_data(price=settle_price)
 
     # Now the first market is still settled and the corresponding settlement data source is deactivated
     # BUT the second market is still in status TERMINATED
     marketsTrading.wait_for_market_state(
-        market_id=_market2.id, expected_state="STATE_SETTLED", timeout=5, wait_timeout=True
+        market_id=_market1.id, expected_state="STATE_SETTLED", timeout=5, wait_timeout=True
     )
     wait_for_market_settled(_market2.id)
     marketsTrading.wait_for_oracle_spec_deactivation(_market2.id, including_settlement=True)
@@ -610,13 +612,14 @@ def test_ethereum_oracle_chain_events(proposer, asset):
     Chain events should only be sent when the filter is matched, this can be verified using an API and the core/data node events (BUS_EVENT_TYPE_ORACLE_DATA) (0082-ETHD-019)
     """
 
+    context = settings.context
     data_sources = oracleMod.DataSource()
     data_sources.ethereum_term_spec()
     data_sources.ethereum_settle_spec(filter_value="100")
 
-    _market1 = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    _market1 = governMod.Market(context, proposer, data_sources=data_sources)
     _market1.propose(proposer)
-    ordersMod.reset_market(settings.context, _market1.id)
+    ordersMod.reset_market(context, _market1.id)
     termination_ds, settlement_ds = networkMod.get_data_sources(_market1.id)
 
     assert termination_ds["status"] == "STATUS_ACTIVE"
@@ -686,13 +689,14 @@ def test_ethereum_oracle_deactivation(proposer, asset):
     is set to DEACTIVATED. Same applies for ethereum oracles.
     """
 
+    context = settings.context
     data_sources = oracleMod.DataSource()
     data_sources.ethereum_term_spec()
     data_sources.ethereum_settle_spec(filter_value="15")
 
-    market = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    market = governMod.Market(context, proposer, data_sources=data_sources)
     market.propose(proposer)
-    ordersMod.reset_market(settings.context, market.id)
+    ordersMod.reset_market(context, market.id)
 
     termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
     data_sources.eth_send_termination_value(True)
@@ -812,6 +816,93 @@ def test_ethereum_oracles_settle_with_external_termination_type(proposer, asset)
 
     ds2.eth_send_settlement_data(price=150)
     wait_for_market_settled(market2.id, timeout=45)
+    marketsTrading.wait_for_oracle_spec_deactivation(market2.id, including_settlement=True)
+
+    termination_ds, settlement_ds = networkMod.get_data_sources(market2.id)
+    assert termination_ds["status"] == "STATUS_DEACTIVATED"
+    assert settlement_ds["status"] == "STATUS_DEACTIVATED"
+
+
+@pytest.mark.full
+@pytest.mark.ethereum_oracles
+def test_ethereum_oracles_terminate_with_external_settlement_type(proposer, asset):
+    """
+    0082-ETHD-018 - Create a market to use an open oracle data source to settle a market
+    and an ethereum oracle to terminate the market
+    """
+
+    # This test tests Ethereum oracles termination with both OpenOracle and Signed (standard) oracle
+    # because both of them are external
+    context = settings.context
+    oracle_signer = marketsTrading.traders(
+        context, count=1, deposit=True, trader_type="traders", deposit_amount=2000, new_trader_set=True
+    )[0]
+    datasource_pubkey = context["pubkeys"][oracle_signer]
+    settle_price = 27
+
+    # Create ETH oracle termination + Signed External oracle
+    ds1 = oracleMod.DataSource()
+    ds1.ethereum_term_spec()
+    ds1.external_settle_spec(public_key=datasource_pubkey, filter_value=settle_price, key_name="test.oracle.settlement")
+
+    market1 = governMod.Market(
+        context,
+        proposer=proposer,
+        data_sources=ds1,
+    )
+
+    market1.propose(proposer)
+    ordersMod.reset_market(context, market1.id)
+
+    termination_ds, settlement_ds = networkMod.get_data_sources(market1.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    ds1.eth_send_termination_value(True)
+    wait_for_market_terminated(market1.id)
+
+    ds1.send_settlement_data(price=150)
+    wait_for_market_settled(market1.id, timeout=45)
+    marketsTrading.wait_for_oracle_spec_deactivation(market1.id, including_settlement=True)
+
+    termination_ds, settlement_ds = networkMod.get_data_sources(market1.id)
+    assert termination_ds["status"] == "STATUS_DEACTIVATED"
+    assert settlement_ds["status"] == "STATUS_DEACTIVATED"
+
+    # Create ETH oracle termination + Open Oracle (external)
+    sttl_spec_filters = [
+        ("prices.BTC.value", "Integer", "GtThan", "100"),
+    ]
+    ds2 = oracleMod.DataSource()
+    ds2.ethereum_term_spec(eth_block_trigger_time_increment=30)
+    ds2.external_settle_spec(
+        public_key=datasource_pubkey,
+        filter_value=settle_price,
+        filter_condition="GtThanEqual",
+        open_oracle_keys=[settings.COINBASE_KEY],
+        settlement_filters=sttl_spec_filters,
+        settlement_number_decimal_places=3,
+        key_name="test.openoracle.settlement",
+    )
+
+    market2 = governMod.Market(
+        context,
+        proposer=proposer,
+        data_sources=ds2,
+    )
+
+    market2.propose(proposer)
+    ordersMod.reset_market(context, market2.id)
+
+    termination_ds, settlement_ds = networkMod.get_data_sources(market2.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    ds2.eth_send_termination_value(True)
+    wait_for_market_terminated(market2.id, timeout=40)
+    ds2.send_message(source="ORACLE_SOURCE_OPEN_ORACLE", message=settings.COINBASE_MESSAGE)
+
+    wait_for_market_settled(market2.id)
     marketsTrading.wait_for_oracle_spec_deactivation(market2.id, including_settlement=True)
 
     termination_ds, settlement_ds = networkMod.get_data_sources(market2.id)

@@ -14,6 +14,7 @@ from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.govMod import governMod
 from modules.govMod.governMod import Market, Asset
 from modules.orderMod import ordersMod
+from modules.rewardMod import rewardMod
 from modules.vegacapsule.network import Network
 from settings import busEventTypeDict, INVALID_TEST_ASSET_ID
 from modules.apiMod import apiMod
@@ -256,19 +257,19 @@ def test_user_precision_prices(context):
         )
     )
 
-
 @pytest.mark.full
 @pytest.mark.markets
 def test_user_offsets_precision(context):
     """
-    As a user, offsets specified in pegged orders represent the smallest value according to the market precision (0070-MKTD-007)
+    As a user, offsets specified in pegged orders represent the smallest incremental value to
+    tick away from the pegged price of a pegged order according to the market precision(0070-MKTD-007)
     """
     proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer, dec=6, pos_dec=6, assetId=context["asset_precision_12"])
     market.propose(proposer)
     ordersMod.reset_market(context, market.id, asset_to_use="asset_precision_12")
     tr1 = context["market_traders"][0]
-    
+
     # assert buy and sell pegged offsets using market precision
     _, buy_ord_id = ordersMod.pegged_order_submit(
         context,
@@ -295,12 +296,8 @@ def test_user_offsets_precision(context):
     buy_ord_details = ordersMod.get_order_by_id(buy_ord_id)
     sell_ord_details = ordersMod.get_order_by_id(sell_ord_id)
 
-    assert sell_ord_details["peggedOrder"]["offset"] == str(
-        marketsTrading.apply_market_precision(market.id, price=10)
-    )
-    assert buy_ord_details["peggedOrder"]["offset"] == str(
-        marketsTrading.apply_market_precision(market.id, price=10)
-    )
+    assert sell_ord_details["peggedOrder"]["offset"] == str(marketsTrading.apply_market_precision(market.id, price=10))
+    assert buy_ord_details["peggedOrder"]["offset"] == str(marketsTrading.apply_market_precision(market.id, price=10))
 
 
 @pytest.fixture
@@ -678,6 +675,7 @@ def test_modify_the_parent_of_a_pending_market(context, proposer):
     assert marketsTrading.get_market(child.id)["parentMarketId"] == parent2.id
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
@@ -757,6 +755,7 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     assert md_child3_els == md_child1_equity_like_share
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.network_infra
@@ -835,7 +834,6 @@ def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, 
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.network_infra
-@pytest.mark.skip(f"https://github.com/vegaprotocol/vega/issues/8968")
 def test_settled_succeeded_parent_remembered(context, proposer, traders):
     """
     0081-SUCM-031 - A market which has been settled, and already has a child which has succeeded it, is retained in a checkpoint. Market can be queried via APIs and settled market state can be retrieved. Both child and parent retain parent/child links in market state, and are listed in "successor chain" API request
@@ -876,7 +874,7 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
     assert len(family_tree) == len(new_family_tree)
     assert not lnlMod.json_compare(family_tree, new_family_tree, exclude=["cursor", "marketTimestamps"])
 
-    # Resubmit liquidity for parent and child
+    # Resubmit liquidity for parent and child to replace original commitments
     parent.submit_sla()
     child.submit_sla()
 
@@ -1000,6 +998,7 @@ def test_first_child_is_only_successor_overlapping_proposals(context, proposer, 
     marketsTrading.wait_for_market_state(child3.id, expected_state="STATE_REJECTED")
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
@@ -1121,7 +1120,7 @@ def test_parent_rejected_before_child_closes(context, proposer):
     0081-SUCM-027 - Parent market is rejected and proposal closed down before a successor market reaches vote closing/enacted
     """
     # Make a parent which will be declined before the child leaves opening auction
-    parent = Market(context, proposer=proposer, closeTimeOffset=9, enactTimeOffset=10)
+    parent = Market(context, proposer=proposer, closeTimeOffset=9, enactTimeOffset=10, sla_submit=False)
     parent.propose(proposer, state="Open")
 
     # Propose two children, one of which you vote for. Check both fail to succeed the parent when it is rejected.
@@ -1174,8 +1173,19 @@ def test_successor_markets_snapshots(context, proposer, new_node_generator):
     # Create a parent, do some trading. Confirm ELS is non-zero.
     parent = Market(context, proposer=proposer)
     parent.propose(proposer)
+    # Propose a new market using that as parent. Check the new node is still running.
+    child = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+    )
+    child.propose(proposer)
+    ordersMod.reset_market(context, child.id)
+
     ordersMod.reset_market(context, parent.id)
     parent_equity_like_share = marketsTrading.wait_for_equity_like_share_greater(parent.id, 0)
+    assert parent_equity_like_share > 0
 
     parent.data_sources.send_termination_value("True")
     parent.data_sources.send_settlement_data(500)
@@ -1189,16 +1199,65 @@ def test_successor_markets_snapshots(context, proposer, new_node_generator):
     # Wait until it's caught up then check its version is the new one
     new_node.wait_until_ready()
 
-    # Propose a new market using that as parent. Check the new node is still running.
-    child = Market(
-        context,
-        proposer=proposer,
-        parent_market_id=parent.id,
-        insurance_pool_fraction=0.5,
-    )
-    child.propose(proposer)
-    ordersMod.reset_market(context, child.id)
     assert marketsTrading.get_market(child.id)["parentMarketId"] == parent.id
-    # Renable assert after https://github.com/vegaprotocol/vega/issues/8972
-    # assert marketsTrading.get_market(parent.id)["successorMarketId"] == child.id
+    assert marketsTrading.get_market(parent.id)["successorMarketId"] == child.id
     Network.node_up(new_node, target_block_height=int(networkMod.get_api_statistics().statistics.block_height))
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+@pytest.mark.successor_markets
+def test_can_transfer_from_parent_to_child_insurance_pool(context, proposer, asset, traders):
+    """
+    0028-GOVE-093 - For successor markets we allow transfer between Market insurance pool account of parent market to Market insurance pool account of child market
+    """
+
+    # Create parent and child. Get both into continuous trading.
+    parent = Market(context, proposer)
+    parent.propose(proposer)
+    ordersMod.reset_market(context, parent.id)
+    child = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child.propose(proposer)
+    ordersMod.reset_market(context, child.id, asset_to_use="asset_precision_12")
+
+    # Transfer to parent insurance pool. Must go via reward pool since direct transfer is invalid.
+    rewardMod.fund_global_reward_account(
+        context=settings.context,
+        token_amount=1,
+        asset_id=asset,
+        from_account=traders[0],
+    )
+    _transfer = governMod.GovernanceTransfer(
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=parent.id,
+        asset_id=asset,
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - int(_transfer.calc_transfer_amount)
+    assert post_destination_balance == _transfer.pre_destination_balance + int(_transfer.calc_transfer_amount)
+
+    # now transfer back to insurance
+
+    _transfer = governMod.GovernanceTransfer(
+        source_type="Insurance",
+        source=parent.id,
+        destination_type="Insurance",
+        destination=child.id,
+        asset_id=asset,
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount

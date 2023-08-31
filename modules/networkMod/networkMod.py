@@ -770,6 +770,23 @@ def get_api_core_snapshots():
     return snapshots
 
 
+def get_api_core_checkpoints():
+    try:
+        request = api.trd_v2.ListCheckpointsRequest()
+        response = api.grpc_stub_trd_data_v2.ListCheckpoints(request)
+    except grpc.RpcError as e:
+        if e.code() == api.grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    assert response is not None
+
+    checkpoints = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.checkpoints.edges]
+    return checkpoints
+
+
 def get_parties_stake(partyId=None):
     try:
         if partyId is not None:
@@ -2674,7 +2691,6 @@ def get_history_segments_from_node(golden_node=False, datanode_home=None):
                 node_home=datanode_home
             )
             # Check if all history segments are available without a break
-            logging.info(f"History Segments for {datanode_home} are {history_segments}")
             if count_of_history_segments_expected == history_segments.count("id:"):
                 break
             else:
@@ -2949,6 +2965,10 @@ def add_datanode(
     enable_network_history=True,
 ):
     logging.info("Calling create datanode 5 times")
+
+    context["restored_datanodes"] = []
+    context["failed_datanodes"] = []
+
     datanode = add_and_wait_for_datanode(
         context=context,
         datanode_start_block=datanode_start_block,
@@ -3013,9 +3033,16 @@ def add_and_wait_for_datanode(
         # Wait for the datanode to start successfully
         datanode_start_status = wait_for_datanode(datanode=datanode)
         if datanode_start_status:
+            # Once we have a successful datanode started , remove the ones that have failed previously
+            for node in Network.list_nodes("full"):
+                if node.get_name() in context["failed_datanodes"]:
+                    Network.remove_node(node=node)
+                    context["restored_datanodes"].remove(node.get_name())
+                    logging.info(f"Full node removed {node.get_name()}")
             return datanode
         else:
             # New datanode hasn't started, so wait for the golden node to produce a new history segment
+            context["failed_datanodes"].append(datanode.get_name())
             utils.wait_for_new_snapshot()
 
     # Fail the test if the datanode doesn't start successfully after 10 attempts

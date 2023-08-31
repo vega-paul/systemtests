@@ -864,7 +864,7 @@ def get_vegatime_for_block_event(event):
     event_block_height = int(json_dict["id"].split("-")[0])
     from modules.utils.tendermint import block_details
 
-    details = block_details(event_block_height)
+    details = block_details(event_block_height, tmout=0)
     return details["block"]["header"]["time"]
 
 

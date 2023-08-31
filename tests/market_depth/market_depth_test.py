@@ -49,6 +49,7 @@ async def test_multiple_clients_can_listen_to_stream(context):
     assert marketsTrading.market_depth_stream_check_matches(mdstrm_upd2, bdepth=buy_depth, is_update_stream=True)
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_depth
@@ -337,6 +338,7 @@ async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api
         assert item["price"] != scaled_buy_price
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_depth
@@ -515,6 +517,7 @@ async def test_update_market_depth_price_and_volume(context):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_depth
@@ -664,6 +667,7 @@ async def test_market_liquidity_orders(context):
     assert market_creation_depth.get("sequenceNumber") == initial_depth.get("sequenceNumber")
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_depth
