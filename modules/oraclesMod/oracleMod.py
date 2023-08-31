@@ -411,7 +411,7 @@ class DataSource:
         # if the increment is 0, set the timestamp to 0 which means don't do an inital trigger at all
         if eth_block_trigger_time_increment > 0:
             self.settle_eth_call_trigger_initial_timestamp = (
-                self.self.settle_block.timestamp + eth_block_trigger_time_increment
+                self.settle_block.timestamp + eth_block_trigger_time_increment
             )
         else:
             self.settle_eth_call_trigger_initial_timestamp = 0

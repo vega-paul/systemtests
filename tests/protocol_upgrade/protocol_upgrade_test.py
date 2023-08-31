@@ -1773,6 +1773,194 @@ def check_non_visor_network_waiting_for_upgrade(all_nodes, upgrade_block_height,
 
 
 @pytest.mark.network_infra
+def test_eth_oracle_terminate_during_protocol_upgrade(context):
+    """
+    Create a futures market with an ethereum oracle for termination such that it polls at a specific time.
+    Perform a protocol upgrade such that the termination triggers in the middle of the protocol upgrade.
+    Once the network is up , the termination should be triggered and the market should be terminated. (0082-ETHD-045)
+
+    Create a futures market with an ethereum oracle for settlement such that it polls at a specific time.
+    Perform a protocol upgrade such that the settlement price matching the filters is triggered in the middle of the protocol upgrade.
+    Once the network is up , the settlement should be triggered and the market should be terminated. (0082-ETHD-047)
+
+    Ensure that markets with ethereum termination and settlement data sources continue to successfully terminate
+    and settle markets after the protocol upgrade. (0082-ETHD-049)
+    """
+    # Need no visor for this network, so that we can stop the network for as long as needed during upgrade.
+    get_non_visor_n_node_network(5)
+
+    # Have to manually create the fixtures we need for this test, since they'll have been wiped by restarting the
+    # network
+    asset = astsMod.create_asset(context)
+    proposer = networkMod.stakeholders(context)[0][0]
+    traders = marketsTrading.traders(context, count=5)
+
+    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="10m")
+    nodes = network.Network.list_nodes(mode="validator")
+    data_node = network.Network.list_nodes(mode="full")[0]
+    all_nodes = nodes + [data_node]
+
+    tag = FUTURE_VERSION_TAG
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+
+    time_delta = 200
+    trading_stamp = str(int(time.time()) + time_delta)
+
+    # Create a test market to terminate and settle before the protocol upgrade in order
+    # for the core to see ethereum events
+    eth_oracle_0 = oracleMod.DataSource()
+    eth_oracle_0.ethereum_term_spec(key_name="eth0-term-spec", eth_call_trigger_every=5)
+    eth_oracle_0.ethereum_settle_spec(
+        key_name="eth0-settl-spec",
+        filter_value="5",
+    )
+
+    _market0 = governMod.Market(settings.context, proposer, data_sources=eth_oracle_0)
+    _market0.propose(proposer)
+    ordersMod.reset_market(settings.context, _market0.id, keep_orders=True)
+
+    eth_oracle_0.eth_send_termination_value(True)
+    marketsTrading.wait_for_market_terminated(_market0.id)
+    eth_oracle_0.eth_send_settlement_data(price=150)
+
+    marketsTrading.wait_for_market_settled(_market0.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market0.id, including_settlement=True)
+
+    # Create three more markets that terminate and settle with ETH oracles
+    # Market1 expected to terminate in the middle of the protocol upgrade - the termination event fires just once
+    eth_oracle_1 = oracleMod.DataSource()
+    eth_oracle_1.ethereum_term_spec(
+        key_name="eth1-term-spec",
+        eth_block_trigger_time_increment=time_delta,
+        eth_call_trigger_every=0,
+    )
+    eth_oracle_1.ethereum_settle_spec(
+        key_name="eth1-settl-spec",
+        filter_value="5",
+        eth_call_trigger_every=1,
+    )
+
+    # Market2 expected to settle in the middle of protocol upgrade - the settlement event is set to fire just once
+    eth_oracle_2 = oracleMod.DataSource()
+    eth_oracle_2.ethereum_term_spec(
+        key_name="eth2-term-spec",
+        eth_call_trigger_every=1,
+        eth_initial_contract_price=10,
+    )
+    eth_oracle_2.ethereum_settle_spec(
+        key_name="eth2-settl-spec",
+        filter_value="5",
+        eth_block_trigger_time_increment=time_delta + 1,
+        eth_call_trigger_every=0,
+    )
+
+    _market1 = governMod.Market(settings.context, proposer, data_sources=eth_oracle_1)
+    _market1.propose(proposer)
+    ordersMod.reset_market(settings.context, _market1.id)
+
+    termination_ds, settlement_ds = networkMod.get_data_sources(_market1.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+    logging.info(f"Market1 Termination spec ID = {termination_ds['id']}")
+    logging.info(f"Market1 Settlement spec ID = {settlement_ds['id']}")
+
+    _market2 = governMod.Market(settings.context, proposer, data_sources=eth_oracle_2)
+    _market2.propose(proposer)
+    ordersMod.reset_market(settings.context, _market2.id)
+    termination_ds, settlement_ds = networkMod.get_data_sources(_market2.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+    logging.info(f"Market2 Termination spec ID = {termination_ds['id']}")
+    logging.info(f"Market2 Settlement spec ID = {settlement_ds['id']}")
+
+    # Market3 expected to terminate and settle normally after the protocol upgrade
+    eth_oracle_3 = oracleMod.DataSource()
+    eth_oracle_3.ethereum_term_spec(eth_block_trigger_time_increment=time_delta + 15)
+    eth_oracle_3.ethereum_settle_spec(
+        filter_value="5",
+        eth_block_trigger_time_increment=time_delta + 20,
+        eth_initial_contract_price=10,
+    )
+
+    _market3 = governMod.Market(settings.context, proposer, data_sources=eth_oracle_3)
+    _market3.propose(proposer)
+    ordersMod.reset_market(settings.context, _market3.id)
+    termination_ds, settlement_ds = networkMod.get_data_sources(_market3.id)
+    logging.info(f"Market3 Termination spec ID = {termination_ds['id']}")
+    logging.info(f"Market3 Settlement spec ID = {settlement_ds['id']}")
+
+    # Set the correct / expected values in the smart contract
+    eth_oracle_1.eth_send_termination_value(True)
+    eth_oracle_2.eth_send_termination_value(True)
+    marketsTrading.wait_for_market_terminated(_market2.id)
+
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    utils.wait_for_block_height(upgrade_block_height)
+
+    check_non_visor_network_waiting_for_upgrade(all_nodes, upgrade_block_height, wait=2)
+    assert time.time() < int(trading_stamp), "Took too long arranging test. Consider using longer oracle timeout"
+
+    # Now manually stop to do the upgrade
+    for node in all_nodes:
+        node.stop()
+
+    while time.time() < int(trading_stamp) + 5:
+        logging.info(f"Waiting for trading termination / settlement firing time to pass during protocol upgrade")
+        time.sleep(1)
+
+    # Restart all the nodes
+    for node in nodes:
+        node.start(vega_binary_path=VEGA_FUTURE_VERSION_BINARY_PATH, snapshot="local", height=upgrade_block_height)
+
+    # Start the data node. Manually tell it not to wipe history (i.e: Do a PUp case).
+    set_data_node_upgrade_config(data_node, upgrade_block_height)
+    data_node.start(vega_binary_path=VEGA_FUTURE_VERSION_BINARY_PATH, snapshot="local", height=upgrade_block_height)
+
+    # Assert the upgrade now succeeds.
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 5)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    # Market1 should terminate successfully after the protocol upgrade
+    marketsTrading.wait_for_market_terminated(_market1.id, timeout=30)
+
+    # Market1 should have already received its termination event - now try and settle
+    eth_oracle_1.eth_send_settlement_data(125)
+    marketsTrading.wait_for_market_settled(_market1.id, timeout=20)
+
+    termination_ds, settlement_ds = networkMod.get_data_sources(_market1.id)
+    assert termination_ds["status"] == "STATUS_DEACTIVATED"
+    assert settlement_ds["status"] == "STATUS_DEACTIVATED"
+
+    # Market3 terminates and settles normally after the upgrade
+    eth_oracle_3.eth_send_termination_value(True)
+    marketsTrading.wait_for_market_terminated(_market3.id, timeout=30)
+
+    eth_oracle_3.eth_send_settlement_data(2500)
+    marketsTrading.wait_for_market_settled(_market3.id)
+    termination_ds, settlement_ds = networkMod.get_data_sources(_market3.id)
+    assert termination_ds["status"] == "STATUS_DEACTIVATED"
+    assert settlement_ds["status"] == "STATUS_DEACTIVATED"
+
+    # Market2 already terminated before the protocol upgrade - so should be settled now after the upgrade
+    marketsTrading.wait_for_market_settled(_market2.id, timeout=30)
+
+
+@pytest.mark.network_infra
 def test_oracle_terminate_during_protocol_upgrade(context):
     """
     0075-PLUP-041 A market due to expire during an upgrade will terminate and/or settle post-upgrade.
