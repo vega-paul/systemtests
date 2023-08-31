@@ -144,6 +144,7 @@ def test_not_active_liquidity_providers_api(test_market, all_traders, request):
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_ACTIVE")
 
     lp2.cancel_provision()
+    lp2.wait_for_lp_state(state_reqd="STATUS_CANCELLED", live=False)
 
     # feeshare emitted in market data event
     found_market_data_event = marketsTrading.wait_for_lp_fee_share(_market.id, lp1_trader)
