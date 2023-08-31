@@ -628,10 +628,14 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
     # get account balances before checkpoint
-    pre_restore_agg_lp_fees_acct_balance = accountsMod.get_balances([lp1_trader], "Aggregate_LPFees", asset=asset, market=_market.id)
+    pre_restore_agg_lp_fees_acct_balance = accountsMod.get_balances(
+        [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market.id
+    )
     pre_restore_lp_general_acct_balance = accountsMod.get_balances([lp1_trader], asset=asset)
     pre_restore_lp_bond_acct_balance = accountsMod.get_balances([lp1_trader], "Bond", asset=asset, market=_market.id)
-    pre_restore_lp_margin_acct_balance = accountsMod.get_balances([lp1_trader], "Margin", asset=asset, market=_market.id)
+    pre_restore_lp_margin_acct_balance = accountsMod.get_balances(
+        [lp1_trader], "Margin", asset=asset, market=_market.id
+    )
     expected_general_account_balance = (
         pre_restore_agg_lp_fees_acct_balance[0]
         + pre_restore_lp_general_acct_balance[0]
@@ -644,7 +648,9 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
 
     network.Network.restart_network_from_checkpoint()
 
-    post_restore_agg_lp_fees_acct_balance = accountsMod.get_balances([lp1_trader], "Aggregate_LPFees", asset=asset, market=_market.id)
+    post_restore_agg_lp_fees_acct_balance = accountsMod.get_balances(
+        [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market.id
+    )
     post_restore_lp_general_acct_balance = accountsMod.get_balances([lp1_trader], asset=asset)
 
     current_epoch = networkMod.getEpochData().epoch.seq
