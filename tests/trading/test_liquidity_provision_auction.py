@@ -33,9 +33,6 @@ def test_open_auction_liquidity_provider_increase_commitment(test_auction_market
     logging.info(f"{lp_trader=} {trader1=} {trader2=}")
     asset_id = _market.proposal.assetId
 
-    # lp commitment is provided in the fixture
-    # we need the lp object to amend/cancel provision
-    lp = LiquidityProvider(_market.id, asset_id, lp_trader, 1000, 0.3, already_scaled=True)
     lp_data = lp.get_lps_by_market_trader()
     lp_bond_acct_balance = accountsMod.get_balances([lp_trader], "Bond", asset=asset_id, market=_market.id)
     lp_general_acct_balance = accountsMod.get_balances([lp_trader], "General", asset=asset_id)
@@ -45,7 +42,7 @@ def test_open_auction_liquidity_provider_increase_commitment(test_auction_market
 
     delta = astsMod.scale_to_asset_decimal_places(asset_id, 100)
     increase_commitment = Decimal(default_lp_commitment) + delta
-    lp.amend_provision(commit_amount=increase_commitment, fee=0.15)
+    lp.amend_provision(commit_amount=increase_commitment, fee=0.15, already_scaled=True)
 
     increased_commitment_lp_data = lp.get_lps_by_market_trader()
     actual_commitment_amount = increased_commitment_lp_data[0]["node"]["commitmentAmount"]
@@ -60,10 +57,8 @@ def test_open_auction_liquidity_provider_increase_commitment(test_auction_market
     accountsMod.wait_for_balances_to_equal([lp_trader], [(lp_general_acct_balance[0] - delta)], "General", asset_id)
 
 
-pytest.mark.liquidityprovider
-
-
 @pytest.mark.full
+@pytest.mark.liquidityprovider
 @pytest.mark.parametrize(
     "test_auction_market, all_traders",
     [
@@ -80,15 +75,16 @@ def test_open_auction_liquidity_provider_decrease_commitment(test_auction_market
     _market = request.getfixturevalue(test_auction_market)
     _traders = request.getfixturevalue(all_traders)
 
+    lp = LiquidityProvider(market_id=_market.id)
+    lp.new_provision()
+    lp.wait_for_lp_state()
+
     lp_trader = settings.context[settings.sla_party][0]
     trader1 = _traders[1]
     trader2 = _traders[2]
     logging.info(f"{lp_trader=} {trader1=} {trader2=}")
     asset_id = _market.proposal.assetId
 
-    # lp commitment is provided in the fixture
-    # we need the lp object to amend/cancel provision
-    lp = LiquidityProvider(_market.id, asset_id, lp_trader, 1000, 0.3, already_scaled=True)
     lp_data = lp.get_lps_by_market_trader()
     lp_bond_acct_balance = accountsMod.get_balances([lp_trader], "Bond", asset=asset_id, market=_market.id)
     lp_general_acct_balance = accountsMod.get_balances([lp_trader], "General", asset=asset_id)
@@ -98,11 +94,12 @@ def test_open_auction_liquidity_provider_decrease_commitment(test_auction_market
 
     delta = astsMod.scale_to_asset_decimal_places(asset_id, 100)
     decrease_commitment = default_lp_commitment - delta
-    lp.amend_provision(commit_amount=decrease_commitment, fee=0.15)
+    lp.amend_provision(commit_amount=decrease_commitment, fee=0.15, already_scaled=True)
 
     decreased_commitment_lp_data = lp.get_lps_by_market_trader()
     actual_commitment_amount = decreased_commitment_lp_data[0]["node"]["commitmentAmount"]
-    assert decrease_commitment == Decimal(actual_commitment_amount)
+
+    assert Decimal(decrease_commitment) == Decimal(actual_commitment_amount)
 
     # bond account will match the new commitment
     accountsMod.wait_for_balances_to_equal(
