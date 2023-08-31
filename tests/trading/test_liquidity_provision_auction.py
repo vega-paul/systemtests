@@ -57,6 +57,8 @@ def test_open_auction_liquidity_provider_increase_commitment(test_auction_market
 
 
 pytest.mark.liquidityprovider
+
+
 @pytest.mark.full
 @pytest.mark.parametrize(
     "test_auction_market, all_traders",
