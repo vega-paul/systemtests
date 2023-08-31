@@ -1265,6 +1265,7 @@ def GetTradesForMarket(marketId, wait=5, expected_count=None):
     logging.info(f"Listing trades for {marketId=}")
     request = trd_v2.ListTradesRequest(market_ids=[marketId])
     c = 0
+    found_trades = []
     now = time.time()
     while now + wait > time.time():
         try:
@@ -1292,6 +1293,8 @@ def GetTradesForMarket(marketId, wait=5, expected_count=None):
             if len(found_trades) > 0:
                 logging.info(f"Returning trades found")
                 return found_trades
+    if expected_count == 0 and len(found_trades) == 0:
+        return
     # failed to reach expected count
     actual_count = len(found_trades)
     raise AssertionError(
@@ -1459,9 +1462,7 @@ def market_check(marketId, reqd_state="TRADING_MODE_CONTINUOUS"):
             break
         c += 1
         if c % 5 == 0:
-            logging.info(
-                f"[Market state mismatch] Still waiting for market to reach state {reqd_state} {time.time() - now}s......."
-            )
+            logging.info(f"[Market state mismatch] {reqd_state=} {state=} {time.time() - now}s")
         time.sleep(0.2)
 
     if state == reqd_state:

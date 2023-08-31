@@ -227,6 +227,10 @@ def test_datanode_restore_from_dehistory(context, market, proposer):
     # Identify and get the golden datanode detiails
     golden_datanode_index, golden_datanode_home = networkMod.get_source_datanode_details()
 
+    # TODO: Remove the below when the below issue has been resolved
+    #  https://github.com/vegaprotocol/vegacapsule/issues/382
+    networkMod.remove_failed_datanodes()
+
     # Now , retrieve the history segment of these nodes and compare them against the golden node
     datanode_hist_segment_count = {}
     for n in Network.list_nodes(mode="full"):
@@ -539,14 +543,30 @@ def test_core_nodes_can_only_subscribe_for_event_bus():
 
 @pytest.mark.datanode_loop
 def test_add_node_in_loop(context):
+    """
+    This test will work when the below issue is resolved
+    https://github.com/vegaprotocol/vegacapsule/issues/382
+    """
+    for i in range(5):
+        datanode = networkMod.add_datanode(
+            context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
+        )
+        logging.info(f"Datanode created is {i} {datanode.get_name()}")
+        if i == 3:
+            datanode_to_remove = datanode.get_name()
+            logging.info(f"Datanode to be removed {datanode_to_remove}")
+
+    # Now remove the datanode
+    for node in Network.list_nodes("full"):
+        if node.get_name() == datanode_to_remove:
+            Network.remove_node(node=node)
+            logging.info(f"Full node removed {node.get_name()}")
+
+    # Now try and add another datanode
     datanode = networkMod.add_datanode(
         context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
     )
-    logging.info("Created Datanode")
-    for i in range(5):
-        hist_segments = networkMod.get_history_segments_from_node(datanode_home=datanode.get_datanode_home())
-        logging.info(f"Data Node LOOP {datanode.get_datanode_home()} hist segments are {hist_segments}")
-        time.sleep(60)
+    logging.info(f"Datanode added after removing a node is  {datanode.get_name()}")
 
 
 @pytest.mark.datanode_disconnection

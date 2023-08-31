@@ -8,6 +8,7 @@ from modules.orderMod import ordersMod
 from modules.assetsMod import astsMod
 from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.walletMod import walletsMod as Wallet
+from modules.walletMod import utils as wutils
 from modules.marketTrad import marketsTrading
 from modules.utils import utils, tendermint
 
@@ -20,7 +21,6 @@ import hashlib
 pytestmark = pytest.mark.wallet_v1  # checktx not implemented
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.gas
 @pytest.mark.full
 def test_transaction_gas(market):
@@ -40,67 +40,6 @@ def test_transaction_gas(market):
     # now send in a load of proposals all at once and check we fill the blocks with 5 proposals each
     gm.send_transactions_in_bulk(n_proposals=100)
     gm.assert_block_layout(max_txn_per_block=5)
-
-
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
-@pytest.mark.gas
-@pytest.mark.full
-def test_transaction_gas_large_limit_accepted(context, market):
-    """
-    Test max with a market (0079-TGAP-002)
-        Set network.transactions.maxgasperblock = 100 and network.transaction.defaultgas = 1.
-        Create a market with 1 LP using 2 shape offsets on each side, just best static bid / ask on the book and 2 parties with a position.
-        Another party submits a transaction to place a limit order.
-        A block will be created containing the transaction (even though the gas cost of a limit order is 1 + 100 x 4 + 2 + 0.1 x 6 which is well over 100.)
-    """
-
-    market_id = market
-    gm = GasManager(market_id)
-
-    # check that as it stands a limit order will have gas such that it will fit inside a block
-    gm.assert_transaction_gas_calculations()
-
-    # change the network parameters to skrink the max gas to below the order's gas and check it gets capped
-    governMod.param_change(context, "network.transactions.maxgasperblock", "100")
-    gm.assert_transaction_gas_calculations()
-
-    # now send in an order and make sure it gets into a block somewhere even though its "true" gas cost is higher than the max
-    traders = marketsTrading.traders(context, count=1, new_trader_set=True, deposit=True, asset_to_deposit="AssetID")
-    ordersMod.limit_order_submit(
-        context=context,
-        market=market_id,
-        side="Sell",
-        price="950",
-        trader=traders[0],
-        tforce="GTC",
-        confirm_datanode=True,
-    )
-
-
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
-@pytest.mark.gas
-@pytest.mark.full
-def test_transaction_gas_no_overfill(market):
-    """
-    Test we don't overfill a block with a market (0079-TGAP-003)
-
-    Set network.transactions.maxgasperblock = 500 and network.transaction.defaultgas = 1.
-    Create a market with 1 LP using 2 shape offsets on each side, just best static bid / ask on the book and 2 parties with a position.
-    Another party submits 10 transaction to place 10 limit order. A separate party submits 100 transactions with default gas cost.
-    Block will be created but each only containing one limit order placement transaction and including some number of vote transactions.
-    """
-
-    market_id = market
-    gm = GasManager(market_id)
-
-    # set the block max gas parameters such that we can only fix at most 1 limit order in it
-    gm.set_max_gas(n_orders=1)
-    gm.assert_transaction_gas_calculations()
-
-    # send in proposals and orders at the same time, and check that at most one limit order is in each block
-    # and that some blocks contains both limit orders and proposals
-    gm.send_transactions_in_bulk(n_proposals=100, n_orders=10)
-    gm.assert_block_layout(max_orders_per_block=1)
 
 
 class GasManager:
@@ -305,17 +244,6 @@ class GasManager:
             ), f"max txns per block is {max_txn_per_block}, but test only managed to fill a block with at most {fullest_block}"
 
 
-def deterministic_id(wallet_response):
-    """
-    Return the ID that core deterministically creates from the transaction signature
-    """
-    m = hashlib.sha3_256()
-
-    sig = wallet_response["tx"]["signature"]["value"]
-    m.update(bytes.fromhex(sig))
-    return m.digest().hex()
-
-
 def send_transactions(context, sender, n_proposals, n_orders, market_id):
     """
     Send n_proposals and n_orders into the network from sender.
@@ -338,7 +266,7 @@ def send_transactions(context, sender, n_proposals, n_orders, market_id):
             proposal.propose(proposer=sender, submit_only=True)
             resp = proposal.wallet_response
             assert "txHash" in resp, f"proposal did not pass spam checks: {resp}"
-            proposal_ids.append(deterministic_id(resp))
+            proposal_ids.append(wutils.deterministic_id(resp))
             proposal_tx_hashes.append(resp["txHash"])
 
         if i < n_orders:
@@ -353,7 +281,7 @@ def send_transactions(context, sender, n_proposals, n_orders, market_id):
             )
             resp = Wallet.wallet_sign_submit_txn_v2(settings.context, sender, order)
             assert "txHash" in resp
-            order_ids.append(deterministic_id(resp))
+            order_ids.append(wutils.deterministic_id(resp))
             order_tx_hashes.append(resp["txHash"])
 
     # now find everything we sent in the datanode so that we know it made it into a block

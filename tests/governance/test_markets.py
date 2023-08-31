@@ -258,12 +258,12 @@ def test_user_precision_prices(context):
     )
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.markets
 def test_user_offsets_precision(context):
     """
-    As a user, offsets specified in pegged orders represent the smallest value according to the market precision (0070-MKTD-007)
+    As a user, offsets specified in pegged orders represent the smallest incremental value to
+    tick away from the pegged price of a pegged order according to the market precision(0070-MKTD-007)
     """
     proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer, dec=6, pos_dec=6, assetId=context["asset_precision_12"])
@@ -676,7 +676,7 @@ def test_modify_the_parent_of_a_pending_market(context, proposer):
     assert marketsTrading.get_market(child.id)["parentMarketId"] == parent2.id
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9202")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
@@ -1000,7 +1000,6 @@ def test_first_child_is_only_successor_overlapping_proposals(context, proposer, 
     marketsTrading.wait_for_market_state(child3.id, expected_state="STATE_REJECTED")
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
@@ -1175,8 +1174,19 @@ def test_successor_markets_snapshots(context, proposer, new_node_generator):
     # Create a parent, do some trading. Confirm ELS is non-zero.
     parent = Market(context, proposer=proposer)
     parent.propose(proposer)
+    # Propose a new market using that as parent. Check the new node is still running.
+    child = Market(
+        context,
+        proposer=proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+    )
+    child.propose(proposer)
+    ordersMod.reset_market(context, child.id)
+
     ordersMod.reset_market(context, parent.id)
     parent_equity_like_share = marketsTrading.wait_for_equity_like_share_greater(parent.id, 0)
+    assert parent_equity_like_share > 0
 
     parent.data_sources.send_termination_value("True")
     parent.data_sources.send_settlement_data(500)
@@ -1190,18 +1200,8 @@ def test_successor_markets_snapshots(context, proposer, new_node_generator):
     # Wait until it's caught up then check its version is the new one
     new_node.wait_until_ready()
 
-    # Propose a new market using that as parent. Check the new node is still running.
-    child = Market(
-        context,
-        proposer=proposer,
-        parent_market_id=parent.id,
-        insurance_pool_fraction=0.5,
-    )
-    child.propose(proposer)
-    ordersMod.reset_market(context, child.id)
     assert marketsTrading.get_market(child.id)["parentMarketId"] == parent.id
-    # Renable assert after https://github.com/vegaprotocol/vega/issues/8972
-    # assert marketsTrading.get_market(parent.id)["successorMarketId"] == child.id
+    assert marketsTrading.get_market(parent.id)["successorMarketId"] == child.id
     Network.node_up(new_node, target_block_height=int(networkMod.get_api_statistics().statistics.block_height))
 
 
