@@ -177,8 +177,8 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
                 and row["entries"][0]["fromAccount"]["type"] == external_account_type
                 and int(row["entries"][0]["toAccountBalance"]) == new_balance
             ):
-                # found ledger for the topped up balance
-                if prev_balance == 0:
+                if new_balance == top_up:
+                    # assume previous balance is 0
                     logging.info(f"Previous balance for {party_id=} is 0")
                     pre_top_up_balance = 0
                     found_previous_balance = True
