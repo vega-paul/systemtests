@@ -150,6 +150,12 @@ class Transfers:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
             transfer_end_epoch = transfer_end_epoch
 
+        # TODO: To be reworked when working on referral program feature
+        # Set the values for entity and individual scope and distribution strategy
+        entity_scope = "ENTITY_SCOPE_INDIVIDUALS"
+        individual_scope = "INDIVIDUAL_SCOPE_ALL"
+        distribution_strategy = "DISTRIBUTION_STRATEGY_PRO_RATA"
+
         if self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_MAKER_PAID_FEES":
             metric_type = "DISPATCH_METRIC_MAKER_FEES_PAID"
         elif self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES":
@@ -158,6 +164,8 @@ class Transfers:
             metric_type = "DISPATCH_METRIC_LP_FEES_RECEIVED"
         elif self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS":
             metric_type = "DISPATCH_METRIC_MARKET_VALUE"
+            asset_for_metric = ""
+            distribution_strategy = "DISTRIBUTION_STRATEGY_UNSPECIFIED"
 
         if reward_market_list is None:
             reward_market_list = []
@@ -174,7 +182,12 @@ class Transfers:
                 end_epoch=transfer_end_epoch,
                 factor=transfer_factor,
                 dispatch_strategy=vega_pb2.DispatchStrategy(
-                    asset_for_metric=asset_for_metric, metric=metric_type, markets=reward_market_list
+                    asset_for_metric=asset_for_metric,
+                    metric=metric_type,
+                    markets=reward_market_list,
+                    entity_scope=entity_scope,
+                    individual_scope=individual_scope,
+                    distribution_strategy=distribution_strategy,
                 ),
             ),
         )
