@@ -66,7 +66,6 @@ def test_market_data_empty_orderbook(context, auction_market):
     assert current_market_data.get("bestOfferPrice") == "0"
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_mid_price_buy
@@ -182,30 +181,27 @@ def test_market_data_multiple_orders(context, traders):
     assert current_market_data.get("bestOfferVolume") == "1500000"
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_open_interest_no_positions
-def test_market_data_open_interest_no_positions(context, traders):
+def test_market_data_open_interest_no_positions(context, proposer, traders):
     """0021-MDAT-009 - The Open interest (total volume of open orders) returns 0 if there are no positions on the market"""
 
-    # Create the Market
-    market_id = governMod.market(context, create_new=True, reset=True, continuous=False)
+    # create a market with no positions
+    market = governMod.Market(context, proposer, sla_submit=False)
+    market.propose(proposer)
+    market_id = market.id
 
     # Add traders needed for the following additional orders
     _tr = traders
 
-    # Add orders needed to reach no open positions on the market
+    # Add orders
     order_profile_dict = [
-        {"market": market_id, "size": 5, "price": 900, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
-        {"market": market_id, "size": 5, "price": 1200, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
         {"market": market_id, "size": 5, "price": 900, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
         {"market": market_id, "size": 5, "price": 1200, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
     ]
     utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
 
-    # Wait for market updates
-    marketsTrading.wait_for_market_data_update(market_id, "bestBidVolume", "1000000")
     marketsTrading.wait_for_market_data_update(market_id, "openInterest", "0")
 
     # Get the newly created market data
@@ -361,7 +357,6 @@ def test_market_data_pegged_and_dynamic_orders(context, traders):
     )
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.market_data
 def test_mark_price_calculation(context, proposer, traders):
@@ -382,16 +377,9 @@ def test_mark_price_calculation(context, proposer, traders):
         public_key=utils.trader_lookup(proposer), key_name="oracle.test.termination", filter_value=True
     )
 
-    # Create the market
-    market_id = governMod.market(
-        context,
-        create_new=True,
-        reset=True,
-        continuous=False,
-        data_sources=data_sources,
-        prefix="test_mark_price_calculation_auction",
-    )
-    auction_m = context["test_mark_price_calculation_auction"]
+    market_proposal = governMod.Market(context, proposer)
+    market_proposal.propose(proposer)
+    auction_m = market_proposal.id
 
     # Get the newly created market data
     current_market_data = marketsTrading.get_market_data(auction_m)

@@ -968,7 +968,6 @@ def test_info_endpoint(context):
     assert info.get("commitHash") is not None, f"commitHash is null"
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.rest
 def test_market_data_latest_endpoint(context, market_id=None):
@@ -1384,7 +1383,6 @@ def test_key_rotation_endpoint(context):
     )
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.full
 @pytest.mark.rest
 @pytest.mark.stop_orders

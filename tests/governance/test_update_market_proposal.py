@@ -67,7 +67,6 @@ def test_update_market(context):
     assert len(deepdiff.DeepDiff(new_market, no_update_market, ignore_order=True)) == 0
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.updatemarket
 @pytest.mark.full
 def test_upd_mkt_majority_vote_for_majority_not_reached(context):
@@ -86,30 +85,10 @@ def test_upd_mkt_majority_vote_for_majority_not_reached(context):
     ordersMod.reset_market(context, market.id)
 
     # provide liquidity from the other two stakeholders
-    liq_prov = LiquidityProvider()
-    liq_prov.ProvideLiquidity(
-        context=context,
-        marketId=market.id,
-        trader=voter1,
-        commitment=3000000,
-        fee=0.3,
-        buyshape=[[2, "bestBidPrice", 1]],
-        sellshape=[[13, "bestOfferPrice", 1]],
-        ref=utils.stringRand(10),
-        already_scaled=False,
-    )
-
-    liq_prov.ProvideLiquidity(
-        context=context,
-        marketId=market.id,
-        trader=voter2,
-        commitment=3000000,
-        fee=0.3,
-        buyshape=[[2, "bestBidPrice", 1]],
-        sellshape=[[13, "bestOfferPrice", 1]],
-        ref=utils.stringRand(10),
-        already_scaled=False,
-    )
+    liq_prov_1 = LiquidityProvider(market_id=market.id, sla_provider=voter1, commit_amount=3000000, fee=0.3)
+    liq_prov_1.new_provision()
+    liq_prov_2 = LiquidityProvider(market_id=market.id, sla_provider=voter2, commit_amount=3000000, fee=0.3)
+    liq_prov_2.new_provision()
 
     updated_market = UpdateMarket(context, market.id, proposer)
     updated_market.propose(
@@ -524,7 +503,6 @@ def test_upd_mkt_targetstake_timewindow(context):
     assert second_oi == "1000000"
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.updatemarket
 @pytest.mark.full
 def test_party_requirements_for_update_market_trx(context):
@@ -560,24 +538,23 @@ def test_party_requirements_for_update_market_trx(context):
     governMod.param_change(context, "governance.proposal.updateMarket.minProposerEquityLikeShare", "0.5")
     market = Market(context, proposer)
     market.propose(proposer)
-    ordersMod.reset_market(context, market.id, top_up_lp=False)
+    ordersMod.reset_market(context, market.id)
     # submit LP to get a positive ELS - desposit enough tokens to satisfy LP
     astsMod.deposit_asset(context, trader_id=update_proposer, asset_id=context["AssetID"], amount=500000)
 
     lp_ref = utils.stringRand(10)
-    liq_prov = LiquidityProvider()
-    liq_prov.ProvideLiquidity(
-        context,
-        marketId=market.id,
-        trader=update_proposer,
-        commitment=200000,
-        fee="0.01",
-        buyshape=[[1, "bestBidPrice", 0]],
-        sellshape=[[1, "bestOfferPrice", 0]],
+    liq_prov = LiquidityProvider(
+        market_id=market.id,
+        asset_id=context["AssetID"],
+        sla_provider=update_proposer,
+        commit_amount=200000,
+        fee=0.01,
         ref=lp_ref,
     )
-    lp = liq_prov.GetLiqProvOrders(context, marketId=market.id, reference=lp_ref, expected_count=1)
-    assert lp["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_ACTIVE"
+    liq_prov.new_provision()
+    utils.pause_until_new_epoch()
+    lp = liq_prov.get_lps_by_market_trader(expected_count=1)
+    assert lp[0]["node"]["status"] == "STATUS_ACTIVE"
 
     els = marketsTrading.get_party_els(market.id, update_proposer_pk, wait=True)
     assert els > 0
@@ -619,18 +596,20 @@ def test_party_requirements_for_update_market_trx(context):
     astsMod.deposit_asset(context, trader_id=below_update_proposer, asset_id=context["AssetID"], amount=500000)
 
     lp_ref = utils.stringRand(10)
-    liq_prov.ProvideLiquidity(
-        context,
-        marketId=market.id,
-        trader=below_update_proposer,
-        commitment=200000,
-        fee="0.01",
-        buyshape=[[1, "bestBidPrice", 0]],
-        sellshape=[[1, "bestOfferPrice", 0]],
+    liq_prov = LiquidityProvider(
+        market_id=market.id,
+        asset_id=context["AssetID"],
+        sla_provider=below_update_proposer,
+        commit_amount=200000,
+        fee=0.01,
         ref=lp_ref,
     )
-    lp = liq_prov.GetLiqProvOrders(context, marketId=market.id, reference=lp_ref, expected_count=1)
-    assert lp["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_ACTIVE"
+    liq_prov.new_provision()
+
+    utils.pause_until_new_epoch()
+    lp = liq_prov.get_lps_by_market_trader(expected_count=1)
+    assert lp[0]["node"]["status"] == "STATUS_ACTIVE"
+
     els = marketsTrading.get_party_els(market.id, below_update_proposer_pk, wait=True)
     assert els > 0 and els > min_proposer_els
     updated_market = UpdateMarket(context, market.id, below_update_proposer)
@@ -638,7 +617,6 @@ def test_party_requirements_for_update_market_trx(context):
     assert updated_market.declined_reason == "PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED"
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.updatemarket
 @pytest.mark.full
 def test_network_proposals_requiredParticipationLP_param_change_impact(context):
@@ -658,31 +636,13 @@ def test_network_proposals_requiredParticipationLP_param_change_impact(context):
     market.propose(sh1)
     ordersMod.reset_market(context, market.id)
 
-    liq_prov = LiquidityProvider()
     # provide liquidity from the other two stakeholders
-    liq_prov.ProvideLiquidity(
-        context=context,
-        marketId=market.id,
-        trader=sh2,
-        commitment=2000000,
-        fee=0.3,
-        buyshape=[[2, "bestBidPrice", 1]],
-        sellshape=[[13, "bestOfferPrice", 1]],
-        ref=utils.stringRand(10),
-        already_scaled=False,
-    )
+    liq_prov1 = LiquidityProvider(market_id=market.id, sla_provider=sh2, commit_amount=2000000, fee=0.3)
+    liq_prov1.new_provision()
 
-    liq_prov.ProvideLiquidity(
-        context=context,
-        marketId=market.id,
-        trader=sh3,
-        commitment=3000,
-        fee=0.3,
-        buyshape=[[2, "bestBidPrice", 1]],
-        sellshape=[[13, "bestOfferPrice", 1]],
-        ref=utils.stringRand(10),
-        already_scaled=False,
-    )
+    liq_prov2 = LiquidityProvider(market_id=market.id, sla_provider=sh3, commit_amount=3000, fee=0.3)
+    liq_prov2.new_provision()
+
     proposal_dict = [
         {"proposer": sh1, "keyChange": "governance.proposal.updateMarket.requiredMajority", "valChange": "0.5"},
         {"proposer": sh1, "keyChange": "governance.proposal.updateMarket.requiredMajorityLP", "valChange": "0.5"},
@@ -703,7 +663,6 @@ def test_network_proposals_requiredParticipationLP_param_change_impact(context):
     market_upd.propose(sh1, voter_profile=[sh2, sh3], vote_profile=["Y", "N"], state="Declined")
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.updatemarket
 @pytest.mark.full
 def test_network_proposals_requiredMajorityLP_param_change_impact(context):
@@ -724,30 +683,11 @@ def test_network_proposals_requiredMajorityLP_param_change_impact(context):
     ordersMod.reset_market(context, market.id)
 
     # provide liquidity from the other two stakeholders
-    liq_prov = LiquidityProvider()
-    liq_prov.ProvideLiquidity(
-        context=context,
-        marketId=market.id,
-        trader=sh2,
-        commitment=2000000,
-        fee=0.3,
-        buyshape=[[2, "bestBidPrice", 1]],
-        sellshape=[[13, "bestOfferPrice", 1]],
-        ref=utils.stringRand(10),
-        already_scaled=False,
-    )
+    liq_prov1 = LiquidityProvider(market_id=market.id, sla_provider=sh2, commit_amount=2000000, fee=0.3)
+    liq_prov1.new_provision()
 
-    liq_prov.ProvideLiquidity(
-        context=context,
-        marketId=market.id,
-        trader=sh3,
-        commitment=3000,
-        fee=0.3,
-        buyshape=[[2, "bestBidPrice", 1]],
-        sellshape=[[13, "bestOfferPrice", 1]],
-        ref=utils.stringRand(10),
-        already_scaled=False,
-    )
+    liq_prov2 = LiquidityProvider(market_id=market.id, sla_provider=sh3, commit_amount=3000, fee=0.3)
+    liq_prov2.new_provision()
 
     proposal_dict = [
         {"proposer": sh1, "keyChange": "governance.proposal.updateMarket.requiredMajority", "valChange": "0.5"},
