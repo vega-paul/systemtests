@@ -308,3 +308,4 @@
 - [2488](https://github.com/vegaprotocol/system-tests/pull/2488) - add test for `0044-LIME-050`
 - [2577](https://github.com/vegaprotocol/system-tests/issues/2577) - fix test to get only a single account
 - [2488](https://github.com/vegaprotocol/system-tests/pull/2490) - add test for `0044-LIME-051`
+- [2580](https://github.com/vegaprotocol/system-tests/issues/2580) -  fix get account for test market
