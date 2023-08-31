@@ -307,5 +307,6 @@
 - [2413](https://github.com/vegaprotocol/system-tests/pull/2479) - add test for `0044-LIME-034`
 - [2488](https://github.com/vegaprotocol/system-tests/pull/2488) - add test for `0044-LIME-050`
 - [2577](https://github.com/vegaprotocol/system-tests/issues/2577) - fix test to get only a single account
+- [2488](https://github.com/vegaprotocol/system-tests/pull/2490) - add test for `0044-LIME-051`
 - [2478] (https://github.com/vegaprotocol/system-tests/pull/2478) -  add tests for `0044-LIME-057 0044-LIME-058 0044-LIME-059 0042-LIQF-050 0042-LIQF-051 0042-LIQF-052`
 

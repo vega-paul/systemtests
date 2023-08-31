@@ -294,13 +294,7 @@ class LiquidityProvider:
         logging.info(f"Cancel liquidity provision response is: {self.cancel_prov_wallet_response=}")
         walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
 
-    def amend_provision(
-        self,
-        commit_amount=None,
-        fee=None,
-        ref=None,
-        error_msg=None,
-    ):
+    def amend_provision(self, commit_amount=None, fee=None, ref=None, error_msg=None, already_scaled=None):
         if commit_amount is not None:
             self.commit_amount = str(commit_amount)
 
@@ -309,6 +303,9 @@ class LiquidityProvider:
 
         if ref is not None:
             self.ref = ref
+
+        if already_scaled is not None:
+            self.already_scaled = already_scaled
 
         request_template = cmd.LiquidityProvisionAmendment()
         request = self._build_request(request_template)
