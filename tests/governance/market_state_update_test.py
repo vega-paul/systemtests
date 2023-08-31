@@ -602,3 +602,53 @@ def test_gov_resumed_market_can_be_terminated_settled_using_eth_oracles(proposer
 
     marketsTrading.wait_for_market_settled(market.id)
     marketsTrading.wait_for_oracle_spec_deactivation(market.id, including_settlement=True)
+
+
+def test_close_market_in_open_auction(proposer, opening_auction_future_market, traders):
+    """
+    Enacting a market closure governance proposal on a market which is in opening auction closes it immediately without
+    generating any trades. (0028-GOVE-135)
+    """
+    market_id = opening_auction_future_market.id
+
+    # generate some orders
+    governMod.param_change(settings.context, keyChange="market.auction.minimumDuration", valChange="1m")
+    marketsTrading.market_check(market_id, "TRADING_MODE_OPENING_AUCTION")
+
+    oref1, oid1 = ordersMod.limit_order_submit(
+        settings.context,
+        market=market_id,
+        size=1,
+        price=1000,
+        side="Buy",
+        trader=traders[0],
+        tforce="GFA",
+    )
+
+    oref2, oid2 = ordersMod.limit_order_submit(
+        settings.context,
+        market=market_id,
+        size=1,
+        price=1000,
+        side="Sell",
+        trader=traders[1],
+        tforce="GFA",
+    )
+
+    marketsTrading.market_check(market_id, "TRADING_MODE_OPENING_AUCTION")
+
+    ordersMod.wait_for_order_status(oref2, status="STATUS_ACTIVE")
+    ordersMod.wait_for_order_status(oref1, status="STATUS_ACTIVE")
+
+    proposal_state_update = governMod.UpdateMarketStateProposal(market_id, update_type="Terminate", submit_price=1000)
+
+    marketsTrading.market_check(market_id, "TRADING_MODE_OPENING_AUCTION")
+    proposal_state_update.propose(proposer)
+
+    marketsTrading.wait_for_market_state(market_id, expected_state="STATE_CLOSED")
+
+    ordersMod.wait_for_order_status(oref2, status="STATUS_STOPPED")
+    ordersMod.wait_for_order_status(oref1, status="STATUS_STOPPED")
+
+    # ensure GFAs do not trade
+    marketsTrading.GetTradesForMarket(market_id, expected_count=0)
