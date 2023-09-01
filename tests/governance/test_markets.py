@@ -257,6 +257,7 @@ def test_user_precision_prices(context):
         )
     )
 
+
 @pytest.mark.full
 @pytest.mark.markets
 def test_user_offsets_precision(context):
@@ -675,7 +676,7 @@ def test_modify_the_parent_of_a_pending_market(context, proposer):
     assert marketsTrading.get_market(child.id)["parentMarketId"] == parent2.id
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9202")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
@@ -998,7 +999,6 @@ def test_first_child_is_only_successor_overlapping_proposals(context, proposer, 
     marketsTrading.wait_for_market_state(child3.id, expected_state="STATE_REJECTED")
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2531")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
