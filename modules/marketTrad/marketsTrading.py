@@ -100,25 +100,24 @@ def WaitMarkPriceUpdate(marketId, markPriceupdt):  # used in obsolete tests only
         return None
 
 
-def wait_for_lp_fee_share(marketId, lp_trader=None):
+def wait_for_lp_fee_share(marketId, lp_trader=None, max_wait=10):
     assert lp_trader is not None
     lp_partyId = settings.get_context()["pubkeys"][lp_trader]
     start = time.time()
-    max_wait = 20
-    while time.time() - start <= max_wait:
-        request = trd_v2.ListLatestMarketDataResponse()
-        response = api.grpc_stub_trd_data_v2.ListLatestMarketData(request)
-        if response:
-            jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-            logging.info(f"market data payload {jsons=}")
-            for i in range(0, len(jsons["marketsData"])):
-                if jsons["marketsData"][i]["market"] == marketId:
-                    for j in range(0, len(jsons["marketsData"][i]["liquidityProviderFeeShare"])):
-                        if jsons["marketsData"][i]["liquidityProviderFeeShare"][j]["party"] == lp_partyId:
-                            return True
-        time.sleep(1)
+    found_lpfe = False
 
-    return False
+    while start + max_wait > time.time():
+        market_data = get_market_data(marketId=marketId)
+        try:
+            lpfs = market_data["liquidityProviderFeeShare"]
+            pubkey_fee_share = [fee_share for fee_share in lpfs if fee_share["party"] == lp_partyId][0]
+            if len(pubkey_fee_share) > 0:
+                found_lpfe = True
+        except IndexError:
+            time.sleep(0.5)
+            continue
+
+    return found_lpfe
 
 
 def WaitTradeByOrderId(order_id, wait=5):
