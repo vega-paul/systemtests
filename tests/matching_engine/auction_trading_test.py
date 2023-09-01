@@ -901,7 +901,7 @@ def test_opening_auction_opens(context, proposer):
     The opening auction will run from the close of voting on the market proposal (assumed to pass successfully) until:
         the enactment time assuming there are orders crossing on the book and liquidity is supplied. (0026-AUCT-017)
     Here we test a market which has been validated, is past its enactment time will not move to continuous trading until
-    liquidity monitoring criteria is met
+    liquidity is supplied and orders cross
 
     0028-GOVE-025
     A market that has been proposed and successfully voted through doesn't leave the opening auction until the enactment
@@ -928,8 +928,8 @@ def test_opening_auction_opens(context, proposer):
 
     logging.info(f"Market Created is {market_id}")
 
-    (trader1, trader2, trader3) = marketsTrading.traders(
-        context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="unique"
+    (trader1, trader2) = marketsTrading.traders(
+        context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
     check_auction_leave_events_for_opening_auction(market_id, False)
@@ -955,7 +955,8 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     A market with default trading mode "continuous trading" will start with an opening auction.
     The opening auction will run from the close of voting on the market proposal (assumed to pass successfully) until:
         the enactment time assuming there are orders crossing on the book and liquidity is supplied. (0026-AUCT-017)
-    Here we test the market does not move to contiunous trading before enactment time
+    Here we test the market does not move to contiunous trading before enactment time even when liquidity is supplied
+    and orders cross
 
     0028-GOVE-025
     A market that has been proposed and successfully voted through doesn't leave the opening auction until the enactment
