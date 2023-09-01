@@ -1,3 +1,5 @@
+from modules.govMod import governMod
+from modules.marketMod.marketMod import FuturesMarket
 from modules.orderMod import ordersMod
 import settings
 import logging
@@ -7,12 +9,23 @@ from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.marketTrad import marketsTrading
 
 
+@pytest.fixture(scope="function")
+def new_market_future2(context):
+    _proposal = governMod.market(
+        context,
+        create_new=True,
+        return_proposal_object=True,
+        sla_providers_fee_calculation_time_step=0,
+    )
+    return FuturesMarket(_proposal)
+
+
 @pytest.mark.liquidity
 @pytest.mark.full
 @pytest.mark.parametrize(
     "test_market1, test_market2, all_traders",
     [
-        ("market_future", "new_market_future", "traders"),
+        ("new_market_future", "new_market_future2", "traders"),
     ],
 )
 def test_liquidity_providers_api(test_market1, test_market2, all_traders, request):
@@ -39,21 +52,28 @@ def test_liquidity_providers_api(test_market1, test_market2, all_traders, reques
     _market2 = request.getfixturevalue(test_market2)
     traders = request.getfixturevalue(all_traders)
 
-    lp1_trader = settings.context[settings.sla_party][0]
-    lp2_trader = traders[0]
-    trader1 = traders[1]
-    trader2 = traders[2]
-    logging.info(f"{lp1_trader=} {lp2_trader=} {trader1=} {trader2=}")
+    default_lp = settings.context[settings.sla_party][0]
+    lp1_trader = traders[0]
+    lp2_trader = traders[1]
+    trader1 = traders[2]
+    trader2 = traders[3]
+    logging.info(f"{default_lp=} {lp1_trader=} {lp2_trader=} {trader1=} {trader2=}")
     assetId = _market1.proposal.assetId
     commitment = settings.sla_default_commitment
 
-    # lp commitment is provided in the fixture
-    # we need the lp object to query the api
-    lp1 = LiquidityProvider(_market1.id, assetId, lp1_trader, commitment, 0.3)
+    # Create lps for market1
+    lp1_market1 = LiquidityProvider(_market1.id, assetId, lp1_trader, commitment, 0.3)
+    lp1_market1.new_provision()
+    lp1_market1.wait_for_lp_state()
 
-    lp2 = LiquidityProvider(_market1.id, assetId, lp2_trader, "10000", 0.2)
-    lp2.new_provision()
-    lp2.wait_for_lp_state()
+    lp2_market1 = LiquidityProvider(_market1.id, assetId, lp2_trader, "10000", 0.2)
+    lp2_market1.new_provision()
+    lp2_market1.wait_for_lp_state()
+
+    # Create lps for market1
+    lp1_market2 = LiquidityProvider(_market2.id, assetId, lp1_trader, commitment, 0.03)
+    lp1_market2.new_provision()
+    lp1_market2.wait_for_lp_state()
 
     # if els > 0 then we can assume feeshare emitted in market data event
     assert marketsTrading.get_party_els(_market1.id, settings.get_context()["pubkeys"][lp1_trader]) > 0
@@ -61,41 +81,41 @@ def test_liquidity_providers_api(test_market1, test_market2, all_traders, reques
     assert marketsTrading.get_party_els(_market1.id, settings.get_context()["pubkeys"][lp2_trader]) > 0
 
     # gql query - all lps for market
-    market_gql = lp1.gql_get_market_fee_share()
-    check_response_market_fee_share_param(market_gql, _market1.id, [lp1_trader, lp2_trader])
+    market_gql = lp1_market1.gql_get_market_fee_share()
+    check_response_market_fee_share_param(market_gql, _market1.id, [lp1_trader, lp2_trader, default_lp])
 
     # REST - all lps for market
-    market_rest = lp1.rest_get_market_fee_share()
-    check_response_market_fee_share_param(market_rest, _market1.id, [lp1_trader, lp2_trader])
+    market_rest = lp1_market1.rest_get_market_fee_share()
+    check_response_market_fee_share_param(market_rest, _market1.id, [lp1_trader, lp2_trader, default_lp])
 
     # grpc - all lps for market
-    market_grpc = lp1.get_market_fee_share()
-    check_response_market_fee_share_param(market_grpc, _market1.id, [lp1_trader, lp2_trader])
+    market_grpc = lp1_market1.get_market_fee_share()
+    check_response_market_fee_share_param(market_grpc, _market1.id, [lp1_trader, lp2_trader, default_lp])
 
     lp1_party = settings.context["pubkeys"][lp1_trader]
 
     # gql - all markets for lp
-    lp_gql = lp1.gql_get_lp_fee_share()
+    lp_gql = lp1_market1.gql_get_lp_fee_share()
     check_response_lp_fee_share_param(lp_gql, [_market1.id, _market2.id], lp1_party)
 
     # rest - all markets for lp
-    lp_rest = lp1.rest_get_lp_fee_share()
+    lp_rest = lp1_market1.rest_get_lp_fee_share()
     check_response_lp_fee_share_param(lp_rest, [_market1.id, _market2.id], lp1_party)
 
     # grpc - all markets for lp
-    lp_grpc = lp1.get_lp_fee_share()
+    lp_grpc = lp1_market1.get_lp_fee_share()
     check_response_lp_fee_share_param(lp_grpc, [_market1.id, _market2.id], lp1_party)
 
     # gql query - lp and market
-    market_lp_gql = lp1.gql_get_lp_market_fee_share()
+    market_lp_gql = lp1_market1.gql_get_lp_market_fee_share()
     check_response_lp_market_fee_share_param(market_lp_gql, _market1.id, lp1_party)
 
     # rest query - lp and market
-    market_lp_rest = lp1.rest_get_lp_market_fee_share()
+    market_lp_rest = lp1_market1.rest_get_lp_market_fee_share()
     check_response_lp_market_fee_share_param(market_lp_rest, _market1.id, lp1_party)
 
     # grpc query - lp and market
-    market_lp = lp1.get_lp_market_fee_share()
+    market_lp = lp1_market1.get_lp_market_fee_share()
     check_response_lp_market_fee_share_param(market_lp, _market1.id, lp1_party)
 
 
@@ -186,11 +206,14 @@ def check_response_lp_fee_share_param(lp_response, lp1_markets, lp1_party):
 
 def check_response_market_fee_share_param(market_response, market_id1, lp_traders):
     lp_parties = []
-    lp_parties.append(settings.get_context()["pubkeys"][lp_traders[0]])
-    lp_parties.append(settings.get_context()["pubkeys"][lp_traders[1]])
+    for trader in lp_traders:
+        lp_parties.append(settings.get_context()["pubkeys"][trader])
+
+    # lp_parties.append(settings.get_context()["pubkeys"][lp_traders[0]])
+    # lp_parties.append(settings.get_context()["pubkeys"][lp_traders[1]])
     lp_data_per_market = market_response["liquidityProviders"]["edges"]
 
-    assert len(lp_data_per_market) == 2, "Not all lps returned in api response"
+    assert len(lp_data_per_market) == len(lp_parties), "Not all lps returned in api response"
 
     for i in range(len(lp_data_per_market)):
         party = lp_data_per_market[i]["node"]["partyId"]
