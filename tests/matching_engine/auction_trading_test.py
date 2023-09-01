@@ -937,12 +937,14 @@ def test_opening_auction_opens(context, proposer):
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
-    # submit order crossing, market should stay in opening auction
+    # submit order crossing, market will move to continuous trading
     order_profile_dict = [
         {"market": market_id, "size": 1, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
         {"market": market_id, "size": 1, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
     ]
-    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    cross_order_submitted = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    for order in cross_order_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_CONTINUOUS")
 
@@ -992,12 +994,15 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
     LiquidityProvider(market_id=market_id).submit_sla()
-    # submit order crossing, market should stay in opening auction
+    # submit order crossing, market should still stay in opening auction
     order_profile_dict = [
         {"market": market_id, "size": 1, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
         {"market": market_id, "size": 1, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
     ]
-    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    cross_order_submitted = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    for order in cross_order_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_ACTIVE")
+
     state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
     assert state == "TRADING_MODE_OPENING_AUCTION"
 
