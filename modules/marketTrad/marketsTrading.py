@@ -1440,17 +1440,6 @@ def FindTradeInEventBus(
     return False
 
 
-def GetLPResponseData(lp):
-    assert len(lp) > 0, "No Liquidity Provision returned by API"
-    sellordIds = [y["orderId"] for y in [x for x in lp[0]["node"]["sells"]]]
-    buyordIds = [y["orderId"] for y in [x for x in lp[0]["node"]["buys"]]]
-    return {
-        "sells": sellordIds,
-        "buys": buyordIds,
-        "status": lp[0]["node"]["status"],
-    }
-
-
 def market_check(marketId, reqd_state="TRADING_MODE_CONTINUOUS"):
     state = None
     logging.info(f"Using MarketDataByIDRequest to get state reqd={reqd_state} {get_market_data(marketId=marketId)}")

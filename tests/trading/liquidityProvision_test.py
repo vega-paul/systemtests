@@ -1,3 +1,4 @@
+import json
 import logging
 import pytest
 import settings
@@ -101,3 +102,66 @@ def test_party_cancels_commitments_in_open_auction(context, proposer):
 
     liquidity_provision3 = LiquidityProvider(market_id=_market.id, sla_provider=sla_trader, fee=0.3, commit_amount=3)
     liquidity_provision3.new_provision(error_msg="liquidity provision already exists")
+
+
+@pytest.mark.liquidity
+@pytest.mark.full
+def test_max_fee_factor(context, traders):
+    """
+    Change of market.liquidity.maximumLiquidityFeeFactorLevel will change the maximum liquidity fee factor.
+    Any new submission or amendments must respect the new maximum (those that don't get rejected). (0044-LIME-006)
+    """
+    # trader
+    ruser = traders[0]
+
+    # market
+    market = context["market_test_liquidity_provision"]
+    marketsTrading.CheckMarketData(marketId=market, state="Continuous")
+
+    liq_prov = LiquidityProvider(
+        market_id=market,
+        sla_provider=ruser,
+        commit_amount=100_000,
+        fee="0.1",
+    )
+    # new liquidity provision and confirm active
+    liq_prov.new_provision()
+
+    oref1, oid1 = ordersMod.limit_order_submit(
+        context, market=market, size=1, price=1000, side="Sell", trader=ruser, tforce="GTC"
+    )
+
+    governMod.param_change(context, keyChange="market.liquidity.maximumLiquidityFeeFactorLevel", valChange="0.3")
+
+    liq_prov.amend_provision(fee=0.6, error_msg="invalid liquidity provision fee")
+
+    liq_prov.amend_provision(fee=0.3, error_msg="commitment submission not allowed")
+
+    liq_prov.amend_provision(fee=0.2, commit_amount=100_000)
+
+    # fill the old order and check the liquidity fee uses the amended max
+
+    oref2, oid2 = ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=1,
+        price=1000,
+        side="Buy",
+        trader=traders[1],
+        tforce="GTC",
+        confirm_status="Filled",
+    )
+
+    trade = json.loads(marketsTrading.wait_for_trade(oid1, oid2, return_trade=True))["trade"]
+    assert int(trade["buyerFee"]["liquidityFee"]) == 200000000000000000000
+
+    # check this max impacts new submissions and they are rejected if exceeding
+
+    liq_prov = LiquidityProvider(
+        market_id=market,
+        sla_provider=ruser,
+        commit_amount=100_000,
+        fee="0.4",
+    )
+    # new liquidity provision and confirm active
+    liq_prov.new_provision(error_msg="invalid liquidity provision fee")
