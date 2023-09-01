@@ -899,7 +899,7 @@ def test_opening_auction_opens(context, proposer):
     0026-AUCT-017
     A market with default trading mode "continuous trading" will start with an opening auction.
     The opening auction will run from the close of voting on the market proposal (assumed to pass successfully) until:
-        the enactment time assuming there are orders crossing on the book and liquidity is supplied. (0026-AUCT-017)
+        the enactment time assuming there are orders crossing on the book and liquidity is supplied.
     Here we test a market which has been validated, is past its enactment time will not move to continuous trading until
     liquidity is supplied and orders cross
 
@@ -956,7 +956,7 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     0026-AUCT-017
     A market with default trading mode "continuous trading" will start with an opening auction.
     The opening auction will run from the close of voting on the market proposal (assumed to pass successfully) until:
-        the enactment time assuming there are orders crossing on the book and liquidity is supplied. (0026-AUCT-017)
+        the enactment time assuming there are orders crossing on the book and liquidity is supplied.
     Here we test the market does not move to contiunous trading before enactment time even when liquidity is supplied
     and orders cross
 
