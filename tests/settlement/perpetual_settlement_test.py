@@ -6,6 +6,10 @@ import time
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 
+from vega import (
+    governance_pb2 as gov,
+)
+
 
 def get_perpetual_settlement_interval(market_id):
     """
@@ -51,3 +55,15 @@ def test_no_periodic_settlement_in_opening_auction(context, proposer):
     # confirm we are still in an opening auction
     market_details = marketsTrading.get_market(marketId=market.id)
     assert market_details["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
+
+
+@pytest.mark.full
+@pytest.mark.settlement
+@pytest.mark.perpetual
+def test_perpetual_cannot_update_settlement_asset():
+    """
+    0053-PERP-004
+    It is not possible to change settlement asset via governance.
+    """
+    proto = gov.UpdatePerpetualProduct
+    assert "settlement_asset" not in dir(proto)
