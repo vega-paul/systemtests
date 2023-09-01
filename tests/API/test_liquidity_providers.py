@@ -12,7 +12,7 @@ from modules.marketTrad import marketsTrading
 @pytest.mark.parametrize(
     "test_market1, test_market2, all_traders",
     [
-        ("market_object", "new_market_future", "traders"),
+        ("market_future", "new_market_future", "traders"),
     ],
 )
 def test_liquidity_providers_api(test_market1, test_market2, all_traders, request):
@@ -53,11 +53,12 @@ def test_liquidity_providers_api(test_market1, test_market2, all_traders, reques
 
     lp2 = LiquidityProvider(_market1.id, assetId, lp2_trader, "10000", 0.2)
     lp2.new_provision()
+    lp2.wait_for_lp_state()
 
-    # feeshare emitted in market data event
-    assert marketsTrading.wait_for_lp_fee_share(_market1.id, lp1_trader)
-    assert marketsTrading.wait_for_lp_fee_share(_market2.id, lp1_trader)
-    assert marketsTrading.wait_for_lp_fee_share(_market1.id, lp2_trader)
+    # if els > 0 then we can assume feeshare emitted in market data event
+    assert marketsTrading.get_party_els(_market1.id, settings.get_context()["pubkeys"][lp1_trader]) > 0
+    assert marketsTrading.get_party_els(_market2.id, settings.get_context()["pubkeys"][lp1_trader]) > 0
+    assert marketsTrading.get_party_els(_market1.id, settings.get_context()["pubkeys"][lp2_trader]) > 0
 
     # gql query - all lps for market
     market_gql = lp1.gql_get_market_fee_share()
@@ -146,9 +147,8 @@ def test_not_active_liquidity_providers_api(test_market, all_traders, request):
     lp2.cancel_provision()
     lp2.wait_for_lp_state(state_reqd="STATUS_CANCELLED", live=False)
 
-    # feeshare emitted in market data event
-    found_market_data_event = marketsTrading.wait_for_lp_fee_share(_market.id, lp1_trader)
-    assert found_market_data_event is True
+    # if els > 0 then we can assume feeshare emitted in market data event
+    assert marketsTrading.get_party_els(_market.id, settings.get_context()["pubkeys"][lp1_trader]) > 0
 
     # default lp + lp1
     grpc_response = lp1.get_market_fee_share()

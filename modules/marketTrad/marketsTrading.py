@@ -100,26 +100,6 @@ def WaitMarkPriceUpdate(marketId, markPriceupdt):  # used in obsolete tests only
         return None
 
 
-def wait_for_lp_fee_share(marketId, lp_trader=None, max_wait=10):
-    assert lp_trader is not None
-    lp_partyId = settings.get_context()["pubkeys"][lp_trader]
-    start = time.time()
-    found_lpfe = False
-
-    while start + max_wait > time.time():
-        market_data = get_market_data(marketId=marketId)
-        try:
-            lpfs = market_data["liquidityProviderFeeShare"]
-            pubkey_fee_share = [fee_share for fee_share in lpfs if fee_share["party"] == lp_partyId][0]
-            if len(pubkey_fee_share) > 0:
-                found_lpfe = True
-        except IndexError:
-            time.sleep(0.5)
-            continue
-
-    return found_lpfe
-
-
 def WaitTradeByOrderId(order_id, wait=5):
     now = time.time()
     trade = None
