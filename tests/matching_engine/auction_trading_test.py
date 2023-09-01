@@ -897,10 +897,11 @@ def check_market_events_for_trading_mode(marketId, trading_mode):
 def test_opening_auction_opens(context, proposer):
     """
     0026-AUCT-017
-    A market which has been validated, is past its enactment time and has sufficient traders/liquidity
     A market with default trading mode "continuous trading" will start with an opening auction.
     The opening auction will run from the close of voting on the market proposal (assumed to pass successfully) until:
         the enactment time assuming there are orders crossing on the book and liquidity is supplied. (0026-AUCT-017)
+    Here we test a market which has been validated, is past its enactment time will not move to continuous trading until 
+    liquidity monitoring criteria is met
 
     0028-GOVE-025
     A market that has been proposed and successfully voted through doesn't leave the opening auction until the enactment
@@ -954,7 +955,7 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     A market with default trading mode "continuous trading" will start with an opening auction.
     The opening auction will run from the close of voting on the market proposal (assumed to pass successfully) until:
         the enactment time assuming there are orders crossing on the book and liquidity is supplied. (0026-AUCT-017)
-    Here we test the market does not move to contiunous trading until before enactment time
+    Here we test the market does not move to contiunous trading before enactment time
 
     0028-GOVE-025
     A market that has been proposed and successfully voted through doesn't leave the opening auction until the enactment
