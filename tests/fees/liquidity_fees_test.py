@@ -73,7 +73,6 @@ def test_change_min_lp_stake_quantum_multiple(market, proposer, traders):
     market = governMod.Market(context, proposer, sla_submit=False)
     market.propose(proposer)
 
-
     lp1_trader = traders[0]
     lp2_trader = traders[1]
     lp3_trader = traders[2]

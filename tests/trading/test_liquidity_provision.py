@@ -31,11 +31,13 @@ def setup(context):
     )
     cancel_lps(context)
 
+
 def cancel_lps(context):
     if "market_test_liquidity_provision" in context:
         logging.info("cancelling existing liquidity provisions and its open orders")
         lp = LiquidityProvider(market_id=context["market_test_liquidity_provision"])
         lp.cancel_market_lps()
+
 
 def add_mprec(amount, market=None, ovr=None):
     market = settings.context["market_test_liquidity_provision"] if market is None else market
@@ -120,6 +122,7 @@ def test_RepriceLPOrders(
     # Retrieve the Bond account balance and assert the value
     bond_balance_after_lp_orders = int(accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"]) or 0)
     assert bond_balance_after_lp_orders > 0, f"Expected Bond account balance > 0 , found {bond_balance_after_lp_orders}"
+
 
 #
 #
@@ -225,13 +228,7 @@ def test_max_fee_factor(
     liq_prov.new_provision()
 
     oref1, oid1 = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=1,
-        price=1000,
-        side="Sell",
-        trader=ruser,
-        tforce="GTC"
+        context, market=market, size=1, price=1000, side="Sell", trader=ruser, tforce="GTC"
     )
 
     governMod.param_change(context, keyChange="market.liquidity.maximumLiquidityFeeFactorLevel", valChange="0.3")
@@ -269,8 +266,6 @@ def test_max_fee_factor(
     )
     # new liquidity provision and confirm active
     liq_prov.new_provision(error_msg="invalid liquidity provision fee")
-
-
 
 
 # @pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
@@ -418,7 +413,6 @@ def test_max_fee_factor(
 #     assert len(lp_pre_dict.get("buys", {})) == 2
 
 
-
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_bond_penalty_parameter(
@@ -539,6 +533,3 @@ def test_bond_penalty_parameter(
 
     assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 9572503161562683057660
     assert sum(int(b["balance"]) for b in post_change_lp2_bal) == 6157862336587874088997
-
-
-
