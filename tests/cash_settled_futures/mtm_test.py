@@ -9,6 +9,7 @@ from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
+from modules.oraclesMod import oracleMod
 from modules.utils import utils
 import logging
 
@@ -47,10 +48,13 @@ def test_mtm_frequency(context, proposer, frequency):
         networkMod.get_network_param("network.markPriceUpdateMaximumFrequency")
     )
 
-    logging.info(f"Adjusting markPriceUpdateMaximumFrequency network param to: {frequency} seconds")
+    logging.info("Adjusting markPriceUpdateMaximumFrequency network param to:" f" {frequency} seconds")
 
     governMod.param_change(
-        context, "network.markPriceUpdateMaximumFrequency", valChange=f"{str(frequency)}s", proposer=proposer
+        context,
+        "network.markPriceUpdateMaximumFrequency",
+        valChange=f"{str(frequency)}s",
+        proposer=proposer,
     )
     # record the new value for markPriceUpdateMaximumFrequency for calculation purposes
     updated_frequency = get_network_param_int_value(
@@ -154,16 +158,30 @@ def test_mtm_behavior(context, proposer):
     A transaction that doesn't result in a trade does not cause the mark price to change.
     0009-MRKP-006
     The mark price must be using market decimal place setting
+    0009-MRKP-009
+    Each time the mark price changes the market data event containing the new mark price should be emitted.
     """
     tr1, tr2, tr3 = marketsTrading.traders(context, count=3, new_trader_set=True)
     # create a new pending market, and make sure it has no mark price
 
-    market_proposal = governMod.Market(context, proposer)
-    market_proposal.propose(proposer)
-    market = market_proposal.id
+    randomstring = utils.stringRand(5)
+    settle_key_name = "oracle.test.settlement" + randomstring
+    term_key_name = "oracle.test.termination" + randomstring
 
+    data_sources = oracleMod.DataSource()
+    public_key = context["pubkeys"][proposer]
+    data_sources.external_term_spec(public_key=public_key, key_name=term_key_name)
+    data_sources.external_settle_spec(
+        public_key=public_key,
+        filter_value="1",
+        filter_condition="GtThanEqual",
+        key_name=settle_key_name,
+    )
+
+    market = governMod.market(context, create_new=True, continuous=False, data_sources=data_sources)
     marketsTrading.market_check(marketId=market, reqd_state="TRADING_MODE_OPENING_AUCTION")
     mdata0 = marketsTrading.get_market_data(market)
+
     # make sure there is no info for MTM yet
     assert mdata0["markPrice"] == "0"
     assert mdata0["lastTradedPrice"] == "0"
@@ -174,7 +192,12 @@ def test_mtm_behavior(context, proposer):
     mdata = marketsTrading.get_market_data(market)
     assert int(mdata["markPrice"]) > 0
     # update mtm frequency param to 0
-    governMod.param_change(context, "network.markPriceUpdateMaximumFrequency", valChange="0s", proposer=proposer)
+    governMod.param_change(
+        context,
+        "network.markPriceUpdateMaximumFrequency",
+        valChange="0s",
+        proposer=proposer,
+    )
     # record the new value for markPriceUpdateMaximumFrequency for calculation purposes
     updated_frequency = get_network_param_int_value(
         networkMod.get_network_param("network.markPriceUpdateMaximumFrequency")
@@ -242,7 +265,15 @@ def test_mtm_behavior(context, proposer):
     )
     # MRKP-004: place one order with no match, which will not generate a trade
     ord_ref0, id_0 = ordersMod.limit_order_submit(
-        context, market=market, side="Sell", size=3, price=3080, trader=tr3, tforce="GTC", confirm_order=True
+        context,
+        market=market,
+        side="Sell",
+        size=3,
+        price=price_to_be_considered - 10,
+        trader=tr3,
+        tforce="GTC",
+        confirm_order=True,
+        already_scaled=True,
     )
     ordersMod.wait_for_order_status(ord_ref0, "STATUS_ACTIVE")
 
@@ -269,6 +300,33 @@ def test_mtm_behavior(context, proposer):
     mtm_update_block = get_block_number(scan_event_call2[0])
 
     assert mtm_update_block - trade_block == 1
+
+    # Trade then immediately terminate market
+
+    o2, _ = ordersMod.limit_order_submit(
+        context,
+        market=market,
+        side="Buy",
+        size=3,
+        price=price_to_be_considered - 10,
+        trader=tr2,
+        tforce="GTC",
+        confirm_order=True,
+        already_scaled=True,
+    )
+
+    ordersMod.wait_for_order_status(o2, "STATUS_FILLED")
+
+    data_sources.send_message({data_sources.term_key_name: "True"})
+    # wait and make sure mark price is emitted
+    marketsTrading.wait_for_market_data_update(market_id=market, param="markPrice", exp_value=str(107999990))
+
+    # Now settle at a different price so we can ensure the updated mark price is emitted
+    data_sources.send_message(
+        {data_sources.settle_key_name: "106999990"},
+        pubkey=data_sources.settle_public_key,
+    )
+    marketsTrading.wait_for_market_data_update(market_id=market, param="markPrice", exp_value=str(10699999000))
 
 
 def get_block_number(event_string: str):
