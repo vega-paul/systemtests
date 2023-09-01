@@ -1825,3 +1825,77 @@ def seconds_to_nanoseconds(timestamp):
 def nanoseconds_to_seconds(timestamp):
     """Returns the timestamp corrected to seconds."""
     return int(timestamp) / 1_000_000_000
+
+
+def _get_block_and_time_dict(st_block):
+    block_info = []
+    # Get all blocks for the current test
+    block_events = scan_events(
+        busEventTypeDict.get("BeginBlock")["Name"],
+        tmout=time.time() + 0.1,
+    )
+    err_message = None
+    for block in block_events:
+        block_dict = eval(block)  # Safely convert string to dictionary
+        block_number = block_dict["beginBlock"]["height"]
+
+        if st_block and int(st_block) < int(block_number):
+            continue
+
+        try:
+            date = get_vegatime_for_block_event(block)
+            block_info.append({"block_number": block_number, "date": date})
+        except AssertionError as e:
+            if f"height {block_number} must be less than or equal to the current blockchain height" in str(e):
+                logging.info(
+                    f"Skipping block {block_number} which could not be found. Believe this is due to checkpoint restart."
+                )
+            else:
+                logging.exception(f"Error getting blocktime for {block_number}!")
+            if not err_message:
+                err_message = f"Error retrieving some block times! Check logs. If there was a checkpoint restart, this is expected. TODO: Fix by calculating from old events!"
+            continue
+    return block_info, err_message
+
+
+def check_for_slow_block_times(st_block=None):
+    try:
+        err_strings = []
+        # Generate a list of blocks and times from the test so that we can calculate gaps.
+        block_info, err_msg = _get_block_and_time_dict(st_block=None)
+        # Sometimes we'll fail to retrieve some block times due to checkpoints or other reasons. Make a note if so.
+        if err_msg:
+            err_strings.append(err_msg)
+
+        if len(block_info) == 0:
+            err_strings.append("Error checking for slow blocks: No block info found")
+            return "\n".join(err_strings)
+
+        # Add in the gaps
+        this_block_timestamp = vega_time_to_timestamp(block_info[0]["date"])
+        next_block_timestamp = None
+        for i in range(len(block_info)):
+            if i >= len(block_info) - 1:
+                # Behave For last block, add nothing.
+                block_info[i]["gap"] = "NA - (Stopped looking here)"
+                break
+            next_block_timestamp = vega_time_to_timestamp(block_info[i + 1]["date"])
+            block_info[i]["gap"] = next_block_timestamp - this_block_timestamp
+            this_block_timestamp = next_block_timestamp
+
+        # Calculate if any have high diff. Ignore last block, which doesn't have a gap.
+        max_block_time = 0
+        for b in block_info[:-1]:
+            if b["gap"] < SLOW_BLOCK_LIMIT:
+                continue
+
+            err_strings.append(f"{b['block_number']}: {b['date']} ({b['gap']} secs)")
+            max_block_time = max(max_block_time, b["gap"])
+
+        if max_block_time:
+            err_strings.append(f"Longest measured block time: {max_block_time}")
+            return "\n".join(err_strings)
+    except:
+        logging.exception(
+            f"Unable to detect slow block times due to exception. Recording exception in failure message instead"
+        )
