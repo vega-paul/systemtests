@@ -894,10 +894,13 @@ def check_market_events_for_trading_mode(marketId, trading_mode):
 
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_opening_auction_opens(context):
+def test_opening_auction_opens(context, proposer):
     """
-    0026-AUCT-009
+    0026-AUCT-017
     A market which has been validated, is past its enactment time and has sufficient traders/liquidity
+    A market with default trading mode "continuous trading" will start with an opening auction.
+    The opening auction will run from the close of voting on the market proposal (assumed to pass successfully) until:
+        the enactment time assuming there are orders crossing on the book and liquidity is supplied. (0026-AUCT-017)
 
     0028-GOVE-025
     A market that has been proposed and successfully voted through doesn't leave the opening auction until the enactment
@@ -910,8 +913,8 @@ def test_opening_auction_opens(context):
     Here we test part 1.
     """
 
-    _market = governMod.Market(context, context["valid_proposer"][0][0])
-    _market.propose(context["valid_proposer"][0][0], state="Enacted")
+    _market = governMod.Market(context, proposer)
+    _market.propose(proposer, state="Enacted")
 
     prop_timestamp = _market.event["proposal"]["timestamp"]
     expected_auction_start = _market.closing_time
@@ -933,12 +936,10 @@ def test_opening_auction_opens(context):
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
-    # submit buys, market should stay in opening auction
+    # submit order crossing, market should stay in opening auction
     order_profile_dict = [
-        {"market": market_id, "size": 1, "price": 960, "side": "Buy", "trader": trader1, "tforce": "GTC"},
         {"market": market_id, "size": 1, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
         {"market": market_id, "size": 1, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
-        {"market": market_id, "size": 1, "price": 1200, "side": "Sell", "trader": trader2, "tforce": "GTC"},
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
@@ -949,9 +950,11 @@ def test_opening_auction_opens(context):
 @pytest.mark.matching_engine
 def test_opening_auction_opens_after_enactment(context, proposer):
     """
-    0026-AUCT-009
-    A market which has been validated, has sufficient orders/liquidity but is not yet past it's enactment time does
-    not open.
+    0026-AUCT-017
+    A market with default trading mode "continuous trading" will start with an opening auction.
+    The opening auction will run from the close of voting on the market proposal (assumed to pass successfully) until:
+        the enactment time assuming there are orders crossing on the book and liquidity is supplied. (0026-AUCT-017)
+    Here we test the market does not move to contiunous trading until before enactment time
 
     0028-GOVE-025
     A market that has been proposed and successfully voted through doesn't leave the opening auction until the enactment
@@ -987,12 +990,10 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
     LiquidityProvider(market_id=market_id).submit_sla()
-    # submit buys, market should stay in opening auction
+    # submit order crossing, market should stay in opening auction
     order_profile_dict = [
-        {"market": market_id, "size": 1, "price": 960, "side": "Buy", "trader": trader1, "tforce": "GTC"},
         {"market": market_id, "size": 1, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
         {"market": market_id, "size": 1, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
-        {"market": market_id, "size": 1, "price": 1200, "side": "Sell", "trader": trader2, "tforce": "GTC"},
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
