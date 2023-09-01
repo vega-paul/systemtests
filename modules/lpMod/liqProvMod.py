@@ -207,13 +207,7 @@ class LiquidityProvider:
         logging.info(f"Cancel liquidity provision response is: {self.cancel_prov_wallet_response=}")
         walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
 
-    def amend_provision(
-        self,
-        commit_amount=None,
-        fee=None,
-        ref=None,
-        error_msg=None,
-    ):
+    def amend_provision(self, commit_amount=None, fee=None, ref=None, error_msg=None, already_scaled=None):
         if commit_amount is not None:
             self.commit_amount = str(commit_amount)
 
@@ -222,6 +216,9 @@ class LiquidityProvider:
 
         if ref is not None:
             self.ref = ref
+
+        if already_scaled is not None:
+            self.already_scaled = already_scaled
 
         request_template = cmd.LiquidityProvisionAmendment()
         request = self._build_request(request_template)
@@ -261,6 +258,22 @@ class LiquidityProvider:
 
     def get_lps_by_market(self, live=True, expected_count=0, max_wait=5):
         return self._get_lps(LPOrdersFilter.MARKET, live, expected_count, max_wait)
+
+    def wait_for_lp_state(self, live=True, expected_count=1, max_wait=10, state_reqd="STATUS_ACTIVE"):
+        now = time.time()
+        while now + max_wait > time.time():
+            lps = self._get_lps(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait)
+            try:
+                lp = lps[0]["node"]
+            except KeyError or IndexError:
+                continue
+            current_state = lp["status"]
+            if current_state == state_reqd:
+                return
+            else:
+                logging.info(f"Waiting for LP {current_state=} {state_reqd=}")
+                time.sleep(0.5)
+        raise AssertionError(f"Unable to find LP at {state_reqd=} for {self.market_id=} {self.ref=}")
 
     def submit_sla(
         self, submit_orders=True, buy_price=None, sell_price=None, order_size=None, error_msg=None, already_scaled=False

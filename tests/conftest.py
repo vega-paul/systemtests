@@ -1,6 +1,7 @@
 import logging
 import time
 import pytest
+from modules.marketMod.marketMod import FuturesMarket
 import settings
 import requests
 import yaml
@@ -236,8 +237,37 @@ def market(context):
 
 
 @pytest.fixture(scope="function")
+def market_future(context):
+    _proposal = governMod.market(
+        context,
+        reset=True,
+        return_proposal_object=True,
+        sla_providers_fee_calculation_time_step=0,
+    )
+    return FuturesMarket(_proposal)
+
+
+@pytest.fixture(scope="function")
 def auction_market(context):
     return governMod.market(context, prefix="MarketAuction", continuous=False, reset=True)
+
+
+@pytest.fixture(scope="function")
+def opening_auction_future_market(proposer):
+    logging.info(f"Create new market in opening auction")
+    _market_proposal = governMod.Market(settings.context, proposer, sla_submit=False)
+    _market_proposal.propose(proposer=proposer, state="Enacted", proposal_exception_expected=False)
+    assert (
+        _market_proposal.success is True
+    ), "Market proposal fails to reach state required Enacted - check logs for event found"
+
+    _market = FuturesMarket(_market_proposal)
+
+    open_auction = settings.tradingModeDict.get("OpenAuction")["Name"]
+    marketsTrading.market_check(_market.id, reqd_state=open_auction)
+
+    logging.info(f"Market in opening auction created {_market.id}")
+    return _market
 
 
 @pytest.fixture(scope="module")

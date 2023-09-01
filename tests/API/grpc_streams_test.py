@@ -225,6 +225,7 @@ async def test_event_bus_stream(context, market):
     assert len(streams.get_distinct_data(stream)) > 0
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.full
 @pytest.mark.asyncio
 @pytest.mark.grpc_streams

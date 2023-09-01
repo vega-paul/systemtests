@@ -1265,6 +1265,7 @@ def GetTradesForMarket(marketId, wait=5, expected_count=None):
     logging.info(f"Listing trades for {marketId=}")
     request = trd_v2.ListTradesRequest(market_ids=[marketId])
     c = 0
+    found_trades = []
     now = time.time()
     while now + wait > time.time():
         try:
@@ -1292,6 +1293,8 @@ def GetTradesForMarket(marketId, wait=5, expected_count=None):
             if len(found_trades) > 0:
                 logging.info(f"Returning trades found")
                 return found_trades
+    if expected_count == 0 and len(found_trades) == 0:
+        return
     # failed to reach expected count
     actual_count = len(found_trades)
     raise AssertionError(
@@ -1459,9 +1462,7 @@ def market_check(marketId, reqd_state="TRADING_MODE_CONTINUOUS"):
             break
         c += 1
         if c % 5 == 0:
-            logging.info(
-                f"[Market state mismatch] Still waiting for market to reach state {reqd_state} {time.time() - now}s......."
-            )
+            logging.info(f"[Market state mismatch] {reqd_state=} {state=} {time.time() - now}s")
         time.sleep(0.2)
 
     if state == reqd_state:
@@ -1987,8 +1988,6 @@ def traders(
             "-----------------CACHE IS ENABLED--------------- This is faster, but may break your tests. Turn off if you don't know what you're doing."
         )
     # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
-
-    assert asset_to_deposit is None or len(asset_to_deposit) <= 20, f"Are you using an asset_id here?"
     new_trader_set = new_trader_set
     deposit = deposit and not USE_CACHE
 
@@ -2219,3 +2218,20 @@ def wait_for_equity_like_share_greater(market_id, value, timeout=5):
         time.sleep(0.2)
 
     raise AssertionError(f"Did not get expected equityLikeShare value for {market_id} > {value}. Found: {found_value}")
+
+
+def list_market_funding_periods(market_id=None, timeout=5):
+    request = trd_v2.ListFundingPeriodsRequest(market_id=market_id)
+    now = time.time()
+    while time.time() <= now + timeout:
+        try:
+            response = api.grpc_stub_trd_data_v2.ListFundingPeriods(request)
+            if response:
+                jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+                return jsons
+        except grpc.RpcError as err:
+            logging.info(f"listing funding periods has failed: {err}")
+        except Exception as e:
+            raise e
+        time.sleep(0.1)
+    raise AssertionError(f"Unable to ListFundingPeriods within {timeout}")

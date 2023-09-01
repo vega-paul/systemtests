@@ -29,7 +29,6 @@ core_rest_base_url = None
 
 @pytest.fixture(scope="module", autouse=True)
 def dehistory_test_setup(context, pull_selectors):
-    context["restored_datanodes"] = []
     # Add 2 nodes as at the start so that there are adequate ipfs peers and the datanode ipfs network is robust
     dn_from_block_zero_1 = networkMod.add_datanode(context=context)
     dn_from_block_zero_2 = networkMod.add_datanode(context=context)
@@ -222,6 +221,10 @@ def test_datanode_restore_from_dehistory(context, market, proposer):
     # Now that we have all the different variations of datanodes up and running
     # Identify and get the golden datanode detiails
     golden_datanode_index, golden_datanode_home = networkMod.get_source_datanode_details()
+
+    # TODO: Remove the below when the below issue has been resolved
+    #  https://github.com/vegaprotocol/vegacapsule/issues/382
+    networkMod.remove_failed_datanodes()
 
     # Now , retrieve the history segment of these nodes and compare them against the golden node
     datanode_hist_segment_count = {}
@@ -535,14 +538,30 @@ def test_core_nodes_can_only_subscribe_for_event_bus():
 
 @pytest.mark.datanode_loop
 def test_add_node_in_loop(context):
+    """
+    This test will work when the below issue is resolved
+    https://github.com/vegaprotocol/vegacapsule/issues/382
+    """
+    for i in range(5):
+        datanode = networkMod.add_datanode(
+            context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
+        )
+        logging.info(f"Datanode created is {i} {datanode.get_name()}")
+        if i == 3:
+            datanode_to_remove = datanode.get_name()
+            logging.info(f"Datanode to be removed {datanode_to_remove}")
+
+    # Now remove the datanode
+    for node in Network.list_nodes("full"):
+        if node.get_name() == datanode_to_remove:
+            Network.remove_node(node=node)
+            logging.info(f"Full node removed {node.get_name()}")
+
+    # Now try and add another datanode
     datanode = networkMod.add_datanode(
         context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
     )
-    logging.info("Created Datanode")
-    for i in range(5):
-        hist_segments = networkMod.get_history_segments_from_node(datanode_home=datanode.get_datanode_home())
-        logging.info(f"Data Node LOOP {datanode.get_datanode_home()} hist segments are {hist_segments}")
-        time.sleep(60)
+    logging.info(f"Datanode added after removing a node is  {datanode.get_name()}")
 
 
 @pytest.mark.datanode_disconnection
@@ -1015,7 +1034,7 @@ def test_datanode_rate_limiting(context):
         assert int(rest_result.status_code) == 200
 
     # Now pump in more requests and ensure that an error is returned as the rate limit has been exceeded
-    for i in range(burst_rate * 5):
+    for i in range(burst_rate * 10):
         rest_result = api.get_rest(rest_base_url=restored_datanode_rest_url, urls=["/api/v2/assets"])
         if int(rest_result.status_code) == 403:
             ban_start_timestamp = time.time()

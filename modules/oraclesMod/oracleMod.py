@@ -129,14 +129,16 @@ class DataSource:
                 except TypeError:
                     raise AssertionError(f"Supplied condition {condition} cannot be converted for spec")
                 fltr = spec.Filter(
-                    key=spec.PropertyKey(number_decimal_places=self.settlement_number_decimal_places), conditions=[cond]
+                    key=spec.PropertyKey(number_decimal_places=self.settlement_number_decimal_places),
+                    conditions=[cond],
                 )
                 fltr.key.name = key_name
                 fltr.key.type = oraclePropKeyType.get(key_type)["Val"]
                 fltrs.append(fltr)
         else:
             cond = spec.Condition(
-                value=str(self.settle_filter_value), operator=oracleCondOper.get(self.settle_filter_condition)["Val"]
+                value=str(self.settle_filter_value),
+                operator=oracleCondOper.get(self.settle_filter_condition)["Val"],
             )
             fltr = spec.Filter(key=spec.PropertyKey(), conditions=[cond])
             fltr.key.name = self.settle_key_name
@@ -159,7 +161,7 @@ class DataSource:
         try:
             condition = oracleCondOper.get(filter_condition)["Val"]
         except TypeError:
-            raise AssertionError(f"Failed to convert termination condition - is {filter_condition} valid?")
+            raise AssertionError("Failed to convert termination condition - is" f" {filter_condition} valid?")
         cond2 = spec.Condition(value=str(filter_value), operator=condition)
         fltr = spec.Filter(key=spec.PropertyKey(), conditions=[cond2])
         fltr.key.name = self.term_key_name
@@ -177,7 +179,7 @@ class DataSource:
         filter_key_type="Timestamp",
         filter_condition="GtThanEqual",
         initial=None,
-        every=10,
+        every=5,
     ):
         self.term_key_name = "vegaprotocol.builtin.timetrigger"
         self.term_filter_key_type = filter_key_type
@@ -230,7 +232,7 @@ class DataSource:
         try:
             condition = oracleCondOper.get(filter_condition)["Val"]
         except TypeError:
-            raise AssertionError(f"Failed to convert termination condition - is {filter_condition} valid?")
+            raise AssertionError("Failed to convert termination condition - is" f" {filter_condition} valid?")
         cond2 = spec.Condition(value=str(filter_value), operator=condition)
         fltr = spec.Filter(key=spec.PropertyKey(), conditions=[cond2])
         fltr.key.name = key_name
@@ -302,7 +304,8 @@ class DataSource:
         logging.info(f"Trigger initial timestamp {self.term_eth_call_trigger_initial_timestamp}")
 
         cond = spec.Condition(
-            value=str(self.term_filter_value), operator=oracleCondOper.get(self.term_filter_condition)["Val"]
+            value=str(self.term_filter_value),
+            operator=oracleCondOper.get(self.term_filter_condition)["Val"],
         )
         fltr = spec.Filter(key=spec.PropertyKey(), conditions=[cond])
         fltr.key.name = self.term_key_name
@@ -347,7 +350,9 @@ class DataSource:
             self.settle_key_name = self.settlement_filters[0][0]
 
         data_source_spec_config = self.build_signers_for_spec(
-            self.settle_public_key, self.create_settlement_filters(), self.open_oracle_keys
+            self.settle_public_key,
+            self.create_settlement_filters(),
+            self.open_oracle_keys,
         )
         external_source_config = data_source.DataSourceDefinitionExternal(oracle=data_source_spec_config)
         self.settle_spec = data_source.DataSourceDefinition(external=external_source_config)
@@ -411,7 +416,7 @@ class DataSource:
         # if the increment is 0, set the timestamp to 0 which means don't do an inital trigger at all
         if eth_block_trigger_time_increment > 0:
             self.settle_eth_call_trigger_initial_timestamp = (
-                self.self.settle_block.timestamp + eth_block_trigger_time_increment
+                self.settle_block.timestamp + eth_block_trigger_time_increment
             )
         else:
             self.settle_eth_call_trigger_initial_timestamp = 0
@@ -454,7 +459,7 @@ class DataSource:
         )
 
         req = {"oracleDataSubmission": MessageToDict(msg, including_default_value_fields=True)}
-        logging.info(f"Sending data source data message {source=} {payload=} {error=} {exception_expected=}")
+        logging.info("Sending data source data message" f" {source=} {payload=} {error=} {exception_expected=}")
         resp = walletsMod.wallet_sign_submit_txn_v2(settings.get_context(), wallet_id, req)
         if error:
             assert error in resp
@@ -463,6 +468,7 @@ class DataSource:
                 assert "transactionHash" not in resp
             else:
                 assert "transactionHash" in resp
+
         return resp
 
     def eth_send_settlement_data(self, price, terminate=False):
@@ -694,4 +700,4 @@ def assert_chain_event_exists(validator_pub_key=None, initial_block_height=None)
             return
         time.sleep(0.5)
 
-    assert False, f"unable to find a chain event for {node['pubKey']} since {initial_block_height}"
+    assert False, f"unable to find a chain event for {validator_pub_key} since {initial_block_height}"
