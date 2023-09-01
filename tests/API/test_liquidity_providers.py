@@ -150,14 +150,15 @@ def test_not_active_liquidity_providers_api(test_market, all_traders, request):
     found_market_data_event = marketsTrading.wait_for_lp_fee_share(_market.id, lp1_trader)
     assert found_market_data_event is True
 
-    grpc_response = lp1.get_lp_fee_share()
-    assert len(grpc_response["liquidityProviders"]["edges"]) == 1
+    # default lp + lp1
+    grpc_response = lp1.get_market_fee_share()
+    assert len(grpc_response["liquidityProviders"]["edges"]) == 2
 
-    rest_response = lp1.rest_get_lp_fee_share()
-    assert len(rest_response["liquidityProviders"]["edges"]) == 1
+    rest_response = lp1.rest_get_market_fee_share()
+    assert len(rest_response["liquidityProviders"]["edges"]) == 2
 
-    graphql_response = lp1.gql_get_lp_fee_share()
-    assert len(graphql_response["liquidityProviders"]["edges"]) == 1
+    graphql_response = lp1.gql_get_market_fee_share()
+    assert len(graphql_response["liquidityProviders"]["edges"]) == 2
 
 
 def check_response_lp_market_fee_share_param(market_lp_response, market_id1, lp1_party):
