@@ -9,23 +9,12 @@ from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.marketTrad import marketsTrading
 
 
-@pytest.fixture(scope="function")
-def new_market_future2(context):
-    _proposal = governMod.market(
-        context,
-        create_new=True,
-        return_proposal_object=True,
-        sla_providers_fee_calculation_time_step=0,
-    )
-    return FuturesMarket(_proposal)
-
-
 @pytest.mark.liquidity
 @pytest.mark.full
 @pytest.mark.parametrize(
     "test_market1, test_market2, all_traders",
     [
-        ("new_market_future", "new_market_future2", "traders"),
+        ("market_future", "new_market_future2", "traders"),
     ],
 )
 def test_liquidity_providers_api(test_market1, test_market2, all_traders, request):
