@@ -196,12 +196,12 @@ def check_network_params(network_params):
         "spot.market.trading.enabled",  # https://github.com/vegaprotocol/vega/pull/8327
         "market.liquidity.successorLaunchWindowLength",  # https://github.com/vegaprotocol/vega/pull/8406
         # START: https://github.com/vegaprotocol/vega/pull/8566
-        "market.liquidityV2.bondPenaltyParameter",
-        "market.liquidityV2.earlyExitPenalty",
-        "market.liquidityV2.maximumLiquidityFeeFactorLevel",
-        "market.liquidityV2.sla.nonPerformanceBondPenaltyMax",
-        "market.liquidityV2.sla.nonPerformanceBondPenaltySlope",
-        "market.liquidityV2.stakeToCcyVolume",
+        "market.liquidity.bondPenaltyParameter",
+        "market.liquidity.earlyExitPenalty",
+        "market.liquidity.maximumLiquidityFeeFactorLevel",
+        "market.liquidity.sla.nonPerformanceBondPenaltyMax",
+        "market.liquidity.sla.nonPerformanceBondPenaltySlope",
+        "market.liquidity.stakeToCcyVolume",
         # END: https://github.com/vegaprotocol/vega/pull/8566
         "spam.protection.max.stopOrdersPerMarket",  # https://github.com/vegaprotocol/vega/pull/8537
         "limits.markets.proposeSpotEnabled",  # https://github.com/vegaprotocol/vega/pull/8416
