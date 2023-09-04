@@ -28,6 +28,14 @@ api = get_api()
 tol = 1e-5
 
 
+def calc_vested_reward(start_epoch, vesting_start_bal, pubkey, asset_id):
+    wallet_name = utils.inverse_trader_lookup(settings.context, pubkey)
+    bal = int(accountsMod.get_balances([wallet_name], asset=asset_id, type="Vesting")[0])
+
+
+
+
+
 def setup_rewards_trader(deposit=1000):
     """
     Setup a trader that will fund the global rewards accounts throughout the rewardsMod
