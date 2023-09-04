@@ -1034,3 +1034,55 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     update_time = tendermint.block_details(update_block)["block"]["header"]["time"]
     diff = abs(dateutil.parser.parse(enacted_time) - dateutil.parser.parse(update_time))
     assert diff.seconds < 1, f"expected events to be within a second: {update_time} {enacted_time} "
+
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_opening_auction_doesnt_open_with_no_lp(context, proposer):
+    """
+    0026-AUCT-018
+    A market with default trading mode "continuous trading" will start with an opening auction.
+    The opening auction will run from the close of voting on the market proposal (assumed to pass successfully) until:
+      - past the enactment time if there is no liquidity supplied. The auction won't end until sufficient liquidity is committed.
+    """
+
+    _market = governMod.Market(context, proposer, enactTimeOffset=20, sla_submit=False)
+    _market.propose(proposer, state="Passed")
+    expected_auction_start = _market.closing_time
+
+    # Check if data node has been refreshed and the auction start time has been updated
+    marketsTrading.wait_for_market_data_update(
+        market_id=_market.id, param="auctionStart", exp_value=str(expected_auction_start)
+    )
+
+    logging.info(f"Market Created is {_market.id}")
+
+    (trader1, trader2, lp_trader) = marketsTrading.traders(
+        context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="unique"
+    )
+
+    # Check the AUCTION event stream does not emit the leave field for Opening Auction event for the market
+    check_auction_leave_events_for_opening_auction(_market.id, False)
+
+    # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
+    check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    # submit order cross, market should stay in opening auction
+    cross_order_profile_dict = [
+        {"market": _market.id, "size": 1, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": _market.id, "size": 1, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+    ]
+    cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_order_profile_dict)
+    for order in cross_orders_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_ACTIVE")
+
+    # check its still in opening auction
+    state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
+    assert state == "TRADING_MODE_OPENING_AUCTION"
+
+    # lp commitment
+    lp = LiquidityProvider(market_id=_market.id, sla_provider=lp_trader)
+    lp.new_provision()
+    lp.wait_for_lp_state()
+
+    check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_CONTINUOUS")
