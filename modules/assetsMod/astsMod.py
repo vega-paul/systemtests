@@ -123,8 +123,10 @@ def deposit_internal_asset(
     pre_balance = accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id)
 
     if add_precision:
-        expected_final_bal = scale_to_asset_decimal_places(asset=asset_id, amount=amount) + pre_balance
+        scaled_amount = scale_to_asset_decimal_places(asset=asset_id, amount=amount)
+        expected_final_bal = scaled_amount + pre_balance
     else:
+        scaled_amount = amount
         expected_final_bal = amount
     logging.info(f"Party {pubKey} asset balance {pre_balance} amount={amount} expected final bal={expected_final_bal}")
     if t_dict:
@@ -143,10 +145,10 @@ def deposit_internal_asset(
                 accBal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id))
 
             # if accBal != expected_final_bal:
-                # if pre/post balance dont match check the ledger entries to
-                # to confirm the pre/post balance
+            # if pre/post balance dont match check the ledger entries to
+            # to confirm the pre/post balance
             logging.info(f"Checking ledger entries for pre/post balance of General account")
-            check_general_account_balance_from_ledger(context, trader_id, pre_balance, accBal, asset_id, amount)
+            check_general_account_balance_from_ledger(context, trader_id, accBal, scaled_amount)
             logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
             return f"Deposit asset: {asset_id} failed {response.text}"
@@ -154,10 +156,9 @@ def deposit_internal_asset(
     return pubKey, asset_id, amount
 
 
-def check_general_account_balance_from_ledger(context, trader_id, prev_balance, new_balance: int, asset_id, top_up):
+def check_general_account_balance_from_ledger(context, trader_id, new_balance: int, scaled_top_up):
     pre_top_up_balance = None
     track_balances = False
-    scaled_top_up = scale_to_asset_decimal_places(asset_id, top_up)
     evt_type = busEventTypeDict.get("Txfer")["Name"]
     general_account_type = accTypeDict.get("General")["Name"]
     external_account_type = accTypeDict.get("External")["Name"]
@@ -173,11 +174,10 @@ def check_general_account_balance_from_ledger(context, trader_id, prev_balance, 
 
         for row in json_event["ledgerMovements"]["ledgerMovements"]:
             if (
-                row["entries"][0]["fromAccount"]
-                and row["entries"][0]["fromAccount"]["type"] == external_account_type
+                row["entries"][0]["fromAccount"]["type"] == external_account_type
                 and int(row["entries"][0]["toAccountBalance"]) == new_balance
             ):
-                if new_balance == top_up:
+                if new_balance == scaled_top_up:
                     # assume previous balance is 0
                     logging.info(f"Previous balance for {party_id=} is 0")
                     pre_top_up_balance = 0
