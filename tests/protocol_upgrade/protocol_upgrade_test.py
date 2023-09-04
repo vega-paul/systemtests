@@ -2379,6 +2379,9 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(test_market, all_t
     for order in cross_orders_submitted:
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
+    # not guaranteed to see ledger movement next block so wait for a few more blocks
+    utils.pause_for_n_blocks(n_blocks=5)
+
     # get account balances before PUP
     pre_pup_lp1_fees_paid_acct_balances = accountsMod.get_balances(
         [lp1_trader], "Aggregate_LPFees", asset=asset, market=market_id
