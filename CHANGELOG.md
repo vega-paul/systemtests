@@ -307,4 +307,6 @@
 - [2413](https://github.com/vegaprotocol/system-tests/pull/2479) - add test for `0044-LIME-034`
 - [2488](https://github.com/vegaprotocol/system-tests/pull/2488) - add test for `0044-LIME-050`
 - [2577](https://github.com/vegaprotocol/system-tests/issues/2577) - fix test to get only a single account
+- [2501](https://github.com/vegaprotocol/system-tests/pull/2501) - Adding test for `0009-MRKP-009`
 - [2488](https://github.com/vegaprotocol/system-tests/pull/2490) - add test for `0044-LIME-051`
+- [148](https://github.com/vegaprotocol/OctoberACs/issues/148) - add test for `0026-AUCT-017`
