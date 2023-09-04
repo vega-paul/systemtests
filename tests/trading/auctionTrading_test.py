@@ -762,7 +762,6 @@ def test_Amend_Size_Pegged_InAuction(order_param, context):
     )
 
 
-
 def test_OpenAuction_ContTrade(context):
     """
     Orders from OpenAuction are first matched.
