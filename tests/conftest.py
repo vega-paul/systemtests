@@ -255,6 +255,17 @@ def market_future(context):
 
 
 @pytest.fixture(scope="function")
+def new_market_future(context):
+    _proposal = governMod.market(
+        context,
+        create_new=True,
+        return_proposal_object=True,
+        sla_providers_fee_calculation_time_step=0,
+    )
+    return FuturesMarket(_proposal)
+
+
+@pytest.fixture(scope="function")
 def auction_market(context):
     return governMod.market(context, prefix="MarketAuction", continuous=False, reset=True)
 
