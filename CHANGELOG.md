@@ -309,4 +309,6 @@
 - [2577](https://github.com/vegaprotocol/system-tests/issues/2577) - fix test to get only a single account
 - [2501](https://github.com/vegaprotocol/system-tests/pull/2501) - Adding test for `0009-MRKP-009`
 - [2488](https://github.com/vegaprotocol/system-tests/pull/2490) - add test for `0044-LIME-051`
+- [148](https://github.com/vegaprotocol/OctoberACs/issues/148) - add test for `0026-AUCT-017`
+- [2580](https://github.com/vegaprotocol/system-tests/issues/2580) -  fix get account for test market
 - [149](https://github.com/vegaprotocol/OctoberACs/issues/149) - refactor and rename existing test `0026-AUCT-018`
