@@ -56,7 +56,6 @@ class SpotMarketProposal(Proposal):
         auction_price=950,
         sla_price_range="0.1",
         sla_commitment_min_time_fraction="1",
-        sla_providers_fee_calculation_time_step=1,
         sla_performance_hysteresis_epochs=1,
         sla_competition_factor="1",
     ):
@@ -85,7 +84,6 @@ class SpotMarketProposal(Proposal):
         # self.auction_price = auction_price
         self.sla_price_range = sla_price_range
         self.sla_commitment_min_time_fraction = sla_commitment_min_time_fraction
-        self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
         self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
         self.sla_competition_factor = sla_competition_factor
 
@@ -140,7 +138,6 @@ class SpotMarketProposal(Proposal):
                         sla_params=mrkt.LiquiditySLAParameters(
                             price_range=self.sla_price_range,
                             commitment_min_time_fraction=self.sla_commitment_min_time_fraction,
-                            providers_fee_calculation_time_step=self.sla_providers_fee_calculation_time_step,
                             performance_hysteresis_epochs=self.sla_performance_hysteresis_epochs,
                             sla_competition_factor=self.sla_competition_factor,
                         ),

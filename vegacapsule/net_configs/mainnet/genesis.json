@@ -378,6 +378,7 @@
       "reward.staking.delegation.minValidators": "5",
       "reward.staking.delegation.competitionLevel": "1.3",
       "validators.epoch.length": "24h",
+      "market.liquidityV2.providersFeeCalculationTimeStep": "5s",
       "validators.delegation.minAmount": "100000000000000000",
       "validators.vote.required": "0.67",
       "network.checkpoint.timeElapsedBetweenCheckpoints": "5m",
