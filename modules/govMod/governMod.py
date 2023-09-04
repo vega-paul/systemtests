@@ -1713,7 +1713,7 @@ class Market(Proposal):
 
         # only submit SLA if required state is not a rejection or decline
         if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED"] and not self.spam_expected:
-            if not self.exception and not self.wallet_exception:
+            if not self.exception and not self.wallet_exception and self.success:
                 if not self.submit_only and self.sla_submit:
                     commitment_amount = (
                         self.sla_commitment if self.sla_commitment is not None else settings.sla_default_commitment
@@ -1768,14 +1768,22 @@ class Market(Proposal):
             ),
         )
 
-    def submit_sla(self, commitment_amount, sla_fee):
-        LiquidityProvider(
+    def submit_sla(self, commitment_amount=None, sla_fee=None):
+        # take class attributes if not supplied
+        if commitment_amount is None:
+            commitment_amount = self.sla_commitment
+        if sla_fee is None:
+            sla_fee = self.sla_fee
+
+        self.default_market_lp = LiquidityProvider(
             market_id=self.id,
             sla_provider=self.sla_provider,
             asset_id=self.assetId,
             commit_amount=commitment_amount,
             fee=sla_fee,
-        ).submit_sla()
+        )
+
+        self.default_market_lp.submit_sla()
 
 
 # Rename this later once we rename Market(Proposal) into MarketProposal(Propsal)

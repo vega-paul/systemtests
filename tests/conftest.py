@@ -14,6 +14,7 @@ from modules.vegacapsule import network
 from modules.vegacapsule.network import Network, NodeDropper
 from settings import *
 from modules.govMod import governMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 
 
 # def pytest_runtest_setup(item):
@@ -248,17 +249,6 @@ def market_future(context):
     _proposal = governMod.market(
         context,
         reset=True,
-        return_proposal_object=True,
-        sla_providers_fee_calculation_time_step=0,
-    )
-    return FuturesMarket(_proposal)
-
-
-@pytest.fixture(scope="function")
-def new_market_future(context):
-    _proposal = governMod.market(
-        context,
-        create_new=True,
         return_proposal_object=True,
         sla_providers_fee_calculation_time_step=0,
     )
