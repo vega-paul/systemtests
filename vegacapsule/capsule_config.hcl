@@ -142,6 +142,7 @@ EOT
         "spam.pow.difficulty": "4",
 		"validators.delegation.minAmount": "1000000000000000000",
 		"validators.epoch.length": "5s",
+		"market.liquidityV2.providersFeeCalculationTimeStep": "5s",
 		"validators.vote.required": "0.67",
 		"reward.staking.delegation.minValidators": "3",
 		"reward.staking.delegation.optimalStakeMultiplier": "3.0",
