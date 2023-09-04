@@ -66,8 +66,6 @@ def return_tm_details(txHash):
 
 def block_details(block, tmout=10):
     url = settings.get_base_url()["tendermint_node"] + f"/block?height={block}"
-    logging.info(f"Making request to: {url}")
-
     res = requests.get(url).json()
 
     now = time.time()
@@ -83,7 +81,6 @@ def block_time(block, tmout=10):
     Return the time of the given block as supplied by tendermint.
     """
     details = block_details(block, tmout=tmout)
-    logging.info(f"details: {details}")
     return details["block"]["header"]["time"]
 
 
