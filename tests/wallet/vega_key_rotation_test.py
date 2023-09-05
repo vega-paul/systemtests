@@ -599,7 +599,6 @@ def test_rewards_after_rotation(context):
     assert post_funding_balance_vesting < pre_rotation_balance_vesting
 
 
-
 @pytest.mark.network_infra
 @pytest.mark.ethereum_key_rotation
 def test_both_rotate_low_performance(context, require_five_nodes, new_node_generator):
