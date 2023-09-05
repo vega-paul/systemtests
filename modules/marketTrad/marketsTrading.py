@@ -292,27 +292,6 @@ def CheckFeesForTrade(context, direction=None, order_id=None, buyer=None, seller
     return True
 
 
-def wait_for_last_trade(market_id, order_ids, wait=10):
-    """Waits for the last trade to appear, and involve the provided order_ids"""
-    now = time.time()
-    found = False
-    while time.time() < now + wait:
-        trade_orders = []
-        try:
-            trade = get_last_trade(market_id)
-            trade_orders.append(trade["buyOrder"])
-            trade_orders.append(trade["sellOrder"])
-            if sorted(order_ids) == sorted(trade_orders):
-                found = True
-                logging.info(f"Found matching trade for orders: {order_ids}")
-                break
-        except Exception as e:
-            logging.info(f"Error retrieving last trade: {e} Will wait.")
-
-        time.sleep(0.2)
-    assert found, f"Did not find matching trade for orders."
-
-
 def get_last_trade(market_id):
     """Returns the last trade on a given market id"""
     request = trd_v2.GetLastTradeRequest(market_id=market_id)
