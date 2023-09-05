@@ -1839,7 +1839,7 @@ def _get_block_and_time_dict(st_block):
         block_dict = eval(block)  # Safely convert string to dictionary
         block_number = block_dict["beginBlock"]["height"]
 
-        if st_block and int(st_block) < int(block_number):
+        if st_block and int(block_number) < int(st_block):
             continue
 
         try:
@@ -1862,7 +1862,7 @@ def check_for_slow_block_times(st_block=None):
     try:
         err_strings = []
         # Generate a list of blocks and times from the test so that we can calculate gaps.
-        block_info, err_msg = _get_block_and_time_dict(st_block=None)
+        block_info, err_msg = _get_block_and_time_dict(st_block=st_block)
         # Sometimes we'll fail to retrieve some block times due to checkpoints or other reasons. Make a note if so.
         if err_msg:
             err_strings.append(err_msg)
