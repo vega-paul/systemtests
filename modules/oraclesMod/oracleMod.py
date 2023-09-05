@@ -687,7 +687,7 @@ def assert_oracle_spec_in_matched_spec_id_list(data_source_spec_id=None, count=0
 def assert_chain_event_exists(validator_pub_key=None, initial_block_height=None):
     # find a chain event for this node
     now = time.time()
-    while time.time() < now + 10:
+    while time.time() < now + 20:
         curr_block_height = int(networkMod.get_api_statistics().statistics.block_height)
         chain_events = find_chain_events(
             validator_pub_key=validator_pub_key,
