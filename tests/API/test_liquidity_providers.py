@@ -14,7 +14,7 @@ from modules.marketTrad import marketsTrading
 @pytest.mark.parametrize(
     "test_market1, test_market2, all_traders",
     [
-        ("market_future", "new_market_future2", "traders"),
+        ("market_future", "new_market_future", "traders"),
     ],
 )
 def test_liquidity_providers_api(test_market1, test_market2, all_traders, request):
