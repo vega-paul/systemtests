@@ -57,7 +57,7 @@ def test_liquidity_fee_factor_not_zero(opening_auction_future_market):
 
 @pytest.mark.liquidity
 @pytest.mark.full
-# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9271")
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9292")
 def test_party_cancels_commitments_in_open_auction(proposer):
     """
     For a market that is in opening auction and LP has committed liquidity:
