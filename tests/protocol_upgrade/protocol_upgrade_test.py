@@ -2380,7 +2380,9 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(test_market, all_t
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
     # get account balances before PUP
-    pre_pup_lp1_fees_paid_acct_balances = accountsMod.wait_for_balances_greater([lp1_trader], [0],type="Aggregate_LPFees",asset=asset, market=market_id)
+    pre_pup_lp1_fees_paid_acct_balances = accountsMod.wait_for_balances_greater(
+        [lp1_trader], [0], type="Aggregate_LPFees", asset=asset, market=market_id
+    )
 
     # Ask VC to prep the directories for upgrade
     tag = FUTURE_VERSION_TAG
