@@ -55,29 +55,21 @@ class LiquidityProvider:
         self._context = get_context()
         self._cancel_prov_wallet_response = None
 
+        # only one LP allowed per market by party
         if self.sla_provider is None:
             if self.asset_id is None:
                 self.asset_id = marketsTrading.get_market(marketId=self.market_id)["tradableInstrument"]["instrument"][
                     "future"
                 ]["settlementAsset"]
             asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
-            if settings.context.get(settings.sla_party, None) is None:
-                self.sla_provider = marketsTrading.traders(
-                    settings.context,
-                    count=1,
-                    deposit=True,
-                    update_balance=False,
-                    asset_to_deposit=asset_name,
-                    trader_type=settings.sla_party,
-                )[0]
-            else:
-                self.sla_provider = settings.context[settings.sla_party][0]
-                networkMod.top_up_asset_balance([self.sla_provider], asset=asset_name)
-
-        else:
-            assert len(self.sla_provider) == 10, f"SLA provider needs to be a trader Id"
-
-            utils.trader_lookup(self.sla_provider)
+            self.sla_provider = marketsTrading.traders(
+                settings.context,
+                count=1,
+                deposit=True,
+                asset_to_deposit=asset_name,
+                trader_type=settings.sla_party,
+                new_trader_set=True,
+            )[0]
 
         # Keep assert commented until we migrate existing tests to use new SLA
         # assert self.marketId is not None
