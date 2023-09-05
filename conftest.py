@@ -144,25 +144,67 @@ def check_for_network_errors():
     # Look for errors in the logs to add.
     for node in problem_nodes:
         errors.extend(find_stack_traces_in_node_logs(node))
+    errors.extend(find_stack_traces_in_wallet())
     return errors
 
 
 def find_stack_traces_in_node_logs(node):
     """Looks for stack traces in the network logs"""
-
     logs_dir = str(pathlib.Path(NETWORK_HOME_PATH, "logs"))
-    files = glob.glob(str(pathlib.Path(logs_dir, node.get_name())) + ("/*"))
-    stack_traces = []
+    path = pathlib.Path(logs_dir, node.get_name())
+    assert path.exists()
+    return find_stack_trace_in_dir(str(path))
+
+
+def find_stack_traces_in_wallet():
+    logs_dir = str(pathlib.Path(NETWORK_HOME_PATH, "logs"))
+    path = pathlib.Path(logs_dir, "testnet-vegawallet")
+    assert path.exists()
+    return find_stack_trace_in_dir(str(path))
+
+
+def find_stack_trace_in_dir(path: str) -> list[str]:
+    """
+    Takes a string path and looks for panics in all files in that directory.
+    """
+    files = glob.glob(path + "/*")
+    stack_traces: list[str] = []
 
     for file in files:
         with open(file, "r") as f:
             file_contents = f.read()
-            stack_lines = [l for l in file_contents.split("\n") if "panic" in l]
-            stack_traces.extend(stack_lines)
-    # Replace weird newlines
-    stack_traces = [s.replace("\\n\\t", "\n") for s in stack_traces]
+            stack_traces.extend(retrieve_full_stacktraces(file_contents.split("\n")))
 
     return stack_traces
+
+
+def retrieve_full_stacktraces(lines: list[str]) -> list[str]:
+    stack_traces: list[str] = []
+
+    stacktrace_number = -1
+    currently_cumulating_stack_trace = False
+
+    for line in lines:
+        # If we have a date while we were cumulating a stack trace, it means we hit
+        # another log line. Therefore, we end the accumulation.
+        if currently_cumulating_stack_trace and line_starts_with_date(line):
+            currently_cumulating_stack_trace = False
+
+        contains_panic = "panic" in line
+        if not currently_cumulating_stack_trace and contains_panic:
+            stacktrace_number += 1
+            currently_cumulating_stack_trace = True
+            stack_traces.append("")
+
+        if currently_cumulating_stack_trace:
+            stack_traces[stacktrace_number] += "\n" + line
+
+    return stack_traces
+
+
+def line_starts_with_date(text):
+    match = re.search(r"^(\d{4}[/-]\d{2}[/-]\d{2}[T\W]\d{2}:\d{2}:\d{2})\b", text)
+    return match is not None
 
 
 def clean_eventscanner_dir():
