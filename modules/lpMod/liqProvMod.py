@@ -4,6 +4,8 @@ import time
 import uuid
 from google.protobuf.json_format import MessageToDict
 from google.protobuf.json_format import MessageToJson
+import grpc
+from modules import exceptionHandler
 
 import settings
 from modules.apiMod import apiMod
@@ -19,7 +21,14 @@ from modules.utils.enums import LPOrdersFilter
 from modules.walletMod import walletsMod
 from vega import vega_pb2 as vega
 from vega.commands.v1 import commands_pb2 as cmd
-from settings import peggOrdRef, INVALID_TEST_ASSET_ID, sla_default_commitment, get_context, liqProvisionDict
+from settings import (
+    get_base_url,
+    peggOrdRef,
+    INVALID_TEST_ASSET_ID,
+    sla_default_commitment,
+    get_context,
+    liqProvisionDict,
+)
 
 
 class LiquidityProvider:
@@ -186,6 +195,84 @@ class LiquidityProvider:
         else:
             return lps
 
+    def _api_build_request_variables(self, trader=True, marketId=True):
+        variables = {}
+        if trader is True and marketId is True:
+            variables = {"marketId": self.market_id, "partyId": self._context["pubkeys"][self.sla_provider]}
+        elif trader is True:
+            variables = {"partyId": self._context["pubkeys"][self.sla_provider]}
+        else:
+            #  marketId is True
+            variables = {"marketId": self.market_id}
+        return variables
+
+    def _rest_get_fee_share(self, trader=True, marketId=True):
+        lp_feeshare_endpoint = "/api/v2/liquidity/providers"
+        data_node_url = get_base_url()["data_rest_url"]
+        variables = self._api_build_request_variables(trader, marketId)
+
+        return (
+            apiMod.get_api().get_rest(rest_base_url=data_node_url, urls=[lp_feeshare_endpoint], params=variables).json()
+        )
+
+    def rest_get_lp_fee_share(self):
+        return self._rest_get_fee_share(trader=True, marketId=False)
+
+    def rest_get_lp_market_fee_share(self):
+        return self._rest_get_fee_share()
+
+    def rest_get_market_fee_share(self):
+        return self._rest_get_fee_share(trader=False, marketId=False)
+
+    def _gql_get_fee_share(self, trader=True, marketId=True):
+        gqlQuery = "query ($partyId:ID, $marketId:ID) {liquidityProviders (partyId:$partyId, marketId:$marketId) {edges {node {partyId marketId feeShare{party {id} equityLikeShare averageEntryValuation averageScore virtualStake}}}}}"
+
+        variables = self._api_build_request_variables(trader, marketId)
+        return apiMod.API.execute_graphql_query(gqlQuery, variables)
+
+    def gql_get_lp_fee_share(self):
+        return self._gql_get_fee_share(trader=True, marketId=False)
+
+    def gql_get_lp_market_fee_share(self):
+        return self._gql_get_fee_share()
+
+    def gql_get_market_fee_share(self):
+        return self._gql_get_fee_share(trader=False, marketId=True)
+
+    def _grpc_get_fee_share(self, trader=True, marketId=True):
+        request = None
+        if trader is True and marketId is True:
+            request = trd_v2.ListLiquidityProvidersRequest(
+                market_id=self.market_id, party_id=self._context["pubkeys"][self.sla_provider]
+            )
+        elif trader is True:
+            request = trd_v2.ListLiquidityProvidersRequest(party_id=self._context["pubkeys"][self.sla_provider])
+        else:
+            #  marketId is True
+            request = trd_v2.ListLiquidityProvidersRequest(market_id=self.market_id)
+
+        try:
+            response = apiMod.get_api().grpc_stub_trd_data_v2.ListLiquidityProviders(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+
+        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+        return jsons
+
+    def get_market_fee_share(self):
+        return self._grpc_get_fee_share(trader=False, marketId=True)
+
+    def get_lp_market_fee_share(self):
+        return self._grpc_get_fee_share()
+
+    def get_lp_fee_share(self):
+        return self._grpc_get_fee_share(trader=True, marketId=False)
+
     def new_provision(self, error_msg=None, confirm_status="STATUS_ACTIVE"):
         request_template = cmd.LiquidityProvisionSubmission()
         request = self._build_request(request_template)
@@ -266,7 +353,8 @@ class LiquidityProvider:
     def wait_for_lp_state(self, live=True, expected_count=1, max_wait=10, state_reqd="STATUS_ACTIVE"):
         now = time.time()
         while now + max_wait > time.time():
-            lps = self._get_lps(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait)
+            # Cancelled LP event does not emit REFERENCE
+            lps = self._get_lps(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
             try:
                 lp = lps[0]["node"]
             except KeyError or IndexError:

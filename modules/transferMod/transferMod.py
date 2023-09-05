@@ -85,7 +85,7 @@ class Transfers:
         else:
             self.transfer_submitter = transfer_submitter
 
-    def transfer_oneoff(self, transfer_deliver_on=None, different_keys=False, different_traders=False):
+    def transfer_oneoff(self, transfer_deliver_on=None, different_keys=False, different_traders=False, confirm=False):
         transfer_req = cmd.Transfer(
             from_account_type=self.transfer_from_account_type,
             to_account_type=self.transfer_to_account_type,
@@ -99,6 +99,8 @@ class Transfers:
             transfer_req=transfer_req, different_keys=different_keys, different_traders=different_traders
         )
         self.response = resp
+        if confirm:
+            assert "txHash" in self.response, f"Failed {self.response=}"
         return resp
 
     def transfer_recurring(
@@ -155,6 +157,7 @@ class Transfers:
         entity_scope = "ENTITY_SCOPE_INDIVIDUALS"
         individual_scope = "INDIVIDUAL_SCOPE_ALL"
         distribution_strategy = "DISTRIBUTION_STRATEGY_PRO_RATA"
+        window_length = 1
 
         if self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_MAKER_PAID_FEES":
             metric_type = "DISPATCH_METRIC_MAKER_FEES_PAID"
@@ -166,6 +169,7 @@ class Transfers:
             metric_type = "DISPATCH_METRIC_MARKET_VALUE"
             asset_for_metric = ""
             distribution_strategy = "DISTRIBUTION_STRATEGY_UNSPECIFIED"
+            window_length = 0
 
         if reward_market_list is None:
             reward_market_list = []
@@ -188,6 +192,7 @@ class Transfers:
                     entity_scope=entity_scope,
                     individual_scope=individual_scope,
                     distribution_strategy=distribution_strategy,
+                    window_length=window_length,
                 ),
             ),
         )

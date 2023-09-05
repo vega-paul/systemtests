@@ -2228,3 +2228,28 @@ def list_market_funding_periods(market_id=None, timeout=5):
             raise e
         time.sleep(0.1)
     raise AssertionError(f"Unable to ListFundingPeriods within {timeout}")
+
+
+def list_market_funding_period_data_points(market_id=None, source=None, timeout=5):
+    assert source in {"internal", "external", None}
+
+    p_source = None
+    if source == "internal":
+        p_source = events_pb2.FundingPeriodDataPoint.Source.SOURCE_INTERNAL
+    elif source == "external":
+        p_source = events_pb2.FundingPeriodDataPoint.Source.SOURCE_EXTERNAL
+
+    request = trd_v2.ListFundingPeriodDataPointsRequest(market_id=market_id, source=p_source)
+    now = time.time()
+    while time.time() <= now + timeout:
+        try:
+            response = api.grpc_stub_trd_data_v2.ListFundingPeriodDataPoints(request)
+            if response:
+                jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+                return jsons
+        except grpc.RpcError as err:
+            logging.info(f"listing funding period data-points has failed: {err}")
+        except Exception as e:
+            raise e
+        time.sleep(0.1)
+    raise AssertionError(f"Unable to ListFundingPeriodDataPoints within {timeout}")
