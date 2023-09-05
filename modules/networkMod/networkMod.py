@@ -260,7 +260,7 @@ def submit_vega_withdraw_asset(
     return wth_id, state
 
 
-def get_withdrawal_vega_approval(withdrawal_id):
+def get_withdrawal_vega_approval(withdrawal_id, timeout=60):
     response_erc20_vega = None
     assert len(withdrawal_id) > 0, f"withdrawal ID empty!"
     logging.info(f"Submitting core request to withdraw tokens using id {withdrawal_id}")
@@ -269,18 +269,26 @@ def get_withdrawal_vega_approval(withdrawal_id):
     c = 0
 
     erc20_signature_length = get_erc20_signature_length()
-    timeout = 60
     begin_time = time.time()
     while begin_time + timeout > time.time():
-        response_erc20_vega = api.grpc_stub_trd_data_v2.GetERC20WithdrawalApproval(request)
-        if len(response_erc20_vega.signatures) == erc20_signature_length:
-            break
+        try:
+            response_erc20_vega = api.grpc_stub_trd_data_v2.GetERC20WithdrawalApproval(request)
+            if len(response_erc20_vega.signatures) == erc20_signature_length:
+                break
+            if c % 5 == 0:
+                logging.info(
+                    f"Withdrawal Approval core response not reached signature expected length"
+                    f" {erc20_signature_length}"
+                )
+        except grpc.RpcError as e:
+            if "NotFound error" in str(e):
+                if c % 5 == 0:
+                    logging.info(f"No signature found for withdrawal id.")
+                pass
+            else:
+                raise
         time.sleep(0.2)
         c += 1
-        if c % 300 == 0:
-            logging.info(
-                f"Withdrawal Approval core response not reached signature expected length" f" {erc20_signature_length}"
-            )
 
     now = time.time()
     logging.info(f"Core approval check finished, took {now - begin_time}s")
