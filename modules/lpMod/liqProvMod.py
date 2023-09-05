@@ -353,7 +353,8 @@ class LiquidityProvider:
     def wait_for_lp_state(self, live=True, expected_count=1, max_wait=10, state_reqd="STATUS_ACTIVE"):
         now = time.time()
         while now + max_wait > time.time():
-            lps = self._get_lps(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait)
+            # Cancelled LP event does not emit REFERENCE
+            lps = self._get_lps(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
             try:
                 lp = lps[0]["node"]
             except KeyError or IndexError:
