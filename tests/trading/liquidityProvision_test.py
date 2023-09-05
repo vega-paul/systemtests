@@ -67,7 +67,6 @@ def test_party_cancels_commitments_in_open_auction(proposer):
     _market = governMod.Market(settings.context, proposer, sla_submit=False)
     _market.propose(proposer)
 
-
     liquidity_provision1 = LiquidityProvider(market_id=_market.id, fee=0.3, commit_amount=1)
     liquidity_provision1.new_provision()
     sla_party = liquidity_provision1.sla_provider
