@@ -592,7 +592,7 @@ def test_rewards_after_rotation(context):
             asset_id=networkMod.return_VEGA_asset_details()[1],
         )
 
-    utils.pause_until_new_epoch() # roll epoch to update vesting accounts with new tokens
+    utils.pause_until_new_epoch()  # roll epoch to update vesting accounts with new tokens
 
     post_funding_balance_vesting = accountsMod.get_balances([wallet_name], asset=vega_asset_id, type="Vesting")[0]
     post_funding_balance_vested = accountsMod.get_balances([wallet_name], asset=vega_asset_id, type="Vested")[0]

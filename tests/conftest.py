@@ -253,6 +253,7 @@ def market_future(context):
     )
     return FuturesMarket(_proposal)
 
+
 @pytest.fixture(scope="function")
 def new_market_future(context):
     _proposal = governMod.market(
@@ -261,6 +262,7 @@ def new_market_future(context):
         return_proposal_object=True,
     )
     return FuturesMarket(_proposal)
+
 
 @pytest.fixture(scope="function")
 def auction_market(context):
