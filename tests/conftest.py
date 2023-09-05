@@ -250,7 +250,6 @@ def market_future(context):
         context,
         reset=True,
         return_proposal_object=True,
-        sla_providers_fee_calculation_time_step=0,
     )
     return FuturesMarket(_proposal)
 
