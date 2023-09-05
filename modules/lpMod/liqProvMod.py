@@ -285,7 +285,7 @@ class LiquidityProvider:
         logging.info(f"New liquidity provision response is: {self.new_prov_wallet_response=} ")
         walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
         if confirm_status is not None:
-            self.wait_for_lp_status(status=confirm_status)
+            self.wait_for_lp_state(state_reqd=confirm_status)
 
     def cancel_provision(self, error_msg=None, confirm=True):
         logging.info(f"Cancel liquidity provision {self.market_id=} {self.sla_provider=} {confirm=}")
@@ -295,8 +295,8 @@ class LiquidityProvider:
         self.cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.sla_provider, req)
         logging.info(f"Cancel liquidity provision response is: {self.cancel_prov_wallet_response=}")
         walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
-        if confirm is not None:
-            self.wait_for_lp_status(status="STATUS_CANCELLED", live=False)
+        if confirm:
+            self.wait_for_lp_state(state_reqd="STATUS_CANCELLED", live=False)
 
     def amend_provision(self, commit_amount=None, fee=None, ref=None, error_msg=None, already_scaled=None):
         if commit_amount is not None:
@@ -416,18 +416,18 @@ class LiquidityProvider:
         ]
         utils.submit_to_pool(self._context, ordersMod.limit_order_submit, order_profile_dict)
 
-    def wait_for_lp_status(self, status="STATUS_ACTIVE", live=True, wait=20):
-        now = time.time()
-        while now + wait > time.time():
-            lp = self.get_lps_by_market_reference(live=live)
-            assert len(lp) > 0, f"No LP for {self.market_id=} {self.ref=}"
-            curr_status = lp["status"]
-            logging.info(f"waiting for status : {status} and current status : {curr_status}")
-            if curr_status == status:
-                logging.info(f"found status : {curr_status}")
-                return
-            time.sleep(0.5)
-        raise AssertionError(f"Did not find the expected status : {status} and current status : {curr_status}")
+    # def wait_for_lp_status(self, status="STATUS_ACTIVE", live=True, wait=20):
+    #     now = time.time()
+    #     while now + wait > time.time():
+    #         lp = self.get_lps_by_market_reference(live=live)
+    #         assert len(lp) > 0, f"No LP for {self.market_id=} {self.ref=}"
+    #         curr_status = lp["status"]
+    #         logging.info(f"waiting for status : {status} and current status : {curr_status}")
+    #         if curr_status == status:
+    #             logging.info(f"found status : {curr_status}")
+    #             return
+    #         time.sleep(0.5)
+    #     raise AssertionError(f"Did not find the expected status : {status} and current status : {curr_status}")
 
     #  -------------------------- OLD LP ------------------------------
     #  This can all be removed and replaced with the above methods

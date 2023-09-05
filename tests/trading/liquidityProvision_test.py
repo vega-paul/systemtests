@@ -57,7 +57,7 @@ def test_liquidity_fee_factor_not_zero(opening_auction_future_market):
 
 @pytest.mark.liquidity
 @pytest.mark.full
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9271")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9271")
 def test_party_cancels_commitments_in_open_auction(proposer):
     """
     For a market that is in opening auction and LP has committed liquidity:
@@ -67,33 +67,33 @@ def test_party_cancels_commitments_in_open_auction(proposer):
     _market = governMod.Market(settings.context, proposer, sla_submit=False)
     _market.propose(proposer)
 
-    sla_trader = settings.context[settings.sla_party][0]
 
-    liquidity_provision1 = LiquidityProvider(market_id=_market.id, sla_provider=sla_trader, fee=0.3, commit_amount=1)
+    liquidity_provision1 = LiquidityProvider(market_id=_market.id, fee=0.3, commit_amount=1)
     liquidity_provision1.new_provision()
+    sla_party = liquidity_provision1.sla_provider
     lp_bond_acct_balance = accountsMod.get_balances(
-        [sla_trader], "Bond", asset=liquidity_provision1.asset_id, market=liquidity_provision1.market_id
+        [sla_party], "Bond", asset=liquidity_provision1.asset_id, market=liquidity_provision1.market_id
     )
     lp_gen_acct_balance = accountsMod.get_balances(
-        [sla_trader], "General", asset=liquidity_provision1.asset_id, market=liquidity_provision1.market_id
+        [sla_party], "General", asset=liquidity_provision1.asset_id, market=liquidity_provision1.market_id
     )
 
-    liquidity_provision1.cancel_provision()
+    liquidity_provision1.cancel_provision(confirm=True)
 
     # no fees incurred due to cancel
     post_cancel_lp_bond_acct_balance = accountsMod.get_balances(
-        [sla_trader], "Bond", asset=liquidity_provision1.asset_id, market=liquidity_provision1.market_id
+        [sla_party], "Bond", asset=liquidity_provision1.asset_id, market=liquidity_provision1.market_id
     )
     assert post_cancel_lp_bond_acct_balance == 0
     post_lp_gen_acct_balance = accountsMod.get_balances(
-        [sla_trader], "General", asset=liquidity_provision1.asset_id, market=liquidity_provision1.market_id
+        [sla_party], "General", asset=liquidity_provision1.asset_id, market=liquidity_provision1.market_id
     )
     assert post_lp_gen_acct_balance == lp_gen_acct_balance
 
-    liquidity_provision2 = LiquidityProvider(market_id=_market.id, sla_provider=sla_trader, fee=0.3, commit_amount=2)
+    liquidity_provision2 = LiquidityProvider(market_id=_market.id, sla_provider=sla_party, fee=0.3, commit_amount=2)
     liquidity_provision2.new_provision()
 
-    liquidity_provision3 = LiquidityProvider(market_id=_market.id, sla_provider=sla_trader, fee=0.3, commit_amount=3)
+    liquidity_provision3 = LiquidityProvider(market_id=_market.id, sla_provider=sla_party, fee=0.3, commit_amount=3)
     liquidity_provision3.new_provision(error_msg="liquidity provision already exists")
 
 
