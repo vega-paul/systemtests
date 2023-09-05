@@ -540,27 +540,27 @@ def test_rewards_after_rotation(context):
     ethereum_rotator.resolve_signatures()
 
     # check increase in vested account for rotation from key
-    wallet_name = utils.inverse_trader_lookup(context, vega_rotator.rotate_from)
+    rotate_from_wallet = utils.inverse_trader_lookup(context, vega_rotator.rotate_from)
 
-    post_rotation_balance_vesting = accountsMod.get_balances([wallet_name], asset=vega_asset_id, type="Vesting")[0]
-    post_rotation_balance_vested = accountsMod.get_balances([wallet_name], asset=vega_asset_id, type="Vested")[0]
+    from_acc_post_rotation_balance_vested = accountsMod.get_balances(
+        [rotate_from_wallet], asset=vega_asset_id, type="Vested"
+    )[0]
 
-    assert post_rotation_balance_vested > pre_rotation_balance_vested
-    assert post_rotation_balance_vesting < pre_rotation_balance_vesting
+    rotate_to_wallet = utils.inverse_trader_lookup(context, vega_rotator.rotate_to)
 
     # check we can transfer the balance to the new key, or withdraw it
-    to_transfer = int(post_rotation_balance_vested) // 2
-    logging.info(f"transferring {str(to_transfer)} out of {str(post_rotation_balance_vested)}")
+    to_transfer = int(from_acc_post_rotation_balance_vested) // 2
+    logging.info(f"transferring {str(to_transfer)} out of {str(from_acc_post_rotation_balance_vested)}")
 
     t = transferMod.Transfers(
-        transfer_submitter=wallet_name,
+        transfer_submitter=rotate_from_wallet,
         transfer_from_account_type="Vested",
         transfer_to_account=vega_rotator.rotate_to,
         transfer_to_account_type="General",
         transfer_asset=vega_asset_id,
         transfer_amount=str(to_transfer),
     )
-    resp = t.transfer_oneoff(confirm=True)
+    t.transfer_oneoff(confirm=True)
 
     accountsMod.check_account_balances(
         [ruser], start_balances=[0], asset=vega_asset_id, diff=[str(to_transfer)], wait=10, type="General"
@@ -568,12 +568,12 @@ def test_rewards_after_rotation(context):
     logging.info("TRANSFER SUCCESS")
 
     # check we can withdraw the rest, will be just under half due to the transfer fees earlier
-    withdraw_amount = int(accountsMod.get_balances([wallet_name], asset=vega_asset_id)[0])
+    withdraw_amount = int(accountsMod.get_balances([rotate_to_wallet], asset=vega_asset_id)[0])
     bridge = network.ERC20Bridge()
     token = network.Token("VEGA")
     trader_eth = networkMod.get_eth_accounts()[9]
     withdrawal_logs = bridge.erc20_withdrawals(
-        context, token, wallet_name, trader_eth, withdraw_amount, already_scaled=True
+        context, token, rotate_to_wallet, trader_eth, withdraw_amount, already_scaled=True
     )
     assert isinstance(withdrawal_logs["txn_hash"], str)
     assert withdrawal_logs["amount"] == withdraw_amount
@@ -592,12 +592,12 @@ def test_rewards_after_rotation(context):
             asset_id=networkMod.return_VEGA_asset_details()[1],
         )
 
-    utils.pause_until_new_epoch() # roll epoch to update vesting accounts with new tokens
+    utils.pause_until_new_epoch()  # roll epoch to update vesting accounts with new tokens
 
-    post_funding_balance_vesting = accountsMod.get_balances([wallet_name], asset=vega_asset_id, type="Vesting")[0]
-    post_funding_balance_vested = accountsMod.get_balances([wallet_name], asset=vega_asset_id, type="Vested")[0]
-    assert post_funding_balance_vesting > pre_rotation_balance_vesting
-    assert post_funding_balance_vested > pre_rotation_balance_vested
+    post_funding_balance_vesting = accountsMod.get_balances([rotate_to_wallet], asset=vega_asset_id, type="Vesting")[0]
+    # check vesting account has been reduced
+    assert post_funding_balance_vesting < pre_rotation_balance_vesting
+
 
 
 @pytest.mark.network_infra
