@@ -37,7 +37,9 @@ def test_increase_above_general(proposer):
     _market.propose(proposer)
 
     _market.default_market_lp.amend_provision(commit_amount=60000, error_msg="commitment submission not allowed")
-    _market.default_market_lp.get_lps_by_market(expected_count=1)  # check for 1 live LP
+    lp = _market.default_market_lp.get_lps_by_market(expected_count=1)  # check for 1 live LP
+    # check the lp commitment amount is still the initial value
+    assert lp[0]["node"]["commitmentAmount"] == "50000000000000000000000"
 
 
 @pytest.mark.liquidity
@@ -57,7 +59,6 @@ def test_liquidity_fee_factor_not_zero(opening_auction_future_market):
 
 @pytest.mark.liquidity
 @pytest.mark.full
-
 def test_party_cancels_commitments_in_open_auction(proposer):
     """
     For a market that is in opening auction and LP has committed liquidity:
@@ -89,7 +90,9 @@ def test_party_cancels_commitments_in_open_auction(proposer):
     liquidity_provision2 = LiquidityProvider(market_id=_market.id, fee=0.3, commit_amount=2)
     liquidity_provision2.new_provision()
 
-    liquidity_provision3 = LiquidityProvider(market_id=_market.id, fee=0.3, sla_provider=liquidity_provision2.sla_provider, commit_amount=3)
+    liquidity_provision3 = LiquidityProvider(
+        market_id=_market.id, fee=0.3, sla_provider=liquidity_provision2.sla_provider, commit_amount=3
+    )
     liquidity_provision3.new_provision(error_msg="liquidity provision already exists")
 
 
@@ -129,6 +132,7 @@ def test_max_fee_factor(traders):
 
     liq_prov.amend_provision(fee=0.6, error_msg="invalid liquidity provision fee")
 
+    # lp amends using max fee and keep existing commitment - they do not have sufficient collateral in the settlement asset
     liq_prov.amend_provision(fee=0.3, error_msg="commitment submission not allowed")
 
     liq_prov.amend_provision(fee=0.2, commit_amount=100_000)

@@ -2050,8 +2050,6 @@ def reset_market(
             raise
 
 
-
-
 def verify_event_field(event_order, expected, actual_val, lookup_dict=None):
     if expected is not None and event_order is not None:
         if lookup_dict:

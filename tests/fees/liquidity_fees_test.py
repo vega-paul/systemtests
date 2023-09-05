@@ -15,27 +15,6 @@ from modules.orderMod import ordersMod
 import settings
 
 
-def lp_provision_is_active(liq_provider_order=dict) -> bool:
-    try:
-        status = liq_provider_order[0]["node"]["status"]
-        return status == "STATUS_ACTIVE"
-    except:
-        return False
-
-
-def wait_for_lpo_status_active(liq_prov, timeout=10):
-    now = time.time()
-    while time.time() < now + timeout:
-        try:
-            order = liq_prov.get_lp_orders_by_market()
-            assert order["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_ACTIVE"
-            return
-        except:
-            time.sleep(1)
-            continue
-    raise AssertionError(f"LP oder is not active: {order}")
-
-
 @pytest.mark.full
 def test_share_and_score_visible_on_api(context, proposer):
     """
