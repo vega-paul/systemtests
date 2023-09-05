@@ -105,17 +105,17 @@ def test_change_min_lp_stake_quantum_multiple(market, proposer, traders):
 
     new_min_lp_stake = settlement_asset_quantum * new_min_lp_quantum_multiple
 
-    liq_prov1.wait_for_lp_status()
-    liq_prov2.wait_for_lp_status()
+    liq_prov1.wait_for_lp_state()
+    liq_prov2.wait_for_lp_state()
 
     # assign and provide liquidity commitments for each: insufficient(old acceptable value) and bare minimum
     new_commitments = [new_min_lp_stake - 1, new_min_lp_stake]
 
     liq_prov1.amend_provision(commit_amount=new_commitments[0], error_msg="commitment amount is too low")
-    liq_prov1.wait_for_lp_status()
+    liq_prov1.wait_for_lp_state()
 
     liq_prov2.amend_provision(commit_amount=new_commitments[1])
-    liq_prov2.wait_for_lp_status()
+    liq_prov2.wait_for_lp_state()
 
     LiquidityProvider(
         market_id=market.id,
@@ -129,7 +129,7 @@ def test_change_min_lp_stake_quantum_multiple(market, proposer, traders):
         market_id=market.id, sla_provider=lp4_trader, commit_amount=new_commitments[1], fee=0.005, already_scaled=True
     )
     liq_prov4.new_provision()
-    liq_prov4.wait_for_lp_status()
+    liq_prov4.wait_for_lp_state()
 
 
 def wait_from_timestep(timestep_start, interval_to_wait):
