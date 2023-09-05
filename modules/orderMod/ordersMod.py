@@ -1953,7 +1953,7 @@ def reset_market(
     recursive=False,
     asset_to_use="AssetID",
     cancel_lp=False,
-    submit_lp=False,
+    submit_lp=True,
 ):
     md = marketsTrading.get_market_data(marketId=market)
     current_state = md["marketTradingMode"]
@@ -1966,6 +1966,8 @@ def reset_market(
     if cancel_lp:
         LiquidityProvider(market_id=market).cancel_market_lps()
     if submit_lp:
+        # cancel all existing LPs first then create one
+        LiquidityProvider(market_id=market).cancel_market_lps()
         LiquidityProvider(market_id=market).submit_sla()
 
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
@@ -2046,6 +2048,8 @@ def reset_market(
             logging.info("!!!!!!!!!!!!Second attempt to reset market failed!")
             # We already failed once, we've been called again. raise the error!
             raise
+
+
 
 
 def verify_event_field(event_order, expected, actual_val, lookup_dict=None):

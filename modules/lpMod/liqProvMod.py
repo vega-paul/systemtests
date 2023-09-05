@@ -41,6 +41,7 @@ class LiquidityProvider:
         fee=0.3,
         ref=None,
         already_scaled=False,
+        force_new=False,
     ):
         self._api = apiMod.get_api()
         self.market_id = market_id
@@ -50,33 +51,30 @@ class LiquidityProvider:
         self.asset_id = asset_id
         self.sla_provider = sla_provider
         self.already_scaled = already_scaled
+        self.force_new = force_new
         self._new_prov_wallet_response = None
         self._amend_prov_wallet_response = None
         self._context = get_context()
         self._cancel_prov_wallet_response = None
 
+        # only one LP allowed per market by party
         if self.sla_provider is None:
             if self.asset_id is None:
                 self.asset_id = marketsTrading.get_market(marketId=self.market_id)["tradableInstrument"]["instrument"][
                     "future"
                 ]["settlementAsset"]
             asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
-            if settings.context.get(settings.sla_party, None) is None:
-                self.sla_provider = marketsTrading.traders(
-                    settings.context,
-                    count=1,
-                    deposit=True,
-                    update_balance=False,
-                    asset_to_deposit=asset_name,
-                    trader_type=settings.sla_party,
-                )[0]
-            else:
-                self.sla_provider = settings.context[settings.sla_party][0]
-                networkMod.top_up_asset_balance([self.sla_provider], asset=asset_name)
+            self.sla_provider = marketsTrading.traders(
+                settings.context,
+                count=1,
+                deposit=True,
+                asset_to_deposit=asset_name,
+                trader_type=settings.sla_party,
+                new_trader_set=True,
+            )[0]
 
         else:
             assert len(self.sla_provider) == 10, f"SLA provider needs to be a trader Id"
-
             utils.trader_lookup(self.sla_provider)
 
         # Keep assert commented until we migrate existing tests to use new SLA
@@ -151,7 +149,7 @@ class LiquidityProvider:
         request_template.reference = self.ref
         return request_template
 
-    def _get_lps(self, filter: LPOrdersFilter = LPOrdersFilter.MARKET, live=True, expected_count=0, max_wait=5):
+    def _get_lps(self, filter: LPOrdersFilter = LPOrdersFilter.MARKET, live=True, expected_count=None, max_wait=5):
         match filter:
             case LPOrdersFilter.TRADER_AND_MARKET:
                 request = trd_v2.ListLiquidityProvisionsRequest(
@@ -164,12 +162,13 @@ class LiquidityProvider:
 
         jsons = {}
         logged_found_less_expected = False
+        total_lps = 0
         start = time.time()
         while time.time() - start <= max_wait:
             response = self._api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             lps = jsons["liquidityProvisions"]["edges"]
-            if expected_count > 0:
+            if expected_count is not None:
                 total_lps = len(lps)
                 if total_lps == expected_count:
                     logging.info(f"Found expected number of LPs")
@@ -182,13 +181,10 @@ class LiquidityProvider:
                 else:
                     logging.info(f"Found more {total_lps} lp orders than expected {expected_count}!")
                     return lps
-            else:
-                if len(lps) == 0:
-                    time.sleep(0.2)
-                else:
-                    return lps
+            else:  # dont care how many we find just return them
+                return lps
 
-        if expected_count > 0:
+        if total_lps < expected_count:
             raise AssertionError(
                 f"Did not find expected LPs for market {self.market_id=} {self.sla_provider=} {self.ref=} {expected_count=}"
             )
@@ -337,7 +333,7 @@ class LiquidityProvider:
             ordersMod.cancel_traders_orders(settings.context, [lp_trader])
         return
 
-    def get_lps_by_market_trader(self, live=True, expected_count=0, max_wait=5):
+    def get_lps_by_market_trader(self, live=True, expected_count=None, max_wait=5):
         return self._get_lps(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
 
     def get_lps_by_market_reference(self, live=True, expected_count=0, max_wait=5):
