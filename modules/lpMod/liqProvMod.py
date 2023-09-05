@@ -9,9 +9,7 @@ from modules import exceptionHandler
 
 import settings
 from modules.apiMod import apiMod
-from decorators import timefunc
 from modules.assetsMod import astsMod
-from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from data_node.api.v2 import trading_data_pb2 as trd_v2
@@ -670,7 +668,7 @@ class LiquidityProvider:
     ):
         bshp = self.LiqProOrderShapes(buyshape, market=marketId)
         sshp = self.LiqProOrderShapes(sellshape, market=marketId)
-        asset = get_product(marketId)["settlementAsset"]["settlementAsset"]
+        asset = marketsTrading.get_product(marketId)["settlementAsset"]["settlementAsset"]
         commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
         return self.LiqProvisionAmendment(
             context,
