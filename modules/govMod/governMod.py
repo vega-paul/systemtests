@@ -681,7 +681,6 @@ class UpdateMarket(Proposal):
         insurance_pool_fraction=None,
         sla_price_range=None,
         sla_commitment_min_time_fraction=None,
-        sla_providers_fee_calculation_time_step=None,
         sla_performance_hysteresis_epochs=None,
         sla_competition_factor=None,
         data_sources=None,
@@ -721,13 +720,6 @@ class UpdateMarket(Proposal):
         else:
             self.sla_commitment_min_time_fraction = self.curr_market_details["liquiditySlaParams"][
                 "commitmentMinTimeFraction"
-            ]
-
-        if sla_providers_fee_calculation_time_step is not None:
-            self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
-        else:
-            self.sla_providers_fee_calculation_time_step = self.curr_market_details["liquiditySlaParams"][
-                "providersFeeCalculationTimeStep"
             ]
 
         if sla_performance_hysteresis_epochs is not None:
@@ -890,7 +882,6 @@ class UpdateMarket(Proposal):
                         liquidity_sla_parameters=mrkt.LiquiditySLAParameters(
                             price_range=str(self.sla_price_range),
                             commitment_min_time_fraction=str(self.sla_commitment_min_time_fraction),
-                            providers_fee_calculation_time_step=int(self.sla_providers_fee_calculation_time_step),
                             performance_hysteresis_epochs=int(self.sla_performance_hysteresis_epochs),
                             sla_competition_factor=self.sla_competition_factor,
                         ),
@@ -1552,7 +1543,6 @@ class Market(Proposal):
         sla_fee=0.3,
         sla_commitment=None,
         sla_commitment_min_time_fraction=0,
-        sla_providers_fee_calculation_time_step=1,
         sla_performance_hysteresis_epochs=1,  # issue with setting to 0
         sla_competition_factor="1",
     ):
@@ -1581,7 +1571,6 @@ class Market(Proposal):
         self.sla_price_range = sla_price_range
         self.sla_fee = sla_fee
         self.sla_commitment_min_time_fraction = sla_commitment_min_time_fraction
-        self.sla_providers_fee_calculation_time_step = sla_providers_fee_calculation_time_step
         self.sla_performance_hysteresis_epochs = sla_performance_hysteresis_epochs
         self.sla_competition_factor = sla_competition_factor
         self.perp = None
@@ -1755,7 +1744,6 @@ class Market(Proposal):
                         liquidity_sla_parameters=mrkt.LiquiditySLAParameters(
                             price_range=str(self.sla_price_range),
                             commitment_min_time_fraction=str(self.sla_commitment_min_time_fraction),
-                            providers_fee_calculation_time_step=self.sla_providers_fee_calculation_time_step,
                             performance_hysteresis_epochs=self.sla_performance_hysteresis_epochs,
                             sla_competition_factor=self.sla_competition_factor,
                         ),
@@ -2549,6 +2537,9 @@ def create_perpetual_product(f_asset, ins_quote):
     # TODO needs to be configurable somehow if a test needs non-defaults
     data_sources = oracleMod.DataSource().default_perpetual()
 
+    # and a default price for the data source
+    data_sources.eth_send_settlement_data(price=1000)
+
     binding_spec = mrkt.DataSourceSpecToPerpetualBinding(
         settlement_data_property=data_sources.settle_key_name,
         settlement_schedule_property=data_sources.term_key_name,
@@ -3072,7 +3063,6 @@ def market(
     proposal_exception_expected=None,
     data_sources=None,
     return_proposal_object=False,
-    sla_providers_fee_calculation_time_step=1,
 ):
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"
@@ -3111,7 +3101,6 @@ def market(
             price_mon_triggers=price_mon_triggers,
             data_sources=data_sources,
             sla_submit=submit_lp,
-            sla_providers_fee_calculation_time_step=sla_providers_fee_calculation_time_step,
         )
         _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
         assert (
