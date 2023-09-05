@@ -2537,6 +2537,9 @@ def create_perpetual_product(f_asset, ins_quote):
     # TODO needs to be configurable somehow if a test needs non-defaults
     data_sources = oracleMod.DataSource().default_perpetual()
 
+    # and a default price for the data source
+    data_sources.eth_send_settlement_data(price=1000)
+
     binding_spec = mrkt.DataSourceSpecToPerpetualBinding(
         settlement_data_property=data_sources.settle_key_name,
         settlement_schedule_property=data_sources.term_key_name,
