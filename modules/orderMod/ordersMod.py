@@ -1953,7 +1953,7 @@ def reset_market(
     recursive=False,
     asset_to_use="AssetID",
     cancel_lp=False,
-    submit_lp=False,
+    submit_lp=True,
 ):
     md = marketsTrading.get_market_data(marketId=market)
     current_state = md["marketTradingMode"]
@@ -1966,7 +1966,7 @@ def reset_market(
     if cancel_lp:
         LiquidityProvider(market_id=market).cancel_market_lps()
     if submit_lp:
-        # cancel all existing LPs first then create one
+        # cancel all existing LPs first then create one - reusing 1st LP provider
         LiquidityProvider(market_id=market).cancel_market_lps()
         LiquidityProvider(market_id=market).submit_sla()
 

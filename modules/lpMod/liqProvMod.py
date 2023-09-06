@@ -57,17 +57,8 @@ class LiquidityProvider:
         self._cancel_prov_wallet_response = None
         self.asset_id = marketsTrading.get_product(self.market_id)["settlementAsset"]
 
-        # only one LP allowed per market by party
-        if self.sla_provider is None:
-            asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
-            self.sla_provider = marketsTrading.traders(
-                settings.context,
-                count=1,
-                deposit=True,
-                asset_to_deposit=asset_name,
-                trader_type=settings.sla_party,
-                new_trader_set=True,
-            )[0]
+        if commit_amount is None:
+            commit_amount = settings.sla_default_commitment
 
         if already_scaled:
             self.commit_amount = commit_amount
@@ -139,7 +130,7 @@ class LiquidityProvider:
         request_template.reference = self.ref
         return request_template
 
-    def _get_lps(self, filter: LPOrdersFilter = LPOrdersFilter.MARKET, live=True, expected_count=0, max_wait=5):
+    def _get_lps(self, filter: LPOrdersFilter = LPOrdersFilter.MARKET, live=True, expected_count=None, max_wait=5):
         match filter:
             case LPOrdersFilter.TRADER_AND_MARKET:
                 request = trd_v2.ListLiquidityProvisionsRequest(
@@ -157,7 +148,7 @@ class LiquidityProvider:
             response = self._api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             lps = jsons["liquidityProvisions"]["edges"]
-            if expected_count > 0:
+            if expected_count is not None:
                 total_lps = len(lps)
                 if total_lps == expected_count:
                     logging.info(f"Found expected number of LPs")
@@ -171,10 +162,8 @@ class LiquidityProvider:
                     logging.info(f"Found more {total_lps} lp orders than expected {expected_count}!")
                     return lps
             else:
-                if len(lps) == 0:
-                    time.sleep(0.2)
-                else:
-                    return lps
+                # just return what we find
+                return lps
 
         if expected_count > 0:
             raise AssertionError(
@@ -262,6 +251,38 @@ class LiquidityProvider:
         return self._grpc_get_fee_share(trader=True, marketId=False)
 
     def new_provision(self, error_msg=None):
+        asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
+
+        # Determine provider to submit the trx  - if nothing supplied then reuse 1st active LP provider
+        if self.sla_provider is None:
+            # do we have an existing LP(s) for this market
+            market_lps = self.get_lps_by_market(expected_count=None, live=False)
+
+            if len(market_lps) == 0:
+                self.sla_provider = marketsTrading.traders(
+                    settings.context,
+                    count=1,
+                    deposit=True,
+                    asset_to_deposit=asset_name,
+                    trader_type=settings.sla_party,
+                    new_trader_set=True,
+                )[0]
+            else:
+                if len(market_lps) == 1:
+                    json_lps = json.loads(market_lps)
+                    lp_party = json_lps["liquidityProvision"]["partyId"]
+                else:
+                    lps_ascending = sorted(market_lps, key=lambda d: d["node"]["updatedAt"])[
+                        0
+                    ]  # may need to sort ascending by created ts
+                    lp = lps_ascending["node"]
+                    lp_party = lp["partyId"]
+                    logging.info(
+                        f"Multiple LPs exist for this market - using earliest updated LP record to find provider"
+                    )
+                self.sla_provider = utils.inverse_trader_lookup(self._context, lp_party)
+                networkMod.top_up_asset_balance([self.sla_provider], asset=asset_name)
+
         request_template = cmd.LiquidityProvisionSubmission()
         request = self._build_request(request_template)
         logging.info(
@@ -321,17 +342,19 @@ class LiquidityProvider:
             ordersMod.cancel_traders_orders(settings.context, [lp_trader])
         return
 
-    def get_lps_by_market_trader(self, live=True, expected_count=0, max_wait=5):
+    def get_lps_by_market_trader(self, live=True, expected_count=None, max_wait=5):
         return self._get_lps(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
 
-    def get_lps_by_market_reference(self, live=True, expected_count=0, max_wait=5):
+    def get_lps_by_market_reference(self, live=True, expected_count=None, max_wait=5):
         lps = self._get_lps(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait)
         try:
             return lps[0]["node"]
-        except KeyError or IndexError:
+        except IndexError:
+            return []
+        except KeyError:
             return []
 
-    def get_lps_by_market(self, live=True, expected_count=0, max_wait=5):
+    def get_lps_by_market(self, live=True, expected_count=None, max_wait=5):
         return self._get_lps(LPOrdersFilter.MARKET, live, expected_count, max_wait)
 
     def wait_for_lp_state(self, live=True, expected_count=1, max_wait=10, state_reqd="STATUS_ACTIVE"):
@@ -357,6 +380,7 @@ class LiquidityProvider:
         logging.info(f"[{type(self).__name__.upper()}] SLA setup...")
 
         self.new_provision(error_msg)
+
         if error_msg is not None:
             assert self.get_lps_by_market_reference()["status"] == "STATUS_ACTIVE"
 
@@ -605,7 +629,7 @@ class LiquidityProvider:
         bshp = self.LiqProOrderShapes(buyshape, market=marketId)
         sshp = self.LiqProOrderShapes(sellshape, market=marketId)
         if not already_scaled:
-            asset = get_product(marketId)["settlementAsset"]
+            asset = marketsTrading.get_product(marketId)["settlementAsset"]
             commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
         else:
             commitment_prec = commitment
