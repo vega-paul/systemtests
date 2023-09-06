@@ -45,7 +45,7 @@ EOT
       cmd = "supervisord"
       args = [
         "-n",
-        "-c", "/supervisor.conf"
+        "-c", "/supervisord.conf"
       ]
       static_port {
         value  =  8545
