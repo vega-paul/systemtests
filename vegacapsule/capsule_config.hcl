@@ -44,7 +44,7 @@ EOT
       image = "vegaprotocol/ganache:special"
       cmd = "sleep"
       args = [
-        "180"
+        "360"
       ]
       static_port {
         value  =  8545
