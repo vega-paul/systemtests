@@ -521,7 +521,7 @@ def test_rewards_after_rotation(context):
     ruser = utils.inverse_trader_lookup(context, node_pk)
 
     # establish starting vested account bals
-    utils.pause_until_new_epoch(no_epochs=1)
+
     pre_rotation_balance_vesting = accountsMod.get_balances([ruser], asset=vega_asset_id, type="Vesting")[0]
     pre_rotation_balance_vested = accountsMod.get_balances([ruser], asset=vega_asset_id, type="Vested")[0]
     logging.info(f"PRE ROTATION BALANCE: {pre_rotation_balance_vesting=} {pre_rotation_balance_vested=}")
@@ -591,8 +591,6 @@ def test_rewards_after_rotation(context):
             reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
             asset_id=networkMod.return_VEGA_asset_details()[1],
         )
-
-    utils.pause_until_new_epoch()  # roll epoch to update vesting accounts with new tokens
 
     post_funding_balance_vesting = accountsMod.get_balances([rotate_to_wallet], asset=vega_asset_id, type="Vesting")[0]
     # check vesting account has been reduced
