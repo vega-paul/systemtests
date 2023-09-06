@@ -697,14 +697,6 @@ accTypeDict = {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_LIQUIDITY_FEES_BONUS_DISTRIBUTION,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_LIQUIDITY_FEES_BONUS_DISTRIBUTION),
     },
-    "Vesting": {
-        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_VESTING_REWARDS,
-        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_VESTING_REWARDS),
-    },
-    "Vested": {
-        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_VESTED_REWARDS,
-        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_VESTED_REWARDS),
-    },
 }
 
 txferTypeDict = {
