@@ -44,23 +44,21 @@ class LiquidityProvider:
     ):
         self._api = apiMod.get_api()
         self.market_id = market_id
-        self.commit_amount = commit_amount
+        self.asset_id = asset_id
+
         self.fee = str(fee)
         self.ref = ref
-        self.asset_id = asset_id
+
         self.sla_provider = sla_provider
         self.already_scaled = already_scaled
         self._new_prov_wallet_response = None
         self._amend_prov_wallet_response = None
         self._context = get_context()
         self._cancel_prov_wallet_response = None
+        self.asset_id = marketsTrading.get_product(self.market_id)["settlementAsset"]
 
         # only one LP allowed per market by party
         if self.sla_provider is None:
-            if self.asset_id is None:
-                self.asset_id = marketsTrading.get_market(marketId=self.market_id)["tradableInstrument"]["instrument"][
-                    "future"
-                ]["settlementAsset"]
             asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
             self.sla_provider = marketsTrading.traders(
                 settings.context,
@@ -70,6 +68,12 @@ class LiquidityProvider:
                 trader_type=settings.sla_party,
                 new_trader_set=True,
             )[0]
+
+        if already_scaled:
+            self.commit_amount = commit_amount
+        else:
+            self.raw_commit_amount = commit_amount
+            self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.raw_commit_amount)
 
         # Keep assert commented until we migrate existing tests to use new SLA
         # assert self.marketId is not None
@@ -127,14 +131,6 @@ class LiquidityProvider:
     def _build_request(self, request_template):
         assert self.market_id is not None
         request_template.market_id = self.market_id
-        if self.asset_id is None:
-            market_details = marketsTrading.get_market(marketId=self.market_id)
-            self.asset_id = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
-        if self.commit_amount is None:
-            self.commit_amount = settings.sla_default_commitment
-        self.raw_commit_amount = self.commit_amount
-        if not self.already_scaled:
-            self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.raw_commit_amount)
         request_template.commitment_amount = str(self.commit_amount)
         request_template.fee = self.fee
 
@@ -609,8 +605,7 @@ class LiquidityProvider:
         bshp = self.LiqProOrderShapes(buyshape, market=marketId)
         sshp = self.LiqProOrderShapes(sellshape, market=marketId)
         if not already_scaled:
-            market_details = marketsTrading.get_market(marketId=marketId)
-            asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+            asset = get_product(marketId)["settlementAsset"]
             commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
         else:
             commitment_prec = commitment
@@ -643,8 +638,7 @@ class LiquidityProvider:
     ):
         bshp = self.LiqProOrderShapes(buyshape, market=marketId)
         sshp = self.LiqProOrderShapes(sellshape, market=marketId)
-        market_details = marketsTrading.get_market(marketId=marketId)
-        asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+        asset = get_product(marketId)["settlementAsset"]["settlementAsset"]
         commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
         return self.LiqProvisionAmendment(
             context,
