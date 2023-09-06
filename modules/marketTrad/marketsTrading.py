@@ -2101,6 +2101,14 @@ def get_market_cumulative_trade_volume(market_id):
     market_cumulative_trade_volume = market_cumulative_trade_volume * settlement_asset_quantum
     return market_cumulative_trade_volume
 
+def get_product(market_id):
+    market_details = get_market(marketId=market_id)
+    instrument = market_details["tradableInstrument"]["instrument"]
+    if instrument.get("future"):
+        return instrument["future"]
+    if instrument.get("perpetual"):
+        return instrument["perpetual"]
+    assert False, f"unknown product types: {instrument}"
 
 def get_product(market_id):
     market_details = get_market(marketId=market_id)

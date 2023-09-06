@@ -64,6 +64,12 @@ class LiquidityProvider:
             self.raw_commit_amount = commit_amount
             self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.raw_commit_amount)
 
+        if already_scaled:
+            self.commit_amount = commit_amount
+        else:
+            self.raw_commit_amount = commit_amount
+            self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.raw_commit_amount)
+
         # Keep assert commented until we migrate existing tests to use new SLA
         # assert self.marketId is not None
         # assert self.trader is not None

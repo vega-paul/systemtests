@@ -2437,23 +2437,6 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
     return market, insurance_pool_bal
 
 
-def wait_for_all_lp_status(context, market, status="STATUS_STOPPED", timeout=10):
-    """
-    Iterate over LP orders in market and ensure all match expected status
-    """
-    now = time.time()
-    while now + timeout > time.time():
-        found_diff_status = False
-        all_lp_for_market = liq_prov.GetLiqProvOrders(context, marketId=market)
-        for node in all_lp_for_market.get("liquidityProvisions").get("edges"):
-            if node.get("node").get("status") != status:
-                found_diff_status = True
-                break
-        if not found_diff_status:
-            # all match so lets return
-            return
-    raise AssertionError(f"Unable to confirm LP orders are all at {status=} {market=}")
-
 
 def assert_iceberg_order_fields(iceberg_order=None):
     assert int(iceberg_order["icebergOrder"].get("peakSize")) > 0, f"Iceberg order peakSize field not found"
