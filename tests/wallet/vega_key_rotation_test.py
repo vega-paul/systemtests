@@ -495,7 +495,7 @@ def test_rewards_after_rotation(context):
     rewardMod.setup_rewards_trader()
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
     # we want rewards to exist in the original keys account so that we can check we can transfer them after the rotation
-    rewardMod.fund_global_reward_account(context=context, token_amount=5)
+    rewardMod.fund_global_reward_account(context=context, token_amount=1)
     epoch_seq = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
     for n in networkMod.get_node_details():
@@ -506,9 +506,9 @@ def test_rewards_after_rotation(context):
             reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
             asset_id=vega_asset_id,
         )
-    # if there's something left ensure crumbs from reward pool are paid out
+    # if theres something left ensure crumbs from reward pool are paid out
     reward_pool = rewardMod.get_api_asset_reward_pool(asset_id=vega_asset_id)
-    utils.pause_until_new_epoch()
+    utils.pause_until_new_epoch(no_epochs=1)
     assert (
         reward_pool == 0 or reward_pool == 1
     ), f"cannot complete test reward pool is not empty or static, need static account balances over rotation"
@@ -519,12 +519,8 @@ def test_rewards_after_rotation(context):
     node_pk = networkMod.get_node_details(node=node_id)["pubKey"]
 
     ruser = utils.inverse_trader_lookup(context, node_pk)
-
-    # establish starting vested account bals
-    utils.pause_until_new_epoch(no_epochs=1)
-    pre_rotation_balance_vesting = accountsMod.get_balances([ruser], asset=vega_asset_id, type="Vesting")[0]
-    pre_rotation_balance_vested = accountsMod.get_balances([ruser], asset=vega_asset_id, type="Vested")[0]
-    logging.info(f"PRE ROTATION BALANCE: {pre_rotation_balance_vesting=} {pre_rotation_balance_vested=}")
+    pre_rotation_balance = accountsMod.get_balances([ruser], asset=vega_asset_id)[0]
+    logging.info(f"PRE ROTATION BALANCE: {pre_rotation_balance}")
 
     logging.info("starting test -- rotating both ethereum and vega keys")
     vega_rotator = walletsMod.VegaKeyRotator(network_node)
@@ -539,31 +535,24 @@ def test_rewards_after_rotation(context):
     vega_rotator.resolve_delegations()
     ethereum_rotator.resolve_signatures()
 
-    # check increase in vested account for rotation from key
+    # check balance of the old key is still the same
     wallet_name = utils.inverse_trader_lookup(context, vega_rotator.rotate_from)
-
-    post_rotation_balance_vesting = accountsMod.get_balances([wallet_name], asset=vega_asset_id, type="Vesting")[0]
-    post_rotation_balance_vested = accountsMod.get_balances([wallet_name], asset=vega_asset_id, type="Vested")[0]
-
-    assert post_rotation_balance_vested > pre_rotation_balance_vested
-    assert post_rotation_balance_vesting < pre_rotation_balance_vesting
+    assert pre_rotation_balance == accountsMod.get_balances([wallet_name], asset=vega_asset_id)[0]
 
     # check we can transfer the balance to the new key, or withdraw it
-    to_transfer = int(post_rotation_balance_vested) // 2
-    logging.info(f"transferring {str(to_transfer)} out of {str(post_rotation_balance_vested)}")
+    to_transfer = int(pre_rotation_balance) // 2
+    logging.info(f"transfering {str(to_transfer)} out of {str(pre_rotation_balance)}")
 
     t = transferMod.Transfers(
         transfer_submitter=wallet_name,
-        transfer_from_account_type="Vested",
         transfer_to_account=vega_rotator.rotate_to,
         transfer_to_account_type="General",
         transfer_asset=vega_asset_id,
         transfer_amount=str(to_transfer),
     )
-    resp = t.transfer_oneoff(confirm=True)
-
+    resp = t.transfer_oneoff()
     accountsMod.check_account_balances(
-        [ruser], start_balances=[0], asset=vega_asset_id, diff=[str(to_transfer)], wait=10, type="General"
+        [ruser], start_balances=[0], asset=vega_asset_id, diff=[str(to_transfer)], wait=10
     )
     logging.info("TRANSFER SUCCESS")
 
@@ -591,13 +580,6 @@ def test_rewards_after_rotation(context):
             reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
             asset_id=networkMod.return_VEGA_asset_details()[1],
         )
-
-    utils.pause_until_new_epoch()  # roll epoch to update vesting accounts with new tokens
-
-    post_funding_balance_vesting = accountsMod.get_balances([wallet_name], asset=vega_asset_id, type="Vesting")[0]
-    post_funding_balance_vested = accountsMod.get_balances([wallet_name], asset=vega_asset_id, type="Vested")[0]
-    assert post_funding_balance_vesting > pre_rotation_balance_vesting
-    assert post_funding_balance_vested > pre_rotation_balance_vested
 
 
 @pytest.mark.network_infra
