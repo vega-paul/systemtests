@@ -1864,7 +1864,7 @@ def test_check_market_data_lp(context, proposer):
             continue
         logging.info(f"Comparing market state before and after")
         assert (
-                value == post_sla_refresh[key]
+            value == post_sla_refresh[key]
         ), f"Market state for {key} does not match. {value} not equal to {post_sla_refresh[key]}"
 
     # continuous trading
@@ -1879,7 +1879,7 @@ def test_check_market_data_lp(context, proposer):
             continue
         logging.info(f"Comparing market state before and after")
         assert (
-                value == post_sla_refresh[key]
+            value == post_sla_refresh[key]
         ), f"Market state for {key} does not match. {value} not equal to {post_sla_refresh[key]}"
 
     # termination
@@ -1896,7 +1896,7 @@ def test_check_market_data_lp(context, proposer):
             continue
         logging.info(f"Comparing market state before and after")
         assert (
-                value == post_sla_refresh[key]
+            value == post_sla_refresh[key]
         ), f"Market state for {key} does not match. {value} not equal to {post_sla_refresh[key]}"
 
     # settlement
@@ -1912,5 +1912,5 @@ def test_check_market_data_lp(context, proposer):
             continue
         logging.info(f"Comparing market state before and after")
         assert (
-                value == post_sla_refresh[key]
+            value == post_sla_refresh[key]
         ), f"Market state for {key} does not match. {value} not equal to {post_sla_refresh[key]}"
