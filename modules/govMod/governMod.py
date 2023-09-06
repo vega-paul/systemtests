@@ -1707,7 +1707,7 @@ class Market(Proposal):
                     commitment_amount = (
                         self.sla_commitment if self.sla_commitment is not None else settings.sla_default_commitment
                     )
-                    self.submit_sla(commitment_amount, self.sla_fee)
+                    self.submit_sla(commitment_amount=commitment_amount, sla_fee=self.sla_fee)
 
     def generate_submission(self):
         successor = None
@@ -1756,7 +1756,12 @@ class Market(Proposal):
             ),
         )
 
-    def submit_sla(self, commitment_amount=None, sla_fee=None):
+    def submit_sla(
+        self,
+        commitment_amount=None,
+        sla_fee=None,
+        submit_orders=True,
+    ):
         # take class attributes if not supplied
         if commitment_amount is None:
             commitment_amount = self.sla_commitment
@@ -1771,7 +1776,7 @@ class Market(Proposal):
             fee=sla_fee,
         )
 
-        self.default_market_lp.submit_sla()
+        self.default_market_lp.submit_sla(submit_orders=submit_orders)
 
 
 # Rename this later once we rename Market(Proposal) into MarketProposal(Propsal)
