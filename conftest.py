@@ -66,82 +66,27 @@ def pytest_runtest_makereport(item, call):
         logging.info(f"stderr {rep.failed}")
         item.failed = rep.failed
         logging.info(f"Checking for network errors.")
-        errors = check_for_network_errors()
-        for i in range(len(errors)):
-            rep.longrepr.addsection(f"STACK FOUND IN VEGA LOGS. STACK {i+1} of {len(errors)}", errors[i])
-        info = check_for_slow_block_times()
-        if info:
-            rep.longrepr.addsection(
-                f"ONE OR MORE SLOW BLOCKS DETECTED DURING THIS TEST. IT **MIGHT** BE RELATED TO YOUR FAILURE. PLEASE DON'T BLAME IT WITHOUT FURTHER EVIDENCE. BLOCK TIMES FOLLOW BELOW FOR CONVENIENCE. (NOTE, THESE ARE CALCULATED BASED ON VEGATIME, WHICH IS WHEN VEGA THINKS IT CREATED THE BLOCK, NOT WHEN TENDERMINT COMMITTED IT.",
-                info,
-            )
 
-
-def check_for_slow_block_times():
-    try:
-        err_strings = []
-        # Generate a list of blocks and times from the test so that we can calculate gaps.
-        block_info, err_msg = _get_block_and_time_dict()
-        # Sometimes we'll fail to retrieve some block times due to checkpoints or other reasons. Make a note if so.
-        if err_msg:
-            err_strings.append(err_msg)
-
-        if len(block_info) == 0:
-            err_strings.append("Error checking for slow blocks: No block info found")
-            return "\n".join(err_strings)
-
-        # Add in the gaps
-        this_block_timestamp = utils.vega_time_to_timestamp(block_info[0]["date"])
-        next_block_timestamp = None
-        for i in range(len(block_info)):
-            if i >= len(block_info) - 1:
-                # Behave For last block, add nothing.
-                block_info[i]["gap"] = "NA - (Stopped looking here)"
-                break
-            next_block_timestamp = utils.vega_time_to_timestamp(block_info[i + 1]["date"])
-            block_info[i]["gap"] = next_block_timestamp - this_block_timestamp
-            this_block_timestamp = next_block_timestamp
-
-        # Calculate if any have high diff. Ignore last block, which doesn't have a gap.
-        max_block_time = max([b["gap"] for b in block_info[:-1]])
-        slow_blocks = max_block_time > SLOW_BLOCK_LIMIT
-        if slow_blocks:
-            err_strings.append(f"Longest measured block time: {max_block_time}")
-            err_strings.extend([f"{d['block_number']}: {d['date']} ({d['gap']} secs)" for d in block_info])
-            return "\n".join(err_strings)
-    except:
-        logging.exception(
-            f"Unable to detect slow block times due to exception. Recording exception in failure message instead"
-        )
-        tb_string = "\n".join(traceback.format_exception(*sys.exc_info()))
-        return f"Failed while checking for slow block times. Exception met was:\n{tb_string}"
-
-
-def _get_block_and_time_dict():
-    block_info = []
-    # Get all blocks for the current test
-    block_events = utils.scan_events(
-        busEventTypeDict.get("BeginBlock")["Name"],
-        tmout=time.time() + 0.1,
-    )
-    err_message = None
-    for block in block_events:
-        block_dict = eval(block)  # Safely convert string to dictionary
-        block_number = block_dict["beginBlock"]["height"]
         try:
-            date = utils.get_vegatime_for_block_event(block)
-            block_info.append({"block_number": block_number, "date": date})
-        except AssertionError as e:
-            if f"height {block_number} must be less than or equal to the current blockchain height" in str(e):
-                logging.info(
-                    f"Skipping block {block_number} which could not be found. Believe this is due to checkpoint restart."
+            errors = check_for_network_errors()
+            for i in range(len(errors)):
+                rep.longrepr.addsection(f"ERROR FOUND WITH NETWORK. ERROR {i+1} of {len(errors)}", errors[i])
+
+            # see which block the test started in
+            context = get_context()
+            st_block = context.get("current_test_start_block")
+            info = utils.check_for_slow_block_times(st_block)
+            if info:
+                rep.longrepr.addsection(
+                    f"ONE OR MORE SLOW BLOCKS DETECTED DURING THIS TEST. IT **MIGHT** BE RELATED TO YOUR FAILURE. PLEASE DON'T BLAME IT WITHOUT FURTHER EVIDENCE. BLOCK TIMES FOLLOW BELOW FOR CONVENIENCE. (NOTE, THESE ARE CALCULATED BASED ON VEGATIME, WHICH IS WHEN VEGA THINKS IT CREATED THE BLOCK, NOT WHEN TENDERMINT COMMITTED IT.",
+                    info,
                 )
-            else:
-                logging.exception(f"Error getting blocktime for {block_number}!")
-            if not err_message:
-                err_message = f"Error retrieving some block times! Check logs. If there was a checkpoint restart, this is expected. TODO: Fix by calculating from old events!"
-            continue
-    return block_info, err_message
+        except Exception as e:
+            logging.exception(
+                f"Error detecting network conditions during test fail! Swallowing so that we can still raise the original error."
+            )
+            rep.longrepr.addsection(f"Error detecting network errors during test fail! See logs for details.", str(e))
+            return
 
 
 def check_for_network_errors():
@@ -167,8 +112,16 @@ def check_for_network_errors():
         logging.error(f"Vegacapsule reports no network nodes found! Is the network completely dead?")
         return [f"Vegacapsule reports no network nodes found! Is the network completely dead?"]
     # Check which nodes still appear to be producing blocks
-    block_heights = [(node, int(node.statistics(as_json=True)["blockHeight"])) for node in nodes]
-    current_block = max([h for n, h in block_heights])
+    block_height_dict = [(node.get_name(), int(node.statistics(as_json=True)["blockHeight"])) for node in nodes]
+    block_heights = [h for n, h in block_height_dict]
+    current_block = max(block_heights)
+
+    # If any nodes are more than 3 blocks behind, let's notify, since that's arguably bad.
+    if max(block_heights) - min(block_heights) > 3:
+        err_msg = f"Block height disparity detected! Block heights: {block_height_dict}"
+        logging.info(err_msg)
+        errors.append(err_msg)
+
     timeout = time.time() + 10
     while time.time() < timeout:
         if len(nodes) == 0:
@@ -206,25 +159,69 @@ def check_for_network_errors():
     # Look for errors in the logs to add.
     for node in problem_nodes:
         errors.extend(find_stack_traces_in_node_logs(node))
+    errors.extend(find_stack_traces_in_wallet())
     return errors
 
 
 def find_stack_traces_in_node_logs(node):
     """Looks for stack traces in the network logs"""
-
     logs_dir = str(pathlib.Path(NETWORK_HOME_PATH, "logs"))
-    files = glob.glob(str(pathlib.Path(logs_dir, node.get_name())) + ("/*"))
-    stack_traces = []
+    path = pathlib.Path(logs_dir, node.get_name())
+    assert path.exists()
+    return find_stack_trace_in_dir(str(path))
+
+
+def find_stack_traces_in_wallet():
+    logs_dir = str(pathlib.Path(NETWORK_HOME_PATH, "logs"))
+    path = pathlib.Path(logs_dir, "testnet-vegawallet")
+    assert path.exists()
+    return find_stack_trace_in_dir(str(path))
+
+
+def find_stack_trace_in_dir(path: str) -> list[str]:
+    """
+    Takes a string path and looks for panics in all files in that directory.
+    """
+    files = glob.glob(path + "/*")
+    stack_traces: list[str] = []
 
     for file in files:
         with open(file, "r") as f:
             file_contents = f.read()
-            stack_lines = [l for l in file_contents.split("\n") if "panic" in l]
-            stack_traces.extend(stack_lines)
-    # Replace weird newlines
-    stack_traces = [s.replace("\\n\\t", "\n") for s in stack_traces]
+            file_stack_traces = retrieve_full_stacktraces(file_contents.split("\n"))
+            file_stack_traces = [f"Trace from file: {file}\n" + t for t in file_stack_traces]
+            stack_traces.extend(file_stack_traces)
 
     return stack_traces
+
+
+def retrieve_full_stacktraces(lines: list[str]) -> list[str]:
+    stack_traces: list[str] = []
+
+    stacktrace_number = -1
+    currently_cumulating_stack_trace = False
+
+    for line in lines:
+        # If we have a date while we were cumulating a stack trace, it means we hit
+        # another log line. Therefore, we end the accumulation.
+        if currently_cumulating_stack_trace and line_starts_with_date(line):
+            currently_cumulating_stack_trace = False
+
+        contains_panic = "panic" in line
+        if not currently_cumulating_stack_trace and contains_panic:
+            stacktrace_number += 1
+            currently_cumulating_stack_trace = True
+            stack_traces.append("")
+
+        if currently_cumulating_stack_trace:
+            stack_traces[stacktrace_number] += "\n" + line
+
+    return stack_traces
+
+
+def line_starts_with_date(text):
+    match = re.search(r"^(\d{4}[/-]\d{2}[/-]\d{2}[T\W]\d{2}:\d{2}:\d{2})\b", text)
+    return match is not None
 
 
 def clean_eventscanner_dir():
@@ -488,6 +485,7 @@ def all_test_setup_teardown(request, context, report_acs):
         context["use_wallet_v1"] = True
 
     context["current_test_name"] = request.node.name[:90]
+    context["current_test_start_block"] = function_start_block
 
     yield
     test_start_time = time.time()

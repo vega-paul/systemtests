@@ -894,10 +894,14 @@ def check_market_events_for_trading_mode(marketId, trading_mode):
 
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_opening_auction_opens(context):
+def test_opening_auction_opens(context, proposer):
     """
-    0026-AUCT-009
-    A market which has been validated, is past its enactment time and has sufficient traders/liquidity
+    0026-AUCT-017
+    A market with default trading mode "continuous trading" will start with an opening auction.
+    The opening auction will run from the close of voting on the market proposal (assumed to pass successfully) until:
+        the enactment time assuming there are orders crossing on the book and liquidity is supplied.
+    Here we test a market which has been validated, is past its enactment time will not move to continuous trading until
+    liquidity is supplied and orders cross
 
     0028-GOVE-025
     A market that has been proposed and successfully voted through doesn't leave the opening auction until the enactment
@@ -910,8 +914,8 @@ def test_opening_auction_opens(context):
     Here we test part 1.
     """
 
-    _market = governMod.Market(context, context["valid_proposer"][0][0])
-    _market.propose(context["valid_proposer"][0][0], state="Enacted")
+    _market = governMod.Market(context, proposer)
+    _market.propose(proposer, state="Enacted")
 
     prop_timestamp = _market.event["proposal"]["timestamp"]
     expected_auction_start = _market.closing_time
@@ -924,8 +928,8 @@ def test_opening_auction_opens(context):
 
     logging.info(f"Market Created is {market_id}")
 
-    (trader1, trader2, trader3) = marketsTrading.traders(
-        context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="unique"
+    (trader1, trader2) = marketsTrading.traders(
+        context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
     check_auction_leave_events_for_opening_auction(market_id, False)
@@ -933,14 +937,14 @@ def test_opening_auction_opens(context):
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
-    # submit buys, market should stay in opening auction
+    # submit order crossing, market will move to continuous trading
     order_profile_dict = [
-        {"market": market_id, "size": 1, "price": 960, "side": "Buy", "trader": trader1, "tforce": "GTC"},
         {"market": market_id, "size": 1, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
         {"market": market_id, "size": 1, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
-        {"market": market_id, "size": 1, "price": 1200, "side": "Sell", "trader": trader2, "tforce": "GTC"},
     ]
-    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    cross_order_submitted = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    for order in cross_order_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_CONTINUOUS")
 
@@ -949,9 +953,12 @@ def test_opening_auction_opens(context):
 @pytest.mark.matching_engine
 def test_opening_auction_opens_after_enactment(context, proposer):
     """
-    0026-AUCT-009
-    A market which has been validated, has sufficient orders/liquidity but is not yet past it's enactment time does
-    not open.
+    0026-AUCT-017
+    A market with default trading mode "continuous trading" will start with an opening auction.
+    The opening auction will run from the close of voting on the market proposal (assumed to pass successfully) until:
+        the enactment time assuming there are orders crossing on the book and liquidity is supplied.
+    Here we test the market does not move to contiunous trading before enactment time even when liquidity is supplied
+    and orders cross
 
     0028-GOVE-025
     A market that has been proposed and successfully voted through doesn't leave the opening auction until the enactment
@@ -987,14 +994,15 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
     LiquidityProvider(market_id=market_id).submit_sla()
-    # submit buys, market should stay in opening auction
+    # submit order crossing, market should still stay in opening auction
     order_profile_dict = [
-        {"market": market_id, "size": 1, "price": 960, "side": "Buy", "trader": trader1, "tforce": "GTC"},
         {"market": market_id, "size": 1, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
         {"market": market_id, "size": 1, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
-        {"market": market_id, "size": 1, "price": 1200, "side": "Sell", "trader": trader2, "tforce": "GTC"},
     ]
-    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    cross_order_submitted = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    for order in cross_order_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_ACTIVE")
+
     state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
     assert state == "TRADING_MODE_OPENING_AUCTION"
 

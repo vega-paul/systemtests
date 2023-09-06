@@ -53,6 +53,13 @@ def test_run_setup(request, context):
         # LNL (possibly others) doesn't want it
         utils.reset_epoch(context)
     yield
+
+    info = utils.check_for_slow_block_times()
+    if info:
+        logging.info("All slow blocks founds during run:")
+        for l in info.splitlines():
+            logging.info(l)
+
     session_finish_time = time.time()
     session_finish_block = networkMod.get_api_statistics().statistics.block_height
     st_end = f"Teardown Test Level Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s (block #{session_finish_block})"
@@ -241,6 +248,16 @@ def market_future(context):
     _proposal = governMod.market(
         context,
         reset=True,
+        return_proposal_object=True,
+    )
+    return FuturesMarket(_proposal)
+
+
+@pytest.fixture(scope="function")
+def new_market_future(context):
+    _proposal = governMod.market(
+        context,
+        create_new=True,
         return_proposal_object=True,
         sla_providers_fee_calculation_time_step=0,
     )
