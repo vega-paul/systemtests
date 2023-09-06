@@ -41,10 +41,11 @@ EOT
     }
 
     docker_service "ganache-1" {
-      image = "vegaprotocol/ganache:special"
-      cmd = "sleep"
+      image = "vegaprotocol/ganache:v1.2.4-debugging"
+      cmd = "supervisord"
       args = [
-        "360"
+        "-n",
+        "-c", "/supervisor.conf"
       ]
       static_port {
         value  =  8545
