@@ -676,7 +676,6 @@ def test_modify_the_parent_of_a_pending_market(context, proposer):
     assert marketsTrading.get_market(child.id)["parentMarketId"] == parent2.id
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9202")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
@@ -699,14 +698,14 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     # This is unlikely to ever happen where the parent market is not a child market and the successor to the parent is
     # enacted  before the parent. In this case, there has been no trading on the parent, and therefore no equity like
     # shares to be passed on to the successor.
-    md_parent_equity_like_share = marketsTrading.wait_for_equity_like_share(parent.id, 0)
-    md_child_equity_like_share = marketsTrading.wait_for_equity_like_share(parent.id, 0)
+    md_parent_equity_like_share = marketsTrading.wait_for_equity_like_share(parent.id, 1)
+    md_child_equity_like_share = marketsTrading.wait_for_equity_like_share(child1.id, 0)
 
     # Now we do a little trading on the first successor market to establish some ELS for that market
     tr1 = traders[0]
     tr2 = traders[1]
     # Get the market into continuous with some trivial traders
-    ordersMod.reset_market(context, child1.id, cancel_lps=False)
+    ordersMod.reset_market(context, child1.id, cancel_lp=False)
     # Do some more trades to prove that things diverge.
     order_profile_dict = [
         {"market": child1.id, "size": 1, "price": 1, "side": "Buy", "trader": tr1, "tforce": "GTC"},
@@ -736,14 +735,14 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     md_child2_els = md_child2["liquidityProviderFeeShare"][0]["equityLikeShare"]
     assert md_child2_els == "0"
 
-    ordersMod.reset_market(context, child3.id, cancel_lps=False)
+    ordersMod.reset_market(context, child3.id, cancel_lp=False)
     md_child3 = marketsTrading.get_market_data(child3.id)
     md_child3_els = int(md_child3["liquidityProviderFeeShare"][0]["equityLikeShare"])
     assert md_child3_els == md_child1_equity_like_share
 
     # Now enact child2 and make sure it goes into continuous trading
     assert governMod.CheckFinalProposalState(context, "", "Enacted", propId=child2.id, max_wait=30)
-    ordersMod.reset_market(context, child2.id, cancel_lps=False)
+    ordersMod.reset_market(context, child2.id, cancel_lp=False)
 
     md_child2 = marketsTrading.get_market_data(child2.id)
     md_child3 = marketsTrading.get_market_data(child3.id)

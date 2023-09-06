@@ -1575,7 +1575,7 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
     logging.info(f"{lp1_trader=} {trader1=} {trader2=}")
     asset = _market.proposal.assetId
 
-    lp1 = LiquidityProvider(market_id=_market.id, sla_provider=lp1_trader)
+    lp1 = LiquidityProvider(market_id=_market.id, sla_provider=lp1_trader, commit_amount=30000)
     lp1.submit_sla()
     lp1.wait_for_lp_state()
 
@@ -1597,8 +1597,8 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
     # get account balances before checkpoint
-    pre_restore_agg_lp_fees_acct_balance = accountsMod.get_balances(
-        [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market.id
+    pre_restore_agg_lp_fees_acct_balance = accountsMod.wait_for_balances_greater(
+        [lp1_trader], [0], "Aggregate_LPFees", asset, _market.id
     )
     pre_restore_lp_general_acct_balance = accountsMod.get_balances([lp1_trader], asset=asset)
     pre_restore_lp_bond_acct_balance = accountsMod.get_balances([lp1_trader], "Bond", asset=asset, market=_market.id)
@@ -1611,6 +1611,11 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
         + pre_restore_lp_bond_acct_balance[0]
         + pre_restore_lp_margin_acct_balance[0]
     )
+
+    logging.info(
+        f"{pre_restore_agg_lp_fees_acct_balance[0]=} {pre_restore_lp_general_acct_balance[0]=} {pre_restore_lp_bond_acct_balance[0]=} {pre_restore_lp_margin_acct_balance[0]=}"
+    )
+
     # Need to have funds in this account
     # After checkpoint it will be transferred to general account
     assert pre_restore_agg_lp_fees_acct_balance[0] > 0
