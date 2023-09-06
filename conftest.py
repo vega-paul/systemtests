@@ -67,19 +67,26 @@ def pytest_runtest_makereport(item, call):
         item.failed = rep.failed
         logging.info(f"Checking for network errors.")
 
-        errors = check_for_network_errors()
-        for i in range(len(errors)):
-            rep.longrepr.addsection(f"STACK FOUND IN VEGA LOGS. STACK {i+1} of {len(errors)}", errors[i])
+        try:
+            errors = check_for_network_errors()
+            for i in range(len(errors)):
+                rep.longrepr.addsection(f"ERROR FOUND WITH NETWORK. ERROR {i+1} of {len(errors)}", errors[i])
 
-        # see which block the test started in
-        context = get_context()
-        st_block = context.get("current_test_start_block")
-        info = utils.check_for_slow_block_times(st_block)
-        if info:
-            rep.longrepr.addsection(
-                f"ONE OR MORE SLOW BLOCKS DETECTED DURING THIS TEST. IT **MIGHT** BE RELATED TO YOUR FAILURE. PLEASE DON'T BLAME IT WITHOUT FURTHER EVIDENCE. BLOCK TIMES FOLLOW BELOW FOR CONVENIENCE. (NOTE, THESE ARE CALCULATED BASED ON VEGATIME, WHICH IS WHEN VEGA THINKS IT CREATED THE BLOCK, NOT WHEN TENDERMINT COMMITTED IT.",
-                info,
+            # see which block the test started in
+            context = get_context()
+            st_block = context.get("current_test_start_block")
+            info = utils.check_for_slow_block_times(st_block)
+            if info:
+                rep.longrepr.addsection(
+                    f"ONE OR MORE SLOW BLOCKS DETECTED DURING THIS TEST. IT **MIGHT** BE RELATED TO YOUR FAILURE. PLEASE DON'T BLAME IT WITHOUT FURTHER EVIDENCE. BLOCK TIMES FOLLOW BELOW FOR CONVENIENCE. (NOTE, THESE ARE CALCULATED BASED ON VEGATIME, WHICH IS WHEN VEGA THINKS IT CREATED THE BLOCK, NOT WHEN TENDERMINT COMMITTED IT.",
+                    info,
+                )
+        except Exception as e:
+            logging.exception(
+                f"Error detecting network conditions during test fail! Swallowing so that we can still raise the original error."
             )
+            rep.longrepr.addsection(f"Error detecting network errors during test fail! See logs for details.", str(e))
+            return
 
 
 def check_for_network_errors():
@@ -105,8 +112,16 @@ def check_for_network_errors():
         logging.error(f"Vegacapsule reports no network nodes found! Is the network completely dead?")
         return [f"Vegacapsule reports no network nodes found! Is the network completely dead?"]
     # Check which nodes still appear to be producing blocks
-    block_heights = [(node, int(node.statistics(as_json=True)["blockHeight"])) for node in nodes]
-    current_block = max([h for n, h in block_heights])
+    block_height_dict = [(node.get_name(), int(node.statistics(as_json=True)["blockHeight"])) for node in nodes]
+    block_heights = [h for n, h in block_height_dict]
+    current_block = max(block_heights)
+
+    # If any nodes are more than 3 blocks behind, let's notify, since that's arguably bad.
+    if max(block_heights) - min(block_heights) > 3:
+        err_msg = f"Block height disparity detected! Block heights: {block_height_dict}"
+        logging.info(err_msg)
+        errors.append(err_msg)
+
     timeout = time.time() + 10
     while time.time() < timeout:
         if len(nodes) == 0:
@@ -173,7 +188,9 @@ def find_stack_trace_in_dir(path: str) -> list[str]:
     for file in files:
         with open(file, "r") as f:
             file_contents = f.read()
-            stack_traces.extend(retrieve_full_stacktraces(file_contents.split("\n")))
+            file_stack_traces = retrieve_full_stacktraces(file_contents.split("\n"))
+            file_stack_traces = [f"Trace from file: {file}\n" + t for t in file_stack_traces]
+            stack_traces.extend(file_stack_traces)
 
     return stack_traces
 
