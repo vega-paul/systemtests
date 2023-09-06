@@ -188,7 +188,9 @@ def find_stack_trace_in_dir(path: str) -> list[str]:
     for file in files:
         with open(file, "r") as f:
             file_contents = f.read()
-            stack_traces.extend(retrieve_full_stacktraces(file_contents.split("\n")))
+            file_stack_traces = retrieve_full_stacktraces(file_contents.split("\n"))
+            file_stack_traces = [f"Trace from file: {file}\n" + t for t in file_stack_traces]
+            stack_traces.extend(file_stack_traces)
 
     return stack_traces
 
