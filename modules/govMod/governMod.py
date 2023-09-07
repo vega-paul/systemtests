@@ -699,7 +699,7 @@ class UpdateMarket(Proposal):
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
         self.proposer = proposer
-        self.assetId = self.curr_market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+        self.assetId = marketsTrading.get_product(market_id=marketId)["settlementAsset"]
         self.proposal_title = f"Market Update Proposal: {self.assetId}" if proposal_title is None else proposal_title
 
         # The following are immutable and cannot be changed:
@@ -814,7 +814,7 @@ class UpdateMarket(Proposal):
         if ins_quote is not None:
             self.ins_quote = ins_quote
         else:
-            self.ins_code = self.curr_market_details["tradableInstrument"]["instrument"]["future"]["quoteName"]
+            self.ins_code = marketsTrading.get_product(marketId)["quoteName"]
 
         # Since "None" means something, we sadly have to insist on always passing the parent market if you want to keep
         # it the same
@@ -850,6 +850,8 @@ class UpdateMarket(Proposal):
         self.product = product
         self.tags = []
         self.tags.extend(["asset_class:fx/crypto", "product:futures"])
+        self.fut = None
+        self.perp = None
         if self.product == "Future":
             self.fut = update_future_product(
                 self.context,
@@ -858,8 +860,8 @@ class UpdateMarket(Proposal):
                 term_spec=self.term_spec,
                 binding_spec=self.binding_spec,
             )
-        else:
-            self.fut = None
+        elif self.product == "Perpetual":
+            self.perp = update_perpetual_product(self.ins_quote, data_sources)
 
     def generate_submission(self):
         submission = cmd.ProposalSubmission(
@@ -867,7 +869,9 @@ class UpdateMarket(Proposal):
                 update_market=gov.UpdateMarket(
                     market_id=self.marketId,
                     changes=gov.UpdateMarketConfiguration(
-                        instrument=gov.UpdateInstrumentConfiguration(code=self.ins_code, future=self.fut),
+                        instrument=gov.UpdateInstrumentConfiguration(
+                            code=self.ins_code, future=self.fut, perpetual=self.perp
+                        ),
                         log_normal=mrkt.LogNormalRiskModel(
                             risk_aversion_parameter=self.rmod_ravp,
                             tau=self.rmod_tau,
@@ -2578,6 +2582,29 @@ def update_future_product(context, ins_quote, settl_spec, term_spec, binding_spe
             data_source_spec_binding=binding_spec,
             data_source_spec_for_settlement_data=settl_spec,
             data_source_spec_for_trading_termination=term_spec,
+        )
+    except Exception as future_build_err:
+        logging.info(future_build_err)
+        raise
+    return fut
+
+
+def update_perpetual_product(ins_quote, data_sources):
+    binding_spec = mrkt.DataSourceSpecToPerpetualBinding(
+        settlement_data_property=data_sources.settle_key_name,
+        settlement_schedule_property=data_sources.term_key_name,
+    )
+
+    try:
+        fut = gov.UpdatePerpetualProduct(
+            quote_name=ins_quote,
+            margin_funding_factor="0",
+            clamp_lower_bound="0",
+            clamp_upper_bound="0",
+            interest_rate="0",
+            data_source_spec_binding=binding_spec,
+            data_source_spec_for_settlement_data=data_sources.settle_spec,
+            data_source_spec_for_settlement_schedule=data_sources.settlement_schedule_spec,
         )
     except Exception as future_build_err:
         logging.info(future_build_err)

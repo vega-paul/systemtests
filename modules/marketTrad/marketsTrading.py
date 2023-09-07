@@ -17,6 +17,7 @@ from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from data_node.api.v2 import trading_data_pb2 as trd_v2
+from vega.events.v1 import events_pb2
 from modules.apiMod import apiMod
 from modules.assetsMod import astsMod
 from types import SimpleNamespace
@@ -598,6 +599,16 @@ def get_market(marketId=None, wait=10):
         else:
             return json.loads(MessageToJson(response, including_default_value_fields=True))["market"]
     raise AssertionError(f"Failed to retrieve markets using GetMarket")
+
+
+def get_product(market_id):
+    market_details = get_market(marketId=market_id)
+    instrument = market_details["tradableInstrument"]["instrument"]
+    if instrument.get("future"):
+        return instrument["future"]
+    if instrument.get("perpetual"):
+        return instrument["perpetual"]
+    assert False, f"unknown product types: {instrument}"
 
 
 def list_markets():
