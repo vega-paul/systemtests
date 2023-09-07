@@ -533,13 +533,13 @@ def scan_events(
                     return events_selected
             rows_collected = 0
             while time.time() < tmout:
+                lets_return = False
                 logfile.seek(0)
                 for row in logfile:
                     if not is_json(row):
                         continue
                     if tx_hash and not row_check(row, tx_hash):
                         continue
-                    lets_return = False
                     add_row = False
                     # if row not already added to list
                     if row not in events_selected:
@@ -607,7 +607,7 @@ def scan_events(
 
                         if "TRADE" in event_type:
                             if row_check(row, marketId):
-                                if len(search_list) > 0 and not any(
+                                if len(search_list) > 0 and not all(
                                     [search_string in row for search_string in search_list]
                                 ):
                                     continue
@@ -803,7 +803,11 @@ def scan_events(
                         if lets_return:
                             logging.debug(f"Found event - short circuit event scanner")
                             tmout = 0
+                            # Initial just breaks out of the for loop in the log file
                             break
+                if lets_return:
+                    # Second break jumps out of the while loop.
+                    break
                 time.sleep(0.1)
 
             elapsed_scan = time.time() - start_scan

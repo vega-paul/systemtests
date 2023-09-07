@@ -313,4 +313,5 @@
 - [2580](https://github.com/vegaprotocol/system-tests/issues/2580) -  fix get account for test market
 - [2478] (https://github.com/vegaprotocol/system-tests/pull/2478) -  add tests for `0044-LIME-057 0044-LIME-058 0044-LIME-059 0042-LIQF-050 0042-LIQF-051 0042-LIQF-052`
 - [2633](https://github.com/vegaprotocol/system-tests/issues/2633) - fix wait for balance update
+- [2599](https://github.com/vegaprotocol/system-tests/pull/2599) - Add tests for ethereum oracles for perpetual markets - `0082-ETHD-043 0082-ETHD-044 0082-ETHD-049`
 - [2650](https://github.com/vegaprotocol/system-tests/pull/2650) - add test `0026-AUCT-021 0026-AUCT-022`
