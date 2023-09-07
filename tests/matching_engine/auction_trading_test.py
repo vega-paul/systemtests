@@ -1046,7 +1046,8 @@ def test_opening_auction_opens_after_enactment(context, proposer):
 
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_opening_auction_too_much_opening_volume_increase_lp(context, proposer, traders):
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9279")
+def test_opening_auction_too_much_target_stake_increase_lp(setup_market):
     """
     0026-AUCT-019:
     A market with default trading mode "continuous trading" will start with an opening auction.
@@ -1058,8 +1059,39 @@ def test_opening_auction_too_much_opening_volume_increase_lp(context, proposer, 
         Note: Open Interest is taken to mean its impact on Target Stake
         This test is to ensure Target Stake > Supplied Stake, market stays in opening auction
     """
-    _market = governMod.Market(context, proposer, sla_submit=False, triggering_ratio=0.02)
-    _market.propose(proposer, state="Passed")
+    # setup market with
+    #   - Target Stake = 2211600000000000000
+    #   - Supplied Stake = 2000000000000000000
+    _market, lp, submitted_orders = setup_market
+
+    # increase commitment to match Target Stake
+    lp.amend_provision(commit_amount=2.2116)
+
+    check_auction_leave_events_for_opening_auction(_market.id, event_expected=True)
+    check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_CONTINUOUS")
+
+    for order in submitted_orders:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
+
+    md = marketsTrading.get_market_data(marketId=_market.id)
+    assert (
+        md["suppliedStake"] >= md["targetStake"]
+    ), f"Market cannot leave opening auction where supplied stake is less than target stake"
+
+
+@pytest.fixture(scope="function")
+def setup_market(context, proposer, traders):
+    # This change ensures Target Stake does not scale so we can do a value for value
+    # comparison with Supplied Stake
+    governMod.param_change(
+        context,
+        proposer=proposer,
+        voter=proposer,
+        keyChange="market.liquidity.targetstake.triggering.ratio",
+        valChange="1",
+    )
+    _market = governMod.Market(context, proposer, sla_submit=False)
+    _market.propose(proposer)
 
     logging.info(f"Market Created is {_market.id}")
     lp_trader = traders[0]
@@ -1081,17 +1113,16 @@ def test_opening_auction_too_much_opening_volume_increase_lp(context, proposer, 
     # market will stay in opening auction because Target Stake > supplied stake of 2000000000000000000
     order_profile_dict = [
         {"market": _market.id, "size": 200000, "price": 0.00002, "side": "Buy", "trader": trader1, "tforce": "GTC"},
-        {"market": _market.id, "size": 200000, "price": 0.00002, "side": "Buy", "trader": trader3, "tforce": "GTC"},
         {"market": _market.id, "size": 200000, "price": 0.00002, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+        {"market": _market.id, "size": 200000, "price": 0.00002, "side": "Buy", "trader": trader3, "tforce": "GTC"},
         {"market": _market.id, "size": 200000, "price": 0.00002, "side": "Sell", "trader": trader4, "tforce": "GTC"},
     ]
-    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    submitted_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     # check market is still in opening auction
     check_auction_leave_events_for_opening_auction(_market.id, event_expected=False)
 
-    # increase commitment to match Target Stake
-    lp.amend_provision(commit_amount=2.2116)
+    for order in submitted_orders:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_ACTIVE")
 
-    check_auction_leave_events_for_opening_auction(_market.id, event_expected=True)
-    check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_CONTINUOUS")
+    return _market, lp, submitted_orders
