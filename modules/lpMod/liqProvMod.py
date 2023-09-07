@@ -294,14 +294,16 @@ class LiquidityProvider:
         logging.info(f"New liquidity provision response is: {self.new_prov_wallet_response=} ")
         walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
 
-    def cancel_provision(self, error_msg=None):
-        logging.info(f"Cancel liquidity provision {self.market_id=} {self.sla_provider=}")
+    def cancel_provision(self, error_msg=None, confirm=True):
+        logging.info(f"Cancel liquidity provision {self.market_id=} {self.sla_provider=} {confirm=}")
 
         submission = cmd.LiquidityProvisionCancellation(market_id=self.market_id)
         req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
         self.cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.sla_provider, req)
         logging.info(f"Cancel liquidity provision response is: {self.cancel_prov_wallet_response=}")
-        walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
+        wallet_response = walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
+        if confirm:
+            utils.get_transaction_result([wallet_response["txHash"], "STATUS_CANCELLED"])
 
     def amend_provision(self, commit_amount=None, fee=None, ref=None, error_msg=None, already_scaled=None):
         if commit_amount is not None:
@@ -470,12 +472,14 @@ class LiquidityProvider:
             ), f"Error message mismatch {error_msg} in {tx_error}"
         return wallet_response
 
-    def LiqProvisionCancellation(self, context, trader, marketId=None):
+    def LiqProvisionCancellation(self, context, trader, marketId=None, confirm=True):
         logging.info(f"Submitting LP order cancellation {marketId=} {trader=}")
         submission = cmd.LiquidityProvisionCancellation(market_id=marketId)
         req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
         assert "txHash" in wallet_response
+        if confirm:
+            utils.get_transaction_result([wallet_response["txHash"], "STATUS_CANCELLED"])
         return wallet_response
 
     def LiqProvisionAmendment(
