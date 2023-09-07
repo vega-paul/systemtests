@@ -1047,7 +1047,11 @@ def test_opening_auction_opens_after_enactment(context, proposer):
 @pytest.mark.full
 @pytest.mark.matching_engine
 @pytest.mark.parametrize(
-    "order_param", [("Buy", 960, "Sell", 1000, "Sell", 960), ("Buy", 960, "Buy", 1000, "Sell", 1000)]
+    "order_param",
+    [
+        ("Buy", 960, "Sell", 1000, "Sell", 960, "bestBidPrice"),
+        ("Buy", 960, "Buy", 1000, "Sell", 1000, "bestOfferPrice"),
+    ],
 )
 def test_opening_auction_no_bid_ask(context, proposer, order_param):
     """
@@ -1062,9 +1066,9 @@ def test_opening_auction_no_bid_ask(context, proposer, order_param):
         - or best ask; it will still open
     """
     (trader1, trader2, lp_trader) = marketsTrading.traders(
-        context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="no_best_bid"
+        context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="no_bid_ask"
     )
-    _market = governMod.Market(context, proposer, enactTimeOffset=30, sla_submit=False)
+    _market = governMod.Market(context, proposer, sla_submit=False)
     _market.propose(proposer)
     asset = _market.assetId
 
@@ -1076,9 +1080,9 @@ def test_opening_auction_no_bid_ask(context, proposer, order_param):
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
+    # supply liquidity provision
     lp = LiquidityProvider(market_id=_market.id, asset_id=asset, sla_provider=lp_trader)
-    lp.submit_sla()
-    lp.wait_for_lp_state()
+    lp.new_provision()
 
     # submit orders that do not cross, market should stay in opening auction
     order_profile_dict = [
@@ -1101,9 +1105,8 @@ def test_opening_auction_no_bid_ask(context, proposer, order_param):
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
-    # check its still in opening auction
-    state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
-    assert state == "TRADING_MODE_OPENING_AUCTION"
+    # check market is still in opening auction
+    check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
     # cross with a previous order
     ordersMod.limit_order_submit(
@@ -1117,3 +1120,6 @@ def test_opening_auction_no_bid_ask(context, proposer, order_param):
     )
 
     check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_CONTINUOUS")
+
+    price = marketsTrading.get_market_data(marketId=_market.id, marketData=order_param[6])
+    assert price == 0, f"Expecting {order_param[6]}==0"
