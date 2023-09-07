@@ -1058,7 +1058,7 @@ def test_opening_auction_no_best_bid(context, proposer, order_param):
         0026-AUCT-021
         - best bid; it will still open
 
-        (0026-AUCT-022)
+        0026-AUCT-022
         - or best ask; it will still open
     """
     (trader1, trader2, lp_trader) = marketsTrading.traders(
