@@ -312,4 +312,5 @@
 - [148](https://github.com/vegaprotocol/OctoberACs/issues/148) - add test for `0026-AUCT-017`
 - [2580](https://github.com/vegaprotocol/system-tests/issues/2580) -  fix get account for test market
 - [2478] (https://github.com/vegaprotocol/system-tests/pull/2478) -  add tests for `0044-LIME-057 0044-LIME-058 0044-LIME-059 0042-LIQF-050 0042-LIQF-051 0042-LIQF-052`
+- [150](https://github.com/vegaprotocol/OctoberACs/issues/150) - add test `0026-AUCT-019`
 
