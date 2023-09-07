@@ -249,7 +249,7 @@ class LiquidityProvider:
         return self._grpc_get_fee_share(trader=True, marketId=False)
 
     def top_up_provider(self):
-        asset_name = next(key for key, value in settings.context.items() if value == self.asset_id)
+        asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
         # do we have an existing LP(s) for this market
         market_lps = self.get_lps_by_market(expected_count=None, live=False)
 
@@ -274,38 +274,6 @@ class LiquidityProvider:
             networkMod.top_up_asset_balance([lp_trader], asset=asset_name)
 
     def new_provision(self, error_msg=None):
-        asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
-
-        # Determine provider to submit the trx  - if nothing supplied then reuse 1st active LP provider
-        if self.sla_provider is None:
-            # do we have an existing LP(s) for this market
-            market_lps = self.get_lps_by_market(expected_count=None, live=False)
-
-            if len(market_lps) == 0:
-                self.sla_provider = marketsTrading.traders(
-                    settings.context,
-                    count=1,
-                    deposit=True,
-                    asset_to_deposit=asset_name,
-                    trader_type=settings.sla_party,
-                    new_trader_set=True,
-                )[0]
-            else:
-                if len(market_lps) == 1:
-                    json_lps = json.loads(market_lps)
-                    lp_party = json_lps["liquidityProvision"]["partyId"]
-                else:
-                    lps_ascending = sorted(market_lps, key=lambda d: d["node"]["updatedAt"])[
-                        0
-                    ]  # may need to sort ascending by created ts
-                    lp = lps_ascending["node"]
-                    lp_party = lp["partyId"]
-                    logging.info(
-                        f"Multiple LPs exist for this market - using earliest updated LP record to find provider"
-                    )
-                self.sla_provider = utils.inverse_trader_lookup(self._context, lp_party)
-                networkMod.top_up_asset_balance([self.sla_provider], asset=asset_name)
-
         request_template = cmd.LiquidityProvisionSubmission()
         request = self._build_request(request_template)
         logging.info(

@@ -1856,7 +1856,7 @@ def test_check_market_data_lp(context, proposer):
     _market.liquidity_provider.cancel_provision()
     _market.liquidity_provider.submit_sla()
     post_sla_refresh = marketsTrading.get_market(_market.id)
-
+    marketsTrading.market_check(_market.id, "TRADING_MODE_OPENING_AUCTION")
     ignored_keys = ["openingAuction", "tradingMode", "state", "marketTimestamps"]
     for key, value in source.items():
         if key in ignored_keys:
@@ -1869,9 +1869,9 @@ def test_check_market_data_lp(context, proposer):
     # continuous trading
 
     ordersMod.reset_market(context, _market.id)
-    ordersMod.reset_market(context, _market.id)
     _market.liquidity_provider.cancel_provision()
     _market.liquidity_provider.submit_sla()
+    marketsTrading.market_check(_market.id)
     post_sla_refresh = marketsTrading.get_market(_market.id)
     ignored_keys = ["openingAuction", "tradingMode", "state", "marketTimestamps"]
     for key, value in source.items():
