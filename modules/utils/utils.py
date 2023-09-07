@@ -1076,7 +1076,7 @@ def get_transaction_result_by_hash(txHash, timeout=10):
         busEventTypeDict.get("TransactionResult")["Name"],
         search_list=[txHash],
         tmout=time.time() + timeout,
-        rows_reqd=1
+        rows_reqd=1,
     )
 
 
@@ -1087,6 +1087,7 @@ def get_transaction_result(attributes: list, timeout=10):
         search_list=attributes,
         tmout=time.time() + timeout,
     )
+
 
 def find_failed_transaction_by_hash(txHash, timeout=10):
     ebus_evnts = get_transaction_result_by_hash(txHash, timeout)
