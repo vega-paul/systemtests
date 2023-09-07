@@ -1103,13 +1103,19 @@ def test_opening_auction_no_bid_ask(context, proposer, order_param):
             "tforce": "GTC",
         },
     ]
-    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    submitted_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     # check market is still in opening auction
     check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
+    #  which of the submitted_orders will trade?
+    if order_param[6] == "bestBidPrice":
+        ord1 = submitted_orders[0][1]
+    else:
+        ord1 = submitted_orders[1][1]
+
     # cross with a previous order
-    ordersMod.limit_order_submit(
+    _, ord2 = ordersMod.limit_order_submit(
         context,
         market=_market.id,
         side=order_param[4],
@@ -1118,6 +1124,9 @@ def test_opening_auction_no_bid_ask(context, proposer, order_param):
         tforce="GTC",
         confirm_order=True,
     )
+
+    # wait for trade
+    marketsTrading.wait_for_trade(marketId=_market.id, ord1=ord1, ord2=ord2)
 
     check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_CONTINUOUS")
 
