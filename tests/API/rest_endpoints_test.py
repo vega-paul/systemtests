@@ -5,6 +5,7 @@ import pytest
 from decorators import timefunc
 from modules.govMod.governMod import NetworkParam
 from modules.lnlMod import lnlMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
@@ -1024,12 +1025,20 @@ def test_market_data_latest_endpoint(context, market_id=None):
             assert (
                 latest_market_data.get("liquidityProviderFeeShare")[0].get("party") is not None
             ), f"liquidityProviderFeeShare party is null"
-            assert (
-                latest_market_data.get("liquidityProviderFeeShare")[0].get("equityLikeShare") is not None
-            ), f"liquidityProviderFeeShare equityLikeShare is null"
-            assert (
-                latest_market_data.get("liquidityProviderFeeShare")[0].get("averageEntryValuation") is not None
-            ), f"liquidityProviderFeeShare averageEntryValuation is null"
+
+            # does market have an active LP?
+            lp = LiquidityProvider(market_id=market["node"]["id"])
+            lps = lp.get_lps_by_market()
+            if len(lps)>0:
+                assert (
+                    latest_market_data.get("liquidityProviderFeeShare")[0].get("equityLikeShare") is not None
+                ), f"liquidityProviderFeeShare equityLikeShare is null"
+                assert (
+                    latest_market_data.get("liquidityProviderFeeShare")[0].get("averageEntryValuation") is not None
+                ), f"liquidityProviderFeeShare averageEntryValuation is null"
+            else:
+                assert "equityLikeShare" not in latest_market_data.get("liquidityProviderFeeShare")
+                assert "averageEntryValuation" not in latest_market_data.get("liquidityProviderFeeShare")
 
 
 @pytest.mark.full
