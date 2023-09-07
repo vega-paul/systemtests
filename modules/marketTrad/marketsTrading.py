@@ -294,27 +294,32 @@ def CheckFeesForTrade(context, direction=None, order_id=None, buyer=None, seller
     return True
 
 
-def AssertLastTrade(context, marketId, price, buyer, seller, size):  # used in obsolete tests only
-    request = trd_v2.GetLastTradeRequest(market_id=marketId)
+def get_last_trade(market_id):
+    """Returns the last trade on a given market id"""
+    request = trd_v2.GetLastTradeRequest(market_id=market_id)
     response = api.grpc_stub_trd_data_v2.GetLastTrade(request)
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    # print(jsons)
+    trade = json.loads(MessageToJson(response, including_default_value_fields=True))["trade"]
+    return trade
+
+
+def AssertLastTrade(context, marketId, price, buyer, seller, size):  # used in obsolete tests only
+    trade = get_last_trade()
     if marketId:
-        assert jsons["trade"]["marketId"] == marketId
+        assert trade["marketId"] == marketId
     if price:
-        assert jsons["trade"]["price"] == str(price)
+        assert trade["price"] == str(price)
     if buyer:
         if buyer in context["pubkeys"]:
-            assert jsons["trade"]["buyer"] == context["pubkeys"][buyer]
+            assert trade["buyer"] == context["pubkeys"][buyer]
         else:
-            assert jsons["trade"]["buyer"] == buyer
+            assert trade["buyer"] == buyer
     if seller:
         if seller in context["pubkeys"]:
-            assert jsons["trade"]["seller"] == context["pubkeys"][seller]
+            assert trade["seller"] == context["pubkeys"][seller]
         else:
-            assert jsons["trade"]["seller"] == seller
+            assert trade["seller"] == seller
     if size:
-        assert jsons["trade"]["size"] == size
+        assert trade["size"] == size
 
 
 def CheckTradesForParty(context, partyId, direction, nettradeType):  # used in obsolete tests only
@@ -1744,7 +1749,11 @@ def apply_position_precision(market, size=None):
 
 
 def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30):
-    trade = []
+    """
+    Waits for a trade to take place between the two orders, on the given market. Will wait for both the event and
+    data node API to report the event.
+    """
+    event_trade = []
     if ord1 and ord2 is None:
         search_crit = [marketId]
     else:
@@ -1752,17 +1761,21 @@ def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30):
     now = time.time()
     logging.info(f"Waiting for orders to produce trade....")
     while now + wait_time > time.time():
-        trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"], search_list=search_crit, rows_reqd=1)
-        if len(trade) > 0:
+        event_trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"], search_list=search_crit, rows_reqd=1)
+        if len(event_trade) > 0:
             secs = time.time() - now
             logging.info(f"Trade found in {secs}s")
             break
-    if len(trade) == 0:
+    if len(event_trade) == 0:
         logging.info("dump all orders for analysis as was unable to find trade")
         orders = GetOrdersByMarket(marketId)
         for ord in orders:
             logging.info(ord)
-    assert len(trade) > 0, f"Core did not match orders {search_crit} in {wait_time}s- trade missing"
+    assert len(event_trade) > 0, f"Core did not match orders {search_crit} in {wait_time}s- trade missing"
+    # Wait for the trade to also appear in the data node API, since there is a fractional gap between the event
+    # being emitted and the data node database (and hence, APIs) catching up.
+    api_trade = wait_for_trade_with_orders(ord1, ord2)
+    assert api_trade["id"] == json.loads(event_trade[0])["trade"]["id"]
     logging.info(f"Trade confirmed for {search_crit}")
 
 
@@ -2019,7 +2032,7 @@ def traders(
 
     # Deposit = None is default, which means deposit if new, don't if old. In that case, leave the default
     # deposit amount.
-    deposit_amount = 0 if deposit is False else deposit_amount
+    deposit_amount = [0] if deposit is False else deposit_amount
     if new_trader_set or trader_type not in context:
         logging.info(f"Trader processing - {count} new {trader_type} entities required")
         context[trader_type] = []
@@ -2107,7 +2120,28 @@ def calculate_market_threshold_value(market_id):
     return market_threshold
 
 
+def wait_for_trade_with_orders(ord_id1, ord_id2, timeout=10):
+    """
+    Waits for a trade to take place between the two provided order ids.
+    """
+    now = time.time()
+    logging.info(f"Looking for trade between orders: {ord_id1}, {ord_id2}")
+    orders = [[ordersMod.get_order_by_id(o)["reference"]] for o in [ord_id1, ord_id2]]
+    while time.time() < now + timeout:
+        api_trades = get_trade_for_orders(orders, expected_orders=False)
+        api_trades = [t for t in api_trades if sorted([t["sellOrder"], t["buyOrder"]]) == sorted([ord_id1, ord_id2])]
+        if len(api_trades) > 0:
+            break
+        time.sleep(0.2)
+
+    assert len(api_trades) == 1
+    return api_trades[0]
+
+
 def get_trade_for_orders(orders: list, expected_orders=True, wait_time=5):
+    """Takes a list of order tuples, where the first element of each tuple is an order ref.
+    i.e: [(ord_ref, ord_id),(ord_ref), (ord_ref)]
+    TODO: Just take order refs list and update callers."""
     trades = []
     for o in orders:
         order_id = ordersMod.Get_Order_ByRef(o[0])["id"]
@@ -2119,7 +2153,7 @@ def get_trade_for_orders(orders: list, expected_orders=True, wait_time=5):
                 response = api.grpc_stub_trd_data_v2.ListTrades(request)
                 trade_json = json.loads(MessageToJson(response, including_default_value_fields=True))
                 if len(trade_json) > 0:
-                    trades.append(trade_json["trades"]["edges"][0]["node"])
+                    [trades.append(trade["node"]) for trade in trade_json["trades"]["edges"]]
                     break
             except:
                 continue
