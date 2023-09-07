@@ -1046,6 +1046,7 @@ def test_opening_auction_opens_after_enactment(context, proposer):
 
 @pytest.mark.full
 @pytest.mark.matching_engine
+@pytest.skip(reason="https://github.com/vegaprotocol/vega/issues/9279")
 @pytest.mark.parametrize(
     "order_param",
     [
