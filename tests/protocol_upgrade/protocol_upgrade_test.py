@@ -2425,7 +2425,6 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(context):
     _market = FuturesMarket(_proposal)
     traders = marketsTrading.traders(context, count=3)
 
-    # lp1_trader = settings.context[settings.sla_party][0]
     lp1_trader = traders[0]
     trader1 = traders[1]
     trader2 = traders[2]
