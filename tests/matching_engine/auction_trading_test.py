@@ -1046,7 +1046,7 @@ def test_opening_auction_opens_after_enactment(context, proposer):
 
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_opening_auction_too_much_opening_volume_increase_lp(context, proposer):
+def test_opening_auction_too_much_opening_volume_increase_lp(context, proposer, traders):
     """
     0026-AUCT-019:
     A market with default trading mode "continuous trading" will start with an opening auction.
@@ -1055,22 +1055,13 @@ def test_opening_auction_too_much_opening_volume_increase_lp(context, proposer):
         - past the enactment time if liquidity is supplied but the uncrossing volume will create
           open interest that is larger than what the supplied stake can support. It will only end if
             - more liquidity is committed
+        Note: Open Interest is taken to mean its impact on Target Stake
+        This test is to ensure Target Stake > Supplied Stake, market stays in opening auction
     """
-    asset_name = "auct-sla"
-    asset = astsMod.create_asset(context, asset_name=asset_name, quantum=10)
-    context[asset_name] = asset
-    _market = governMod.Market(context, proposer, enactTimeOffset=30, sla_submit=False, pos_dec=6, assetId=asset)
+    _market = governMod.Market(context, proposer, sla_submit=False, triggering_ratio=0.02)
     _market.propose(proposer, state="Passed")
 
-    expected_auction_start = _market.closing_time
-
-    # Check if data node has been refreshed and the auction start time has been updated
-    marketsTrading.wait_for_market_data_update(
-        market_id=_market.id, param="auctionStart", exp_value=str(expected_auction_start)
-    )
-
     logging.info(f"Market Created is {_market.id}")
-    traders = marketsTrading.traders(context, count=5, asset_to_deposit=asset_name)
     lp_trader = traders[0]
     trader1 = traders[1]
     trader2 = traders[2]
@@ -1083,29 +1074,24 @@ def test_opening_auction_too_much_opening_volume_increase_lp(context, proposer):
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
-    lp = LiquidityProvider(market_id=_market.id, sla_provider=lp_trader, commit_amount=4, fee=0.015)
+    lp = LiquidityProvider(market_id=_market.id, sla_provider=lp_trader, commit_amount=2, fee=0.015)
     lp.new_provision()
 
-    size = 200000
-    price = 0.00002
-    # submit lp orders
-    # submit cross orders to create Open Interest of 400000000000
-    # market will stay in opening auction because OI > supplied stake of 40000000000
+    # submit cross orders to create Target Stake of 2211600000000000000
+    # market will stay in opening auction because Target Stake > supplied stake of 2000000000000000000
     order_profile_dict = [
-        {"market": _market.id, "size": 2, "price": 0.00001, "side": "Buy", "trader": lp_trader, "tforce": "GTC"},
-        {"market": _market.id, "size": size, "price": price, "side": "Buy", "trader": trader1, "tforce": "GTC"},
-        {"market": _market.id, "size": size, "price": price, "side": "Buy", "trader": trader3, "tforce": "GTC"},
-        {"market": _market.id, "size": size, "price": price, "side": "Sell", "trader": trader2, "tforce": "GTC"},
-        {"market": _market.id, "size": size, "price": price, "side": "Sell", "trader": trader4, "tforce": "GTC"},
-        {"market": _market.id, "size": 2, "price": 0.00003, "side": "Sell", "trader": lp_trader, "tforce": "GTC"},
+        {"market": _market.id, "size": 200000, "price": 0.00002, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": _market.id, "size": 200000, "price": 0.00002, "side": "Buy", "trader": trader3, "tforce": "GTC"},
+        {"market": _market.id, "size": 200000, "price": 0.00002, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+        {"market": _market.id, "size": 200000, "price": 0.00002, "side": "Sell", "trader": trader4, "tforce": "GTC"},
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     # check market is still in opening auction
     check_auction_leave_events_for_opening_auction(_market.id, event_expected=False)
 
-    # increase commitment to match OI
-    lp.amend_provision(commit_amount=40)
+    # increase commitment to match Target Stake
+    lp.amend_provision(commit_amount=2.2116)
 
     check_auction_leave_events_for_opening_auction(_market.id, event_expected=True)
-    check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_CONTINUOUS_TRADING")
+    check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_CONTINUOUS")
