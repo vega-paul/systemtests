@@ -1760,27 +1760,16 @@ class Market(Proposal):
             ),
         )
 
-    def submit_sla(
-        self,
-        commitment_amount=None,
-        sla_fee=None,
-        submit_orders=True,
-    ):
-        # take class attributes if not supplied
-        if commitment_amount is None:
-            commitment_amount = self.sla_commitment
-        if sla_fee is None:
-            sla_fee = self.sla_fee
-
-        self.default_market_lp = LiquidityProvider(
+    def submit_sla(self, commitment_amount, sla_fee):
+        self.liquidity_provider = LiquidityProvider(
             market_id=self.id,
             sla_provider=self.sla_provider,
             asset_id=self.assetId,
             commit_amount=commitment_amount,
             fee=sla_fee,
         )
+        self.liquidity_provider.submit_sla(submit_orders=True)
 
-        self.default_market_lp.submit_sla(submit_orders=submit_orders)
 
 
 # Rename this later once we rename Market(Proposal) into MarketProposal(Propsal)

@@ -9,17 +9,14 @@ from google.protobuf.json_format import MessageToDict
 from google.protobuf.json_format import MessageToJson
 
 import settings
-from modules import exceptionHandler
 from decorators import timefunc
 from modules.acctsMod import accountsMod
-from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.utils import utils, tendermint
 from modules.walletMod import walletsMod
 from modules.apiMod import apiMod
-from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.lpMod.liqProvMod import LiquidityProvider
 from vega import vega_pb2 as vega
 from vega.commands.v1 import commands_pb2 as cmd
@@ -1952,8 +1949,6 @@ def reset_market(
     keep_orders=False,
     recursive=False,
     asset_to_use="AssetID",
-    cancel_lp=False,
-    submit_lp=True,
 ):
     md = marketsTrading.get_market_data(marketId=market)
     current_state = md["marketTradingMode"]
@@ -1963,12 +1958,8 @@ def reset_market(
     lp_fee = md["liquidityProviderFeeShare"]
     logging.info(f"Current market data {current_state=} {market_state=} {target_stake=} {supplied_stake=} {lp_fee=}")
 
-    if cancel_lp:
-        LiquidityProvider(market_id=market).cancel_market_lps()
-    if submit_lp:
-        # cancel all existing LPs first then create one
-        LiquidityProvider(market_id=market).cancel_market_lps()
-        LiquidityProvider(market_id=market).submit_sla()
+    # top-up if required
+    LiquidityProvider(market_id=market).top_up_provider()
 
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
@@ -2437,24 +2428,6 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
     accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "Margin", context[asset_name], 0)
     logging.info(f"Insurance pool value now {insurance_pool_bal} for {market.id}")
     return market, insurance_pool_bal
-
-
-def wait_for_all_lp_status(context, market, status="STATUS_STOPPED", timeout=10):
-    """
-    Iterate over LP orders in market and ensure all match expected status
-    """
-    now = time.time()
-    while now + timeout > time.time():
-        found_diff_status = False
-        all_lp_for_market = liq_prov.GetLiqProvOrders(context, marketId=market)
-        for node in all_lp_for_market.get("liquidityProvisions").get("edges"):
-            if node.get("node").get("status") != status:
-                found_diff_status = True
-                break
-        if not found_diff_status:
-            # all match so lets return
-            return
-    raise AssertionError(f"Unable to confirm LP orders are all at {status=} {market=}")
 
 
 def assert_iceberg_order_fields(iceberg_order=None):

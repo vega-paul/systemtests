@@ -2081,6 +2081,16 @@ def get_market_cumulative_trade_volume(market_id):
     return market_cumulative_trade_volume
 
 
+def get_product(market_id):
+    market_details = get_market(marketId=market_id)
+    instrument = market_details["tradableInstrument"]["instrument"]
+    if instrument.get("future"):
+        return instrument["future"]
+    if instrument.get("perpetual"):
+        return instrument["perpetual"]
+    assert False, f"unknown product types: {instrument}"
+
+
 def calculate_market_threshold_value(market_id):
     # Retrieve the quantum value of the settlement asset and store for calcs
     market_details = get_market(marketId=market_id)
