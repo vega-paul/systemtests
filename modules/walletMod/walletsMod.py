@@ -656,7 +656,6 @@ def verify_wallet_response(wallet_response, error_msg=None):
             raise AssertionError(f"Transaction failed with {failure} - full result {json_failed_tx}")
     return wallet_response
 
-
 def GenNewWalletKey(context, trader):
     wcli = get_wallet_client(get_base_url()["walletserver"])
     wcli.login(trader, good_wallet_pass())

@@ -1850,8 +1850,6 @@ def test_check_market_data_lp(context, proposer):
     _market = governMod.Market(context, proposer)
     _market.propose(proposer)
 
-    ordersMod.reset_market(context, _market.id)
-    ordersMod.reset_market(context, _market.id)
     # open auction
 
     source = marketsTrading.get_market(_market.id)
@@ -1870,7 +1868,8 @@ def test_check_market_data_lp(context, proposer):
 
     # continuous trading
 
-    ordersMod.reset_market(_market.id)
+    ordersMod.reset_market(context, _market.id)
+    ordersMod.reset_market(context, _market.id)
     _market.liquidity_provider.cancel_provision()
     _market.liquidity_provider.submit_sla()
     post_sla_refresh = marketsTrading.get_market(_market.id)
