@@ -1952,8 +1952,6 @@ def reset_market(
     keep_orders=False,
     recursive=False,
     asset_to_use="AssetID",
-    cancel_lp=False,
-    submit_lp=False,
 ):
     md = marketsTrading.get_market_data(marketId=market)
     current_state = md["marketTradingMode"]
@@ -1963,10 +1961,8 @@ def reset_market(
     lp_fee = md["liquidityProviderFeeShare"]
     logging.info(f"Current market data {current_state=} {market_state=} {target_stake=} {supplied_stake=} {lp_fee=}")
 
-    if cancel_lp:
-        LiquidityProvider(market_id=market).cancel_market_lps()
-    if submit_lp:
-        LiquidityProvider(market_id=market).submit_sla()
+    # top-up if required
+    LiquidityProvider(market_id=market).top_up_provider()
 
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
