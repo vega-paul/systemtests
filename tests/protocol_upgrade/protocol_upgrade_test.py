@@ -1776,6 +1776,14 @@ def check_non_visor_network_waiting_for_upgrade(all_nodes, upgrade_block_height,
 @pytest.mark.network_infra
 def test_eth_oracle_terminate_during_protocol_upgrade(context):
     """
+    Have a network running with a couple of futures markets with a mix of internal, external, open and ethereum oracles.
+    Perform a protocol upgrade. Once the network is up , the state of the various data sources should be the same as
+    before the protocol upgrade (0082-ETHD-043)
+
+    Have a network running with a couple of perpetual markets with a mix of internal, external, open and ethereum oracles.
+    Perform a protocol upgrade. Once the network is up , the state of the various data sources should be the same as
+    before the protocol upgrade (0082-ETHD-044)
+
     Create a futures market with an ethereum oracle for termination such that it polls at a specific time.
     Perform a protocol upgrade such that the termination triggers in the middle of the protocol upgrade.
     Once the network is up , the termination should be triggered and the market should be terminated. (0082-ETHD-045)
@@ -1783,6 +1791,10 @@ def test_eth_oracle_terminate_during_protocol_upgrade(context):
     Create a futures market with an ethereum oracle for settlement such that it polls at a specific time.
     Perform a protocol upgrade such that the settlement price matching the filters is triggered in the middle of the protocol upgrade.
     Once the network is up , the settlement should be triggered and the market should be terminated. (0082-ETHD-047)
+
+    Create a perpetual market with an ethereum oracle for settlement such that it polls at a specific time.
+    Perform a protocol upgrade such that the settlement price matching the filters is triggered in the middle of the protocol upgrade.
+    Once the network is up , the settlement should be triggered and the market should be terminated. (0082-ETHD-048)
 
     Ensure that markets with ethereum termination and settlement data sources continue to successfully terminate
     and settle markets after the protocol upgrade. (0082-ETHD-049)
@@ -1796,7 +1808,39 @@ def test_eth_oracle_terminate_during_protocol_upgrade(context):
     proposer = networkMod.stakeholders(context)[0][0]
     traders = marketsTrading.traders(context, count=5)
 
-    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="10m")
+    # Create a futures market to use an internal trigger for termination and an external oracle for settlement
+    # Let this market survive a protocol upgrade and at the end of the test make sure that the market
+    # terminates and settles as configured
+    term_time_stamp = str(int(time.time()) + 400)
+    settle_price = 30
+    futures_market_ds = oracleMod.DataSource()
+    futures_market_ds.internal_term_spec(filter_value=term_time_stamp, filter_condition="GtThan")
+    datasource_pubkey = context["pubkeys"][traders[0]]
+    futures_market_ds.external_settle_spec(
+        public_key=datasource_pubkey, filter_value=settle_price, key_name="futures.oracle.settlement"
+    )
+
+    futures_market = governMod.Market(
+        context,
+        proposer=proposer,
+        data_sources=futures_market_ds,
+    )
+    futures_market.propose(proposer)
+    ordersMod.reset_market(context, futures_market.id)
+
+    termination_ds, settlement_ds = networkMod.get_data_sources(futures_market.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # Create a perpetual market such that at least one settlement happens during the protocol upgrade
+    perp_market = governMod.Market(context=context, product="Perpetual", proposer=proposer)
+    perp_market.propose(proposer, state="Enacted")
+    ordersMod.reset_market(context, perp_market.id)
+
+    settlement_interval = marketsTrading.get_perpetual_settlement_interval(perp_market.id)
+    assert 0 < settlement_interval < 10
+
+    # governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="10m")
     nodes = network.Network.list_nodes(mode="validator")
     data_node = network.Network.list_nodes(mode="full")[0]
     all_nodes = nodes + [data_node]
@@ -1911,6 +1955,11 @@ def test_eth_oracle_terminate_during_protocol_upgrade(context):
     check_non_visor_network_waiting_for_upgrade(all_nodes, upgrade_block_height, wait=2)
     assert time.time() < int(trading_stamp), "Took too long arranging test. Consider using longer oracle timeout"
 
+    # Now just before the upgrade , retrieve and store the number of funding periods for the perpetual market
+    perp_funding_periods = marketsTrading.list_market_funding_periods(perp_market.id)
+    logging.info(f"Perp funding periods before upgrade {perp_funding_periods}")
+    funding_period_count_before_upgrade = len(perp_funding_periods["fundingPeriods"]["edges"])
+
     # Now manually stop to do the upgrade
     for node in all_nodes:
         node.stop()
@@ -1936,6 +1985,17 @@ def test_eth_oracle_terminate_during_protocol_upgrade(context):
         upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
     )
 
+    # The futures market created at the start of the test to survive the protocol upgrade should still be active
+    marketsTrading.wait_for_market_state(market_id=futures_market.id, expected_state="STATE_ACTIVE", wait_timeout=True)
+    termination_ds, settlement_ds = networkMod.get_data_sources(futures_market.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # Now just after the upgrade , retrieve and assert the number of funding periods for the perpetual market
+    perp_funding_periods = marketsTrading.list_market_funding_periods(perp_market.id)
+    funding_period_count_after_upgrade = len(perp_funding_periods["fundingPeriods"]["edges"])
+    assert funding_period_count_after_upgrade > funding_period_count_before_upgrade
+
     # Market1 should terminate successfully after the protocol upgrade
     marketsTrading.wait_for_market_terminated(_market1.id, timeout=30)
 
@@ -1959,6 +2019,23 @@ def test_eth_oracle_terminate_during_protocol_upgrade(context):
 
     # Market2 already terminated before the protocol upgrade - so should be settled now after the upgrade
     marketsTrading.wait_for_market_settled(_market2.id, timeout=30)
+
+    # The futures market created at the start of the test to survive the protocol upgrade should now be terminated
+    marketsTrading.wait_for_market_terminated(futures_market.id, timeout=60)
+    termination_ds, settlement_ds = networkMod.get_data_sources(futures_market.id)
+    assert termination_ds["status"] == "STATUS_DEACTIVATED"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    futures_market_ds.send_settlement_data(price=150)
+    marketsTrading.wait_for_market_settled(futures_market.id)
+
+    # Now once again after the upgrade , retrieve and assert the number of funding periods for the perpetual market
+    # to ensure that the periodic settlement carries on
+    perp_funding_periods = marketsTrading.list_market_funding_periods(perp_market.id)
+    assert len(perp_funding_periods["fundingPeriods"]["edges"]) > funding_period_count_after_upgrade
+
+    # Now close the perp market
+    marketsTrading.terminate_perpetual_market(market_id=perp_market.id, proposer=proposer)
 
 
 @pytest.mark.network_infra
