@@ -645,8 +645,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
     context,
 ):
     """
-    0034-PROB-001: Order from liquidity provision and from normal order submission
-    are correctly cumulated in order book's total size
+    0034-PROB-002: Orders are correctly cumulated in order book's total size
     """
     market = context["market_test_liquidity_provision"]
 

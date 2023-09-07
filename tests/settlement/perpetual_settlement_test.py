@@ -6,6 +6,9 @@ import time
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
+from modules.orderMod import ordersMod
+from modules.oraclesMod import oracleMod
+from modules.utils import utils
 
 from vega import (
     governance_pb2 as gov,
@@ -95,7 +98,7 @@ def test_no_periodic_settlement_in_opening_auction(context, proposer):
     market.propose(proposer, state="Enacted")
 
     # get the settlement period
-    interval = get_perpetual_settlement_interval(market.id)
+    interval = marketsTrading.get_perpetual_settlement_interval(market.id)
 
     # make sure its in opening auction
     market_details = marketsTrading.get_market(marketId=market.id)
@@ -131,6 +134,74 @@ def test_perpetual_cannot_update_settlement_asset():
     """
     proto = gov.UpdatePerpetualProduct
     assert "settlement_asset" not in dir(proto)
+
+
+@pytest.mark.full
+@pytest.mark.settlement
+@pytest.mark.perpetual
+def test_update_perp_market(context, proposer, traders):
+    """
+    0053-PERP-003
+    Any of the data sources used by the product can be changed via governance.
+    """
+    market = governMod.Market(context=context, product="Perpetual", proposer=proposer)
+    market.propose(proposer, state="Enacted")
+    ordersMod.reset_market(context, market.id)
+
+    # BONUS: try to update a perpetual into a future
+    updated_market = governMod.UpdateMarket(
+        context,
+        market.id,
+        product="Future",
+        proposer=proposer,
+    )
+    updated_market.propose(proposer, state="Rejected", proposal_exception_expected=True)
+
+    # update market to change data-sources
+    new_funding_interval = 2 * int(get_perpetual_settlement_interval(market.id))
+    new_data_sources = oracleMod.DataSource()
+    new_data_sources.internal_time_trigger_spec(every=new_funding_interval)
+
+    # external data source is now signer messages and not ethereum oracles
+    public_key = utils.trader_lookup(traders[1])
+    new_data_sources.external_settle_spec(
+        public_key=public_key,
+        filter_value="1000",
+        filter_condition="LessThan",
+    )
+
+    # check that the key is not in use before the update
+    new_data_sources.send_message(
+        pubkey=new_data_sources.settle_public_key,
+        message={new_data_sources.settle_key_name: "100"},
+        error="no one listens to the public keys that signed this oracle data",
+    )
+
+    updated_market = governMod.UpdateMarket(
+        context,
+        market.id,
+        product="Perpetual",
+        proposer=proposer,
+        data_sources=new_data_sources,
+    )
+    updated_market.propose(proposer)
+
+    logging.info("checking that we can now send settlement data via signed-message")
+    new_data_sources.send_message(
+        pubkey=new_data_sources.settle_public_key,
+        message={new_data_sources.settle_key_name: "100"},
+    )
+
+    logging.info("checking that the settlement interval of the perpetual market has changed")
+    funding_interval = get_perpetual_settlement_interval(market.id)
+    assert funding_interval == new_funding_interval, f"time-trigger did not update in data-node"
+
+    funding_period = wait_for_funding_period_end(market.id)
+    logging.info(f"funding period just ended: {funding_period}")
+    interval = int(funding_period["end"]) - int(funding_period["start"])
+
+    # note the interval from the data-source is in seconds, but in the funding API gives it in nanoseconds
+    assert interval >= (new_funding_interval * 1000000000)
 
 
 def get_perpetual_settlement_interval(market_id):
