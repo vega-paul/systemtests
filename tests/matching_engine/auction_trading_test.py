@@ -1049,7 +1049,7 @@ def test_opening_auction_opens_after_enactment(context, proposer):
 @pytest.mark.parametrize(
     "order_param", [("Buy", 960, "Sell", 1000, "Sell", 960), ("Buy", 960, "Buy", 1000, "Sell", 1000)]
 )
-def test_opening_auction_no_bid_or_ask(context, proposer, order_param):
+def test_opening_auction_no_bid_ask(context, proposer, order_param):
     """
     A market with default trading mode "continuous trading" will start with an opening auction.
     The opening auction will run from the close of voting on the market proposal (assumed to pass successfully) until:
