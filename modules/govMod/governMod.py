@@ -1522,7 +1522,7 @@ class Market(Proposal):
         dec=5,
         pos_dec=5,
         ins_code="CRYPTO:VEGA CORE SYS TEST",
-        ins_name="Futures System-Tests Market",
+        ins_name=None,
         ins_base="GBP",
         ins_quote="USD",
         rmod_tau=0.00011407711613050422,
@@ -1549,6 +1549,7 @@ class Market(Proposal):
         sla_commitment_min_time_fraction=0,
         sla_performance_hysteresis_epochs=1,  # issue with setting to 0
         sla_competition_factor="1",
+        market_config=None,  # Like PerpConfig. TODO: Progressively move more params into product config objects.
     ):
         super().__init__()
         self.liq_prov_hash = None
@@ -1579,6 +1580,7 @@ class Market(Proposal):
         self.sla_competition_factor = sla_competition_factor
         self.perp = None
         self.fut = None
+        self.market_config = market_config
 
         # if datasources supplied use both of them and bind
         if data_sources is not None:
@@ -1605,7 +1607,7 @@ class Market(Proposal):
         self.data_sources = data_sources
 
         self.ins_code = ins_code
-        self.ins_name = ins_name
+        self.ins_name = self._init_ins_name(ins_name, product)
         self.ins_base = ins_base
         self.ins_quote = ins_quote
         self.product = product
@@ -1631,8 +1633,8 @@ class Market(Proposal):
             }
 
         self.lmParams = define_liquidity_monitoring_params(self.liq_monitoring_triggers)
-        self.tags = []
-        self.tags.extend(["asset_class:fx/crypto", "product:futures"])
+        self.tags = ["asset_class:fx/crypto"]
+
         if self.product == "Future":
             self.fut = create_future_product(
                 self.context,
@@ -1642,6 +1644,7 @@ class Market(Proposal):
                 term_spec=self.term_spec,
                 binding_spec=self.binding_spec,
             )
+            self.tags.append("product:futures")
         elif self.product == "Future_test":
             self.fut = create_future_product(
                 self.context,
@@ -1651,12 +1654,15 @@ class Market(Proposal):
                 term_spec=self.term_spec,
                 binding_spec=self.binding_spec,
             )
+            self.tags.append("product:futures")
         elif self.product == "Perpetual":
             self.fut = None
             self.perp = create_perpetual_product(
                 self.assetId,
                 self.ins_quote,
+                self.market_config,
             )
+            self.tags.append("product:perpetuals")
 
         self.rationale_title = rationale_title
         self.rationale_description = rationale_description
@@ -1670,6 +1676,18 @@ class Market(Proposal):
         else:
             self.parent_market_id = None
             self.insurance_pool_fraction = None
+
+    def _init_ins_name(self, ins_name, product):
+        """Returns a default ins name if not overridden, given the supplied product type."""
+        if ins_name is None:
+            if product == "Future":
+                ins_name = "Futures System-Tests Market"
+            elif product == "Perpetual":
+                ins_name = "Perpetuals System-Tests Market"
+            else:
+                # Either a mistake in the calling code, or we added a product type and didn't update here.
+                raise AssertionError(f"Unrecognised product: {product}")
+        return ins_name
 
     def propose(
         self,
@@ -1782,6 +1800,22 @@ class BaseMarket:
     @property
     def id(self):
         return self.proposal.id
+
+
+class PerpConfig:
+    """Stores a bunch of configuration settings that are used for perpetual markets."""
+
+    def __init__(
+        self,
+        margin_funding_factor="0",
+        clamp_lower_bound="0",
+        clamp_upper_bound="0",
+        interest_rate="0",
+    ):
+        self.margin_funding_factor = margin_funding_factor
+        self.clamp_lower_bound = clamp_lower_bound
+        self.clamp_upper_bound = clamp_upper_bound
+        self.interest_rate = interest_rate
 
 
 class BaseAssetProposal(Proposal):
@@ -2537,9 +2571,12 @@ def create_future_product(context, f_asset, ins_quote, settl_spec, term_spec, bi
     return fut
 
 
-def create_perpetual_product(f_asset, ins_quote):
+def create_perpetual_product(f_asset, ins_quote, market_config):
     # TODO needs to be configurable somehow if a test needs non-defaults
     data_sources = oracleMod.DataSource().default_perpetual()
+
+    if market_config is None:
+        market_config = PerpConfig()
 
     # and a default price for the data source
     data_sources.eth_send_settlement_data(price=1000)
@@ -2551,10 +2588,10 @@ def create_perpetual_product(f_asset, ins_quote):
     perp = gov.PerpetualProduct(
         settlement_asset=f_asset,
         quote_name=ins_quote,
-        margin_funding_factor="0",
-        clamp_lower_bound="0",
-        clamp_upper_bound="0",
-        interest_rate="0",
+        margin_funding_factor=market_config.margin_funding_factor,
+        clamp_lower_bound=market_config.clamp_lower_bound,
+        clamp_upper_bound=market_config.clamp_upper_bound,
+        interest_rate=market_config.interest_rate,
         data_source_spec_binding=binding_spec,
         data_source_spec_for_settlement_data=data_sources.settle_spec,
         data_source_spec_for_settlement_schedule=data_sources.settlement_schedule_spec,
