@@ -640,3 +640,13 @@ def pull_selectors():
     for item in rest_bindings.get("http").get("rules"):
         selectors[item.get("selector")] = item.get("get")
     return selectors
+
+
+@pytest.fixture()
+def clean_up_restored_datanodes(context):
+    yield
+    # Remove the nodes after each test
+    for node in Network.list_nodes("full"):
+        if node.get_name() in context["restored_datanodes"]:
+            Network.remove_node(node=node)
+            logging.info(f"Full node removed {node.get_name()}")
