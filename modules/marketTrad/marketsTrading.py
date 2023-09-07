@@ -13,6 +13,7 @@ import settings
 from decorators import timefunc
 from modules import exceptionHandler
 from modules.networkMod import networkMod
+from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
@@ -2282,6 +2283,21 @@ def list_market_funding_periods(market_id=None, timeout=5):
     raise AssertionError(f"Unable to ListFundingPeriods within {timeout}")
 
 
+def get_perpetual_settlement_interval(market_id):
+    """
+    Return the settlement schedule interval in seconds
+    # TODO might be nicer as a method on a PerpetualMarket object
+    """
+    instrument = get_market(marketId=market_id)["tradableInstrument"]["instrument"]
+    perp = instrument.get("perpetual")
+    assert perp, f"expected market to be a perpetual but it was not"
+
+    logging.info(f"perpetual details: {perp}")
+    interval = perp["dataSourceSpecForSettlementSchedule"]["data"]["internal"]["timeTrigger"]["triggers"][0]["every"]
+    logging.info(f"found settlement schedule interval: {interval}")
+    return int(interval)
+
+
 def list_market_funding_period_data_points(market_id=None, source=None, timeout=5):
     assert source in {"internal", "external", None}
 
@@ -2305,3 +2321,10 @@ def list_market_funding_period_data_points(market_id=None, source=None, timeout=
             raise e
         time.sleep(0.1)
     raise AssertionError(f"Unable to ListFundingPeriodDataPoints within {timeout}")
+
+
+def terminate_perpetual_market(market_id=None, proposer=None):
+    # perpetual market termination
+    proposal = governMod.UpdateMarketStateProposal(market_id, update_type="Terminate", submit_price=True)
+    proposal.propose(proposer, state="Enacted")
+    wait_for_market_state(market_id, "STATE_CLOSED")
