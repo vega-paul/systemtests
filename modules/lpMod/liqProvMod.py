@@ -249,7 +249,7 @@ class LiquidityProvider:
         return self._grpc_get_fee_share(trader=True, marketId=False)
 
     def top_up_provider(self):
-        asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
+        asset_name = next(key for key, value in settings.context.items() if value == self.asset_id)
         # do we have an existing LP(s) for this market
         market_lps = self.get_lps_by_market(expected_count=None, live=False)
 
