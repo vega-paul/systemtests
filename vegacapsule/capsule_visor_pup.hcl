@@ -54,7 +54,7 @@ EOT
       ]
       resources {
         cpu    = 500
-        memory = 128
+        memory = 1024
         memory_max = 2048
         disk = 1024
       }
