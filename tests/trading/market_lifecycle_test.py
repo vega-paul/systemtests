@@ -296,9 +296,13 @@ def test_market_perpetual_termination(
     """
     0053-PERP-001: Create a Cash Settled Perpetual Future with the settlement data provided by an external data source
     0053-PERP-002: Create a Cash Settled Perpetual Future for any settlement asset that's configured in Vega.
+    0001-MKTF-005: It is possible to designate a market as perpetual; this is visible via APIs in market data.
     """
 
-    market = governMod.Market(context=context, product="Perpetual", proposer=proposer)
+    perp_config = governMod.PerpConfig(
+        margin_funding_factor="0.1", interest_rate="0.5", clamp_lower_bound="-0.8", clamp_upper_bound="0.7"
+    )
+    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, market_config=perp_config)
     market.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, market.id)
 
@@ -306,7 +310,18 @@ def test_market_perpetual_termination(
     r = marketsTrading.get_market(marketId=market.id)
     assert r["tradableInstrument"]["instrument"].get("perpetual"), f"expected perpetual market to have perpetual field"
     assert marketsTrading.get_market_depth(marketId=market.id), f"unable to get market depth for perpetual market"
-    assert marketsTrading.get_market_data(marketId=market.id), f"unable to get market data for perpetual market"
+    market_data = marketsTrading.get_market_data(marketId=market.id)
+    assert market_data, f"unable to get market data for perpetual market"
+    assert "fundingRate" in market_data
+    market_info = marketsTrading.get_market(market.id)
+    instrument_data = market_info["tradableInstrument"]["instrument"]
+    assert "perpetual" in instrument_data
+    perp_data = instrument_data["perpetual"]
+
+    assert perp_data["marginFundingFactor"] == perp_config.margin_funding_factor
+    assert perp_data["interestRate"] == perp_config.interest_rate
+    assert perp_data["clampLowerBound"] == perp_config.clamp_lower_bound
+    assert perp_data["clampUpperBound"] == perp_config.clamp_upper_bound
 
     # market termination
     proposal = governMod.UpdateMarketStateProposal(market.id, update_type="Terminate", submit_price=True)
