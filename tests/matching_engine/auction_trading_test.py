@@ -971,7 +971,7 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     Here we test part 2.
     """
 
-    enactTimeOffset = 45
+    enactTimeOffset = 50
     _market = governMod.Market(context, proposer, enactTimeOffset=enactTimeOffset, sla_submit=False)
     _market.propose(proposer, state="Passed")
 
@@ -1040,8 +1040,11 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     # check the blocks they happen in is within 1 sec
     enacted_time = tendermint.block_details(enacted_block)["block"]["header"]["time"]
     update_time = tendermint.block_details(update_block)["block"]["header"]["time"]
+
+    # the difference between enacted time and continuous mode time
+    # expected to be between 0 and <2 seconds depending on block times
     diff = abs(dateutil.parser.parse(enacted_time) - dateutil.parser.parse(update_time))
-    assert diff.seconds < 1, f"expected events to be within a second: {update_time} {enacted_time} "
+    assert diff.seconds < 2, f"expected events to be within 2 seconds: {update_time} {enacted_time} "
 
 
 @pytest.mark.full
