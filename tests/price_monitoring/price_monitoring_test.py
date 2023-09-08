@@ -244,7 +244,6 @@ def test_change_of_priceMonitoringParameters(context, proposer, asset, lambda_va
     )
     market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"]["parameters"]["triggers"]
 
-
     proposer = proposer
     update_market = governMod.UpdateMarket(
         context,

@@ -1768,7 +1768,7 @@ class Market(Proposal):
             sla_provider=self.sla_provider,
             asset_id=self.assetId,
             commit_amount=self.sla_commitment,
-            fee=self.sla_fee
+            fee=self.sla_fee,
         )
         self.liquidity_provider.submit_sla()
 

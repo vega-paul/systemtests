@@ -1046,6 +1046,7 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     diff = abs(dateutil.parser.parse(enacted_time) - dateutil.parser.parse(update_time))
     assert diff.seconds < 2, f"expected events to be within 2 seconds: {update_time} {enacted_time} "
 
+
 @pytest.mark.full
 @pytest.mark.matching_engine
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9279")
@@ -1219,4 +1220,3 @@ def test_opening_auction_no_bid_ask(context, proposer, order_param):
 
     price = marketsTrading.get_market_data(marketId=_market.id, marketData=order_param[6])
     assert price == 0, f"Expecting {order_param[6]}==0"
-
