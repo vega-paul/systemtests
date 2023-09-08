@@ -314,4 +314,5 @@
 - [2478] (https://github.com/vegaprotocol/system-tests/pull/2478) -  add tests for `0044-LIME-057 0044-LIME-058 0044-LIME-059 0042-LIQF-050 0042-LIQF-051 0042-LIQF-052`
 - [2633](https://github.com/vegaprotocol/system-tests/issues/2633) - fix wait for balance update
 - [2599](https://github.com/vegaprotocol/system-tests/pull/2599) - Add tests for ethereum oracles for perpetual markets - `0082-ETHD-043 0082-ETHD-044 0082-ETHD-049`
+- [2696](https://github.com/vegaprotocol/system-tests/issues/2629) - remove unused parameter
 - [2606](https://github.com/vegaprotocol/system-tests/issues/2606) - add wait for balance for `0044-LIME-033`
