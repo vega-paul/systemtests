@@ -1126,3 +1126,94 @@ def setup_market(context, proposer, traders):
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_ACTIVE")
 
     return _market, lp, submitted_orders
+
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9279")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        ("Buy", 960, "Sell", 1000, "Sell", 960, "bestBidPrice"),
+        ("Buy", 960, "Buy", 1000, "Sell", 1000, "bestOfferPrice"),
+    ],
+)
+def test_opening_auction_no_bid_ask(context, proposer, order_param):
+    """
+    A market with default trading mode "continuous trading" will start with an opening auction.
+    The opening auction will run from the close of voting on the market proposal (assumed to pass successfully) until:
+        past the enactment time if there are orders crossing on the book and liquidity is supplied but after the auction uncrossing we will not have:
+
+        0026-AUCT-021
+        - best bid; it will still open
+
+        0026-AUCT-022
+        - or best ask; it will still open
+    """
+    (trader1, trader2, lp_trader) = marketsTrading.traders(
+        context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="no_bid_ask"
+    )
+    _market = governMod.Market(context, proposer, sla_submit=False)
+    _market.propose(proposer)
+    asset = _market.assetId
+
+    logging.info(f"Market Created is {_market.id}")
+
+    # Check the AUCTION event stream for Opening Auction event for the market
+    check_auction_leave_events_for_opening_auction(_market.id, False)
+
+    # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
+    check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    # supply liquidity provision
+    lp = LiquidityProvider(market_id=_market.id, asset_id=asset, sla_provider=lp_trader)
+    lp.new_provision()
+
+    # submit orders that do not cross, market should stay in opening auction
+    order_profile_dict = [
+        {
+            "market": _market.id,
+            "size": 1,
+            "price": order_param[1],
+            "side": order_param[0],
+            "trader": trader1,
+            "tforce": "GTC",
+        },
+        {
+            "market": _market.id,
+            "size": 1,
+            "price": order_param[3],
+            "side": order_param[2],
+            "trader": trader1,
+            "tforce": "GTC",
+        },
+    ]
+    submitted_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    # check market is still in opening auction
+    check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    #  which of the submitted_orders will trade?
+    if order_param[6] == "bestBidPrice":
+        ord1 = submitted_orders[0][1]
+    else:
+        ord1 = submitted_orders[1][1]
+
+    # cross with a previous order
+    _, ord2 = ordersMod.limit_order_submit(
+        context,
+        market=_market.id,
+        side=order_param[4],
+        price=order_param[5],
+        trader=trader2,
+        tforce="GTC",
+        confirm_order=True,
+    )
+
+    # wait for trade
+    marketsTrading.wait_for_trade(marketId=_market.id, ord1=ord1, ord2=ord2)
+
+    check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_CONTINUOUS")
+
+    price = marketsTrading.get_market_data(marketId=_market.id, marketData=order_param[6])
+    assert price == 0, f"Expecting {order_param[6]}==0"
