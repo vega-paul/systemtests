@@ -316,4 +316,5 @@
 - [2599](https://github.com/vegaprotocol/system-tests/pull/2599) - Add tests for ethereum oracles for perpetual markets - `0082-ETHD-043 0082-ETHD-044 0082-ETHD-049`
 - [2696](https://github.com/vegaprotocol/system-tests/issues/2629) - remove unused parameter- [150](https://github.com/vegaprotocol/OctoberACs/issues/150) - add test `0026-AUCT-019`
 - [2618](https://github.com/vegaprotocol/system-tests/pull/2618) - add test for `0026-AUCT-019`
+- [151](https://github.com/vegaprotocol/OctoberACs/issues/151) - add test for `0026-AUCT-020`
 

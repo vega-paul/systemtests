@@ -1079,6 +1079,52 @@ def test_opening_auction_too_much_target_stake_increase_lp(setup_market):
     ), f"Market cannot leave opening auction where supplied stake is less than target stake"
 
 
+@pytest.mark.full
+@pytest.mark.matching_engine
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9279")
+def test_opening_auction_too_much_target_stake_cancel_orders(setup_market):
+    """
+    0026-AUCT-020:
+    A market with default trading mode "continuous trading" will start with an opening auction.
+    The opening auction will run from the close of voting on the market proposal (assumed to
+    pass successfully) until:
+        - past the enactment time if liquidity is supplied but the uncrossing volume will create
+          open interest that is larger than what the supplied stake can support. It will only end if
+            - or if orders are cancelled such that the uncrossing volume will create open interest sufficiently small so that the original stake can support it.
+        Note: Open Interest is taken to mean its impact on Target Stake
+        This test is to ensure Target Stake > Supplied Stake, market stays in opening auction
+    """
+    # setup market with
+    #   - Target Stake = 2211600000000000000
+    #   - Supplied Stake = 2000000000000000000
+    _market, _, submitted_orders = setup_market
+
+    # cancel the first order to reduce Target Stake to 1105800000000000000
+    # which less than supplied stake, moving the market to continuous trading
+    buy_oi = submitted_orders[0][1]
+    ord_details = ordersMod.get_order_by_id(buy_oi)
+    partyId = ord_details["partyId"]
+    trader1 = utils.inverse_trader_lookup(settings.context, partyId)
+    ordersMod.cancel_order(
+        context=settings.context, market=_market.id, trader=trader1, orderId=buy_oi, confirm_cancel=True
+    )
+
+    check_auction_leave_events_for_opening_auction(_market.id, event_expected=True)
+    check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_CONTINUOUS")
+
+    sell_active_ref = ord_details = submitted_orders[1][0]
+    buy_cross_ref = ord_details = submitted_orders[2][0]
+    sell_cross_ref = ord_details = submitted_orders[3][0]
+    ordersMod.wait_for_order_status(order_ref=sell_active_ref, status="STATUS_ACTIVE")
+    ordersMod.wait_for_order_status(order_ref=buy_cross_ref, status="STATUS_FILLED")
+    ordersMod.wait_for_order_status(order_ref=sell_cross_ref, status="STATUS_FILLED")
+
+    md = marketsTrading.get_market_data(marketId=_market.id)
+    assert (
+        md["suppliedStake"] >= md["targetStake"]
+    ), f"Market cannot leave opening auction where supplied stake is less than target stake"
+
+
 @pytest.fixture(scope="function")
 def setup_market(context, proposer, traders):
     # This change ensures Target Stake does not scale so we can do a value for value
