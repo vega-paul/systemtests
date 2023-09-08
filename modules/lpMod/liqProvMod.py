@@ -725,6 +725,6 @@ def wait_for_liquidity_fee_distribution(market_id, sla_party, asset_id, fee):
             market_id + sla_party + asset_id,
             fee,
         ],
-        rows_reqd=1
+        rows_reqd=1,
     )
     assert len(confirmed_lfee_dist) > 0, f"Cannot confirm liquidity fee distribution to sla_party"

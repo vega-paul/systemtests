@@ -1066,7 +1066,6 @@ def test_network_parameters_parameter_ranges(context):
             "new_upper_value": "6s",
             "error_details": "unable to validate market.liquidity.providersFeeCalculationTimeStep: expect <= 5s (validators.epoch.length) got 6s",
         },
-
     ]
 
     pool = utils.return_pool()

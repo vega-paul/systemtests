@@ -2104,10 +2104,6 @@ def get_market_cumulative_trade_volume(market_id):
     return market_cumulative_trade_volume
 
 
-
-
-
-
 def calculate_market_threshold_value(market_id):
     # Retrieve the quantum value of the settlement asset and store for calcs
     market_details = get_market(marketId=market_id)

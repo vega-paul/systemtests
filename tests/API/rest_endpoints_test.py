@@ -1021,10 +1021,11 @@ def test_market_data_latest_endpoint(context, market_id=None):
         assert latest_market_data.get("priceMonitoringBounds") is not None, f"priceMonitoringBounds is null"
 
         if latest_market_data.get("marketTradingMode") != "TRADING_MODE_OPENING_AUCTION":
-
             # ELS is optional
             try:
-                assert latest_market_data.get("liquidityProviderFeeShare") is not None, f"liquidityProviderFeeShare is null"
+                assert (
+                    latest_market_data.get("liquidityProviderFeeShare") is not None
+                ), f"liquidityProviderFeeShare is null"
                 assert (
                     latest_market_data.get("liquidityProviderFeeShare")[0].get("party") is not None
                 ), f"liquidityProviderFeeShare party is null"
@@ -1036,7 +1037,6 @@ def test_market_data_latest_endpoint(context, market_id=None):
                 ), f"liquidityProviderFeeShare averageEntryValuation is null"
             except IndexError:
                 continue
-
 
 
 @pytest.mark.full

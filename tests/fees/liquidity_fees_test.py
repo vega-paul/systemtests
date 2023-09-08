@@ -177,5 +177,3 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     lp_orders_new_1 = liq_prov.GetLiqProvOrders(context, partyId=new_lps[1], marketId=market.id)
     assert not lp_order_is_active(lp_orders_new_0)
     assert lp_order_is_active(lp_orders_new_1)
-
-

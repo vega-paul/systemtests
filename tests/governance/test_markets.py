@@ -1050,7 +1050,6 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     marketsTrading.wait_for_market_state(market_id=child2.id, expected_state="STATE_PENDING")
     ordersMod.reset_market(context, market=parent.id)
 
-
     ordersMod.reset_market(context, market=child2.id)
 
 

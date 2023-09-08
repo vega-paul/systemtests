@@ -965,7 +965,11 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     # Work out what the beginning balances are
 
     start_balances = accountsMod.get_balances(traders[:4], asset=asset)
-    market = governMod.Market(context, proposer=proposer, assetId=asset, )
+    market = governMod.Market(
+        context,
+        proposer=proposer,
+        assetId=asset,
+    )
     market.propose(proposer, state="Enacted")
 
     governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="10m")
