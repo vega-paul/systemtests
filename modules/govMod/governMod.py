@@ -3128,6 +3128,7 @@ def market(
     proposal_exception_expected=None,
     data_sources=None,
     return_proposal_object=False,
+    product="Future",
 ):
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"
@@ -3160,6 +3161,7 @@ def market(
         logging.info(f"Create [Market] - {marketKey} - in progress")
         _market = Market(
             context=context,
+            product=product,
             proposer=proposer,
             assetId=context[asset_to_use],
             rmodp_sgm=sgm,
