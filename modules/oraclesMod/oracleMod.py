@@ -47,7 +47,9 @@ class DataSource:
     def default_perpetual(cls):
         data_sources = cls()
         data_sources.internal_time_trigger_spec()
-        data_sources.ethereum_settle_spec()
+        data_sources.ethereum_settle_spec(
+            settlement_number_decimal_places=0,
+        )
         return data_sources
 
     def build_eth_call_settle_data_source_spec(self, fltrs):
