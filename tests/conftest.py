@@ -650,3 +650,4 @@ def clean_up_restored_datanodes(context):
             Network.remove_node(node=node)
             logging.info(f"Full node removed {node.get_name()}")
 
+
