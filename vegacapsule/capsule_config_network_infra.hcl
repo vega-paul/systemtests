@@ -41,12 +41,24 @@ EOT
     }
 
     docker_service "ganache-1" {
-      image = "vegaprotocol/ganache:v1.2.4-debugging"
-      cmd = "supervisord"
+      image = "vegaprotocol/ganache:v1.2.4"
+      cmd = "ganache-cli"
       args = [
-        "-n",
-        "-c", "/supervisord.conf"
+        "--blockTime", "0.5",
+        "--chainId", "1440",
+        "--networkId", "1441",
+        "-h", "0.0.0.0",
+        "-p", "8545",
+        "-m", "ozone access unlock valid olympic save include omit supply green clown session",
+        "--db", "/app/ganache-db",
+        "--account_keys_path", "keys.json"
       ]
+      resources {
+        cpu    = 500
+        memory = 1024
+        memory_max = 2048
+        disk = 1024
+      }
       static_port {
         value  =  8545
       }
