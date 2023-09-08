@@ -98,7 +98,7 @@ def test_no_periodic_settlement_in_opening_auction(context, proposer):
     market.propose(proposer, state="Enacted")
 
     # get the settlement period
-    interval = get_perpetual_settlement_interval(market.id)
+    interval = marketsTrading.get_perpetual_settlement_interval(market.id)
 
     # make sure its in opening auction
     market_details = marketsTrading.get_market(marketId=market.id)

@@ -1210,6 +1210,60 @@ def test_successor_markets_snapshots(context, proposer, new_node_generator):
     Network.node_up(new_node, target_block_height=int(networkMod.get_api_statistics().statistics.block_height))
 
 
+@pytest.mark.network_history
+@pytest.mark.markets
+@pytest.mark.successor_markets
+@pytest.mark.full
+def test_successor_markets_in_net_history(context, proposer, clean_up_restored_datanodes):
+    """
+    0081-SUCM-026 - A data node restored from network history includes the full succession chain for a market.
+    """
+    # Need a long expiry window to make sure a settled market stays in the snapshot.
+    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="2s")
+
+    # Create a parent, do some trading. Confirm ELS is non-zero.
+    parent = Market(context, proposer=proposer)
+    parent.propose(proposer)
+    ordersMod.reset_market(context, parent.id)
+
+    # Now create the child market.
+    child = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child.propose(proposer)
+
+    # Get the market into continuous with some trivial traders
+    ordersMod.reset_market(context, child.id)
+
+    parent.data_sources.send_termination_value("True")
+    parent.data_sources.send_settlement_data(500)
+    marketsTrading.wait_for_market_settled(parent.id)
+
+    marketsTrading.wait_for_successor_window_passed(parent.id)
+
+    parent_data = marketsTrading.get_market(parent.id)
+    child_data = marketsTrading.get_market(child.id)
+    history = marketsTrading.list_successor_markets(parent.id, True)["successorMarkets"]["edges"]
+
+    # Then wait for a new snapshot to be created
+    utils.wait_for_new_snapshot()
+
+    # Then create a new datanode from latest network history
+    datanode = networkMod.add_datanode(
+        context=context,
+        datanode_start_block="FROM_LATEST",
+        core_node_start_block="FROM_OLD_SNAPSHOT",
+        enable_rate_limiting=False,
+    )
+
+    with datanode:
+        other_dn_parent = marketsTrading.get_market(parent.id)
+        other_dn_child = marketsTrading.get_market(child.id)
+        other_dn_history = marketsTrading.list_successor_markets(parent.id, True)["successorMarkets"]["edges"]
+
+    assert other_dn_parent == parent_data
+    assert other_dn_child == child_data
+    assert other_dn_history == history
+
+
 @pytest.mark.full
 @pytest.mark.gov_transfers
 @pytest.mark.successor_markets
