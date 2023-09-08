@@ -1760,16 +1760,15 @@ class Market(Proposal):
             ),
         )
 
-    def submit_sla(self, commitment_amount, sla_fee):
+    def submit_sla(self):
         self.liquidity_provider = LiquidityProvider(
             market_id=self.id,
             sla_provider=self.sla_provider,
             asset_id=self.assetId,
-            commit_amount=commitment_amount,
-            fee=sla_fee,
+            commit_amount=self.sla_commitment,
+            fee=self.sla_fee,
         )
         self.liquidity_provider.submit_sla(submit_orders=True)
-
 
 
 # Rename this later once we rename Market(Proposal) into MarketProposal(Propsal)
