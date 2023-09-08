@@ -1138,6 +1138,15 @@ def test_opening_auction_doesnt_open_with_no_lp(context, proposer):
     The opening auction will run from the close of voting on the market proposal (assumed to pass successfully) until:
       - past the enactment time if there is no liquidity supplied. The auction won't end until sufficient liquidity is committed.
     """
+    # This change ensures Target Stake does not scale so we can do a value for value
+    # comparison with Supplied Stake
+    governMod.param_change(
+        context,
+        proposer=proposer,
+        voter=proposer,
+        keyChange="market.liquidity.targetstake.triggering.ratio",
+        valChange="1",
+    )
     _market = governMod.Market(context, proposer, sla_submit=False)
     _market.propose(proposer)
 
