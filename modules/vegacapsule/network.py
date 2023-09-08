@@ -1,3 +1,5 @@
+import copy
+
 from web3.exceptions import ContractLogicError
 
 from decorators import timefunc
@@ -462,6 +464,31 @@ class Node:
         self._conn_state = None
         self._conn_datanode = None
 
+    ##### Context functions allow use of:
+    # with node:
+    #   # call utility functions that use this node.
+    def __enter__(self):
+        # Replace API object
+        logging.info(f"Swapping utility functions to use custom node for APIs..")
+        self.old_urls = copy.deepcopy(settings.BASE_URL)
+        # Edit URLS.
+        core_address = self.get_core_address()
+        # Currently, will explode if used for a non-data node. TODO: Add support for core-only by only conditionally
+        #  changing the data node URL.
+        dn_address = self.get_data_node_address()
+        settings.BASE_URL["data_grpc_node"] = dn_address
+        settings.BASE_URL["core_grpc_node"] = core_address
+
+        api.refresh_channels()
+        # TODO: Currently only replaces data_node and core GRPC URLs. Need to make it replace all.
+        return self
+
+    def __exit__(self, type, value, traceback):
+        # Put back the old urls
+        logging.info(f"Resetting utility functions to use original nodes.")
+        settings.BASE_URL = self.old_urls
+        api.refresh_channels()
+
     def core_connection(self):
         """
         Return a connection to the core rpc endpoint for this node. We only attempt to connect on the
@@ -472,8 +499,7 @@ class Node:
             return self._conn
 
         logging.info(f"connecting to {self.get_name()}")
-        cfg = self.read_vega_config()
-        network_addr = ":".join([get_base_url()["network_addr"], str(cfg["API"]["Port"])])
+        network_addr = self.get_core_address()
         core_channel = grpc.insecure_channel(network_addr)
         grpc.channel_ready_future(core_channel).result(timeout=10)
         self._conn = trading_grpc.CoreServiceStub(core_channel)
@@ -490,13 +516,17 @@ class Node:
             return self._conn_state
 
         logging.info(f"connecting to {self.get_name()}")
-        cfg = self.read_vega_config()
-        network_addr = ":".join([get_base_url()["network_addr"], str(cfg["API"]["Port"])])
+        network_addr = self.get_core_address()
         core_channel = grpc.insecure_channel(network_addr)
         grpc.channel_ready_future(core_channel).result(timeout=10)
         self._conn_state = trading_state_grpc.CoreStateServiceStub(core_channel)
 
         return self._conn_state
+
+    def get_core_address(self):
+        cfg = self.read_vega_config()
+        network_addr = ":".join([get_base_url()["network_addr"], str(cfg["API"]["Port"])])
+        return network_addr
 
     def datanode_connection(self):
         """
@@ -509,14 +539,19 @@ class Node:
         if self._conn_datanode is not None:
             return self._conn_datanode
 
-        cfg = self.read_datanode_config()
-        network_addr = ":".join([get_base_url()["network_addr"], str(cfg["API"]["Port"])])
+        network_addr = self.get_data_node_address()
         logging.info(f"connecting to datanode {self.get_name()} at {network_addr}")
         data_channel_v2 = grpc.insecure_channel(network_addr)
         grpc.channel_ready_future(data_channel_v2).result(timeout=10)
         self._conn_datanode = trading_data_grpc_v2.TradingDataServiceStub(data_channel_v2)
 
         return self._conn_datanode
+
+    def get_data_node_address(self):
+        assert self.get_mode() == "full", f"cannot not get data-node connection for node type {self.get_mode()}"
+        cfg = self.read_datanode_config()
+        network_addr = ":".join([get_base_url()["network_addr"], str(cfg["API"]["Port"])])
+        return network_addr
 
     def get_name(self):
         return self._payload["Name"]

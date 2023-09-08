@@ -632,17 +632,29 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
 
 
 def verify_wallet_response(wallet_response, error_msg=None):
-    txHash = wallet_response["txHash"]
-    tx_error = utils.find_failed_transaction_by_hash(txHash)
+    # if wallet response does not contain a hash then it must contain an error
 
-    #  Are we looking for an error message
-    if error_msg:
-        assert len(tx_error) > 0, f"Cant find event failed transaction result for {txHash}"
-        assert (
-            error_msg in json.loads(tx_error)["transactionResult"]["failure"]["error"]
-        ), f"Error message mismatch {error_msg} in {tx_error}"
+    if "txHash" not in wallet_response:
+        if error_msg is not None:
+            if error_msg in wallet_response:
+                logging.info(f"verified error msg in wallet response {wallet_response}")
+                return wallet_response
+        else:
+            failed_tx = utils.find_failed_transaction_by_hash(wallet_response["txHash"].lower())
+            raise AssertionError(f"Transaction failed with {failed_tx} {error_msg=}")
+
     else:
-        assert len(tx_error) == 0, f"Found event failed transaction result for {txHash}"
+        failed_tx = utils.find_failed_transaction_by_hash(wallet_response["txHash"].lower())
+        if error_msg:
+            if len(failed_tx) > 0:
+                assert error_msg in failed_tx, f"Error msg mismatch with transaction result failed event"
+            else:
+                raise AssertionError(f"Transaction did not fail?")
+        if len(failed_tx) > 0:
+            json_failed_tx = json.loads(failed_tx)
+            failure = json_failed_tx["transactionResult"]["failure"]
+            raise AssertionError(f"Transaction failed with {failure} - full result {json_failed_tx}")
+    return wallet_response
 
 
 def GenNewWalletKey(context, trader):

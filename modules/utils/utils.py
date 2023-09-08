@@ -1075,10 +1075,20 @@ def pm_market_profile():
 
 
 def get_transaction_result_by_hash(txHash, timeout=10):
-    logging.info("Running TX Error check")
+    logging.info(f"Scanning TransactionResult using {txHash=}")
     return scan_events(
         busEventTypeDict.get("TransactionResult")["Name"],
         search_list=[txHash],
+        tmout=time.time() + timeout,
+        rows_reqd=1,
+    )
+
+
+def get_transaction_result(attributes: list, timeout=10):
+    logging.info(f"Scanning TransactionResult using {attributes=}")
+    return scan_events(
+        busEventTypeDict.get("TransactionResult")["Name"],
+        search_list=attributes,
         tmout=time.time() + timeout,
     )
 
