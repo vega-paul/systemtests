@@ -1742,7 +1742,7 @@ def apply_position_precision(market, size=None):
         return None
 
 
-def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30):
+def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30, return_trade=False):
     trade = []
     if ord1 and ord2 is None:
         search_crit = [marketId]
@@ -1763,6 +1763,8 @@ def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30):
             logging.info(ord)
     assert len(trade) > 0, f"Core did not match orders {search_crit} in {wait_time}s- trade missing"
     logging.info(f"Trade confirmed for {search_crit}")
+    if return_trade:
+        return trade[0]
 
 
 def return_price_bounds(marketId):

@@ -312,9 +312,12 @@ async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api
     order_profile_dict = [
         {"market": market_id, "size": 20, "price": 3000, "side": "Buy", "trader": traders[0], "tforce": "GTC"},
         {"market": market_id, "size": 20, "price": 3000, "side": "Buy", "trader": traders[0], "tforce": "GTC"},
-        {"market": market_id, "size": 1, "price": 100_000, "side": "Buy", "trader": traders[0], "tforce": "GTC"},
     ]
     utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+
+    # ensure largest order submitted last
+    ordersMod.limit_order_submit(context, market_id, side="Buy", price=100_000, size=1, trader=traders[0], tforce="GTC")
+
     marketsTrading.wait_for_market_state(market_id, "STATE_SUSPENDED")
 
     orders_depth = marketsTrading.get_market_depth(market_id)

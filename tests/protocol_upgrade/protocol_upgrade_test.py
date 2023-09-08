@@ -1795,7 +1795,7 @@ def test_eth_oracle_terminate_during_protocol_upgrade(context):
     proposer = networkMod.stakeholders(context)[0][0]
     traders = marketsTrading.traders(context, count=5)
 
-    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="10m")
+    governMod.param_change(context, keyChange="market.liquidity.providers.feeCalculationTimeStep", valChange="10m")
     nodes = network.Network.list_nodes(mode="validator")
     data_node = network.Network.list_nodes(mode="full")[0]
     all_nodes = nodes + [data_node]
@@ -1976,7 +1976,7 @@ def test_oracle_terminate_during_protocol_upgrade(context):
 
     # Create internal oracle with timestamp for termination
     # This needs to be far enough away to allow time to place orders, get a new checkpoint, and stop the network
-    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="10m")
+    governMod.param_change(context, keyChange="market.liquidity.providers.feeCalculationTimeStep", valChange="10m")
     nodes = network.Network.list_nodes(mode="validator")
     data_node = network.Network.list_nodes(mode="full")[0]
     all_nodes = nodes + [data_node]

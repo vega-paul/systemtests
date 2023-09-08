@@ -713,3 +713,20 @@ def min_lp_commitment(asset_id):
 
     quantum = astsMod.get_asset_by_id(asset_id)["details"]["quantum"]
     return int(quantum) * int(minLpStakeQuantumMultiple)
+
+
+def wait_for_liquidity_fee_distribution(market_id, sla_party, asset_id, fee):
+    """
+    Scans events for the account record which shows a token movement of liquidity fees
+    in the market settlement asset from the trade aggressor to the LP party
+    """
+    confirmed_lfee_dist = utils.scan_events(
+        settings.busEventTypeDict.get("Account")["Name"],
+        search_list=[
+            "ACCOUNT_TYPE_LP_LIQUIDITY_FEES",
+            market_id + sla_party + asset_id,
+            fee,
+        ],
+        rows_reqd=1
+    )
+    assert len(confirmed_lfee_dist) > 0, f"Cannot confirm liquidity fee distribution to sla_party"
