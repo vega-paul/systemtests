@@ -11,7 +11,7 @@ import requests
 import pytest
 import subprocess
 from modules.acctsMod import accountsMod
-from modules.lpMod.liqProvMod import LiquidityProvider, wait_for_liquidity_fee_distribution, get_fees_from_trade
+from modules.lpMod.liqProvMod import wait_for_liquidity_fee_distribution, get_fees_from_trade
 
 from modules.vegacapsule.vega_commands import vega_tools_snapshot, vega_datanode_last_block
 from modules.networkMod import networkMod

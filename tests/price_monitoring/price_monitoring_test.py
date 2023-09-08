@@ -232,14 +232,18 @@ def test_change_of_priceMonitoringParameters(context, proposer, asset, lambda_va
     # update market and check new trigger is added
     updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers1)
     updated_market.propose(proposer)
-    market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"]["parameters"]["triggers"]
-    assert market_triggers == triggers1_converted
+    marketsTrading.wait_for_market_details_update(
+        _market.id, ["priceMonitoringSettings", "parameters", "triggers"], triggers1_converted
+    )
 
     # update market and replace previous trigger with trigger3, 0032-PRIM-011
     updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers3)
     updated_market.propose(proposer)
+    marketsTrading.wait_for_market_details_update(
+        _market.id, ["priceMonitoringSettings", "parameters", "triggers"], triggers3_converted
+    )
     market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"]["parameters"]["triggers"]
-    assert market_triggers == triggers3_converted
+
 
     proposer = proposer
     update_market = governMod.UpdateMarket(

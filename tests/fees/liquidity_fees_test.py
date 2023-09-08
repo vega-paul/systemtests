@@ -111,7 +111,7 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     )
 
     # move the market into continuous mode and check matching liquidity provision is applied
-    ordersMod.reset_market(context, market.id, state_reqd="TRADING_MODE_CONTINUOUS", cancel_lps=False)
+    ordersMod.reset_market(context, market.id, state_reqd="TRADING_MODE_CONTINUOUS")
 
     lp_orders_0 = liq_prov.GetLiqProvOrders(context, partyId=lps[0], marketId=market.id)
     lp_orders_1 = liq_prov.GetLiqProvOrders(context, partyId=lps[1], marketId=market.id)

@@ -1211,7 +1211,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     """
     # Create internal oracle with timestamp for termination
     # This needs to be far enough away to allow time to place orders, get a new checkpoint, and stop the network
-    governMod.param_change(context, keyChange="market.liquidity.providers.feeCalculationTimeStep", valChange="10m")
+    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="10m")
     time_delta = 230
     trading_stamp = str(int(time.time()) + time_delta)
 

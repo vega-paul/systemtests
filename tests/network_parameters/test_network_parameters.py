@@ -1122,8 +1122,8 @@ def run_change_network_param_test(context, param):
         context,
         keyChange=param.get("param_string"),
         valChange=new_value,
-        closeTimeOffset=PROPOSAL_BASE_TIME + 3,
-        enactTimeOffset=PROPOSAL_BASE_TIME + 3,
+        closeTimeOffset=PROPOSAL_BASE_TIME + 1,
+        enactTimeOffset=PROPOSAL_BASE_TIME + 1,
     )
     proposer = context["valid_proposer"][0][0]
 
