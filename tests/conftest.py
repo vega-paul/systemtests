@@ -650,11 +650,3 @@ def clean_up_restored_datanodes(context):
             Network.remove_node(node=node)
             logging.info(f"Full node removed {node.get_name()}")
 
-
-@pytest.fixture()
-def reset_stake_delegations(context):
-    yield
-    networkMod.undelegate_all_existing_parties(context)
-    networkMod.all_nodes_undelegate()
-    networkMod.all_nodes_remove_self_stake()
-    networkMod.all_nodes_self_delegate(context, tokens=10)

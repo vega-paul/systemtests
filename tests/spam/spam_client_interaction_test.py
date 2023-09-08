@@ -527,9 +527,9 @@ def test_submit_more_proposals_than_spam_protection_max_proposals(context, marke
     assert start_epoch == networkMod.getEpochData().epoch.seq, f"Epoch has rolled over"
 
 
-@pytest.mark.full
+@pytest.mark.network_infra
 @pytest.mark.spam_wallet
-def test_submit_more_delegations_than_spam_protection_max_delegations(context, market, reset_stake_delegations):
+def test_submit_more_delegations_than_spam_protection_max_delegations(context, market):
     """
     Submit significantly (ten times) more delegation changes than allowed (SpamProtectionMaxDelegations = 390)
     at the same time (from an account that has more than SpamProtectionMinTokensForDelegation tokens),
