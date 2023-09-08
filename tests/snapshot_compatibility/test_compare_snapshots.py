@@ -2,6 +2,7 @@ import logging
 import pathlib
 import json
 
+from typing import Optional
 from modules.networkMod import networkMod
 from modules.lnlMod.lnlMod import json_compare
 
@@ -9,6 +10,17 @@ from modules.lnlMod.lnlMod import json_compare
 current_dir = pathlib.Path(__file__).parent
 original_mainnet_snapshot_path = pathlib.Path(f"{current_dir}/snapshot-before.json")
 new_produced_snapshot_path = pathlib.Path(f"{current_dir}/snapshot-after.json")
+
+allowed_lost_network_params = [
+    'market.liquidity.providers.fee.distributionTimeStep', 
+    'market.liquidityV2.bondPenaltyParameter', 
+    'market.liquidityV2.earlyExitPenalty', 
+    'market.liquidityV2.maximumLiquidityFeeFactorLevel', 
+    'market.liquidityV2.sla.nonPerformanceBondPenaltyMax', 
+    'market.liquidityV2.sla.nonPerformanceBondPenaltySlope',
+    'market.liquidityV2.stakeToCcyVolume', 
+    'spot.market.trading.enabled',
+]
 
 verified_snapshot_keys = [
     "appState",
@@ -59,6 +71,11 @@ verified_snapshot_keys = [
     "topology",
 ]
 
+verified_snapshot_keys_for_new_snapshot = [
+    "liquidityV2Scores",
+    "liquidityV2Supplied"
+]
+
 # Keys added in a newer version of vega or intentionally untested
 known_snapshot_keys = [
     "bankingRecurringGovernanceTransfers",
@@ -88,7 +105,7 @@ def normalize_by_key(snapshot_result: dict, snapshot_part: dict, leaf_name: str,
     snapshot_result[leaf_name][identifier] = snapshot_part[leaf_name]
 
 
-def normalize_snapshot_from_file(file_path: str):
+def normalize_snapshot_from_file(file_path: str, new_snapshot=False):
     snapshot_json = {}
     with open(file_path, "r") as checkpoint_file:
         snapshot_json = json.load(checkpoint_file)
@@ -129,6 +146,16 @@ def normalize_snapshot_from_file(file_path: str):
         if "simpleSpamPolicy" in snapshot_part:
             normalize_by_key(snapshot_dict, snapshot_part, "simpleSpamPolicy", "policyName")
             continue
+        if "liquidityV2Scores" in snapshot_part:
+            normalize_by_key(snapshot_dict, snapshot_part, "liquidityV2Scores", "marketId")
+            continue
+        if "liquidityV2Supplied" in snapshot_part:
+            normalize_by_key(snapshot_dict, snapshot_part, "liquidityV2Supplied", "marketId")
+            continue
+        if "liquidityV2Provisions" in snapshot_part:
+            normalize_by_key(snapshot_dict, snapshot_part, "liquidityV2Provisions", "marketId")
+            continue
+            
 
         snapshot_dict.update(snapshot_part)
 
@@ -138,12 +165,18 @@ def normalize_snapshot_from_file(file_path: str):
             k in snapshot_dict
         ), f"Not complete snapshot found. Missing '{k}' in the loaded snapshot from the {file_path}"
 
+    if new_snapshot:
+        for k in verified_snapshot_keys_for_new_snapshot:
+            assert (
+                k in snapshot_dict
+            ), f"Not complete new produced snapshot found. Missing '{k}' in the loaded snapshot from the {file_path}"
+
     return snapshot_dict
 
 
 def test_compare_snapshots():
     original_mainnet_snapshot = normalize_snapshot_from_file(original_mainnet_snapshot_path)
-    new_produced_snapshot = normalize_snapshot_from_file(new_produced_snapshot_path)
+    new_produced_snapshot = normalize_snapshot_from_file(new_produced_snapshot_path, new_snapshot=True)
 
     # The definition of the types for the belowing tests can be found:
     # on the GitHub: https://github.com/vegaprotocol/vega/blob/develop/core/types/snapshot_nodes.go
@@ -151,89 +184,98 @@ def test_compare_snapshots():
     network_parameters = networkMod.core_network_parameters()
     is_new_epoch_between_snapshots = is_new_epoch(original_mainnet_snapshot["epoch"], new_produced_snapshot["epoch"])
 
-    # check_known_snapshot_parts(original_mainnet_snapshot, verified_snapshot_keys, known_snapshot_keys)
-    # # check_known_snapshot_parts(new_produced_snapshot, verified_snapshot_keys, known_snapshot_keys, ignore_new_leafs=True)
-    # check_app_state(original_mainnet_snapshot["appState"], new_produced_snapshot["appState"])
-    # check_assets("active", original_mainnet_snapshot["activeAssets"], new_produced_snapshot["activeAssets"])
-    # check_assets("pending", original_mainnet_snapshot["pendingAssets"], new_produced_snapshot["pendingAssets"])
-    # check_assets(
-    #     "pending updates for",
-    #     original_mainnet_snapshot["pendingAssetUpdates"],
-    #     new_produced_snapshot["pendingAssetUpdates"],
-    # )
-    # check_baking_asset_actions(
-    #     original_mainnet_snapshot["bankingAssetActions"], new_produced_snapshot["bankingAssetActions"]
-    # )
-    # check_banking_bridge_state(
-    #     original_mainnet_snapshot["bankingBridgeState"], new_produced_snapshot["bankingBridgeState"]
-    # )
-    # check_banking_deposits(original_mainnet_snapshot["bankingDeposits"], new_produced_snapshot["bankingDeposits"])
-    # check_banking_recurring_transfers(
-    #     original_mainnet_snapshot["bankingRecurringTransfers"], new_produced_snapshot["bankingRecurringTransfers"]
-    # )
-    # check_banking_scheduled_transfers(
-    #     original_mainnet_snapshot["bankingScheduledTransfers"], new_produced_snapshot["bankingScheduledTransfers"]
-    # )
-    # check_banking_seen(original_mainnet_snapshot["bankingSeen"], new_produced_snapshot["bankingSeen"])
-    # check_banking_withdrawals(
-    #     original_mainnet_snapshot["bankingWithdrawals"], new_produced_snapshot["bankingWithdrawals"]
-    # )
-    # check_checkpoint(
-    #     original_mainnet_snapshot["checkpoint"],
-    #     new_produced_snapshot["checkpoint"],
-    # )
-    # check_collateral_accounts(
-    #     original_mainnet_snapshot["collateralAccounts"], new_produced_snapshot["collateralAccounts"]
-    # )
-    # check_assets("collateral", original_mainnet_snapshot["collateralAssets"], new_produced_snapshot["collateralAssets"])
-    # check_delegations(
-    #     "active", original_mainnet_snapshot["delegationActive"], new_produced_snapshot["delegationActive"]
-    # )
-    # check_delegations_auto(original_mainnet_snapshot["delegationAuto"], new_produced_snapshot["delegationAuto"])
-    # check_delegations_last_reconcilation_time(
-    #     original_mainnet_snapshot["delegationLastReconciliationTime"],
-    #     new_produced_snapshot["delegationLastReconciliationTime"],
-    # )
-    # check_delegations(
-    #     "pending", original_mainnet_snapshot["delegationPending"], new_produced_snapshot["delegationPending"]
-    # )
-    # check_epoch(original_mainnet_snapshot["epoch"], new_produced_snapshot["epoch"])
-    # check_multisig_topology_pending(
-    #     original_mainnet_snapshot["erc20MultisigTopologyPending"], new_produced_snapshot["erc20MultisigTopologyPending"]
-    # )
-    # check_multisig_topology_verified(
-    #     original_mainnet_snapshot["erc20MultisigTopologyVerified"],
-    #     new_produced_snapshot["erc20MultisigTopologyVerified"],
-    # )
-    # check_event_forwarder(original_mainnet_snapshot["eventForwarder"], new_produced_snapshot["eventForwarder"])
-    # check_execution_markets(original_mainnet_snapshot["executionMarkets"], new_produced_snapshot["executionMarkets"])
-    # check_floating_point_consensus(
-    #     original_mainnet_snapshot["floatingPointConsensus"], new_produced_snapshot["floatingPointConsensus"]
-    # )
-    # check_proposal_data(
-    #     "active governance", original_mainnet_snapshot["governanceActive"], new_produced_snapshot["governanceActive"]
-    # )
-    # check_proposal_data(
-    #     "enacted governance", original_mainnet_snapshot["governanceEnacted"], new_produced_snapshot["governanceEnacted"]
-    # )
-    # check_governance_node(original_mainnet_snapshot["governanceNode"], new_produced_snapshot["governanceNode"])
-    # check_limit_state(original_mainnet_snapshot["limitState"], new_produced_snapshot["limitState"])
+    check_known_snapshot_parts(original_mainnet_snapshot, verified_snapshot_keys, known_snapshot_keys)
+    # check_known_snapshot_parts(new_produced_snapshot, verified_snapshot_keys, known_snapshot_keys, ignore_new_leafs=True)
+    check_app_state(original_mainnet_snapshot["appState"], new_produced_snapshot["appState"])
+    check_assets("active", original_mainnet_snapshot["activeAssets"], new_produced_snapshot["activeAssets"])
+    check_assets("pending", original_mainnet_snapshot["pendingAssets"], new_produced_snapshot["pendingAssets"])
+    check_assets(
+        "pending updates for",
+        original_mainnet_snapshot["pendingAssetUpdates"],
+        new_produced_snapshot["pendingAssetUpdates"],
+    )
+    check_baking_asset_actions(
+        original_mainnet_snapshot["bankingAssetActions"], new_produced_snapshot["bankingAssetActions"]
+    )
+    check_banking_bridge_state(
+        original_mainnet_snapshot["bankingBridgeState"], new_produced_snapshot["bankingBridgeState"]
+    )
+    check_banking_deposits(original_mainnet_snapshot["bankingDeposits"], new_produced_snapshot["bankingDeposits"])
+    check_banking_recurring_transfers(
+        original_mainnet_snapshot["bankingRecurringTransfers"], new_produced_snapshot["bankingRecurringTransfers"]
+    )
+    check_banking_scheduled_transfers(
+        original_mainnet_snapshot["bankingScheduledTransfers"], new_produced_snapshot["bankingScheduledTransfers"]
+    )
+    check_banking_seen(original_mainnet_snapshot["bankingSeen"], new_produced_snapshot["bankingSeen"])
+    check_banking_withdrawals(
+        original_mainnet_snapshot["bankingWithdrawals"], new_produced_snapshot["bankingWithdrawals"]
+    )
+    check_checkpoint(
+        original_mainnet_snapshot["checkpoint"],
+        new_produced_snapshot["checkpoint"],
+    )
+    check_collateral_accounts(
+        original_mainnet_snapshot["collateralAccounts"], new_produced_snapshot["collateralAccounts"]
+    )
+    check_assets("collateral", original_mainnet_snapshot["collateralAssets"], new_produced_snapshot["collateralAssets"])
+    check_delegations(
+        "active", original_mainnet_snapshot["delegationActive"], new_produced_snapshot["delegationActive"]
+    )
+    check_delegations_auto(original_mainnet_snapshot["delegationAuto"], new_produced_snapshot["delegationAuto"])
+    check_delegations_last_reconcilation_time(
+        original_mainnet_snapshot["delegationLastReconciliationTime"],
+        new_produced_snapshot["delegationLastReconciliationTime"],
+    )
+    check_delegations(
+        "pending", original_mainnet_snapshot["delegationPending"], new_produced_snapshot["delegationPending"]
+    )
+    check_epoch(original_mainnet_snapshot["epoch"], new_produced_snapshot["epoch"])
+    check_multisig_topology_pending(
+        original_mainnet_snapshot["erc20MultisigTopologyPending"], new_produced_snapshot["erc20MultisigTopologyPending"]
+    )
+    check_multisig_topology_verified(
+        original_mainnet_snapshot["erc20MultisigTopologyVerified"],
+        new_produced_snapshot["erc20MultisigTopologyVerified"],
+    )
+    check_event_forwarder(original_mainnet_snapshot["eventForwarder"], new_produced_snapshot["eventForwarder"])
+    check_execution_markets(original_mainnet_snapshot["executionMarkets"], new_produced_snapshot["executionMarkets"])
+    check_floating_point_consensus(
+        original_mainnet_snapshot["floatingPointConsensus"], new_produced_snapshot["floatingPointConsensus"]
+    )
+    check_proposal_data(
+        "active governance", original_mainnet_snapshot["governanceActive"], new_produced_snapshot["governanceActive"]
+    )
+    check_proposal_data(
+        "enacted governance", original_mainnet_snapshot["governanceEnacted"], new_produced_snapshot["governanceEnacted"]
+    )
+    check_governance_node(original_mainnet_snapshot["governanceNode"], new_produced_snapshot["governanceNode"])
+    check_limit_state(original_mainnet_snapshot["limitState"], new_produced_snapshot["limitState"])
 
     # TODO All liquidity tests are strictly related to markets, and when there is no market, no data for liquidity is in the
     # snapshot, so test may fail, but we assume there is at least one market on Vega network all the time.
-    check_liquidity_score(original_mainnet_snapshot["liquidityScores"], new_produced_snapshot["liquidityScores"])
-    check_liquidity_supplied(original_mainnet_snapshot["liquiditySupplied"], new_produced_snapshot["liquiditySupplied"])
-    check_liquidity_parameters(
-        original_mainnet_snapshot["liquidityParameters"], new_produced_snapshot["liquidityParameters"]
+    check_liquidity_score(
+        original_mainnet_snapshot["liquidityScores"], new_produced_snapshot["liquidityScores"],
+        new_produced_snapshot["liquidityV2Scores"] if "liquidityV2Scores" in new_produced_snapshot else None
     )
+    check_liquidity_supplied(
+        original_mainnet_snapshot["liquiditySupplied"], new_produced_snapshot["liquiditySupplied"],
+        new_produced_snapshot["liquidityV2Supplied"] if "liquidityV2Supplied" in new_produced_snapshot else None
+    )
+
+    if not "liquidityV2Supplied" in new_produced_snapshot:
+        check_liquidity_parameters(
+            original_mainnet_snapshot["liquidityParameters"], new_produced_snapshot["liquidityParameters"]
+        )
     check_liquidity_pending_provisions(
         original_mainnet_snapshot["liquidityPendingProvisions"], new_produced_snapshot["liquidityPendingProvisions"]
     )
     check_liquidity_provisions(
-        original_mainnet_snapshot["liquidityProvisions"], new_produced_snapshot["liquidityProvisions"]
+        original_mainnet_snapshot["liquidityProvisions"], new_produced_snapshot["liquidityProvisions"],
+        new_produced_snapshot["liquidityV2Provisions"] if "liquidityV2Provisions" in new_produced_snapshot else None
     )
     check_liquidity_target(original_mainnet_snapshot["liquidityTarget"], new_produced_snapshot["liquidityTarget"])
-    check_market_activity(original_mainnet_snapshot["marketTracker"], new_produced_snapshot["marketTracker"])
+    check_market_activity(original_mainnet_snapshot["marketTracker"], new_produced_snapshot["marketTracker"], "liquidityV2Provisions" in new_produced_snapshot)
     check_matching_book(original_mainnet_snapshot["matchingBook"], new_produced_snapshot["matchingBook"])
     check_network_parameters(original_mainnet_snapshot["networkParameters"], new_produced_snapshot["networkParameters"])
     check_network_parameters_with_api(new_produced_snapshot["networkParameters"], network_parameters)
@@ -304,7 +346,7 @@ def check_network_parameters_with_api(snapshot_network_params: dict, api_network
             "api value": api_network_params[param],
         }
         for param in api_network_params
-        if api_network_params[param] != kv_snapshot_network_params[param]
+        if param in kv_snapshot_network_params and api_network_params[param] != kv_snapshot_network_params[param]
     ]
 
     logging.info(f"Unexplained params: {unexplained_params}")
@@ -627,7 +669,7 @@ def check_network_parameters(original: dict, new: dict):
     original_network_parameters = {param["key"]: param["value"] for param in original["params"]}
     new_network_parameters = {param["key"]: param["value"] for param in new["params"]}
 
-    lost_params = [param for param in original_network_parameters if param not in new_network_parameters]
+    lost_params = [param for param in original_network_parameters if param not in new_network_parameters and param not in allowed_lost_network_params]
     unknown_params = [param for param in new_network_parameters if param not in original_network_parameters]
     unmatched_params = [
         {
@@ -636,7 +678,7 @@ def check_network_parameters(original: dict, new: dict):
             "new_value": new_network_parameters[param],
         }
         for param in original_network_parameters
-        if original_network_parameters[param] != new_network_parameters[param]
+        if param in new_network_parameters and original_network_parameters[param] != new_network_parameters[param]
     ]
 
     assert not lost_params, "Some of the network parameters has been lost between snapshots"
@@ -681,7 +723,7 @@ def check_matching_book(original: dict, new: dict):
             ), f"All of the buy orders dissapeared from the snapshot for market {market_id}"
 
 
-def check_market_activity(original: dict, new: dict):
+def check_market_activity(original: dict, new: dict, liquidity_v2: bool):
     logging.info("Comparing market activity")
     assert "marketActivity" in original
     assert "marketActivity" in new
@@ -690,7 +732,26 @@ def check_market_activity(original: dict, new: dict):
     original_markets = sorted(original["marketActivity"], key=lambda set: set["market"])
     new_markets = sorted(new["marketActivity"], key=lambda set: set["market"])
 
-    assert not json_compare(original_markets, new_markets, exclude=["fee"])
+    # TODO: fix after lp v2 is on mainnet
+    exclude_liq_v2 = [
+        "fee", 
+        "lpFees", 
+        "makerFeesReceived", 
+        "makerFeesPaid",
+
+        "makerFeesReceivedHistory",
+        "makerFeesPaidHistory",
+        "totalMakerFeesReceived",
+        "totalMakerFeesPaid",
+        "totalLpFees",
+    ]
+
+    assert not json_compare(
+        original_markets, new_markets, 
+        exclude=["fee"] if not liquidity_v2 else exclude_liq_v2
+    )
+
+
 
 
 def check_liquidity_target(original: dict, new: dict):
@@ -710,12 +771,16 @@ def check_liquidity_target(original: dict, new: dict):
         assert not json_compare(new_target, new_target)
 
 
-def check_liquidity_provisions(original: dict, new: dict):
+def check_liquidity_provisions(original: dict, new: dict, new_liquidity_v2: Optional[dict]):
     logging.info("Comparing liquidity provisions")
+
+    if new_liquidity_v2 is not None:
+        new = new_liquidity_v2
 
     for market_id in original:
         logging.info(f"Comparing liquidity provisions: {market_id}")
         assert market_id in new
+
 
         if "liquidityProvisions" in original[market_id]:
             original_provisions_for_market = sorted(
@@ -723,7 +788,14 @@ def check_liquidity_provisions(original: dict, new: dict):
             )
             new_provisions_for_market = sorted(new[market_id]["liquidityProvisions"], key=lambda set: set["id"])
 
-            assert not json_compare(original_provisions_for_market, new_provisions_for_market)
+            assert not json_compare(
+                original_provisions_for_market, new_provisions_for_market,
+                exclude=["buys", "sells"] if new_liquidity_v2 is not None else None
+            )
+
+        
+
+
 
 
 def check_liquidity_pending_provisions(original: dict, new: dict):
@@ -752,8 +824,11 @@ def check_liquidity_parameters(original: dict, new: dict):
         assert not json_compare(original[market_id], new[market_id])
 
 
-def check_liquidity_supplied(original: dict, new: dict):
+def check_liquidity_supplied(original: dict, new: dict, new_liquidity_v2: Optional[dict]):
     logging.info("Comparing liquidity suplied")
+
+    if new_liquidity_v2 is not None:
+        new = new_liquidity_v2
 
     for market_id in original:
         logging.info(f"Comparing liquidity suplied: {market_id}")
@@ -778,7 +853,7 @@ def check_liquidity_supplied(original: dict, new: dict):
             assert not json_compare(original_ask_cache, new_ask_cache)
 
 
-def check_liquidity_score(original: dict, new: dict):
+def check_liquidity_score(original: dict, new: dict, new_liquidity_v2=Optional[dict]):
     logging.info("Comparing liquidity score")
     # Liquidity score is in the following format:
     # {
@@ -796,11 +871,12 @@ def check_liquidity_score(original: dict, new: dict):
         # assert original[market_id]["runningAverageCounter"] == new[market_id]["runningAverageCounter"]
 
         if "scores" in original[market_id]:
-            logging.info(">>>>>>>>>>>>>>>>>>>>>>>>>>")
-            logging.info(original[market_id])
-            logging.info(new[market_id])
             original_scores = sorted(original[market_id]["scores"], key=lambda set: set["partyId"])
-            new_scores = sorted(new[market_id]["scores"], key=lambda set: set["partyId"])
+            new_scores = []
+            if new_liquidity_v2 is not None:
+                new_scores = sorted(new_liquidity_v2[market_id]["scores"], key=lambda set: set["partyId"])
+            else:
+                new_scores = sorted(new[market_id]["scores"], key=lambda set: set["partyId"])
             assert len(original_scores) == len(new_scores)
             for i, v in enumerate(original_scores):
                 assert v["partyId"] == new_scores[i]["partyId"]
