@@ -1,4 +1,5 @@
 import json
+from operator import itemgetter
 import time
 import logging
 import pytest
@@ -1081,7 +1082,7 @@ def test_opening_auction_too_much_target_stake_increase_lp(setup_market):
 
 @pytest.mark.full
 @pytest.mark.matching_engine
-# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9279")
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9279")
 def test_opening_auction_too_much_target_stake_cancel_orders(setup_market):
     """
     0026-AUCT-020:
@@ -1098,12 +1099,15 @@ def test_opening_auction_too_much_target_stake_cancel_orders(setup_market):
     #   - Target Stake = 2211600000000000000
     #   - Supplied Stake = 2000000000000000000
     _market, _, submitted_orders = setup_market
+    orders_list = []
+    for order in submitted_orders:
+        orders_list.append(ordersMod.get_order_by_id(order[1]))
 
     # cancel the first order to reduce Target Stake to 1105800000000000000
     # which less than supplied stake, moving the market to continuous trading
-    buy_oi = submitted_orders[0][1]
-    ord_details = ordersMod.get_order_by_id(buy_oi)
-    partyId = ord_details["partyId"]
+    sorted_orders = sorted(orders_list, key=itemgetter("side"))
+    buy_oi = sorted_orders[0]["id"]
+    partyId = sorted_orders[0]["partyId"]
     trader1 = utils.inverse_trader_lookup(settings.context, partyId)
     ordersMod.cancel_order(
         context=settings.context, market=_market.id, trader=trader1, orderId=buy_oi, confirm_cancel=True
@@ -1112,9 +1116,9 @@ def test_opening_auction_too_much_target_stake_cancel_orders(setup_market):
     check_auction_leave_events_for_opening_auction(_market.id, event_expected=True)
     check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_CONTINUOUS")
 
-    sell_active_ref = ord_details = submitted_orders[1][0]
-    buy_cross_ref = ord_details = submitted_orders[2][0]
-    sell_cross_ref = ord_details = submitted_orders[3][0]
+    buy_cross_ref = sorted_orders[1]["reference"]
+    sell_cross_ref = sorted_orders[2]["reference"]
+    sell_active_ref = sorted_orders[3]["reference"]
     ordersMod.wait_for_order_status(order_ref=sell_active_ref, status="STATUS_ACTIVE")
     ordersMod.wait_for_order_status(order_ref=buy_cross_ref, status="STATUS_FILLED")
     ordersMod.wait_for_order_status(order_ref=sell_cross_ref, status="STATUS_FILLED")
