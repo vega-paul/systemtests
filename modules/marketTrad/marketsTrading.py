@@ -1748,7 +1748,7 @@ def apply_position_precision(market, size=None):
         return None
 
 
-def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30):
+def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30, return_trade=False):
     """
     Waits for a trade to take place between the two orders, on the given market. Will wait for both the event and
     data node API to report the event.
@@ -1777,6 +1777,8 @@ def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30):
     api_trade = wait_for_trade_with_orders(ord1, ord2)
     assert api_trade["id"] == json.loads(event_trade[0])["trade"]["id"]
     logging.info(f"Trade confirmed for {search_crit}")
+    if return_trade:
+        return api_trade[0]
 
 
 def return_price_bounds(marketId):
