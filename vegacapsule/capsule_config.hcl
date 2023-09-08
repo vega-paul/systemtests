@@ -53,6 +53,12 @@ EOT
         "--db", "/app/ganache-db",
         "--account_keys_path", "keys.json"
       ]
+      resources {
+        cpu    = 500
+        memory = 1024
+        memory_max = 2048
+        disk = 1024
+      }
       static_port {
         value  =  8545
       }
