@@ -11,7 +11,7 @@ import requests
 import pytest
 import subprocess
 from modules.acctsMod import accountsMod
-from modules.lpMod.liqProvMod import LiquidityProvider
+from modules.lpMod.liqProvMod import LiquidityProvider, wait_for_liquidity_fee_distribution, get_fees_from_trade
 
 from modules.vegacapsule.vega_commands import vega_tools_snapshot, vega_datanode_last_block
 from modules.networkMod import networkMod
@@ -537,7 +537,8 @@ def test_snapshot_has_lp_fee_account(with_new_node, test_market, all_traders, re
     _market = request.getfixturevalue(test_market)
     _traders = request.getfixturevalue(all_traders)
 
-    lp1_trader = settings.context[settings.sla_party][0]
+    lp1_trader = _market.proposal.liquidity_provider.sla_provider
+    lp1_asset = _market.proposal.liquidity_provider.asset_id
     trader1 = _traders[0]
     trader2 = _traders[1]
     logging.info(f"{lp1_trader=} {trader1=} {trader2=}")
@@ -558,15 +559,16 @@ def test_snapshot_has_lp_fee_account(with_new_node, test_market, all_traders, re
     ]
 
     cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_profile_dict)
-    for order in cross_orders_submitted:
-        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
-
-    # fees are transferred next block
-    utils.wait_next_block()
+    trade = marketsTrading.wait_for_trade(
+        _market.id, cross_orders_submitted[0][1], cross_orders_submitted[1][1], return_trade=True
+    )
+    fees = get_fees_from_trade(trade)
+    sla_party = utils.trader_lookup(lp1_trader)
+    wait_for_liquidity_fee_distribution(_market.id, sla_party, lp1_asset, fees["liquidityFee"])
 
     # get account balances before checkpoint
-    pre_snapshot_lp_fees_paid_acct_balances = accountsMod.get_balances(
-        [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market.id
+    pre_snapshot_lp_fees_paid_acct_balances = accountsMod.wait_for_balances_to_equal(
+        [lp1_trader], [int(fees["liquidityFee"])], "Aggregate_LPFees", asset=asset, market=_market.id
     )
     assert pre_snapshot_lp_fees_paid_acct_balances[0] > 0
 

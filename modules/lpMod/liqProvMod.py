@@ -274,6 +274,7 @@ class LiquidityProvider:
             networkMod.top_up_asset_balance([lp_trader], asset=asset_name)
 
     def new_provision(self, error_msg=None):
+        assert self.sla_provider is not None, f"No SLA provider defined - cannot submit trx"
         request_template = cmd.LiquidityProvisionSubmission()
         request = self._build_request(request_template)
         logging.info(
@@ -728,3 +729,22 @@ def wait_for_liquidity_fee_distribution(market_id, sla_party, asset_id, fee):
         rows_reqd=1,
     )
     assert len(confirmed_lfee_dist) > 0, f"Cannot confirm liquidity fee distribution to sla_party"
+    logging.info(f"Confirmed liquidity fee {fee} distributed to LP {sla_party} {market_id=} {asset_id=}")
+
+
+def get_fees_from_trade(trade: dict):
+    """
+    Depending trade aggressor, extract fees and return
+    Expects trade param to be a dict
+    """
+    aggressor = trade["aggressor"]
+    if aggressor == "SIDE_BUY":
+        fees = trade["buyerFee"]
+    else:
+        fees = trade["sellerFee"]
+
+    return {
+        "makerFee": fees["makerFee"],
+        "infrastructureFee": fees["infrastructureFee"],
+        "liquidityFee": fees["liquidityFee"],
+    }

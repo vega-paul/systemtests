@@ -1778,7 +1778,7 @@ def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30, return_trade=Fa
     assert api_trade["id"] == json.loads(event_trade[0])["trade"]["id"]
     logging.info(f"Trade confirmed for {search_crit}")
     if return_trade:
-        return api_trade[0]
+        return api_trade
 
 
 def return_price_bounds(marketId):
