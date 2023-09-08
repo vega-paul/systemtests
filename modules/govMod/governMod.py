@@ -639,8 +639,6 @@ class NetworkParam(Proposal):
     def generate_submission(self):
         return cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
-                closing_timestamp=calendar.timegm(time.gmtime()) + self.closeTimeOffset,
-                enactment_timestamp=calendar.timegm(time.gmtime()) + self.enactTimeOffset,
                 update_network_parameter=gov.UpdateNetworkParameter(
                     changes=vega.NetworkParameter(key=self.keyChange, value=self.valChange)
                 ),
