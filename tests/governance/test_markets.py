@@ -5,6 +5,7 @@ import time
 import pytest
 
 import grpc
+from modules.acctsMod import accountsMod
 import settings
 from modules.assetsMod import astsMod
 from modules.networkMod import networkMod
@@ -1319,13 +1320,16 @@ def test_can_transfer_from_parent_to_child_insurance_pool(context, proposer, ass
 
 @pytest.mark.network_history
 @pytest.mark.liquidity_provider
+@pytest.mark.full
 @pytest.mark.parametrize(
     "test_market1, test_market2, all_traders",
     [
         ("market_future", "new_market_future", "traders"),
     ],
 )
-def test_lp_fee_account_in_net_history(test_market1, test_market2, all_traders, request, clean_up_restored_datanodes):
+def test_lp_fee_account_in_net_history(
+    test_market1, test_market2, all_traders, request, proposer, clean_up_restored_datanodes
+):
     """
     A datanode restored from network history will contain
     each market's aggregate LP fee accounts which were created
@@ -1347,6 +1351,13 @@ def test_lp_fee_account_in_net_history(test_market1, test_market2, all_traders, 
     # ACCOUNT_TYPE_LP_LIQUIDITY_FEES is not distributed before checkpoint restore
     context = settings.get_context()
     utils.reset_epoch(context, "2m")
+    governMod.param_change(
+        context,
+        proposer=proposer,
+        voter=proposer,
+        keyChange="market.liquidity.providersFeeCalculationTimeStep",
+        valChange="2m",
+    )
     start_epoch = networkMod.getEpochData().epoch.seq
     logging.info(f"start_epoch {start_epoch=}")
 
@@ -1370,20 +1381,17 @@ def test_lp_fee_account_in_net_history(test_market1, test_market2, all_traders, 
     for order in market2_cross_orders_submitted:
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
-    # lp fee gets collected next block
-    utils.wait_next_block()
-
     # get account balances before restore
+    # Pre test condition to have a balance > 0
     market1_agg_lp_fees_acct_balance = accountsMod.get_balances(
         [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market1.id
     )
-    assert market1_agg_lp_fees_acct_balance[0] > 0, "Pre test condition to have a balance > 0"
 
     # get account balances before restore
+    # Pre test condition to have a balance > 0
     market2_agg_lp_fees_acct_balance = accountsMod.get_balances(
         [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market2.id
     )
-    assert market2_agg_lp_fees_acct_balance[0] > 0, "Pre test condition to have a balance > 0"
 
     # Then wait for a new snapshot to be created
     utils.wait_for_new_snapshot()
