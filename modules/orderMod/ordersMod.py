@@ -1887,7 +1887,9 @@ def leave_price_mon_auction(context, marketId):
     assert marketsTrading.market_check(marketId) is None
 
 
-def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, asset_to_use="AssetID"):
+def submit_price_orders_volume(
+    context, marketId, bestBid=100, bestAsk=100100, asset_to_use="AssetID", skip_wait_for_trade=False
+):
     logging.info("Provide market liquidity - create/update auction trader sets")
     marketsTrading.traders(context, trader_type="auction_volume_traders", count=2, asset_to_deposit=asset_to_use)
     networkMod.top_up_asset_balance(context["auction_volume_traders"], asset=asset_to_use, min_required=10000)
@@ -1914,7 +1916,8 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
     # one pair of orders should have matched so we wait for that
     passive_id = order_list[0][1]
     aggressive_id = order_list[1][1]
-    marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
+    if not skip_wait_for_trade:
+        marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
 
 
 def orders_by_party(pubkey, expected=False, wait=5):
@@ -1952,8 +1955,6 @@ def reset_market(
     keep_orders=False,
     recursive=False,
     asset_to_use="AssetID",
-    cancel_lp=False,
-    submit_lp=False,
 ):
     md = marketsTrading.get_market_data(marketId=market)
     current_state = md["marketTradingMode"]
@@ -1963,14 +1964,13 @@ def reset_market(
     lp_fee = md["liquidityProviderFeeShare"]
     logging.info(f"Current market data {current_state=} {market_state=} {target_stake=} {supplied_stake=} {lp_fee=}")
 
-    if cancel_lp:
-        LiquidityProvider(market_id=market).cancel_market_lps()
-    if submit_lp:
-        LiquidityProvider(market_id=market).submit_sla()
+    # top-up if required
+    LiquidityProvider(market_id=market).top_up_provider()
 
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
-        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+        # If "keep_orders", can't really make any predictions about what trades are expected...
+        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use, skip_wait_for_trade=keep_orders)
         cancel_traders_orders(context, context.get("auction_volume_traders", []))
         cancel_all_market_orders(context, market)
 
@@ -1979,7 +1979,7 @@ def reset_market(
         )
 
     elif state_reqd == "TRADING_MODE_CONTINUOUS" and current_state == "TRADING_MODE_OPENING_AUCTION":
-        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use, skip_wait_for_trade=keep_orders)
 
     elif state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_MONITORING_AUCTION":
         cancel_traders_orders(context, context.get("auction_volume_traders", []))
@@ -1994,7 +1994,7 @@ def reset_market(
         if not keep_orders:
             cancel_all_market_orders(context, market)
 
-        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use, skip_wait_for_trade=keep_orders)
 
         marketsTrading.wait_for_market_data_update(
             market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_CONTINUOUS"
@@ -2016,7 +2016,7 @@ def reset_market(
         cancel_traders_orders(context, context.get("auction_volume_traders", []))
         if not keep_orders and "OPENING" not in current_state:
             cancel_all_market_orders(context, market)
-        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use, skip_wait_for_trade=keep_orders)
 
         marketsTrading.wait_for_market_data_update(
             market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_CONTINUOUS"
