@@ -2421,9 +2421,9 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(context):
     """
     After a protocol upgrade each market's aggregate LP fee accounts and their balances are retained (0044-LIME-033)
     """
-    _proposal = governMod.market(context, reset=True, return_proposal_object=True)
+    _proposal = governMod.market(context, create_new=True, return_proposal_object=True)
     _market = FuturesMarket(_proposal)
-    traders = marketsTrading.traders(context, count=3)
+    traders = marketsTrading.traders(context, count=3, new_trader_set=True)
 
     lp1_trader = traders[0]
     trader1 = traders[1]
