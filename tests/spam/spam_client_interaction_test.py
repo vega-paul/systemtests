@@ -605,7 +605,6 @@ def test_submit_more_delegations_than_spam_protection_max_delegations(context, m
     assert start_epoch == networkMod.getEpochData().epoch.seq, f"Epoch has rolled over"
 
 
-
 @pytest.mark.full
 @pytest.mark.spam_wallet
 def test_submit_one_less_vote_than_spam_protection_max_votes(context, market):
