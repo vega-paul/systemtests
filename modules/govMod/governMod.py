@@ -1072,7 +1072,7 @@ class GovernanceTransfer(Proposal):
         logging.info(f"Recurring transfer {self.start_epoch=}")
         logging.info(f"Recurring transfer {self.end_epoch=}")
 
-        if transfer_deliver_on is not 0:
+        if transfer_deliver_on != 0:
             transfer_deliver_on = utils.seconds_to_nanoseconds(int(transfer_deliver_on))
         self.transfer_deliver_on = transfer_deliver_on
 

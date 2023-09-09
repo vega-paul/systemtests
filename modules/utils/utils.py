@@ -1026,7 +1026,10 @@ def inverse_trader_lookup(context, pubkey):
         trader = next(key for key, value in context["pubkeys"].items() if value == pubkey)
     except StopIteration:
         logging.info(f"Cant reverse lookup trader from pubkey {pubkey} - using vegawallet list cmd")
-        trader = find_wallet(pubkey)
+        try:
+            trader = find_wallet(pubkey)
+        except AssertionError:
+            return
         logging.info(f"Found wallet {trader} for pubkey {pubkey}")
         context["pubkeys"][trader] = pubkey
     return trader
@@ -1412,30 +1415,16 @@ def trader_from_pubkey(pubkey):
             return k["name"]
 
 
-@timefunc
 def find_wallet(party):
     logging.info(f"Search local wallets for party {party}")
     cmd_wallets_list = list_wallet_keys()["wallets"]
-    results = []
-    pool = return_pool()
-    for wallet in cmd_wallets_list:
-        results.append(pool.apply_async(check_wallet, (wallet, party)))
-    result = [p.get() for p in results]
-    wallet = next(item for item in result if item is not None)
-    assert wallet is not None, f"Cant find wallet using vegawallet list searched for {party}"
-    return wallet
-
-
-def check_wallet(wallet, party):
     wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
-    r = wcli.login(wallet, good_wallet_pass())
-    if r.status_code == 200:
-        try:
-            wallet_pubkey = json.loads(wcli.listkeys().json())["keys"][0]["pub"]
+    for wallet in cmd_wallets_list:
+        r = wcli.login(wallet, good_wallet_pass())
+        if r.status_code == 200:
+            wallet_pubkey = wcli.listkeys().json()["keys"][0]["pub"]
             if wallet_pubkey == party:
                 return wallet
-        except Exception:
-            return None
     return None
 
 

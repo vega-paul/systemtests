@@ -1500,7 +1500,14 @@ def all_nodes_undelegate():
     for node_detail in get_node_details():
         n_staked_total = int(node_detail["stakedByOperator"])
         if n_staked_total > 0:
-            profiles.append({"node_id": node_detail["id"], "tokens": n_staked_total, "already_scaled": True})
+            profiles.append(
+                {
+                    "node_id": node_detail["id"],
+                    "tokens": n_staked_total,
+                    "already_scaled": True,
+                    "confirm_undelegation": False,
+                }
+            )
     if len(profiles) == 0:
         logging.info(f"All stakedByOperator already 0, nothing to do")
         return
@@ -1706,35 +1713,38 @@ def self_delegate(
     assert int(updated_nominated) - int(pre_nominated) == int(delegate_amount)
 
 
-def self_undelegate(context, node_id, tokens, already_scaled=False):
+def self_undelegate(context, node_id, tokens, already_scaled=False, confirm_undelegation=True):
+    node = get_node_details(node=node_id)
     if not already_scaled:
         str_tokens = str(network.Token().erc20_token_formatter(tokens))
     else:
         str_tokens = str(tokens)
     logging.info(f"Scaled tokens being undelegated {str_tokens=}")
-    node_wallet_pk = get_node_details(node=node_id)["pubKey"]
+    node_wallet_pk = node["pubKey"]
     ruser = utils.inverse_trader_lookup(context, node_wallet_pk)
 
     assert node_id is not None
-    start_stake = int(get_node_details(node=node_id)["stakedByOperator"])
+    start_stake = int(node["stakedByOperator"])
     logging.info(f"Running self-undelegations for {node_id} ({tokens} VEGA token) start_stake {start_stake}")
-    undelegate_resp, undel_epoch = submit_undelegation_trx(context, node_id, ruser, str_tokens)
+    undelegate_resp, undel_epoch = submit_undelegation_trx(context, node_id, str_tokens, ruser)
     assert "txHash" in undelegate_resp, f"{undelegate_resp}"
     logging.info(
         f"Validator id {node_id} self-undelegated {str_tokens} to staking bridge via vega wallet {node_wallet_pk}"
     )
-    now = time.time()
-    updated_stakedByOperator = 0
-    while now + 60 > time.time():
-        updated_stakedByOperator = get_node_details(node=node_id)["stakedByOperator"]
-        if int(updated_stakedByOperator) == start_stake - int(str_tokens):
-            logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} - {int(str_tokens)}")
-            break
-        time.sleep(0.1)
-    remaining_node_stake = int(get_node_details(node=node_id)["stakedByOperator"])
-    assert int(updated_stakedByOperator) == start_stake - int(
-        str_tokens
-    ), f"undelegation not seen in data node expected {start_stake - int(str_tokens)} got {int(updated_stakedByOperator)}"
+    if confirm_undelegation:
+        now = time.time()
+        updated_stakedByOperator = 0
+        while now + 60 > time.time():
+            updated_stakedByOperator = get_node_details(node=node_id)["stakedByOperator"]
+            if int(updated_stakedByOperator) == start_stake - int(str_tokens):
+                logging.info(
+                    f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} - {int(str_tokens)}"
+                )
+                break
+            time.sleep(0.1)
+        assert int(updated_stakedByOperator) == start_stake - int(
+            str_tokens
+        ), f"undelegation not seen in data node expected {start_stake - int(str_tokens)} got {int(updated_stakedByOperator)}"
 
 
 def ensure_eth_account_is_imported(eth_priv_key, eth_address):
@@ -1975,8 +1985,7 @@ def undelegate_all_existing_parties(context, node_id=None):
                         # here we need to use wallet commands to find the old
                         # wallet id (traderId) from the wallet list
                         trader = utils.inverse_trader_lookup(context, party)
-                        if trader is None:
-                            continue
+                        assert trader is not None
                         amount = d["amount"]
                         profiles.append({"node_id": node["id"], "trader": trader, "amount": amount})
                         found_delegations += int(amount)
@@ -1999,7 +2008,7 @@ def undelegate_all_existing_parties(context, node_id=None):
         for node in nodes:
             if node_id is not None and node["id"] != node_id:
                 continue
-            logging.info(f"Delegtions found {node['delegations']}")
+            logging.info(f"Delegations found {node['delegations']}")
             stakedByDelegates += int(node["stakedByDelegates"])
         if stakedByDelegates == 0:
             success = True
@@ -2017,8 +2026,8 @@ def undelegate_all_existing_parties(context, node_id=None):
 def submit_undelegation_trx(
     context,
     node_id,
-    trader,
     amount,
+    trader=None,
     pubKey=None,
     wallet_err=None,
     tx_err=None,
@@ -2034,6 +2043,7 @@ def submit_undelegation_trx(
     req = {"undelegateSubmission": MessageToDict(submission, including_default_value_fields=True)}
 
     if pubKey is None:
+        assert trader is not None, f"We need trader for pubKey for undelegation trx"
         pubKey = context["pubkeys"][trader]
     req["pubKey"] = pubKey
 
@@ -2043,10 +2053,11 @@ def submit_undelegation_trx(
     if wallet_err:
         assert wallet_err in resp, f"Did not find expected wallet error {wallet_err} in {resp}"
     if confirm_undelegation:
-        delegation_event = []
         if "txHash" in resp:
             txHash = resp["txHash"]
             delegation_event = utils.scan_events(busEventTypeDict.get("Delegation")["Name"], tx_hash=txHash)
+        else:
+            raise AssertionError(f"Undelegation trx failed - no txHash {resp=}")
         if len(delegation_event) == 0:
             txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=5)
             logging.info(f"tx_error---->{txerr_event}")
@@ -2131,7 +2142,7 @@ def undelegate_all_for_trader(trader):
         deles = get_api_delegations(pubkey, node_id=node["id"], epoch_seq=getEpochData().epoch.seq + 1)["delegations"]
         if len(deles) > 0:
             dele = deles[0]
-            submit_undelegation_trx(get_context(), node["id"], trader, dele["amount"])
+            submit_undelegation_trx(get_context(), node["id"], dele["amount"], trader)
         else:
             logging.info(f"Found no delegations for party: {pubkey}, node: {node['id']}")
     # Now wait for this to become true
@@ -3219,15 +3230,17 @@ def submit_multiple_proposal_transactions(number_of_txns=None, proposer=None, st
 
 
 def submit_multiple_delegation_transactions_to_pool(
-    number_of_txns=None, node_id=None, delegator=None, tokens_to_delegate=None
+    number_of_txns=None, node_ids=None, delegator=None, tokens_to_delegate=None
 ):
     pool = utils.return_pool(workers=number_of_txns)
     retry_count = 10
+    count = 0
     for i in range(retry_count):
+        # alternate val nodes to attempt to reduce favouring one node
         results = [
             pool.apply_async(
                 submit_delegation_trx,
-                (settings.context, node_id, delegator, tokens_to_delegate, None, None, False),
+                (settings.context, node_ids[(count + 1) % 2], delegator, tokens_to_delegate, None, None, False),
             )
             for v in range(number_of_txns)
         ]
@@ -3245,12 +3258,16 @@ def submit_multiple_delegation_transactions_to_pool(
     )
 
 
-def submit_multiple_delegation_transactions(number_of_txns=None, node_id=None, delegator=None, tokens_to_delegate=None):
+def submit_multiple_delegation_transactions(
+    number_of_txns=None, node_ids=None, delegator=None, tokens_to_delegate=None
+):
     delegation_results = []
+    count = 0
     for i in range(number_of_txns):
+        # alternate val nodes to attempt to reduce favouring one node
         delegation_result = submit_delegation_trx(
             context=settings.context,
-            node_id=node_id,
+            node_id=node_ids[(count + 1) % 2],
             trader=delegator,
             amount=tokens_to_delegate,
             confirm_delegation=False,
