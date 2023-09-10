@@ -12,14 +12,14 @@ original_mainnet_snapshot_path = pathlib.Path(f"{current_dir}/snapshot-before.js
 new_produced_snapshot_path = pathlib.Path(f"{current_dir}/snapshot-after.json")
 
 allowed_lost_network_params = [
-    'market.liquidity.providers.fee.distributionTimeStep', 
-    'market.liquidityV2.bondPenaltyParameter', 
-    'market.liquidityV2.earlyExitPenalty', 
-    'market.liquidityV2.maximumLiquidityFeeFactorLevel', 
-    'market.liquidityV2.sla.nonPerformanceBondPenaltyMax', 
-    'market.liquidityV2.sla.nonPerformanceBondPenaltySlope',
-    'market.liquidityV2.stakeToCcyVolume', 
-    'spot.market.trading.enabled',
+    "market.liquidity.providers.fee.distributionTimeStep",
+    "market.liquidityV2.bondPenaltyParameter",
+    "market.liquidityV2.earlyExitPenalty",
+    "market.liquidityV2.maximumLiquidityFeeFactorLevel",
+    "market.liquidityV2.sla.nonPerformanceBondPenaltyMax",
+    "market.liquidityV2.sla.nonPerformanceBondPenaltySlope",
+    "market.liquidityV2.stakeToCcyVolume",
+    "spot.market.trading.enabled",
 ]
 
 verified_snapshot_keys = [
@@ -71,11 +71,7 @@ verified_snapshot_keys = [
     "topology",
 ]
 
-verified_snapshot_keys_for_new_snapshot = [
-    "liquidityV2Scores",
-    "liquidityV2Supplied",
-    "liquidityV2Provisions"
-]
+verified_snapshot_keys_for_new_snapshot = ["liquidityV2Scores", "liquidityV2Supplied", "liquidityV2Provisions"]
 
 # Keys added in a newer version of vega or intentionally untested
 known_snapshot_keys = [
@@ -156,7 +152,6 @@ def normalize_snapshot_from_file(file_path: str, new_snapshot=False):
         if "liquidityV2Provisions" in snapshot_part:
             normalize_by_key(snapshot_dict, snapshot_part, "liquidityV2Provisions", "marketId")
             continue
-            
 
         snapshot_dict.update(snapshot_part)
 
@@ -256,12 +251,14 @@ def test_compare_snapshots():
     # TODO All liquidity tests are strictly related to markets, and when there is no market, no data for liquidity is in the
     # snapshot, so test may fail, but we assume there is at least one market on Vega network all the time.
     check_liquidity_score(
-        original_mainnet_snapshot["liquidityScores"], new_produced_snapshot["liquidityScores"],
-        new_produced_snapshot["liquidityV2Scores"] if "liquidityV2Scores" in new_produced_snapshot else None
+        original_mainnet_snapshot["liquidityScores"],
+        new_produced_snapshot["liquidityScores"],
+        new_produced_snapshot["liquidityV2Scores"] if "liquidityV2Scores" in new_produced_snapshot else None,
     )
     check_liquidity_supplied(
-        original_mainnet_snapshot["liquiditySupplied"], new_produced_snapshot["liquiditySupplied"],
-        new_produced_snapshot["liquidityV2Supplied"] if "liquidityV2Supplied" in new_produced_snapshot else None
+        original_mainnet_snapshot["liquiditySupplied"],
+        new_produced_snapshot["liquiditySupplied"],
+        new_produced_snapshot["liquidityV2Supplied"] if "liquidityV2Supplied" in new_produced_snapshot else None,
     )
 
     if not "liquidityV2Supplied" in new_produced_snapshot:
@@ -272,11 +269,16 @@ def test_compare_snapshots():
         original_mainnet_snapshot["liquidityPendingProvisions"], new_produced_snapshot["liquidityPendingProvisions"]
     )
     check_liquidity_provisions(
-        original_mainnet_snapshot["liquidityProvisions"], new_produced_snapshot["liquidityProvisions"],
-        new_produced_snapshot["liquidityV2Provisions"] if "liquidityV2Provisions" in new_produced_snapshot else None
+        original_mainnet_snapshot["liquidityProvisions"],
+        new_produced_snapshot["liquidityProvisions"],
+        new_produced_snapshot["liquidityV2Provisions"] if "liquidityV2Provisions" in new_produced_snapshot else None,
     )
     check_liquidity_target(original_mainnet_snapshot["liquidityTarget"], new_produced_snapshot["liquidityTarget"])
-    check_market_activity(original_mainnet_snapshot["marketTracker"], new_produced_snapshot["marketTracker"], "liquidityV2Provisions" in new_produced_snapshot)
+    check_market_activity(
+        original_mainnet_snapshot["marketTracker"],
+        new_produced_snapshot["marketTracker"],
+        "liquidityV2Provisions" in new_produced_snapshot,
+    )
     check_matching_book(original_mainnet_snapshot["matchingBook"], new_produced_snapshot["matchingBook"])
     check_network_parameters(original_mainnet_snapshot["networkParameters"], new_produced_snapshot["networkParameters"])
     check_network_parameters_with_api(new_produced_snapshot["networkParameters"], network_parameters)
@@ -295,7 +297,10 @@ def test_compare_snapshots():
         is_new_epoch_between_snapshots,
     )
 
-    if "stakeVerifierRemoved" in original_mainnet_snapshot["stakeVerifierRemoved"] or "stakeVerifierRemoved" in new_produced_snapshot["stakeVerifierRemoved"]:
+    if (
+        "stakeVerifierRemoved" in original_mainnet_snapshot["stakeVerifierRemoved"]
+        or "stakeVerifierRemoved" in new_produced_snapshot["stakeVerifierRemoved"]
+    ):
         check_stake_verifier_pending(
             original_mainnet_snapshot["stakeVerifierRemoved"],
             new_produced_snapshot["stakeVerifierRemoved"],
@@ -303,7 +308,10 @@ def test_compare_snapshots():
             is_new_epoch_between_snapshots,
         )
 
-    if "pendingRemoved" in original_mainnet_snapshot["stakeVerifierRemoved"] or "pendingRemoved" in new_produced_snapshot["stakeVerifierRemoved"]:
+    if (
+        "pendingRemoved" in original_mainnet_snapshot["stakeVerifierRemoved"]
+        or "pendingRemoved" in new_produced_snapshot["stakeVerifierRemoved"]
+    ):
         check_stake_verifier_pending(
             original_mainnet_snapshot["stakeVerifierRemoved"],
             new_produced_snapshot["stakeVerifierRemoved"],
@@ -328,7 +336,9 @@ def check_checkpoint(original: dict, new: dict):
     assert int(original["nextCp"]) < int(new["nextCp"]), "Next checkpoint cannot be created in the past"
 
 
-def check_known_snapshot_parts(full_snapshot: dict, verified_snapshot_keys: dict, known_snapshot_keys, ignore_new_leafs=False):
+def check_known_snapshot_parts(
+    full_snapshot: dict, verified_snapshot_keys: dict, known_snapshot_keys, ignore_new_leafs=False
+):
     logging.info("Cheking known snapshot_parts")
 
     unknown_snapshot_keys = [
@@ -446,7 +456,7 @@ def check_stake_verifier_pending(original: dict, new: dict, leaf_type: str, epoc
     if not original:
         assert not new
         return
-    
+
     assert leaf_type in original
     assert leaf_type in new
 
@@ -676,7 +686,11 @@ def check_network_parameters(original: dict, new: dict):
     original_network_parameters = {param["key"]: param["value"] for param in original["params"]}
     new_network_parameters = {param["key"]: param["value"] for param in new["params"]}
 
-    lost_params = [param for param in original_network_parameters if param not in new_network_parameters and param not in allowed_lost_network_params]
+    lost_params = [
+        param
+        for param in original_network_parameters
+        if param not in new_network_parameters and param not in allowed_lost_network_params
+    ]
     unknown_params = [param for param in new_network_parameters if param not in original_network_parameters]
     unmatched_params = [
         {
@@ -741,11 +755,10 @@ def check_market_activity(original: dict, new: dict, liquidity_v2: bool):
 
     # TODO: fix after lp v2 is on mainnet
     exclude_liq_v2 = [
-        "fee", 
-        "lpFees", 
-        "makerFeesReceived", 
+        "fee",
+        "lpFees",
+        "makerFeesReceived",
         "makerFeesPaid",
-
         "makerFeesReceivedHistory",
         "makerFeesPaidHistory",
         "totalMakerFeesReceived",
@@ -753,12 +766,7 @@ def check_market_activity(original: dict, new: dict, liquidity_v2: bool):
         "totalLpFees",
     ]
 
-    assert not json_compare(
-        original_markets, new_markets, 
-        exclude=["fee"] if not liquidity_v2 else exclude_liq_v2
-    )
-
-
+    assert not json_compare(original_markets, new_markets, exclude=["fee"] if not liquidity_v2 else exclude_liq_v2)
 
 
 def check_liquidity_target(original: dict, new: dict):
@@ -788,7 +796,6 @@ def check_liquidity_provisions(original: dict, new: dict, new_liquidity_v2: Opti
         logging.info(f"Comparing liquidity provisions: {market_id}")
         assert market_id in new
 
-
         if "liquidityProvisions" in original[market_id]:
             original_provisions_for_market = sorted(
                 original[market_id]["liquidityProvisions"], key=lambda set: set["id"]
@@ -796,13 +803,10 @@ def check_liquidity_provisions(original: dict, new: dict, new_liquidity_v2: Opti
             new_provisions_for_market = sorted(new[market_id]["liquidityProvisions"], key=lambda set: set["id"])
 
             assert not json_compare(
-                original_provisions_for_market, new_provisions_for_market,
-                exclude=["buys", "sells"] if new_liquidity_v2 is not None else None
+                original_provisions_for_market,
+                new_provisions_for_market,
+                exclude=["buys", "sells"] if new_liquidity_v2 is not None else None,
             )
-
-        
-
-
 
 
 def check_liquidity_pending_provisions(original: dict, new: dict):
@@ -1013,10 +1017,14 @@ def check_execution_markets(original: dict, new: dict):
         assert market_id in new_markets_by_id
 
         # changes for SLA
-        if "lpPriceRange" in original_markets_by_id[market_id] and  "lpPriceRange" not in new_markets_by_id[market_id]:
+        if "lpPriceRange" in original_markets_by_id[market_id] and "lpPriceRange" not in new_markets_by_id[market_id]:
             assert "liquiditySlaParams" in new_markets_by_id[market_id]
 
-        assert not json_compare(original_markets_by_id[market_id], new_markets_by_id[market_id], exclude=["lpPriceRange", "liquiditySlaParams"])
+        assert not json_compare(
+            original_markets_by_id[market_id],
+            new_markets_by_id[market_id],
+            exclude=["lpPriceRange", "liquiditySlaParams"],
+        )
 
 
 def check_event_forwarder(original: dict, new: dict):
