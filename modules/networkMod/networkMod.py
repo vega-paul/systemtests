@@ -1972,7 +1972,7 @@ def undelegate_all_existing_parties(context, node_id=None):
     delegations_still_active = True
     now = time.time()
 
-    while delegations_still_active and now+20>time.time():
+    while delegations_still_active and now + 20 > time.time():
         cur_epoch = getEpochData().epoch.seq
         cur_delegations = get_api_delegations(epoch_seq=cur_epoch)["delegations"]
         operator_pks = [node_details["pubKey"] for node_details in nodes]
@@ -1995,7 +1995,7 @@ def undelegate_all_existing_parties(context, node_id=None):
         # delegation parties may still be banned from sending trx (undelegations) so need to persevere until delegation balance is cleared
 
         now = time.time()
-        while now + 10> time.time():
+        while now + 10 > time.time():
             nodes = get_node_details()
             delegator_stakes = sum(
                 [
