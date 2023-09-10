@@ -94,11 +94,11 @@ class Network:
         return new_node
 
     @staticmethod
-    def remove_node(node):
+    def remove_node(node, datanode_backup_dir=""):
         """
         Remove the given node from the networkMod
         """
-        vegacapsule.remove_validator(node.get_name())
+        vegacapsule.remove_validator(node.get_name(), datanode_backup_dir)
 
     @staticmethod
     def restart_network_from_checkpoint(checkpoint_file=None, immediate=False):
@@ -759,7 +759,7 @@ class Node:
                 logging.exception(f"Datanode not yet ready - Data node RPC error.")
             return e.code, e.initial_metadata()
 
-    def get_list_of_all_history_segments(self):
+    def get_list_of_all_history_segments(self, datanode_home=""):
         stub = self.datanode_connection()
         response = stub.ListAllNetworkHistorySegments(Empty())
         return json.loads(MessageToJson(response, including_default_value_fields=True))
