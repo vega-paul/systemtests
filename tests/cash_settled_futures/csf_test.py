@@ -7,8 +7,7 @@
 0016-PFUT-009 - A market that has already settled and is in trading terminated status never processes any more
  lifecycle events, even if the data source sends more valid data - covered in test_settlement_with_simple_oracle
 """
-
-
+import json
 import logging
 import time
 
@@ -17,6 +16,7 @@ import pytest
 from modules.acctsMod.accountsMod import check_account_balances
 from modules.govMod import governMod
 from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
+from modules.lpMod.liqProvMod import LiquidityProvider, wait_for_liquidity_fee_distribution
 from modules.marketTrad import marketsTrading
 from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled
 from modules.networkMod import networkMod
@@ -95,7 +95,7 @@ def market_oracle(context, csf_proposer, csf_asset):
 
 @pytest.mark.full
 @pytest.mark.csf
-def test_mark_to_market_settlement(market_oracle, csf_traders, context, csf_asset):
+def test_mark_to_market_settlement(market_oracle, csf_proposer, csf_traders, context, csf_asset):
     """
     0016-PFUT-006 - Mark to market settlement works correctly
     Also covers:
@@ -112,7 +112,7 @@ def test_mark_to_market_settlement(market_oracle, csf_traders, context, csf_asse
     scaled_maker_fee = astsMod.scale_to_asset_decimal_places(asset=csf_asset, amount=maker_fee)
     scaled_taker_fee = astsMod.scale_to_asset_decimal_places(asset=csf_asset, amount=taker_fee)
 
-    order1 = ordersMod.limit_order_submit(
+    order1ref, order1id = ordersMod.limit_order_submit(
         context,
         market=market_id,
         size=1,
@@ -124,7 +124,13 @@ def test_mark_to_market_settlement(market_oracle, csf_traders, context, csf_asse
     order2ref, order2id = ordersMod.limit_order_submit(
         context, market=market_id, size=1, price=ask, side="Sell", trader=traders[1], tforce="GTC"
     )
-    WaitOrderFilled(order2ref)
+    trade = marketsTrading.wait_for_trade(market_id, order1id, order2id, return_trade=True)
+
+    liq_prov = LiquidityProvider(market_id=market_id)
+    lps = liq_prov.get_lps_by_market()[0]
+    sla_party = lps["node"]["partyId"]
+    liq_fees = json.loads(trade)["trade"]["sellerFee"]["liquidityFee"]
+    wait_for_liquidity_fee_distribution(market_id, sla_party, csf_asset, liq_fees)
 
     # Check *some* margin has been taken
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=csf_asset, market=market_id)

@@ -397,14 +397,14 @@ def test_network_parameters_parameter_data_types(context):
     """
     params = [
         {
-            "param_string": "market.liquidity.providers.fee.distributionTimeStep",
+            "param_string": "market.liquidity.providersFeeCalculationTimeStep",
             "new_lower_value": "-1",
-            "error_details": 'unable to validate market.liquidity.providers.fee.distributionTimeStep: time: missing unit in duration "-1"',
+            "error_details": 'unable to validate market.liquidity.providersFeeCalculationTimeStep: time: missing unit in duration "-1"',
         },
         {
-            "param_string": "market.liquidity.providers.fee.distributionTimeStep",
+            "param_string": "market.liquidity.providersFeeCalculationTimeStep",
             "new_lower_value": "True",
-            "error_details": 'unable to validate market.liquidity.providers.fee.distributionTimeStep: time: invalid duration "True"',
+            "error_details": 'unable to validate market.liquidity.providersFeeCalculationTimeStep: time: invalid duration "True"',
         },
         {
             "param_string": "market.liquidity.probabilityOfTrading.tau.scaling",
@@ -827,18 +827,6 @@ def test_network_parameters_parameter_ranges(context):
             "error_details": "unable to validate market.liquidity.bondPenaltyParameter: expect <= 1000 got 1000.1",
         },
         {
-            "param_string": "market.liquidity.providers.fee.distributionTimeStep",
-            "new_lower_value": "-1s",
-            "new_upper_value": None,
-            "error_details": "unable to validate market.liquidity.providers.fee.distributionTimeStep: expect >= 0s got -1s",
-        },
-        {
-            "param_string": "market.liquidity.providers.fee.distributionTimeStep",
-            "new_lower_value": None,
-            "new_upper_value": "43800m",
-            "error_details": "unable to validate market.liquidity.providers.fee.distributionTimeStep: expect <= 720h0m0s got 730h0m0s",
-        },
-        {
             "param_string": "market.liquidity.probabilityOfTrading.tau.scaling",
             "new_lower_value": "0",
             "new_upper_value": None,
@@ -1066,6 +1054,18 @@ def test_network_parameters_parameter_ranges(context):
             "new_upper_value": "101",
             "error_details": "unable to validate market.liquidity.stakeToCcyVolume: expect <= 100 got 101",
         },
+        {
+            "param_string": "market.liquidity.providersFeeCalculationTimeStep",
+            "new_lower_value": "0s",
+            "new_upper_value": None,
+            "error_details": "unable to validate market.liquidity.providersFeeCalculationTimeStep: expect >= 1s got 0s",
+        },
+        {
+            "param_string": "market.liquidity.providersFeeCalculationTimeStep",
+            "new_lower_value": None,
+            "new_upper_value": "6s",
+            "error_details": "unable to validate market.liquidity.providersFeeCalculationTimeStep: expect <= 5s (validators.epoch.length) got 6s",
+        },
     ]
 
     pool = utils.return_pool()
@@ -1117,7 +1117,7 @@ def run_change_network_param_test(context, param):
             f"Please specify corresponding values in the params dictionary of the test."
         )
 
-    # Change param and increased teh timeoffset to 1 second to prevent false fails
+    # Change param and increased the time offsets to 3 second to prevent false fails
     rejected_param_change = NetworkParam(
         context,
         keyChange=param.get("param_string"),

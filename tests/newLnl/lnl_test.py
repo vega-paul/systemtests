@@ -965,10 +965,14 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     # Work out what the beginning balances are
 
     start_balances = accountsMod.get_balances(traders[:4], asset=asset)
-    market = governMod.Market(context, proposer=proposer, assetId=asset)
+    market = governMod.Market(
+        context,
+        proposer=proposer,
+        assetId=asset,
+    )
     market.propose(proposer, state="Enacted")
 
-    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="10m")
+    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="10m")
 
     ordersMod.reset_market(context, market.id, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
     order_profile_dict = [
@@ -1207,7 +1211,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     """
     # Create internal oracle with timestamp for termination
     # This needs to be far enough away to allow time to place orders, get a new checkpoint, and stop the network
-    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="10m")
+    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="10m")
     time_delta = 230
     trading_stamp = str(int(time.time()) + time_delta)
 

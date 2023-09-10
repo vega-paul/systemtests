@@ -2677,6 +2677,12 @@ def get_validator_score(node_details, node_id, totalStake, minVal, numVall, comp
     return linearScore, totalValScore
 
 
+class HistorySegments(object):
+    def __init__(self, datanode_home, history_segments):
+        self.datanode_home = datanode_home
+        self.history_segments = history_segments
+
+
 def get_history_segments_from_node(golden_node=False, datanode_home=None):
     # Retrieve the current block height to calculate expected number of history segments
     stats = get_api_statistics()
@@ -2716,16 +2722,23 @@ def get_history_segments_from_node(golden_node=False, datanode_home=None):
 
     history_segments = history_segments.replace("\n\n", "\n")
     history_segments = history_segments.split("\n")
-    return history_segments
+    return HistorySegments(datanode_home, history_segments)
 
 
-def compare_history_segments_across_nodes(source_hist_segments=None, target_hist_segments=None):
+def compare_history_segments_across_nodes(source_hist_segments: HistorySegments, target_hist_segments: HistorySegments):
     logging.info(
-        f"Comparing history segment for node {target_hist_segments} against golden node {source_hist_segments}"
+        f"Comparing {target_hist_segments.datanode_home} against node " + f"{source_hist_segments.datanode_home}"
     )
-    for hist_segment in target_hist_segments:
-        if " block " not in hist_segment:
-            assert hist_segment in source_hist_segments
+
+    for hist_segment in target_hist_segments.history_segments:
+        if " block " not in hist_segment and "Available" not in hist_segment:
+            assert hist_segment in source_hist_segments.history_segments, (
+                f"Target history segment {hist_segment} "
+                f"from node {target_hist_segments.datanode_home}"
+                f" not found in node {source_hist_segments.datanode_home}"
+                f"\n\nSource node segments: {source_hist_segments.history_segments}" + "\n\nTarget node segments:"
+                f"{target_hist_segments.history_segments}"
+            )
 
 
 def update_datanode_configs(
@@ -2973,10 +2986,10 @@ def add_datanode(
     enable_rate_limiting=False,
     enable_network_history=True,
 ):
-    logging.info("Calling create datanode 5 times")
-
-    context["restored_datanodes"] = []
-    context["failed_datanodes"] = []
+    if "restored_datanodes" not in context:
+        context["restored_datanodes"] = []
+    if "failed_datanodes" not in context:
+        context["failed_datanodes"] = []
 
     datanode = add_and_wait_for_datanode(
         context=context,
@@ -3067,10 +3080,10 @@ def add_and_wait_for_datanode(
     assert False, "Unable to start datanode after 10 attempts"
 
 
-def remove_failed_datanodes():
+def remove_failed_datanodes(datanode_backup_dir=""):
     for node in Network.list_nodes("full"):
         if node.get_name() in settings.context["failed_datanodes"]:
-            Network.remove_node(node=node)
+            Network.remove_node(node, datanode_backup_dir)
             settings.context["restored_datanodes"].remove(node.get_name())
             logging.info(f"Full node removed {node.get_name()}")
 

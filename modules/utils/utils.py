@@ -1092,6 +1092,7 @@ def get_transaction_result(attributes: list, timeout=10):
         busEventTypeDict.get("TransactionResult")["Name"],
         search_list=attributes,
         tmout=time.time() + timeout,
+        rows_reqd=1,
     )
 
 
