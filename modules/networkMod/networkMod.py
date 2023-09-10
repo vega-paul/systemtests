@@ -3237,13 +3237,13 @@ def submit_multiple_delegation_transactions_to_pool(
 ):
     pool = utils.return_pool(workers=number_of_txns)
     retry_count = 10
-    count = 0
+
     for i in range(retry_count):
         # alternate val nodes to attempt to reduce favouring one node
         results = [
             pool.apply_async(
                 submit_delegation_trx,
-                (settings.context, node_ids[(count + 1) % 2], delegator, tokens_to_delegate, None, None, False),
+                (settings.context, node_ids[(v + 1) % 2], delegator, tokens_to_delegate, None, None, False),
             )
             for v in range(number_of_txns)
         ]
@@ -3265,12 +3265,11 @@ def submit_multiple_delegation_transactions(
     number_of_txns=None, node_ids=None, delegator=None, tokens_to_delegate=None
 ):
     delegation_results = []
-    count = 0
     for i in range(number_of_txns):
         # alternate val nodes to attempt to reduce favouring one node
         delegation_result = submit_delegation_trx(
             context=settings.context,
-            node_id=node_ids[(count + 1) % 2],
+            node_id=node_ids[(i + 1) % 2],
             trader=delegator,
             amount=tokens_to_delegate,
             confirm_delegation=False,
