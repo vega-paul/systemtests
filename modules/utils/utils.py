@@ -1026,10 +1026,9 @@ def inverse_trader_lookup(context, pubkey):
         trader = next(key for key, value in context["pubkeys"].items() if value == pubkey)
     except StopIteration:
         logging.info(f"Cant reverse lookup trader from pubkey {pubkey} - using vegawallet list cmd")
-        try:
-            trader = find_wallet(pubkey)
-        except AssertionError:
-            return
+        trader = find_wallet(pubkey)
+        if trader is None:
+            return None
         logging.info(f"Found wallet {trader} for pubkey {pubkey}")
         context["pubkeys"][trader] = pubkey
     return trader

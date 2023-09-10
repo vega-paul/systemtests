@@ -602,40 +602,37 @@ def wallet_create_auth(wname, wpass):
 
 
 def wallet_sign_submit_txn_v2(context, trader, req, check_only=False, pubKey=None):
-    try:
-        if req.get("pubKey", None) is None:
-            if pubKey is None:
-                assert trader is not None, f"Missing trader to sign wallet trx"
-                req["pubKey"] = context["pubkeys"][trader]
-            else:
-                req["pubKey"] = pubKey
-                trader = utils.inverse_trader_lookup(context, pubKey)
+    if req.get("pubKey", None) is None:
+        if pubKey is None:
+            assert trader is not None, f"Missing trader to sign wallet trx"
+            req["pubKey"] = context["pubkeys"][trader]
         else:
-            logging.info(f"Using embedded request pubkey {req['pubKey']}")
+            req["pubKey"] = pubKey
+            trader = utils.inverse_trader_lookup(context, pubKey)
+    else:
+        logging.info(f"Using embedded request pubkey {req['pubKey']}")
 
-        if trader == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
-            passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
-        else:
-            passw = good_wallet_pass()
-        wallet = get_wallet_client(get_base_url()["walletserver"])
+    if trader == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
+        passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
+    else:
+        passw = good_wallet_pass()
+    wallet = get_wallet_client(get_base_url()["walletserver"])
 
-        # no need to login to wallet if pubkey supplied
-        login = wallet.login(trader, passw)
-        if login.status_code != 200:
-            logging.info(f"Failed to login to wallet {trader=} {login.status_code} {login.text}")
-            return login.text
-        req["propagate"] = True
-        if check_only:
-            r = wallet.checktx(req)
-        else:
-            r = wallet.signtx_v2(req, pubKey)
+    # no need to login to wallet if pubkey supplied
+    login = wallet.login(trader, passw)
+    if login.status_code != 200:
+        logging.info(f"Failed to login to wallet {trader=} {login.status_code} {login.text}")
+        return login.text
+    req["propagate"] = True
+    if check_only:
+        r = wallet.checktx(req)
+    else:
+        r = wallet.signtx_v2(req, pubKey)
 
-        if r.status_code != 200:
-            logging.info(f"<{r.status_code}> {r.reason} - failed to sign tx {r.text} request {req}")
-            return str(r.json())  # typically the test will assert response
-        return r.json()
-    except Exception as err:
-        print(err)
+    if r.status_code != 200:
+        logging.info(f"<{r.status_code}> {r.reason} - failed to sign tx {r.text} request {req}")
+        return str(r.json())  # typically the test will assert response
+    return r.json()
 
 
 def verify_wallet_response(wallet_response, error_msg=None):
