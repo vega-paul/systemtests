@@ -73,7 +73,8 @@ verified_snapshot_keys = [
 
 verified_snapshot_keys_for_new_snapshot = [
     "liquidityV2Scores",
-    "liquidityV2Supplied"
+    "liquidityV2Supplied",
+    "liquidityV2Provisions"
 ]
 
 # Keys added in a newer version of vega or intentionally untested
@@ -293,12 +294,22 @@ def test_compare_snapshots():
         "pendingDeposited",
         is_new_epoch_between_snapshots,
     )
-    check_stake_verifier_pending(
-        original_mainnet_snapshot["stakeVerifierRemoved"],
-        new_produced_snapshot["stakeVerifierRemoved"],
-        "stakeVerifierRemoved",
-        is_new_epoch_between_snapshots,
-    )
+
+    if "stakeVerifierRemoved" in original_mainnet_snapshot["stakeVerifierRemoved"] or "stakeVerifierRemoved" in new_produced_snapshot["stakeVerifierRemoved"]:
+        check_stake_verifier_pending(
+            original_mainnet_snapshot["stakeVerifierRemoved"],
+            new_produced_snapshot["stakeVerifierRemoved"],
+            "stakeVerifierRemoved",
+            is_new_epoch_between_snapshots,
+        )
+
+    if "pendingRemoved" in original_mainnet_snapshot["stakeVerifierRemoved"] or "pendingRemoved" in new_produced_snapshot["stakeVerifierRemoved"]:
+        check_stake_verifier_pending(
+            original_mainnet_snapshot["stakeVerifierRemoved"],
+            new_produced_snapshot["stakeVerifierRemoved"],
+            "pendingRemoved",
+            is_new_epoch_between_snapshots,
+        )
     check_staking_account(
         original_mainnet_snapshot["stakingAccounts"],
         new_produced_snapshot["stakingAccounts"],
@@ -424,10 +435,6 @@ def check_staking_account(original: dict, new: dict, epoch_changed: bool):
         new_linkings = sorted(new_staking_by_party[party_id]["events"], key=lambda set: set["id"])
 
         logging.info(f"Comparing staking linkings: {party_id}")
-        if json_compare(original_linkings, new_linkings, exclude=["logIndex", "blockTime", "blockHeight"]):
-            logging.info(original_linkings)
-            logging.info(new_linkings)
-            assert 1 == 2
 
         assert not json_compare(original_linkings, new_linkings, exclude=["logIndex", "blockTime", "blockHeight"])
 
@@ -439,7 +446,7 @@ def check_stake_verifier_pending(original: dict, new: dict, leaf_type: str, epoc
     if not original:
         assert not new
         return
-
+    
     assert leaf_type in original
     assert leaf_type in new
 
