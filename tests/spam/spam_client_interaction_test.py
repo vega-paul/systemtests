@@ -549,7 +549,6 @@ def test_submit_more_delegations_than_spam_protection_max_delegations(context, m
     delegator = settings.context["clie_spam_proposer"][0][0]
 
     node_details = networkMod.get_node_details()
-    # node_id = node_details[0]["id"]
     node_ids = [node_detail["id"] for node_detail in node_details]
 
     # Submit 10 delegations simultaneously

@@ -1968,59 +1968,49 @@ def top_up_asset_balance(stakeholders, asset, min_required=None, top_up_amount=1
 @timefunc
 def undelegate_all_existing_parties(context, node_id=None):
     nodes = get_node_details()
-    found_delegations = 0
-    profiles = []
-    for node in nodes:
-        if node_id is not None:
-            if node["id"] != node_id:
-                continue
 
-        # only parse the historic list if there are any current stakedByDelegates totals
-        if int(node["stakedByDelegates"]) > 0:
-            delegator_delegations = node["delegations"]
-            if len(delegator_delegations) > 0:
-                for d in delegator_delegations:
-                    party = d["party"]
-                    if party != node["pubKey"]:
-                        # here we need to use wallet commands to find the old
-                        # wallet id (traderId) from the wallet list
-                        trader = utils.inverse_trader_lookup(context, party)
-                        assert trader is not None
-                        amount = d["amount"]
-                        profiles.append({"node_id": node["id"], "trader": trader, "amount": amount})
-                        found_delegations += int(amount)
-
-    if not found_delegations:
-        logging.info(f"All stakedByDelegates delegations already 0, nothing to do")
-        return
-    else:
-        # pool it
-        utils.submit_to_pool(get_context(), submit_undelegation_trx, profiles)
-
-    # check if successful
-    utils.pause_until_new_epoch()
-    logging.info(f"Confirming no party delegations for node {node['id']}")
+    delegations_still_active = True
     now = time.time()
-    success = False
-    while now + 20 > time.time():
-        nodes = get_node_details()
-        stakedByDelegates = 0
-        for node in nodes:
-            if node_id is not None and node["id"] != node_id:
-                continue
-            logging.info(f"Delegations found {node['delegations']}")
-            stakedByDelegates += int(node["stakedByDelegates"])
-        if stakedByDelegates == 0:
-            success = True
-            break
-        else:
-            time.sleep(0.2)
-        if success:
-            break
-    if success:
-        logging.info("Successfully undelegated from all nodes")
-        return
-    raise AssertionError(f"Unsuccessfully undelegated from all nodes, still {stakedByDelegates} exists, nodes {nodes}")
+
+    while delegations_still_active and now+20>time.time():
+        cur_epoch = getEpochData().epoch.seq
+        cur_delegations = get_api_delegations(epoch_seq=cur_epoch)["delegations"]
+        operator_pks = [node_details["pubKey"] for node_details in nodes]
+        filtered_delegations = [
+            d for d in cur_delegations if any([node_id == d["nodeId"] and node_id is not None, node_id is None])
+        ]
+        profiles = []
+        for d in filtered_delegations:
+            if d["party"] not in operator_pks:
+                # here we need to use wallet commands to find the old
+                # wallet id (traderId) from the wallet list
+                trader = utils.inverse_trader_lookup(context, d["party"])
+                assert trader is not None
+                profiles.append({"node_id": d["nodeId"], "trader": trader, "amount": d["amount"]})
+
+        if len(profiles):
+            # only send trx if datanode has active epoch delegations
+            utils.submit_to_pool(get_context(), submit_undelegation_trx, profiles)
+
+        # delegation parties may still be banned from sending trx (undelegations) so need to persevere until delegation balance is cleared
+
+        now = time.time()
+        while now + 10> time.time():
+            nodes = get_node_details()
+            delegator_stakes = sum(
+                [
+                    int(node["stakedByDelegates"])
+                    for node in nodes
+                    if any([node_id == node["id"] and node_id is not None, node_id is None])
+                ]
+            )
+            if delegator_stakes == 0:
+                logging.info("Successfully undelegated from all nodes")
+                delegations_still_active = False
+                break
+
+    if delegations_still_active:
+        raise AssertionError(f"Unsuccessfully undelegated from all nodes {nodes}")
 
 
 def submit_undelegation_trx(
