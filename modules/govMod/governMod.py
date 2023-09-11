@@ -1680,7 +1680,7 @@ class Market(Proposal):
     def _init_ins_name(self, ins_name, product):
         """Returns a default ins name if not overridden, given the supplied product type."""
         if ins_name is None:
-            if product == "Future":
+            if product in ["Future", "Future_test"]:
                 ins_name = "Futures System-Tests Market"
             elif product == "Perpetual":
                 ins_name = "Perpetuals System-Tests Market"
