@@ -606,6 +606,13 @@ def wallet_create_auth(wname, wpass):
 def wallet_sign_submit_txn_v2(context, wallet_id, req, check_only=False):
     assert wallet_id is not None
     pubKey = context["pubkeys"][wallet_id]
+
+    # insert pubkey into request unless already embedded
+    if req.get("pubKey", None) is None:
+        req["pubKey"] = pubKey
+    else:
+        logging.info(f"Request contains embedded pubkey {req['pubKey']}")
+
     if wallet_id == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     else:
