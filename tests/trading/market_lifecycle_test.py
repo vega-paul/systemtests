@@ -320,7 +320,13 @@ def test_market_perpetual_termination(
     assert marketsTrading.get_market_depth(marketId=market.id), f"unable to get market depth for perpetual market"
     market_data = marketsTrading.get_market_data(marketId=market.id)
     assert market_data, f"unable to get market data for perpetual market"
-    assert "fundingRate" in market_data
+    assert "productData" in market_data
+    assert "perpetualData" in market_data["productData"]
+    assert "internalTwap" in market_data["productData"]["perpetualData"]
+    assert "externalTwap" in market_data["productData"]["perpetualData"]
+    assert "fundingPayment" in market_data["productData"]["perpetualData"]
+    assert "fundingRate" in market_data["productData"]["perpetualData"]
+
     market_info = marketsTrading.get_market(market.id)
     instrument_data = market_info["tradableInstrument"]["instrument"]
     assert "perpetual" in instrument_data
