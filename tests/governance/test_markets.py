@@ -705,7 +705,7 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     tr1 = traders[0]
     tr2 = traders[1]
     # Get the market into continuous with some trivial traders
-    ordersMod.reset_market(context, child1.id, cancel_lp=False)
+    ordersMod.reset_market(context, child1.id)
     # Do some more trades to prove that things diverge.
     order_profile_dict = [
         {"market": child1.id, "size": 1, "price": 1, "side": "Buy", "trader": tr1, "tforce": "GTC"},
@@ -735,14 +735,14 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     md_child2_els = md_child2["liquidityProviderFeeShare"][0]["equityLikeShare"]
     assert md_child2_els == "0"
 
-    ordersMod.reset_market(context, child3.id, cancel_lp=False)
+    ordersMod.reset_market(context, child3.id)
     md_child3 = marketsTrading.get_market_data(child3.id)
     md_child3_els = int(md_child3["liquidityProviderFeeShare"][0]["equityLikeShare"])
     assert md_child3_els == md_child1_equity_like_share
 
     # Now enact child2 and make sure it goes into continuous trading
     assert governMod.CheckFinalProposalState(context, "", "Enacted", propId=child2.id, max_wait=30)
-    ordersMod.reset_market(context, child2.id, cancel_lp=False)
+    ordersMod.reset_market(context, child2.id)
 
     md_child2 = marketsTrading.get_market_data(child2.id)
     md_child3 = marketsTrading.get_market_data(child3.id)
@@ -1007,7 +1007,7 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     0081-SUCM-008 - Successor markets cannot be enacted if the parent market is still in the "proposed" state. There is no virtual stake to copy over and no insurance pool balance to transfer
     """
     # Make a parent which will still be "proposed" when the new market leaves opening auction
-    parent = Market(context, proposer=proposer, closeTimeOffset=22, enactTimeOffset=23)
+    parent = Market(context, proposer=proposer, closeTimeOffset=32, enactTimeOffset=33)
     parent.propose(proposer, state="Open")
 
     # Propose a child and attempt to enact it
@@ -1037,14 +1037,19 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     utils.scan_events(
         evts=busEventTypeDict.get("Proposal")["Name"],
         ref=parent.ref,
-        state="Enacted",
+        state="STATE_ENACTED",
         prop=parent.id,
-        tmout=time.time() + 15,
+        tmout=time.time() + 10,
         rows_reqd=1,
     )
     marketsTrading.wait_for_market_state(market_id=parent.id, expected_state="STATE_PENDING")
+
+    liq_prov = LiquidityProvider(market_id=child2.id)
+    liq_prov.submit_sla()
+
     marketsTrading.wait_for_market_state(market_id=child2.id, expected_state="STATE_PENDING")
     ordersMod.reset_market(context, market=parent.id)
+
     ordersMod.reset_market(context, market=child2.id)
 
 
@@ -1087,6 +1092,7 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
         insurance_pool_fraction=0.5,
         closeTimeOffset=5,
         enactTimeOffset=6,
+        sla_submit=False,
     )
     child1.propose(
         proposer, state="Open" if continuous_case else "Rejected", proposal_exception_expected=not continuous_case
@@ -1104,6 +1110,7 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
     assert f"market to succeed does not exist" in child2.error_details
 
     if continuous_case:
+        child1.submit_sla()
         # Check child 1 is valid, can leave opening auction, and does not list "parent" as parent.
         ordersMod.reset_market(context, child1.id)
         successor_markets = marketsTrading.list_successor_markets(child1.id)["successorMarkets"]["edges"]
