@@ -618,8 +618,6 @@ def wallet_sign_submit_txn_v2(context, wallet_id, req, check_only=False):
     else:
         passw = good_wallet_pass()
     wallet = get_wallet_client(get_base_url()["walletserver"])
-
-    # no need to login to wallet if pubkey supplied
     login = wallet.login(wallet_id, passw)
     if login.status_code != 200:
         logging.info(f"Failed to login to wallet {wallet_id=} {login.status_code} {login.text}")
