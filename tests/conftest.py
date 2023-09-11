@@ -597,7 +597,7 @@ def new_node_generator(available_stakeholders):
                 # tries to check that `stakedByOperator` is not zero it asserts because it can't find the node
                 # to check it
                 ruser = utils.inverse_trader_lookup(context, pubkey=node_details["pubKey"])
-                networkMod.submit_undelegation_trx(context, node_details["id"], ruser, str(n_staked_total))
+                networkMod.submit_undelegation_trx(context, node_id=node_details["id"], trader=ruser, amount=str(n_staked_total))
 
         for node in new_nodes:
             node_detail = node["details"]

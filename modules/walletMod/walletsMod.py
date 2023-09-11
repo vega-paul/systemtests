@@ -436,7 +436,7 @@ class VegaKeyRotator:
         undelegate = self.previous_node_details["stakedByOperator"]
         wallet_name = utils.inverse_trader_lookup(context, self.rotate_to)
         logging.info(f"undelegating {undelegate} from old public key {self.rotate_from}")
-        networkMod.submit_undelegation_trx(context, self.master_key, wallet_name, undelegate, pubKey=self.rotate_from)
+        networkMod.submit_undelegation_trx(context, node_id=self.master_key, amount=undelegate, pubKey=self.rotate_from)
 
         eth_account = networkMod.get_eth_account_for_node(self.master_key)
 

@@ -1726,7 +1726,7 @@ def self_undelegate(context, node_id, tokens, already_scaled=False, confirm_unde
     assert node_id is not None
     start_stake = int(node["stakedByOperator"])
     logging.info(f"Running self-undelegations for {node_id} ({tokens} VEGA token) start_stake {start_stake}")
-    undelegate_resp, undel_epoch = submit_undelegation_trx(context, node_id, str_tokens, ruser)
+    undelegate_resp, undel_epoch = submit_undelegation_trx(context, node_id=node_id, amount=str_tokens, trader=ruser)
     assert "txHash" in undelegate_resp, f"{undelegate_resp}"
     logging.info(
         f"Validator id {node_id} self-undelegated {str_tokens} to staking bridge via vega wallet {node_wallet_pk}"
@@ -2132,7 +2132,7 @@ def undelegate_all_for_trader(trader):
         deles = get_api_delegations(pubkey, node_id=node["id"], epoch_seq=getEpochData().epoch.seq + 1)["delegations"]
         if len(deles) > 0:
             dele = deles[0]
-            submit_undelegation_trx(get_context(), node["id"], dele["amount"], trader)
+            submit_undelegation_trx(get_context(), node_id=node["id"], amount=dele["amount"], trader=trader)
         else:
             logging.info(f"Found no delegations for party: {pubkey}, node: {node['id']}")
     # Now wait for this to become true
