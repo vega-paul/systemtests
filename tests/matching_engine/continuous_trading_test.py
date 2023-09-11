@@ -1,6 +1,8 @@
 import logging
 
 import pytest
+from modules.networkMod import networkMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 
 
 import settings
@@ -1420,3 +1422,48 @@ def test_FOK_order_is_stopped_if_not_completely_filled(context, market, traders)
 def add_mprec(price, market=None, ovr=None):
     market = settings.context["MarketID"] if market is None else market
     return marketsTrading.apply_market_precision(market=market, price=price, market_precision=ovr)
+
+
+@pytest.mark.liquidity_provider
+@pytest.mark.full
+def test_lp_supplied_after_orders(market_future, traders):
+    """
+    0044-LIME-090
+    For a market that is in continuous trading if a new LP has active buy and sell orders on the
+    market then makes a liquidity commitment to that market, at the start of the next epoch the
+    active orders will count towards the LPs liquidity commitment.
+    """
+    lp1_trader = traders[0]
+    lp1_order_profile_dict = [
+        {"market": market_future.id, "size": 20000, "price": 950, "side": "Buy", "trader": lp1_trader, "tforce": "GTC"},
+        {
+            "market": market_future.id,
+            "size": 20000,
+            "price": 1025,
+            "side": "Sell",
+            "trader": lp1_trader,
+            "tforce": "GTC",
+        },
+    ]
+
+    lp1_orders_submitted = ordersMod.submit_limit_orders_to_pool(lp1_order_profile_dict)
+    for lp1_order in lp1_orders_submitted:
+        ordersMod.wait_for_order_status(order_ref=lp1_order[0], status="STATUS_ACTIVE")
+
+    lp1 = LiquidityProvider(
+        market_id=market_future.id, asset_id=market_future.proposal.assetId, sla_provider=lp1_trader, commit_amount=20
+    )
+
+    # in continuous trading, LP provision is active, end of epoch
+    lp1.new_provision()
+
+    # if the test is too quick, we could be in the event horizon between epochs
+    # so the next epoch would not actually wait for a whole epoch
+    # Therefore, wait for 1 more epoch
+    start_epoch = networkMod.getEpochData().epoch.seq
+    utils.wait_for_epoch(start_epoch + 2)
+
+    # wait for epoch to build score of 1
+    lp1_fee_share = lp1.get_lp_market_fee_share()
+    lp1_average_score = lp1_fee_share["liquidityProviders"]["edges"][0]["node"]["feeShare"]["averageScore"]
+    assert int(lp1_average_score) == 1
