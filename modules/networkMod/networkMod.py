@@ -2040,7 +2040,7 @@ def submit_undelegation_trx(
         pubKey = context["pubkeys"][trader]
     req["pubKey"] = pubKey
 
-    resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req=req)
     if not confirm_undelegation and (tx_err is None and wallet_err is None):
         return resp
     if wallet_err:

@@ -436,7 +436,9 @@ class VegaKeyRotator:
         undelegate = self.previous_node_details["stakedByOperator"]
         wallet_name = utils.inverse_trader_lookup(context, self.rotate_to)
         logging.info(f"undelegating {undelegate} from old public key {self.rotate_from}")
-        networkMod.submit_undelegation_trx(context, node_id=self.master_key, amount=undelegate, pubKey=self.rotate_from)
+        networkMod.submit_undelegation_trx(
+            context, node_id=self.master_key, amount=undelegate, trader=wallet_name, pubKey=self.rotate_from
+        )
 
         eth_account = networkMod.get_eth_account_for_node(self.master_key)
 
@@ -601,27 +603,19 @@ def wallet_create_auth(wname, wpass):
     return wallet.ensure_wallet_with_first_key(wname, wpass)
 
 
-def wallet_sign_submit_txn_v2(context, trader, req, check_only=False, pubKey=None):
-    if req.get("pubKey", None) is None:
-        if pubKey is None:
-            assert trader is not None, f"Missing trader to sign wallet trx"
-            req["pubKey"] = context["pubkeys"][trader]
-        else:
-            req["pubKey"] = pubKey
-            trader = utils.inverse_trader_lookup(context, pubKey)
-    else:
-        logging.info(f"Using embedded request pubkey {req['pubKey']}")
-
-    if trader == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
+def wallet_sign_submit_txn_v2(context, wallet_id, req, check_only=False):
+    assert wallet_id is not None
+    pubKey = context["pubkeys"][wallet_id]
+    if wallet_id == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     else:
         passw = good_wallet_pass()
     wallet = get_wallet_client(get_base_url()["walletserver"])
 
     # no need to login to wallet if pubkey supplied
-    login = wallet.login(trader, passw)
+    login = wallet.login(wallet_id, passw)
     if login.status_code != 200:
-        logging.info(f"Failed to login to wallet {trader=} {login.status_code} {login.text}")
+        logging.info(f"Failed to login to wallet {wallet_id=} {login.status_code} {login.text}")
         return login.text
     req["propagate"] = True
     if check_only:
