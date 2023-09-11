@@ -165,7 +165,8 @@ def test_no_periodic_settlement_in_opening_auction(context, proposer):
     assert len(resp["fundingPeriodDataPoints"]["edges"]) == 0
 
     market_data = marketsTrading.get_market_data(market.id)
-    assert market_data.get("fundingRate") in {None, "0"}, f"expected no funding rate in market data"
+    logging.info(f"marketdata: {market_data}")
+    assert "productData" not in market_data
 
     # confirm we are still in an opening auction
     market_details = marketsTrading.get_market(marketId=market.id)
@@ -319,8 +320,8 @@ def assert_funding_payments(market_id, win_party, lose_party):
 
     # check that a funding-rate is seen in the market data
     market_data = marketsTrading.get_market_data(market_id)
-    funding_rate = market_data.get("fundingRate")
-    assert funding_rate not in {None, "0"}, f"expected a non-zero funding rate in market data, got {funding_rate}"
+    funding_rate = market_data["productData"]["perpetualData"]["fundingRate"]
+    assert str(funding_rate) not in {"", "0"}, f"expected a non-zero funding rate in market data, got {funding_rate}"
 
     mid_period = (int(funding_period["start"]) + int(funding_period["end"])) / 2
     logging.info(f"checking that {win_party} had a won payment taken in this funding period")
