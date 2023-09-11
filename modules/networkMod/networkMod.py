@@ -2009,6 +2009,9 @@ def undelegate_all_existing_parties(context, node_id=None):
                 delegations_still_active = False
                 break
 
+        if delegator_stakes:
+            logging.info(f"stakedByDelegates not yet cleared")
+
     if delegations_still_active:
         raise AssertionError(f"Unsuccessfully undelegated from all nodes {nodes}")
 

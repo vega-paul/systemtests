@@ -466,7 +466,9 @@ def test_delegations_after_rotation(context):
 
     logging.info("self undelegating after key-rotation")
     ruser = utils.inverse_trader_lookup(context, node_detail["pubKey"])
-    networkMod.submit_undelegation_trx(context, node_id=node_id, trader=ruser, amount=str(scaled_to_delegate), confirm_undelegation=True)
+    networkMod.submit_undelegation_trx(
+        context, node_id=node_id, trader=ruser, amount=str(scaled_to_delegate), confirm_undelegation=True
+    )
 
     logging.info(f"delegating to another node with node_id {other_node['id']}")
     networkMod.submit_delegation_trx(context, other_node["id"], ruser, str(scaled_to_delegate), confirm_delegation=True)
