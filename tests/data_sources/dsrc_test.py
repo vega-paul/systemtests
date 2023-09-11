@@ -894,7 +894,7 @@ def test_zero_balance_trader_can_terminate_with_ext_source_using_key_for_interna
     balance = get_balances(trader)[0]
     assert balance == 0
     proposer = o_proposer
-    time_delta = 50
+    time_delta = 60
     termination_timestamp = str(int(time.time()) + time_delta)
 
     datasource_pubkey = context["pubkeys"][trader[0]]

@@ -1748,7 +1748,7 @@ def apply_position_precision(market, size=None):
         return None
 
 
-def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30):
+def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30, return_trade=False):
     """
     Waits for a trade to take place between the two orders, on the given market. Will wait for both the event and
     data node API to report the event.
@@ -1777,6 +1777,8 @@ def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30):
     api_trade = wait_for_trade_with_orders(ord1, ord2)
     assert api_trade["id"] == json.loads(event_trade[0])["trade"]["id"]
     logging.info(f"Trade confirmed for {search_crit}")
+    if return_trade:
+        return api_trade
 
 
 def return_price_bounds(marketId):
@@ -2100,16 +2102,6 @@ def get_market_cumulative_trade_volume(market_id):
     logging.info(f"Calculated market cumulative trade volume is {market_cumulative_trade_volume}")
     market_cumulative_trade_volume = market_cumulative_trade_volume * settlement_asset_quantum
     return market_cumulative_trade_volume
-
-
-def get_product(market_id):
-    market_details = get_market(marketId=market_id)
-    instrument = market_details["tradableInstrument"]["instrument"]
-    if instrument.get("future"):
-        return instrument["future"]
-    if instrument.get("perpetual"):
-        return instrument["perpetual"]
-    assert False, f"unknown product types: {instrument}"
 
 
 def calculate_market_threshold_value(market_id):
