@@ -268,6 +268,7 @@ def test_market_termination_before_voting(
         proposer=ruser,
         assetId=context["AssetID"],
         enactTimeOffset=3 * 60,
+        closeTimeOffset=10,
     )
     market.propose(proposer, state="Open")
     wait_for_market_state(market.id, "STATE_PROPOSED")
