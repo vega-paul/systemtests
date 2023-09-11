@@ -789,3 +789,102 @@ def test_update_during_voting(context, proposer):
     market_upd.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert market_upd.rejection_reason == "PROPOSAL_ERROR_INVALID_MARKET"
     assert market_upd.error_details == "market has been enacted yet"
+
+
+@pytest.mark.updatemarket
+@pytest.mark.full
+def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders):
+    """
+    0044-LIME-089
+    If a liquidity provider has
+      fraction_of_time_on_book = 0.3,
+      market.liquidity.commitmentMinTimeFraction = 0.0,
+      market.liquidity.sla.nonPerformanceBondPenaltySlope = 0.7,
+      market.liquidity.sla.nonPerformanceBondPenaltyMax = 0.6
+    and the market parameter change market.liquidity.commitmentMinTimeFraction = 0.6 is enacted during the epoch
+    then at the end of the current epoch LP will not forfeit any of their bond stake.
+    If the LP has fraction_of_time_on_book = 0.3 at the end of the next epoch at the end of the next epoch,
+    the LP will have their bond slashed.
+    """
+    # propose a market with a valid proposer
+    governMod.param_change(
+        context,
+        proposer=proposer,
+        voter=proposer,
+        keyChange="market.liquidity.sla.nonPerformanceBondPenaltySlope",
+        valChange="0.7",
+    )
+    governMod.param_change(
+        context,
+        proposer=proposer,
+        voter=proposer,
+        keyChange="market.liquidity.sla.nonPerformanceBondPenaltyMax",
+        valChange="0.6",
+    )
+    # 10s makes it easier to work with
+    utils.reset_epoch(context=context, epoch_len="30s")
+
+    market = Market(context, proposer=proposer, sla_commitment_min_time_fraction=0)
+    market.propose(proposer)
+
+    lp_trader = new_traders[0]
+    trader1 = new_traders[1]
+    trader2 = new_traders[2]
+
+    lp = LiquidityProvider(market.id, market.assetId, sla_provider=lp_trader, commit_amount=20)
+    lp.new_provision()
+
+    lp_order_profile_dict = [
+        {"market": market.id, "size": 20000, "price": 970, "side": "Buy", "trader": lp_trader, "tforce": "GTC"},
+        {"market": market.id, "size": 20000, "price": 1020, "side": "Sell", "trader": lp_trader, "tforce": "GTC"},
+    ]
+    lp_orders = ordersMod.submit_limit_orders_to_pool(lp_order_profile_dict)
+    for lp_order in lp_orders:
+        ordersMod.wait_for_order_status(order_ref=lp_order[0], status="STATUS_ACTIVE")
+
+    cross_order_profile_dict = [
+        {"market": market.id, "size": 1, "price": 990, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market.id, "size": 1, "price": 990, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+    ]
+    cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_order_profile_dict)
+    for order in cross_orders_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
+
+    mkt_trad_mode = marketsTrading.get_market_data(marketId=market.id, marketData="marketTradingMode")
+    assert mkt_trad_mode == "TRADING_MODE_CONTINUOUS"
+
+    utils.pause_until_new_epoch()
+    start_epoch = networkMod.getEpochData().epoch.seq
+    logging.info(f"start_epoch {start_epoch=}")
+
+    # sleep for 9 seconds in a 10s epoch
+    time.sleep(9)
+
+    # cancel order lp does not meet their sla for the rest of epoch
+    # so lp has fraction of time on book is for 9s/30s = 0.3
+    ordersMod.cancel_order(
+        context=context, market=market.id, trader=lp_trader, orderId=lp_orders[0][1], confirm_cancel=True
+    )
+    _update = governMod.UpdateMarket(
+        context, marketId=market.id, proposer=proposer, sla_commitment_min_time_fraction=0.6
+    )
+    _update.propose(proposer)
+
+    lp_fee_share = lp.get_lp_market_fee_share()["liquidityProviders"]["edges"][0]["node"]["feeShare"]["averageScore"]
+    timeout = time.time() + 30
+    bond_penalty_ledger = utils.scan_events(
+        busEventTypeDict.get("Txfer")["Name"],
+        search_list=[market.id, "TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY", context["pubkeys"][lp.sla_provider]],
+        tmout=timeout,
+    )
+
+    assert len(bond_penalty_ledger) == 0, f"Bond penalty for party not expected {bond_penalty_ledger=}"
+
+    current_epoch = networkMod.getEpochData().epoch.seq
+    assert current_epoch > start_epoch + 1, f"We should be on next epoch, {current_epoch=}"
+    bond_penalty_ledger = utils.scan_events(
+        busEventTypeDict.get("Txfer")["Name"],
+        search_list=[market.id, "TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY", context["pubkeys"][lp.sla_provider]],
+        tmout=22,
+    )
+    assert len(bond_penalty_ledger) > 0, f"Bond penalty for party expected {bond_penalty_ledger=}"
