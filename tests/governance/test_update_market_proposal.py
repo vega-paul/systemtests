@@ -793,6 +793,7 @@ def test_update_during_voting(context, proposer):
 
 @pytest.mark.updatemarket
 @pytest.mark.full
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9345")
 def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders):
     """
     0044-LIME-089
@@ -821,8 +822,8 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
         keyChange="market.liquidity.sla.nonPerformanceBondPenaltyMax",
         valChange="0.6",
     )
-    # 10s makes it easier to work with
-    utils.reset_epoch(context=context, epoch_len="30s")
+    # 20s makes it easier to arrange test
+    utils.reset_epoch(context=context, epoch_len="20s")
 
     market = Market(context, proposer=proposer, sla_commitment_min_time_fraction=0)
     market.propose(proposer)
@@ -834,14 +835,19 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
     lp = LiquidityProvider(market.id, market.assetId, sla_provider=lp_trader, commit_amount=20)
     lp.new_provision()
 
-    lp_order_profile_dict = [
-        {"market": market.id, "size": 20000, "price": 970, "side": "Buy", "trader": lp_trader, "tforce": "GTC"},
-        {"market": market.id, "size": 20000, "price": 1020, "side": "Sell", "trader": lp_trader, "tforce": "GTC"},
-    ]
-    lp_orders = ordersMod.submit_limit_orders_to_pool(lp_order_profile_dict)
-    for lp_order in lp_orders:
-        ordersMod.wait_for_order_status(order_ref=lp_order[0], status="STATUS_ACTIVE")
+    # lp orders to meet sla
+    lp_buy_or, lp_buy_oi = ordersMod.limit_order_submit(
+        context=context, market=market.id, size=20000, price=970, side="Buy", trader=lp_trader, tforce="GTC"
+    )
 
+    lp_sell_or, _ = ordersMod.limit_order_submit(
+        context=context, market=market.id, size=20000, price=1020, side="Sell", trader=lp_trader, tforce="GTC"
+    )
+
+    for lp_or in [lp_buy_or, lp_sell_or]:
+        ordersMod.wait_for_order_status(order_ref=lp_or, status="STATUS_ACTIVE")
+
+    # move market to continuous trading
     cross_order_profile_dict = [
         {"market": market.id, "size": 1, "price": 990, "side": "Buy", "trader": trader1, "tforce": "GTC"},
         {"market": market.id, "size": 1, "price": 990, "side": "Sell", "trader": trader2, "tforce": "GTC"},
@@ -853,38 +859,79 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
     mkt_trad_mode = marketsTrading.get_market_data(marketId=market.id, marketData="marketTradingMode")
     assert mkt_trad_mode == "TRADING_MODE_CONTINUOUS"
 
+    # test
     utils.pause_until_new_epoch()
-    start_epoch = networkMod.getEpochData().epoch.seq
+    start_epoch_data = networkMod.getEpochData().epoch
+    start_epoch = start_epoch_data.seq
+    start_epoch_start_block = start_epoch_data.timestamps.first_block
     logging.info(f"start_epoch {start_epoch=}")
 
-    # sleep for 9 seconds in a 10s epoch
-    time.sleep(9)
+    # sleep for 6 seconds in a 20s epoch
+    time.sleep(6)
 
-    # cancel order lp does not meet their sla for the rest of epoch
-    # so lp has fraction of time on book is for 9s/30s = 0.3
-    ordersMod.cancel_order(
-        context=context, market=market.id, trader=lp_trader, orderId=lp_orders[0][1], confirm_cancel=True
-    )
+    # cancel order so that lp does not meet their sla for the rest of epoch
+    # lp has fraction of time on book = 6s so 6s/20s = 0.3
+    ordersMod.cancel_order(context=context, market=market.id, trader=lp_trader, orderId=lp_buy_oi, confirm_cancel=True)
+
+    # update market parameter
     _update = governMod.UpdateMarket(
         context, marketId=market.id, proposer=proposer, sla_commitment_min_time_fraction=0.6
     )
     _update.propose(proposer)
 
-    lp_fee_share = lp.get_lp_market_fee_share()["liquidityProviders"]["edges"][0]["node"]["feeShare"]["averageScore"]
-    timeout = time.time() + 30
-    bond_penalty_ledger = utils.scan_events(
-        busEventTypeDict.get("Txfer")["Name"],
-        search_list=[market.id, "TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY", context["pubkeys"][lp.sla_provider]],
-        tmout=timeout,
+    # no bond penalty end of current epoch
+    bond_penalty_ledger_start_epoch = get_bond_penalty_ledger_from(
+        context, market.id, lp.sla_provider, start_epoch_start_block
+    )
+    assert (
+        len(bond_penalty_ledger_start_epoch) == 0
+    ), f"Bond penalty for party not expected {bond_penalty_ledger_start_epoch=}"
+
+    # Test2 Next epoch bond penalty applies
+    # lp orders to meet sla
+    lp_buy_or2, lp_buy_oi2 = ordersMod.limit_order_submit(
+        context=context, market=market.id, size=20000, price=970, side="Buy", trader=lp_trader, tforce="GTC"
     )
 
-    assert len(bond_penalty_ledger) == 0, f"Bond penalty for party not expected {bond_penalty_ledger=}"
+    ordersMod.wait_for_order_status(order_ref=lp_buy_or2, status="STATUS_ACTIVE")
 
-    current_epoch = networkMod.getEpochData().epoch.seq
-    assert current_epoch > start_epoch + 1, f"We should be on next epoch, {current_epoch=}"
+    # new epoch
+    utils.pause_until_new_epoch()
+
+    current_epoch_data = networkMod.getEpochData().epoch
+    current_epoch = current_epoch_data.seq
+    current_epoch_start_block = current_epoch_data.timestamps.first_block
+    logging.info(f"current_epoch {current_epoch=}")
+
+    # sleep for 6 seconds in a 20s epoch
+    time.sleep(6)
+
+    # cancel order so that lp does not meet their sla for the rest of epoch
+    # lp has fraction of time on book = 6s so 6s/20s = 0.3
+    ordersMod.cancel_order(context=context, market=market.id, trader=lp_trader, orderId=lp_buy_oi2, confirm_cancel=True)
+
+    bond_penalty_ledger_current_epoch = get_bond_penalty_ledger_from(
+        context, market.id, lp.sla_provider, current_epoch_start_block
+    )
+    assert (
+        len(bond_penalty_ledger_current_epoch) == 1
+    ), f"One Bond penalty for LP party expected {bond_penalty_ledger_current_epoch=}"
+
+
+def get_bond_penalty_ledger_from(context, market_id, lp_trader, start_block_for_epoch, wait_time=30):
     bond_penalty_ledger = utils.scan_events(
         busEventTypeDict.get("Txfer")["Name"],
-        search_list=[market.id, "TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY", context["pubkeys"][lp.sla_provider]],
-        tmout=22,
+        search_list=[market_id, "TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY", context["pubkeys"][lp_trader]],
+        tmout=time.time() + wait_time,
     )
-    assert len(bond_penalty_ledger) > 0, f"Bond penalty for party expected {bond_penalty_ledger=}"
+
+    filter_ledger_by_epoch = []
+    for entry in bond_penalty_ledger:
+        entry_block = int(json.loads(entry)["id"].split("-")[0])
+        # bond penalty applies at end of epoch
+        # bond penalty ledger entry at start block for epoch is
+        # hangover from previous epoch. Exclude it
+        if entry_block > start_block_for_epoch:
+            filter_ledger_by_epoch.append(entry)
+
+    return filter_ledger_by_epoch
