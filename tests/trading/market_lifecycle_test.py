@@ -326,10 +326,7 @@ def test_market_perpetual_termination(
     assert "perpetual" in instrument_data
     perp_data = instrument_data["perpetual"]
 
-    assert perp_data["marginFundingFactor"] == perp_config.margin_funding_factor
-    assert perp_data["interestRate"] == perp_config.interest_rate
-    assert perp_data["clampLowerBound"] == perp_config.clamp_lower_bound
-    assert perp_data["clampUpperBound"] == perp_config.clamp_upper_bound
+    check_perp_fields(perp_config, perp_data)
 
     # market termination
     proposal = governMod.UpdateMarketStateProposal(market.id, update_type="Terminate", submit_price=True)
@@ -344,10 +341,7 @@ def test_market_perpetual_termination(
     market_graphql = apiMod.API.execute_graphql_query(market_graphql_query)
     gql_perp_data = market_graphql["market"]["tradableInstrument"]["instrument"]["product"]
     assert gql_perp_data["__typename"] == "Perpetual"
-    assert gql_perp_data["marginFundingFactor"] == perp_config.margin_funding_factor
-    assert gql_perp_data["interestRate"] == perp_config.interest_rate
-    assert gql_perp_data["clampLowerBound"] == perp_config.clamp_lower_bound
-    assert gql_perp_data["clampUpperBound"] == perp_config.clamp_upper_bound
+    check_perp_fields(perp_config, gql_perp_data)
 
     # REST
     market_endpoint = f"/api/v2/market/{market.id}"
@@ -356,7 +350,11 @@ def test_market_perpetual_termination(
     rest_instrument_data = response.json()["market"]["tradableInstrument"]["instrument"]
     assert "perpetual" in rest_instrument_data
     rest_perp_data = rest_instrument_data["perpetual"]
-    assert rest_perp_data["marginFundingFactor"] == perp_config.margin_funding_factor
-    assert rest_perp_data["interestRate"] == perp_config.interest_rate
-    assert rest_perp_data["clampLowerBound"] == perp_config.clamp_lower_bound
-    assert rest_perp_data["clampUpperBound"] == perp_config.clamp_upper_bound
+    check_perp_fields(perp_config, rest_perp_data)
+
+
+def check_perp_fields(perp_config, perp_data):
+    assert perp_data["marginFundingFactor"] == perp_config.margin_funding_factor
+    assert perp_data["interestRate"] == perp_config.interest_rate
+    assert perp_data["clampLowerBound"] == perp_config.clamp_lower_bound
+    assert perp_data["clampUpperBound"] == perp_config.clamp_upper_bound
