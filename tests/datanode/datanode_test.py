@@ -1,4 +1,5 @@
 import asyncio
+from datetime import datetime
 import time
 import uuid
 import zipfile
@@ -6,6 +7,7 @@ import glob
 
 import pytest
 from modules.networkMod import networkMod
+from modules.networkMod.networkMod import HistorySegments
 from modules.rewardMod import rewardMod
 from modules.govMod import governMod
 from modules.oraclesMod import oracleMod
@@ -59,6 +61,23 @@ def dehistory_test_setup(context, pull_selectors):
 def datanode_test_setup(context, clean_up_restored_datanodes):
     logging.info("Nothing to do here!!!")
     yield
+    now = datetime.now()
+    # Remove the nodes after each test
+    for node in Network.list_nodes("full"):
+        if node.get_name() in context["restored_datanodes"]:
+            Network.remove_node(
+                node=node,
+                datanode_backup_dir="restored_datanode_backup/"
+                + context["current_test_name"]
+                + "_"
+                + now.strftime("%m_%d_%Y_%H_%M_%S")
+                + "/"
+                + node.get_name(),
+            )
+            logging.info(f"Full node removed {node.get_name()}")
+    context["restored_datanodes"] = []
+    context["failed_datanodes"] = []
+
     # Once the nodes are removed, wait for the golden node to produce a new history segment
     utils.wait_for_new_snapshot()
     # Cancel the stop orders if any
@@ -239,7 +258,7 @@ def test_datanode_restore_from_dehistory(context, market, proposer):
         )
         # Check that the block height of the restored node is close to the block height of golden node
         networkMod.compare_block_heights_across_datanodes(restored_datanode=n, block_height_tolerance=50)
-        datanode_hist_segment_count[n.get_name()] = len(hist_segment)
+        datanode_hist_segment_count[n.get_name()] = len(hist_segment.history_segments)
 
     # Now create some data / transactions in the network
     astsMod.create_asset(context=context)
@@ -312,7 +331,7 @@ def test_datanode_restore_from_dehistory(context, market, proposer):
         )
         # Check that the block height of the restored node is close to the block height of golden node
         networkMod.compare_block_heights_across_datanodes(restored_datanode=n, block_height_tolerance=50)
-        assert len(hist_segment) > datanode_hist_segment_count[n.get_name()]
+        assert len(hist_segment.history_segments) > datanode_hist_segment_count[n.get_name()]
 
     # To troubleshoot - print history segments of all data nodes available
     logging.info("Printing history segment at end of test.")
@@ -411,9 +430,9 @@ def test_datanode_history_segments_are_deterministic(context):
 
     # Count the number of history segments returned by the data nodes
     # to compare later and make sure they have increased i.e. the data nodes keep generating more history segments
-    count_hist_segments_golden_node = len(golden_node_history_segments)
-    count_hist_segments_new_datanode = len(new_datanode_history_segments)
-    count_hist_segments_dehistory_datanode = len(new_dehistory_history_segments)
+    count_hist_segments_golden_node = len(golden_node_history_segments.history_segments)
+    count_hist_segments_new_datanode = len(new_datanode_history_segments.history_segments)
+    count_hist_segments_dehistory_datanode = len(new_dehistory_history_segments.history_segments)
     logging.info(
         f"Count of hist segments - Goldennode Count {count_hist_segments_golden_node}, "
         f"New Datanode {count_hist_segments_new_datanode}, "
@@ -448,9 +467,9 @@ def test_datanode_history_segments_are_deterministic(context):
     )
 
     # Check and ensure all data nodes have generated history segments since we last checked
-    assert len(golden_node_history_segments) > count_hist_segments_golden_node
-    assert len(new_datanode_history_segments) > count_hist_segments_new_datanode
-    assert len(new_dehistory_history_segments) > count_hist_segments_dehistory_datanode
+    assert len(golden_node_history_segments.history_segments) > count_hist_segments_golden_node
+    assert len(new_datanode_history_segments.history_segments) > count_hist_segments_new_datanode
+    assert len(new_dehistory_history_segments.history_segments) > count_hist_segments_dehistory_datanode
 
     # Now compare the history segments of the 2 datanodes against the golden node
     networkMod.compare_history_segments_across_nodes(
@@ -756,7 +775,8 @@ def test_datanode_data_retention_policies(context):
 
     # Now compare the history segments of the restored datanode against the golden node
     networkMod.compare_history_segments_across_nodes(
-        source_hist_segments=golden_node_list_of_hist_segments, target_hist_segments=restored_node_list_of_hist_segments
+        source_hist_segments=HistorySegments(golden_datanode_home, golden_node_list_of_hist_segments),
+        target_hist_segments=HistorySegments("", restored_node_list_of_hist_segments),
     )
 
     # The golden node should have standard data retention policies applied
@@ -909,7 +929,8 @@ def test_datanode_start_stop_restart_from_network_history(context):
 
     # Now compare the history segments of the restored datanode against the golden node
     networkMod.compare_history_segments_across_nodes(
-        source_hist_segments=golden_node_list_of_hist_segments, target_hist_segments=restored_node_list_of_hist_segments
+        source_hist_segments=HistorySegments(golden_datanode_home, golden_node_list_of_hist_segments),
+        target_hist_segments=HistorySegments(restored_datanode, restored_node_list_of_hist_segments),
     )
 
 

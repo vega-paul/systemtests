@@ -605,6 +605,178 @@ def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources
     assert oracle_event_1 != oracle_event_2
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9332")
+@pytest.mark.full
+@pytest.mark.ethereum_oracles
+@pytest.mark.parametrize("same_settlement_keys", [False, True])
+def test_eth_oracle_different_events_for_different_contracts(proposer, asset, same_settlement_keys):
+    """
+    Different contracts on different markets - Create 2 markets with ethereum oracle settlement data sources containing
+    different contract addresses and with different settlement keys, but with all conditions and filters the same.
+    Confirm that sending settlement value that passes the market spec filter only settles one market. (0082-ETHD-050)
+
+    Different contracts on different markets - Create 2 markets with ethereum oracle settlement data sources containing
+    different contract addresses and with the same settlement keys, but with all conditions and filters the same.
+    Confirm that sending settlement value that passes the market spec filter only settles one market. (0082-ETHD-051)
+    ******** THIS AC IS FAILING ***************
+    """
+
+    context = settings.context
+    data_sources_1 = oracleMod.DataSource()
+    data_sources_1.ethereum_term_spec(eth_call_trigger_every=5)
+    data_sources_1.ethereum_settle_spec(filter_value="100")
+
+    _market1 = governMod.Market(context, proposer, data_sources=data_sources_1)
+    _market1.propose(proposer)
+    ordersMod.reset_market(context, _market1.id)
+    termination_ds_1, settlement_ds_1 = networkMod.get_data_sources(_market1.id)
+    assert termination_ds_1["status"] == "STATUS_ACTIVE"
+    assert settlement_ds_1["status"] == "STATUS_ACTIVE"
+
+    # Create another market such that the contract, termination and settlement keys are different
+    # But the filter conditions are the same
+
+    data_sources_2 = oracleMod.DataSource()
+    data_sources_2.ethereum_term_spec(eth_call_trigger_every=5)
+
+    if same_settlement_keys:
+        data_sources_2.ethereum_settle_spec(key_name=data_sources_1.settle_key_name, filter_value="100")
+    else:
+        data_sources_2.ethereum_settle_spec(filter_value="100")
+
+    _market2 = governMod.Market(context, proposer, data_sources=data_sources_2)
+    _market2.propose(proposer)
+    ordersMod.reset_market(context, _market2.id)
+    termination_ds_2, settlement_ds_2 = networkMod.get_data_sources(_market2.id)
+    assert termination_ds_2["status"] == "STATUS_ACTIVE"
+    assert settlement_ds_2["status"] == "STATUS_ACTIVE"
+
+    # The termination spec ID for both the markets should be different
+    oracleMod.compare_and_assert_oracle_data_elements(
+        data_1=termination_ds_1["id"], data_2=termination_ds_2["id"], match=False
+    )
+
+    # And the settlement spec ID for both the markets will be different
+    oracleMod.compare_and_assert_oracle_data_elements(
+        data_1=settlement_ds_1["id"], data_2=settlement_ds_2["id"], match=False
+    )
+    # And contract address will be different
+    oracleMod.compare_and_assert_oracle_data_elements(
+        data_1=settlement_ds_1["data"]["external"]["ethOracle"]["address"],
+        data_2=settlement_ds_2["data"]["external"]["ethOracle"]["address"],
+        match=False,
+    )
+
+    if same_settlement_keys:
+        # And the settlement keys will be the same
+        oracleMod.compare_and_assert_oracle_data_elements(
+            data_1=settlement_ds_1["data"]["external"]["ethOracle"]["filters"][0]["key"]["name"],
+            data_2=settlement_ds_2["data"]["external"]["ethOracle"]["filters"][0]["key"]["name"],
+            match=True,
+        )
+    else:
+        # And the settlement keys will be different
+        oracleMod.compare_and_assert_oracle_data_elements(
+            data_1=settlement_ds_1["data"]["external"]["ethOracle"]["filters"][0]["key"]["name"],
+            data_2=settlement_ds_2["data"]["external"]["ethOracle"]["filters"][0]["key"]["name"],
+            match=False,
+        )
+
+    # But the filter values will be the same
+    oracleMod.compare_and_assert_oracle_data_elements(
+        data_1=settlement_ds_1["data"]["external"]["ethOracle"]["filters"][0]["conditions"][0]["operator"],
+        data_2=settlement_ds_2["data"]["external"]["ethOracle"]["filters"][0]["conditions"][0]["operator"],
+        match=True,
+    )
+
+    oracleMod.compare_and_assert_oracle_data_elements(
+        data_1=settlement_ds_1["data"]["external"]["ethOracle"]["filters"][0]["conditions"][0]["value"],
+        data_2=settlement_ds_2["data"]["external"]["ethOracle"]["filters"][0]["conditions"][0]["value"],
+        match=True,
+    )
+
+    # Now terminate trading and recheck oracle status
+    # Market 1
+    data_sources_1.eth_send_termination_value(True)
+    wait_for_market_terminated(_market1.id, timeout=15)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market1.id)
+    # Market 2
+    data_sources_2.eth_send_termination_value(True)
+    wait_for_market_terminated(_market2.id, timeout=15)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market2.id)
+
+    # Send a settlement price that does not match both the markets
+    # And no chain event is emitted
+    settle_price = 50
+    data_sources_1.eth_send_settlement_data(price=settle_price)
+    data_sources_2.eth_send_settlement_data(price=settle_price)
+
+    # Check and ensure that both the markets are still in status TERMINATED as the settlement price above
+    # does not match any of the filters
+    marketsTrading.wait_for_market_state(
+        market_id=_market1.id, expected_state="STATE_TRADING_TERMINATED", timeout=5, wait_timeout=True
+    )
+    marketsTrading.wait_for_market_state(
+        market_id=_market2.id, expected_state="STATE_TRADING_TERMINATED", timeout=5, wait_timeout=True
+    )
+
+    # Now send a correct settlement price that matches for the first market
+    settle_price = 150
+    data_sources_1.eth_send_settlement_data(price=settle_price)
+
+    # Now the first market is settled and the corresponding settlement data source is deactivated
+    # BUT the second market is still in status TERMINATED as its using a different contract
+    wait_for_market_settled(_market1.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market1.id, including_settlement=True)
+    marketsTrading.wait_for_market_state(
+        market_id=_market2.id, expected_state="STATE_TRADING_TERMINATED", timeout=5, wait_timeout=True
+    )
+
+    # Confirm datanode has expected oracle data events - 1 event
+    oracleMod.assert_oracle_data(oracle_spec_id=settlement_ds_1["id"], count=1)
+
+    oracleMod.assert_oracle_spec_in_matched_spec_id_list(data_source_spec_id=settlement_ds_1["id"], count=1)
+    oracleMod.assert_oracle_spec_in_matched_spec_id_list(data_source_spec_id=settlement_ds_2["id"], match=False)
+
+    # Now send the same settlement price for the second market
+    settle_price = 150
+    data_sources_2.eth_send_settlement_data(price=settle_price)
+
+    # Now the first market is still settled and the corresponding settlement data source is deactivated
+    # And the second market will now be terminated
+    marketsTrading.wait_for_market_state(
+        market_id=_market1.id, expected_state="STATE_SETTLED", timeout=5, wait_timeout=True
+    )
+    wait_for_market_settled(_market2.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market2.id, including_settlement=True)
+
+    # Confirm datanode has expected oracle data events - 1 event
+    oracleMod.assert_oracle_data(oracle_spec_id=settlement_ds_2["id"], count=1)
+
+    oracleMod.assert_oracle_spec_in_matched_spec_id_list(data_source_spec_id=settlement_ds_2["id"], count=1)
+
+    # Ensure that two oracle data events is sent one for each settlement source
+    search_list = [settlement_ds_1["id"]]
+    oracle_event_1 = oracleMod.assert_oracle_data_events(
+        market_id=_market1.id,
+        search_list=search_list,
+        data_source_spec_id=settlement_ds_1["id"],
+        count=1,
+        matched_spec_id_count=1,
+    )
+
+    search_list = [settlement_ds_2["id"]]
+    oracle_event_2 = oracleMod.assert_oracle_data_events(
+        market_id=_market1.id,
+        search_list=search_list,
+        data_source_spec_id=settlement_ds_2["id"],
+        count=1,
+        matched_spec_id_count=1,
+    )
+
+    assert oracle_event_1 != oracle_event_2
+
+
 @pytest.mark.full
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_chain_events(proposer, asset):

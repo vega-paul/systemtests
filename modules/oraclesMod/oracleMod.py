@@ -47,7 +47,9 @@ class DataSource:
     def default_perpetual(cls):
         data_sources = cls()
         data_sources.internal_time_trigger_spec()
-        data_sources.ethereum_settle_spec()
+        data_sources.ethereum_settle_spec(
+            settlement_number_decimal_places=0,
+        )
         return data_sources
 
     def build_eth_call_settle_data_source_spec(self, fltrs):
@@ -556,6 +558,13 @@ def assert_oracle_data(oracle_spec_id, count=0):
     assert (
         len(termination_oracle_data) == count
     ), f"Expected only one settlement data source event, received {termination_oracle_data}"
+
+
+def compare_and_assert_oracle_data_elements(data_1, data_2, match=True):
+    if match:
+        assert data_1 == data_2, f"Expected data to match , {data_1} vs {data_2}"
+    else:
+        assert data_1 != data_2, f"Expected data NOT to match , {data_1} vs {data_2}"
 
 
 def find_chain_events(validator_pub_key=None, party_id=None, start_block=None, end_block=None, event_type=None):

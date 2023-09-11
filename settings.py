@@ -776,6 +776,14 @@ txferTypeDict = {
         "Val": vega_pb2.TRANSFER_TYPE_BOND_SLASHING,
         "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_BOND_SLASHING),
     },
+    "PerpetualsFundingWin": {
+        "Val": vega_pb2.TRANSFER_TYPE_PERPETUALS_FUNDING_WIN,
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_PERPETUALS_FUNDING_WIN),
+    },
+    "PerpetualsFundingLoss": {
+        "Val": vega_pb2.TRANSFER_TYPE_PERPETUALS_FUNDING_LOSS,
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_PERPETUALS_FUNDING_LOSS),
+    },
 }
 
 proposalVoteDict = {
