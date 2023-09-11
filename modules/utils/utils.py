@@ -1207,6 +1207,25 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
         logging.info(f"param_key param set empty - nothing to reset")
 
 
+def get_bond_penalty_ledger_entry(context, market_id, lp_trader, start_block_for_epoch, wait_time=30):
+    bond_penalty_ledger = scan_events(
+        busEventTypeDict.get("Txfer")["Name"],
+        search_list=[market_id, "TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY", context["pubkeys"][lp_trader]],
+        tmout=time.time() + wait_time,
+    )
+
+    filter_ledger_by_epoch = []
+    for entry in bond_penalty_ledger:
+        entry_block = int(json.loads(entry)["id"].split("-")[0])
+        # bond penalty applies at end of epoch
+        # bond penalty ledger entry at start block for epoch is
+        # hangover from previous epoch. Exclude it
+        if entry_block > start_block_for_epoch:
+            filter_ledger_by_epoch.append(entry)
+
+    return filter_ledger_by_epoch
+
+
 def formatNumber(num):
     if num % 1 == 0:
         return int(num)

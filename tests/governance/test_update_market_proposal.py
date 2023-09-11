@@ -880,8 +880,8 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
     _update.propose(proposer)
 
     # no bond penalty end of current epoch
-    bond_penalty_ledger_start_epoch = get_bond_penalty_ledger_from(
-        context, market.id, lp.sla_provider, start_epoch_start_block
+    bond_penalty_ledger_start_epoch = utils.get_bond_penalty_ledger_entry(
+        context, market.id, lp.sla_provider, start_epoch_start_block, 20
     )
     assert (
         len(bond_penalty_ledger_start_epoch) == 0
@@ -910,28 +910,9 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
     # lp has fraction of time on book = 6s so 6s/20s = 0.3
     ordersMod.cancel_order(context=context, market=market.id, trader=lp_trader, orderId=lp_buy_oi2, confirm_cancel=True)
 
-    bond_penalty_ledger_current_epoch = get_bond_penalty_ledger_from(
-        context, market.id, lp.sla_provider, current_epoch_start_block
+    bond_penalty_ledger_current_epoch = utils.get_bond_penalty_ledger_entry(
+        context, market.id, lp.sla_provider, current_epoch_start_block, 20
     )
     assert (
         len(bond_penalty_ledger_current_epoch) == 1
     ), f"One Bond penalty for LP party expected {bond_penalty_ledger_current_epoch=}"
-
-
-def get_bond_penalty_ledger_from(context, market_id, lp_trader, start_block_for_epoch, wait_time=30):
-    bond_penalty_ledger = utils.scan_events(
-        busEventTypeDict.get("Txfer")["Name"],
-        search_list=[market_id, "TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY", context["pubkeys"][lp_trader]],
-        tmout=time.time() + wait_time,
-    )
-
-    filter_ledger_by_epoch = []
-    for entry in bond_penalty_ledger:
-        entry_block = int(json.loads(entry)["id"].split("-")[0])
-        # bond penalty applies at end of epoch
-        # bond penalty ledger entry at start block for epoch is
-        # hangover from previous epoch. Exclude it
-        if entry_block > start_block_for_epoch:
-            filter_ledger_by_epoch.append(entry)
-
-    return filter_ledger_by_epoch
