@@ -822,6 +822,7 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
         keyChange="market.liquidity.sla.nonPerformanceBondPenaltyMax",
         valChange="0.6",
     )
+
     # 20s makes it easier to arrange test
     utils.reset_epoch(context=context, epoch_len="20s")
 
@@ -861,9 +862,7 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
 
     # test
     utils.pause_until_new_epoch()
-    start_epoch_data = networkMod.getEpochData().epoch
-    start_epoch = start_epoch_data.seq
-    start_epoch_start_block = start_epoch_data.timestamps.first_block
+    start_epoch = networkMod.getEpochData().epoch.seq
     logging.info(f"start_epoch {start_epoch=}")
 
     # sleep for 6 seconds in a 20s epoch
@@ -881,7 +880,7 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
 
     # no bond penalty end of current epoch
     bond_penalty_ledger_start_epoch = utils.get_bond_penalty_ledger_entry(
-        context, market.id, lp.sla_provider, start_epoch_start_block, 20
+        context, market.id, lp.sla_provider, start_epoch
     )
     assert (
         len(bond_penalty_ledger_start_epoch) == 0
@@ -898,9 +897,7 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
     # new epoch
     utils.pause_until_new_epoch()
 
-    current_epoch_data = networkMod.getEpochData().epoch
-    current_epoch = current_epoch_data.seq
-    current_epoch_start_block = current_epoch_data.timestamps.first_block
+    current_epoch = networkMod.getEpochData().epoch.seq
     logging.info(f"current_epoch {current_epoch=}")
 
     # sleep for 6 seconds in a 20s epoch
@@ -911,7 +908,7 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
     ordersMod.cancel_order(context=context, market=market.id, trader=lp_trader, orderId=lp_buy_oi2, confirm_cancel=True)
 
     bond_penalty_ledger_current_epoch = utils.get_bond_penalty_ledger_entry(
-        context, market.id, lp.sla_provider, current_epoch_start_block, 20
+        context, market.id, lp.sla_provider, current_epoch
     )
     assert (
         len(bond_penalty_ledger_current_epoch) == 1

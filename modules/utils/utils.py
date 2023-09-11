@@ -1207,11 +1207,14 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
         logging.info(f"param_key param set empty - nothing to reset")
 
 
-def get_bond_penalty_ledger_entry(context, market_id, lp_trader, start_block_for_epoch, wait_time=30):
+def get_bond_penalty_ledger_entry(context, market_id, lp_trader, current_epoch_no):
+    start_block_for_epoch = networkMod.getEpochData(id=current_epoch_no).epoch.timestamps.first_block
+    pause_until_new_epoch()
+
     bond_penalty_ledger = scan_events(
         busEventTypeDict.get("Txfer")["Name"],
         search_list=[market_id, "TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY", context["pubkeys"][lp_trader]],
-        tmout=time.time() + wait_time,
+        tmout=time.time() + 5,
     )
 
     filter_ledger_by_epoch = []
