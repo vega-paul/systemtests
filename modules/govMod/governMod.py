@@ -1726,10 +1726,10 @@ class Market(Proposal):
         if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED"] and not self.spam_expected:
             if not self.exception and not self.wallet_exception and self.success:
                 if not self.submit_only and self.sla_submit:
-                    commitment_amount = (
+                    self.sla_commitment = (
                         self.sla_commitment if self.sla_commitment is not None else settings.sla_default_commitment
                     )
-                    self.submit_sla(commitment_amount=commitment_amount, sla_fee=self.sla_fee)
+                    self.submit_sla()
 
     def generate_submission(self):
         successor = None

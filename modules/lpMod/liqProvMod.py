@@ -275,6 +275,7 @@ class LiquidityProvider:
             networkMod.top_up_asset_balance([lp_trader], asset=asset_name)
 
     def new_provision(self, error_msg=None):
+        assert self.sla_provider is not None, f"No SLA provider defined - cannot submit trx"
         request_template = cmd.LiquidityProvisionSubmission()
         request = self._build_request(request_template)
         logging.info(
@@ -712,3 +713,39 @@ def min_lp_commitment(asset_id):
 
     quantum = astsMod.get_asset_by_id(asset_id)["details"]["quantum"]
     return int(quantum) * int(minLpStakeQuantumMultiple)
+
+
+def wait_for_liquidity_fee_distribution(market_id, sla_party, asset_id, fee):
+    """
+    Scans events for the account record which shows a token movement of liquidity fees
+    in the market settlement asset from the trade aggressor to the LP party
+    """
+    confirmed_lfee_dist = utils.scan_events(
+        settings.busEventTypeDict.get("Account")["Name"],
+        search_list=[
+            "ACCOUNT_TYPE_LP_LIQUIDITY_FEES",
+            market_id + sla_party + asset_id,
+            fee,
+        ],
+        rows_reqd=1,
+    )
+    assert len(confirmed_lfee_dist) > 0, f"Cannot confirm liquidity fee distribution to sla_party"
+    logging.info(f"Confirmed liquidity fee {fee} distributed to LP {sla_party} {market_id=} {asset_id=}")
+
+
+def get_fees_from_trade(trade: dict):
+    """
+    Depending trade aggressor, extract fees and return
+    Expects trade param to be a dict
+    """
+    aggressor = trade["aggressor"]
+    if aggressor == "SIDE_BUY":
+        fees = trade["buyerFee"]
+    else:
+        fees = trade["sellerFee"]
+
+    return {
+        "makerFee": fees["makerFee"],
+        "infrastructureFee": fees["infrastructureFee"],
+        "liquidityFee": fees["liquidityFee"],
+    }

@@ -94,11 +94,11 @@ class Network:
         return new_node
 
     @staticmethod
-    def remove_node(node):
+    def remove_node(node, datanode_backup_dir=""):
         """
         Remove the given node from the networkMod
         """
-        vegacapsule.remove_validator(node.get_name())
+        vegacapsule.remove_validator(node.get_name(), datanode_backup_dir)
 
     @staticmethod
     def restart_network_from_checkpoint(checkpoint_file=None, immediate=False):
@@ -759,7 +759,7 @@ class Node:
                 logging.exception(f"Datanode not yet ready - Data node RPC error.")
             return e.code, e.initial_metadata()
 
-    def get_list_of_all_history_segments(self):
+    def get_list_of_all_history_segments(self, datanode_home=""):
         stub = self.datanode_connection()
         response = stub.ListAllNetworkHistorySegments(Empty())
         return json.loads(MessageToJson(response, including_default_value_fields=True))
@@ -807,31 +807,37 @@ class Node:
         time_at_last_block_height = time.time()
 
         replay_finished = False
+        error_count = 0
         logging.info(f"waiting for {self.get_name()} to replay chain, max timeout {target_block_height} seconds")
         while time.time() <= end_time and not replay_finished:
             time.sleep(1)
             try:
                 stats = self.statistics(as_json=True)
+                block_height = stats.get("blockHeight")
+                if block_height is None:
+                    logging.info("no block height in statistics, node is maybe still starting")
+                    error_count += 1
+                    if error_count == 30:
+                        assert False, f"{self.get_name()} Node not ready: no block height in statistics for 30 secs"
+                    continue
+
+                logging.info(f"node {self.get_name()} block-height {block_height} target {target_block_height}")
+                replay_finished = int(block_height) >= int(target_block_height)
+
+                if last_block_height == int(block_height):
+                    assert (
+                        time.time() < time_at_last_block_height + max_block_time
+                    ), f"node has been stuck on block {last_block_height} got {max_block_time} seconds"
+                    continue
+
+                last_block_height = int(block_height)
+                time_at_last_block_height = time.time()
             except grpc.FutureTimeoutError as e:
                 logging.info(f"{self.get_name()} Node not ready: FutureTimeoutError.")
+                error_count += 1
+                if error_count == 30:
+                    assert False, f"{self.get_name()} Node not ready: FutureTimeoutError for 30 secs"
                 continue
-
-            block_height = stats.get("blockHeight")
-            if block_height is None:
-                logging.info("no block height in statistics, node is maybe still starting")
-                continue
-
-            logging.info(f"node {self.get_name()} block-height {block_height} target {target_block_height}")
-            replay_finished = int(block_height) >= int(target_block_height)
-
-            if last_block_height == int(block_height):
-                assert (
-                    time.time() < time_at_last_block_height + max_block_time
-                ), f"node has been stuck on block {last_block_height} got {max_block_time} seconds"
-                continue
-
-            last_block_height = int(block_height)
-            time_at_last_block_height = time.time()
 
         assert replay_finished, f"node {self.get_name()} took too long to replay"
 
