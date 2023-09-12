@@ -32,8 +32,8 @@ def test_liquidity_providers_api(test_market1, test_market2, all_traders, reques
     Setup: All active LPs
         2 markets
         2 lps
-        market1 - lp1 lp2 commit liquidity and orders
-        market2 - lp1 commit liquidity and orders
+        market1 - default, lp1 lp2 commit liquidity
+        market2 - default, lp1 commit liquidity
     """
     _market1 = request.getfixturevalue(test_market1)
     _market2 = request.getfixturevalue(test_market2)
@@ -57,27 +57,34 @@ def test_liquidity_providers_api(test_market1, test_market2, all_traders, reques
     lp2_market1.new_provision()
     lp2_market1.wait_for_lp_state()
 
-    # Create lps for market1
+    default_lp_market1 = _market1.proposal.liquidity_provider.sla_provider
+
+    # Create lps for market2
     lp1_market2 = LiquidityProvider(_market2.id, assetId, lp1_trader, commitment, 0.03)
     lp1_market2.new_provision()
     lp1_market2.wait_for_lp_state()
 
+    default_lp_market2 = _market2.proposal.liquidity_provider.sla_provider
+
     # if els > 0 then we can assume feeshare emitted in market data event
     assert marketsTrading.get_party_els(_market1.id, settings.get_context()["pubkeys"][lp1_trader]) > 0
-    assert marketsTrading.get_party_els(_market2.id, settings.get_context()["pubkeys"][lp1_trader]) > 0
     assert marketsTrading.get_party_els(_market1.id, settings.get_context()["pubkeys"][lp2_trader]) > 0
+    assert marketsTrading.get_party_els(_market1.id, settings.get_context()["pubkeys"][default_lp_market1]) > 0
+    assert marketsTrading.get_party_els(_market2.id, settings.get_context()["pubkeys"][lp1_trader]) > 0
+    assert marketsTrading.get_party_els(_market2.id, settings.get_context()["pubkeys"][lp1_trader]) > 0
+    assert marketsTrading.get_party_els(_market2.id, settings.get_context()["pubkeys"][default_lp_market2]) > 0
 
     # gql query - all lps for market
     market_gql = lp1_market1.gql_get_market_fee_share()
-    check_response_market_fee_share_param(market_gql, _market1.id, [lp1_trader, lp2_trader, default_lp])
+    check_response_market_fee_share_param(market_gql, _market1.id, [lp1_trader, lp2_trader, default_lp_market1])
 
     # REST - all lps for market
     market_rest = lp1_market1.rest_get_market_fee_share()
-    check_response_market_fee_share_param(market_rest, _market1.id, [lp1_trader, lp2_trader, default_lp])
+    check_response_market_fee_share_param(market_rest, _market1.id, [lp1_trader, lp2_trader, default_lp_market1])
 
     # grpc - all lps for market
     market_grpc = lp1_market1.get_market_fee_share()
-    check_response_market_fee_share_param(market_grpc, _market1.id, [lp1_trader, lp2_trader, default_lp])
+    check_response_market_fee_share_param(market_grpc, _market1.id, [lp1_trader, lp2_trader, default_lp_market1])
 
     lp1_party = settings.context["pubkeys"][lp1_trader]
 

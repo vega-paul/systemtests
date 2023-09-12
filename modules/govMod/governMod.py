@@ -1072,7 +1072,7 @@ class GovernanceTransfer(Proposal):
         logging.info(f"Recurring transfer {self.start_epoch=}")
         logging.info(f"Recurring transfer {self.end_epoch=}")
 
-        if transfer_deliver_on is not 0:
+        if transfer_deliver_on != 0:
             transfer_deliver_on = utils.seconds_to_nanoseconds(int(transfer_deliver_on))
         self.transfer_deliver_on = transfer_deliver_on
 
@@ -1680,7 +1680,7 @@ class Market(Proposal):
     def _init_ins_name(self, ins_name, product):
         """Returns a default ins name if not overridden, given the supplied product type."""
         if ins_name is None:
-            if product == "Future":
+            if product in ["Future", "Future_test"]:
                 ins_name = "Futures System-Tests Market"
             elif product == "Perpetual":
                 ins_name = "Perpetuals System-Tests Market"
