@@ -274,8 +274,17 @@ class LiquidityProvider:
             lp_trader = utils.inverse_trader_lookup(self._context, lp_party)
             networkMod.top_up_asset_balance([lp_trader], asset=asset_name)
 
-    def new_provision(self, error_msg=None):
-        assert self.sla_provider is not None, f"No SLA provider defined - cannot submit trx"
+    def new_provision(self, error_msg=None, confirm=True):
+        if self.sla_provider is None:
+            asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
+            self.sla_provider = marketsTrading.traders(
+                settings.context,
+                deposit=True,
+                asset_to_deposit=asset_name,
+                trader_type=settings.sla_party,
+                new_trader_set=True,
+            )[0]
+
         request_template = cmd.LiquidityProvisionSubmission()
         request = self._build_request(request_template)
         logging.info(
@@ -285,7 +294,9 @@ class LiquidityProvider:
         req = {"liquidityProvisionSubmission": MessageToDict(request, including_default_value_fields=True)}
         self.new_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.sla_provider, req)
         logging.info(f"New liquidity provision response is: {self.new_prov_wallet_response=} ")
-        walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
+        wallet_response = walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
+        if confirm:
+            utils.get_transaction_result([wallet_response["txHash"], "STATUS_ACTIVE"])
 
     def cancel_provision(self, error_msg=None, confirm=True):
         logging.info(f"Cancel liquidity provision {self.market_id=} {self.sla_provider=} {confirm=}")

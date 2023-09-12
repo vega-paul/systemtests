@@ -648,6 +648,7 @@ def verify_wallet_response(wallet_response, error_msg=None):
         if error_msg:
             if len(failed_tx) > 0:
                 assert error_msg in failed_tx, f"Error msg mismatch with transaction result failed event"
+                return wallet_response
             else:
                 raise AssertionError(f"Transaction did not fail?")
         if len(failed_tx) > 0:

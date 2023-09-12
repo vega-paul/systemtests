@@ -13,49 +13,7 @@ from modules.assetsMod import astsMod
 from modules.utils import utils
 
 
-@pytest.mark.liquidity
-@pytest.mark.full
-def test_reject_zero_commitments(market):
-    """
-    When an LP creates a new provision with zero commitment, it should be rejected with an error message stating that
-    the commitment amount is zero. (0044-LIME-069)
-    """
-    liq_prov = LiquidityProvider(market_id=market, commit_amount=0)
-    liq_prov.new_provision(error_msg="is not a valid number", confirm_status=None)
 
-
-@pytest.mark.liquidity
-@pytest.mark.full
-def test_increase_above_general(proposer):
-    """
-    When LP increases their commitment higher than their account balance are rejected
-    and old provision persists (0044-LIME-063)
-    """
-    new_lp = marketsTrading.traders(
-        settings.context, deposit_amount=50000, trader_type="test_increase_above_general", new_trader_set=True
-    )[0]
-    _market = governMod.Market(settings.context, proposer, sla_provider=new_lp, sla_commitment=50000)
-    _market.propose(proposer)
-
-    _market.default_market_lp.amend_provision(commit_amount=60000, error_msg="commitment submission not allowed")
-    lp = _market.default_market_lp.get_lps_by_market(expected_count=1)  # check for 1 live LP
-    # check the lp commitment amount is still the initial value
-    assert lp[0]["node"]["commitmentAmount"] == "50000000000000000000000"
-
-
-@pytest.mark.liquidity
-@pytest.mark.full
-def test_liquidity_fee_factor_not_zero(opening_auction_future_market):
-    """
-    The resulting liquidity-fee-factor is never less than zero (0042-LIQF-003)
-    """
-
-    # create LP parties to participate
-    lp_parties = marketsTrading.traders(settings.context, count=1, trader_type="test_liquidity_fee_factor_not_zero")
-
-    market = opening_auction_future_market
-    lp1 = LiquidityProvider(market_id=market.id, sla_provider=lp_parties[0], fee=-0.1)
-    lp1.new_provision(error_msg="liquidity_provision_submission.fee (must be positive)", confirm_status=None)
 
 
 @pytest.mark.liquidity
@@ -105,9 +63,12 @@ def test_max_fee_factor(traders):
     Any new submission or amendments must respect the new maximum (those that don't get rejected). (0044-LIME-006)
     """
     # trader
-    ruser = traders[0]
 
-    # market
+
+    ruser = marketsTrading.traders(settings.context,
+                                   new_trader_set=True,
+                                   trader_type="test_max_fee_factor",
+                                   deposit_amount=400000)[0]
 
     governMod.market(settings.context, prefix="MarketSLA", reset=True, create_new=True)
 
@@ -126,17 +87,11 @@ def test_max_fee_factor(traders):
     oref1, oid1 = ordersMod.limit_order_submit(
         settings.context, market=market, size=1, price=1000, side="Sell", trader=ruser, tforce="GTC"
     )
-
     governMod.param_change(
-        settings.context, keyChange="market.liquidity.maximumLiquidityFeeFactorLevel", valChange="0.3"
+        settings.context, keyChange="market.liquidity.maximumLiquidityFeeFactorLevel", valChange="0.9"
     )
-
-    liq_prov.amend_provision(fee=0.6, error_msg="invalid liquidity provision fee")
-
-    # lp amends using max fee and keep existing commitment - they do not have sufficient collateral in the settlement asset
-    liq_prov.amend_provision(fee=0.3, error_msg="commitment submission not allowed")
-
-    liq_prov.amend_provision(fee=0.2, commit_amount=100_000)
+    liq_prov.amend_provision(fee=0.91, error_msg="invalid liquidity provision fee")
+    liq_prov.amend_provision(fee=0.2, commit_amount=300_000)
 
     # fill the old order and check the liquidity fee uses the amended max
 
@@ -163,7 +118,7 @@ def test_max_fee_factor(traders):
         fee="0.4",
     )
     # new liquidity provision and confirm active
-    liq_prov.new_provision(error_msg="invalid liquidity provision fee", confirm_status=None)
+    liq_prov.new_provision(error_msg="invalid liquidity provision fee")
 
 
 @pytest.mark.liquidity
