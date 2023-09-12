@@ -319,4 +319,8 @@
 - [2618](https://github.com/vegaprotocol/system-tests/pull/2618) - add test for `0026-AUCT-019`
 - [2650](https://github.com/vegaprotocol/system-tests/pull/2650) - add test `0026-AUCT-021 0026-AUCT-022`
 - [2654](https://github.com/vegaprotocol/system-tests/pull/2654) - Add tests for perpetual markets - `0001-MKTF-005`
+- [2661](https://github.com/vegaprotocol/system-tests/pull/2661) - Add tests for ethereum oracles - `0082-ETHD-050 0082-ETHD-051`
+- [149](https://github.com/vegaprotocol/OctoberACs/issues/149) - refactor and rename existing test `0026-AUCT-018`
+- [151](https://github.com/vegaprotocol/OctoberACs/issues/151) - add test for `0026-AUCT-020`
+- [2662](https://github.com/vegaprotocol/system-tests/pull/2662) - Add tests for perpetual markets - `0001-MKTF-011 0001-MKTF-012`
 - [2506](https://github.com/vegaprotocol/system-tests/pull/2506) - add test for `0044-LIME-036`

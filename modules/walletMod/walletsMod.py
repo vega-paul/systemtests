@@ -436,7 +436,9 @@ class VegaKeyRotator:
         undelegate = self.previous_node_details["stakedByOperator"]
         wallet_name = utils.inverse_trader_lookup(context, self.rotate_to)
         logging.info(f"undelegating {undelegate} from old public key {self.rotate_from}")
-        networkMod.submit_undelegation_trx(context, self.master_key, wallet_name, undelegate, pubKey=self.rotate_from)
+        networkMod.submit_undelegation_trx(
+            context, node_id=self.master_key, amount=undelegate, trader=wallet_name, pubKey=self.rotate_from
+        )
 
         eth_account = networkMod.get_eth_account_for_node(self.master_key)
 
@@ -601,34 +603,35 @@ def wallet_create_auth(wname, wpass):
     return wallet.ensure_wallet_with_first_key(wname, wpass)
 
 
-def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
-    req["propagate"] = True
-    try:
-        if req.get("pubKey") is None:
-            req["pubKey"] = context["pubkeys"][trader]
-        else:
-            logging.info(f"using preloaded pubkey {req['pubKey']}")
-    except KeyError:
-        logging.error(f"Pubkey not setup for trader '{trader}'")
-    if trader == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
+def wallet_sign_submit_txn_v2(context, wallet_id, req, check_only=False):
+    assert wallet_id is not None
+    pubKey = context["pubkeys"][wallet_id]
+
+    # insert pubkey into request unless already embedded
+    if req.get("pubKey", None) is None:
+        req["pubKey"] = pubKey
+    else:
+        logging.info(f"Request contains embedded pubkey {req['pubKey']}")
+
+    if wallet_id == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     else:
         passw = good_wallet_pass()
     wallet = get_wallet_client(get_base_url()["walletserver"])
-    r = wallet.login(trader, passw)
-    if r.status_code != 200:
-        logging.info(f"Failed to login to wallet {trader=} {r.status_code} {r.text}")
-        return r.text
+    login = wallet.login(wallet_id, passw)
+    if login.status_code != 200:
+        logging.info(f"Failed to login to wallet {wallet_id=} {login.status_code} {login.text}")
+        return login.text
+    req["propagate"] = True
+    if check_only:
+        r = wallet.checktx(req)
     else:
-        if check_only:
-            r = wallet.checktx(req)
-        else:
-            r = wallet.signtx_v2(req, context["pubkeys"][trader])
+        r = wallet.signtx_v2(req, pubKey)
 
-        if r.status_code != 200:
-            logging.info(f"<{r.status_code}> {r.reason} - failed to sign tx {r.text} request {req}")
-            return str(r.json())  # typically the test will assert response
-        return r.json()
+    if r.status_code != 200:
+        logging.info(f"<{r.status_code}> {r.reason} - failed to sign tx {r.text} request {req}")
+        return str(r.json())  # typically the test will assert response
+    return r.json()
 
 
 def verify_wallet_response(wallet_response, error_msg=None):
@@ -648,6 +651,7 @@ def verify_wallet_response(wallet_response, error_msg=None):
         if error_msg:
             if len(failed_tx) > 0:
                 assert error_msg in failed_tx, f"Error msg mismatch with transaction result failed event"
+                return wallet_response
             else:
                 raise AssertionError(f"Transaction did not fail?")
         if len(failed_tx) > 0:

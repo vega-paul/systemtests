@@ -1,4 +1,5 @@
 import json
+from operator import itemgetter
 import time
 import logging
 import pytest
@@ -971,7 +972,7 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     Here we test part 2.
     """
 
-    enactTimeOffset = 45
+    enactTimeOffset = 50
     _market = governMod.Market(context, proposer, enactTimeOffset=enactTimeOffset, sla_submit=False)
     _market.propose(proposer, state="Passed")
 
@@ -1040,8 +1041,11 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     # check the blocks they happen in is within 1 sec
     enacted_time = tendermint.block_details(enacted_block)["block"]["header"]["time"]
     update_time = tendermint.block_details(update_block)["block"]["header"]["time"]
+
+    # the difference between enacted time and continuous mode time
+    # expected to be between 0 and <2 seconds depending on block times
     diff = abs(dateutil.parser.parse(enacted_time) - dateutil.parser.parse(update_time))
-    assert diff.seconds < 1, f"expected events to be within a second: {update_time} {enacted_time} "
+    assert diff.seconds < 2, f"expected events to be within 2 seconds: {update_time} {enacted_time} "
 
 
 @pytest.mark.full
@@ -1072,6 +1076,55 @@ def test_opening_auction_too_much_target_stake_increase_lp(setup_market):
 
     for order in submitted_orders:
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
+
+    md = marketsTrading.get_market_data(marketId=_market.id)
+    assert (
+        md["suppliedStake"] >= md["targetStake"]
+    ), f"Market cannot leave opening auction where supplied stake is less than target stake"
+
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9279")
+def test_opening_auction_too_much_target_stake_cancel_orders(setup_market):
+    """
+    0026-AUCT-020:
+    A market with default trading mode "continuous trading" will start with an opening auction.
+    The opening auction will run from the close of voting on the market proposal (assumed to
+    pass successfully) until:
+        - past the enactment time if liquidity is supplied but the uncrossing volume will create
+          open interest that is larger than what the supplied stake can support. It will only end if
+            - or if orders are cancelled such that the uncrossing volume will create open interest sufficiently small so that the original stake can support it.
+        Note: Open Interest is taken to mean its impact on Target Stake
+        This test is to ensure Target Stake > Supplied Stake, market stays in opening auction
+    """
+    # setup market with
+    #   - Target Stake = 2211600000000000000
+    #   - Supplied Stake = 2000000000000000000
+    _market, _, submitted_orders = setup_market
+    orders_list = []
+    for order in submitted_orders:
+        orders_list.append(ordersMod.get_order_by_id(order[1]))
+
+    # cancel the first order to reduce Target Stake to 1105800000000000000
+    # which less than supplied stake, moving the market to continuous trading
+    sorted_orders = sorted(orders_list, key=itemgetter("side"))
+    buy_oi = sorted_orders[0]["id"]
+    partyId = sorted_orders[0]["partyId"]
+    trader1 = utils.inverse_trader_lookup(settings.context, partyId)
+    ordersMod.cancel_order(
+        context=settings.context, market=_market.id, trader=trader1, orderId=buy_oi, confirm_cancel=True
+    )
+
+    check_auction_leave_events_for_opening_auction(_market.id, event_expected=True)
+    check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_CONTINUOUS")
+
+    buy_cross_ref = sorted_orders[1]["reference"]
+    sell_cross_ref = sorted_orders[2]["reference"]
+    sell_active_ref = sorted_orders[3]["reference"]
+    ordersMod.wait_for_order_status(order_ref=sell_active_ref, status="STATUS_ACTIVE")
+    ordersMod.wait_for_order_status(order_ref=buy_cross_ref, status="STATUS_FILLED")
+    ordersMod.wait_for_order_status(order_ref=sell_cross_ref, status="STATUS_FILLED")
 
     md = marketsTrading.get_market_data(marketId=_market.id)
     assert (
@@ -1126,6 +1179,64 @@ def setup_market(context, proposer, traders):
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_ACTIVE")
 
     return _market, lp, submitted_orders
+
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9279")
+def test_opening_auction_doesnt_open_with_no_lp(context, proposer):
+    """
+    0026-AUCT-018
+    A market with default trading mode "continuous trading" will start with an opening auction.
+    The opening auction will run from the close of voting on the market proposal (assumed to pass successfully) until:
+      - past the enactment time if there is no liquidity supplied. The auction won't end until sufficient liquidity is committed.
+    """
+    # This change ensures Target Stake does not scale so we can do a value for value
+    # comparison with Supplied Stake
+    governMod.param_change(
+        context,
+        proposer=proposer,
+        voter=proposer,
+        keyChange="market.liquidity.targetstake.triggering.ratio",
+        valChange="1",
+    )
+    _market = governMod.Market(context, proposer, sla_submit=False)
+    _market.propose(proposer)
+
+    logging.info(f"Market Created is {_market.id}")
+
+    (trader1, trader2, lp_trader) = marketsTrading.traders(
+        context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="no_lp_orders"
+    )
+
+    # Check the AUCTION event stream does not emit the leave field for Opening Auction event for the market
+    check_auction_leave_events_for_opening_auction(_market.id, False)
+
+    # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
+    check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    # submit order cross, market should stay in opening auction
+    cross_order_profile_dict = [
+        {"market": _market.id, "size": 1, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": _market.id, "size": 1, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+    ]
+    cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_order_profile_dict)
+    for order in cross_orders_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_ACTIVE")
+
+    # check its still in opening auction
+    state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
+    assert state == "TRADING_MODE_OPENING_AUCTION"
+
+    # lp commitment
+    lp = LiquidityProvider(market_id=_market.id, sla_provider=lp_trader)
+    lp.new_provision()
+    lp.wait_for_lp_state()
+
+    check_auction_leave_events_for_opening_auction(_market.id, True)
+    check_market_events_for_trading_mode(_market.id, trading_mode="TRADING_MODE_CONTINUOUS")
+    for order in cross_orders_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
 
 @pytest.mark.full

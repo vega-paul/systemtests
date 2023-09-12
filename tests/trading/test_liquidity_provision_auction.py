@@ -24,8 +24,7 @@ def test_open_auction_liquidity_provider_increase_commitment(test_auction_market
     _traders = request.getfixturevalue(all_traders)
 
     lp = LiquidityProvider(market_id=_market.id)
-    lp.new_provision()
-    lp.wait_for_lp_state()
+    lp.submit_sla()
 
     lp_trader = settings.context[settings.sla_party][0]
     trader1 = _traders[1]
@@ -76,8 +75,7 @@ def test_open_auction_liquidity_provider_decrease_commitment(test_auction_market
     _traders = request.getfixturevalue(all_traders)
 
     lp = LiquidityProvider(market_id=_market.id)
-    lp.new_provision()
-    lp.wait_for_lp_state()
+    lp.submit_sla()
 
     lp_trader = settings.context[settings.sla_party][0]
     trader1 = _traders[1]

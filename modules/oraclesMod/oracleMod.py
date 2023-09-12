@@ -560,6 +560,13 @@ def assert_oracle_data(oracle_spec_id, count=0):
     ), f"Expected only one settlement data source event, received {termination_oracle_data}"
 
 
+def compare_and_assert_oracle_data_elements(data_1, data_2, match=True):
+    if match:
+        assert data_1 == data_2, f"Expected data to match , {data_1} vs {data_2}"
+    else:
+        assert data_1 != data_2, f"Expected data NOT to match , {data_1} vs {data_2}"
+
+
 def find_chain_events(validator_pub_key=None, party_id=None, start_block=None, end_block=None, event_type=None):
     """
     Search in tendermint between blocks st_block and nd_block for any chain-events of the given type

@@ -1072,7 +1072,7 @@ class GovernanceTransfer(Proposal):
         logging.info(f"Recurring transfer {self.start_epoch=}")
         logging.info(f"Recurring transfer {self.end_epoch=}")
 
-        if transfer_deliver_on is not 0:
+        if transfer_deliver_on != 0:
             transfer_deliver_on = utils.seconds_to_nanoseconds(int(transfer_deliver_on))
         self.transfer_deliver_on = transfer_deliver_on
 
@@ -1680,7 +1680,7 @@ class Market(Proposal):
     def _init_ins_name(self, ins_name, product):
         """Returns a default ins name if not overridden, given the supplied product type."""
         if ins_name is None:
-            if product == "Future":
+            if product in ["Future", "Future_test"]:
                 ins_name = "Futures System-Tests Market"
             elif product == "Perpetual":
                 ins_name = "Perpetuals System-Tests Market"
@@ -1726,10 +1726,10 @@ class Market(Proposal):
         if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED"] and not self.spam_expected:
             if not self.exception and not self.wallet_exception:
                 if not self.submit_only and self.sla_submit:
-                    commitment_amount = (
+                    self.sla_commitment = (
                         self.sla_commitment if self.sla_commitment is not None else settings.sla_default_commitment
                     )
-                    self.submit_sla(commitment_amount, self.sla_fee)
+                    self.submit_sla()
 
     def generate_submission(self):
         successor = None
@@ -1778,13 +1778,13 @@ class Market(Proposal):
             ),
         )
 
-    def submit_sla(self, commitment_amount, sla_fee):
+    def submit_sla(self):
         self.liquidity_provider = LiquidityProvider(
             market_id=self.id,
             sla_provider=self.sla_provider,
             asset_id=self.assetId,
-            commit_amount=commitment_amount,
-            fee=sla_fee,
+            commit_amount=self.sla_commitment,
+            fee=self.sla_fee,
         )
         self.liquidity_provider.submit_sla()
 
