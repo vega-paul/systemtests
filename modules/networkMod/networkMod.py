@@ -1715,21 +1715,22 @@ def self_delegate(
 
 def self_undelegate(context, node_id, tokens, already_scaled=False, confirm_undelegation=True):
     node = get_node_details(node=node_id)
+
     if not already_scaled:
         str_tokens = str(network.Token().erc20_token_formatter(tokens))
     else:
         str_tokens = str(tokens)
-    logging.info(f"Scaled tokens being undelegated {str_tokens=}")
-    node_wallet_pk = node["pubKey"]
-    ruser = utils.inverse_trader_lookup(context, node_wallet_pk)
-
+    node_pk = node["pubKey"]
+    node_wallet_id = utils.inverse_trader_lookup(context, node_pk)
+    assert node_wallet_id is not None
     assert node_id is not None
+    logging.info(f"Node is undelegating {str_tokens} tokens {node_id=} {node_pk=} {node_wallet_id=}")
     start_stake = int(node["stakedByOperator"])
     logging.info(f"Running self-undelegations for {node_id} ({tokens} VEGA token) start_stake {start_stake}")
-    undelegate_resp, undel_epoch = submit_undelegation_trx(context, node_id=node_id, amount=str_tokens, trader=ruser)
+    undelegate_resp, undel_epoch = submit_undelegation_trx(context, node_id=node_id, amount=str_tokens, trader=node_wallet_id)
     assert "txHash" in undelegate_resp, f"{undelegate_resp}"
     logging.info(
-        f"Validator id {node_id} self-undelegated {str_tokens} to staking bridge via vega wallet {node_wallet_pk}"
+        f"Validator id {node_id} self-undelegated {str_tokens} to staking bridge via vega wallet {node_pk}"
     )
     if confirm_undelegation:
         now = time.time()
@@ -1972,7 +1973,7 @@ def undelegate_all_existing_parties(context, node_id=None):
     delegations_still_active = True
     start_undelegating_time = time.time()
 
-    while delegations_still_active and start_undelegating_time + 20 > time.time():
+    while delegations_still_active and start_undelegating_time + 60 > time.time():
         cur_epoch = getEpochData().epoch.seq
         cur_delegations = get_api_delegations(epoch_seq=cur_epoch)["delegations"]
         operator_pks = [node_details["pubKey"] for node_details in nodes]
