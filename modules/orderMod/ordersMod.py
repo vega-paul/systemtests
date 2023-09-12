@@ -9,17 +9,14 @@ from google.protobuf.json_format import MessageToDict
 from google.protobuf.json_format import MessageToJson
 
 import settings
-from modules import exceptionHandler
 from decorators import timefunc
 from modules.acctsMod import accountsMod
-from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.utils import utils, tendermint
 from modules.walletMod import walletsMod
 from modules.apiMod import apiMod
-from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.lpMod.liqProvMod import LiquidityProvider
 from vega import vega_pb2 as vega
 from vega.commands.v1 import commands_pb2 as cmd
@@ -1955,6 +1952,7 @@ def reset_market(
     keep_orders=False,
     recursive=False,
     asset_to_use="AssetID",
+    top_up_lp=True,
 ):
     md = marketsTrading.get_market_data(marketId=market)
     current_state = md["marketTradingMode"]
@@ -1965,7 +1963,9 @@ def reset_market(
     logging.info(f"Current market data {current_state=} {market_state=} {target_stake=} {supplied_stake=} {lp_fee=}")
 
     # top-up if required
-    LiquidityProvider(market_id=market).top_up_provider()
+
+    if top_up_lp:
+        LiquidityProvider(market_id=market).top_up_provider()
 
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
