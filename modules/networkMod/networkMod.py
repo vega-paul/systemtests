@@ -1727,11 +1727,11 @@ def self_undelegate(context, node_id, tokens, already_scaled=False, confirm_unde
     logging.info(f"Node is undelegating {str_tokens} tokens {node_id=} {node_pk=} {node_wallet_id=}")
     start_stake = int(node["stakedByOperator"])
     logging.info(f"Running self-undelegations for {node_id} ({tokens} VEGA token) start_stake {start_stake}")
-    undelegate_resp, undel_epoch = submit_undelegation_trx(context, node_id=node_id, amount=str_tokens, trader=node_wallet_id)
-    assert "txHash" in undelegate_resp, f"{undelegate_resp}"
-    logging.info(
-        f"Validator id {node_id} self-undelegated {str_tokens} to staking bridge via vega wallet {node_pk}"
+    undelegate_resp, undel_epoch = submit_undelegation_trx(
+        context, node_id=node_id, amount=str_tokens, trader=node_wallet_id
     )
+    assert "txHash" in undelegate_resp, f"{undelegate_resp}"
+    logging.info(f"Validator id {node_id} self-undelegated {str_tokens} to staking bridge via vega wallet {node_pk}")
     if confirm_undelegation:
         now = time.time()
         updated_stakedByOperator = 0

@@ -613,7 +613,6 @@ def test_rewards_after_rotation(context):
     networkMod.all_nodes_self_delegate(context)
 
 
-
 @pytest.mark.network_infra
 @pytest.mark.ethereum_key_rotation
 def test_both_rotate_low_performance(context, require_five_nodes, new_node_generator):
