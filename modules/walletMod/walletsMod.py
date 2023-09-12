@@ -447,8 +447,8 @@ class VegaKeyRotator:
         logging.info(f"removing {balance} from staking-bridge against vega-key {self.rotate_from}")
         staking_bridge.removeStakeFromStakingBridge(balance, self.rotate_from, eth_account)
 
-        # now self delegate back
-        networkMod.self_delegate(context, self.master_key, balance, already_scaled=True)
+        # now self delegate back exact amount we undelegated to keep nodes aligned
+        networkMod.self_delegate(context, self.master_key, undelegate, already_scaled=True)
 
 
 class EthereumKeyRotator:
