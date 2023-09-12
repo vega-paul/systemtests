@@ -1952,7 +1952,7 @@ def reset_market(
     keep_orders=False,
     recursive=False,
     asset_to_use="AssetID",
-    top_up_lp=True
+    top_up_lp=True,
 ):
     md = marketsTrading.get_market_data(marketId=market)
     current_state = md["marketTradingMode"]

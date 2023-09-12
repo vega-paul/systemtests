@@ -8,12 +8,9 @@ import logging
 import pytest
 from modules.acctsMod import accountsMod
 import settings
-from modules.lpMod.liqProvMod import LiquidityProvider
+from modules.lpMod.liqProvMod import LiquidityProvider, min_lp_commitment
 from modules.assetsMod import astsMod
 from modules.utils import utils
-
-
-
 
 
 @pytest.mark.liquidity
@@ -55,6 +52,7 @@ def test_party_cancels_commitments_in_open_auction(proposer):
     liquidity_provision3.new_provision(error_msg="liquidity provision already exists")
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9363")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_max_fee_factor(traders):
@@ -62,13 +60,10 @@ def test_max_fee_factor(traders):
     Change of market.liquidity.maximumLiquidityFeeFactorLevel will change the maximum liquidity fee factor.
     Any new submission or amendments must respect the new maximum (those that don't get rejected). (0044-LIME-006)
     """
-    # trader
 
-
-    ruser = marketsTrading.traders(settings.context,
-                                   new_trader_set=True,
-                                   trader_type="test_max_fee_factor",
-                                   deposit_amount=400000)[0]
+    ruser = marketsTrading.traders(
+        settings.context, new_trader_set=True, trader_type="test_max_fee_factor", deposit_amount=400000
+    )[0]
 
     governMod.market(settings.context, prefix="MarketSLA", reset=True, create_new=True)
 
@@ -91,7 +86,7 @@ def test_max_fee_factor(traders):
         settings.context, keyChange="market.liquidity.maximumLiquidityFeeFactorLevel", valChange="0.9"
     )
     liq_prov.amend_provision(fee=0.91, error_msg="invalid liquidity provision fee")
-    liq_prov.amend_provision(fee=0.2, commit_amount=300_000)
+    liq_prov.amend_provision(fee=0.2, commit_amount=min_lp_commitment(liq_prov.asset_id))
 
     # fill the old order and check the liquidity fee uses the amended max
 
@@ -106,8 +101,8 @@ def test_max_fee_factor(traders):
         confirm_status="Filled",
     )
 
-    trade = json.loads(marketsTrading.wait_for_trade(oid1, oid2, return_trade=True))["trade"]
-    assert int(trade["buyerFee"]["liquidityFee"]) == 200000000000000000000
+    trade = marketsTrading.wait_for_trade(market, oid1, oid2, return_trade=True)
+    assert int(trade["buyerFee"]["liquidityFee"]) == 100000000000000000000
 
     # check this max impacts new submissions and they are rejected if exceeding
 

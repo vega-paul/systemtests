@@ -310,7 +310,9 @@ class LiquidityProvider:
             # warning - cancellations outside opening auction complete at end of epoch
             utils.get_transaction_result([wallet_response["txHash"], "STATUS_CANCELLED"])
 
-    def amend_provision(self, commit_amount=None, fee=None, ref=None, error_msg=None, already_scaled=None):
+    def amend_provision(
+        self, commit_amount=None, fee=None, ref=None, error_msg=None, already_scaled=None, confirm=True
+    ):
         if commit_amount is not None:
             self.commit_amount = str(commit_amount)
 
@@ -332,7 +334,9 @@ class LiquidityProvider:
         req = {"liquidityProvisionAmendment": MessageToDict(request, including_default_value_fields=True)}
         self.amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.sla_provider, req)
         logging.info(f"Amend liquidity provision response is: {self.cancel_prov_wallet_response=} ")
-        walletsMod.verify_wallet_response(self._amend_prov_wallet_response, error_msg)
+        wallet_response = walletsMod.verify_wallet_response(self._amend_prov_wallet_response, error_msg)
+        if confirm:
+            utils.get_transaction_result([wallet_response["txHash"], "STATUS_ACTIVE"])
 
     def cancel_market_lps(self):
         """
