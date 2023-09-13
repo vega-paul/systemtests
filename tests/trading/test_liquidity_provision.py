@@ -14,198 +14,8 @@ import settings
 
 @pytest.fixture(autouse=True)
 def setup(context):
-    governMod.param_change(
-        context,
-        keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
-        valChange="0.3",
-    )
-    marketsTrading.traders(context, count=5, deposit=True, new_trader_set=True)
     governMod.market(context, create_new=True, prefix="market_test_liquidity_provision")
     settings.context = context
-    yield
-    governMod.param_change(
-        context,
-        keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
-        valChange="0.3",
-    )
-
-
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
-@pytest.mark.liquidity
-@pytest.mark.full
-def test_NewLargeShapesProportions(context, proposer):
-    """
-    Provides Liquidity Provision with large shapes and proportions.
-    LP Submission is accepted.
-    0038-OLIQ-003: A liquidity provisioning order must specify orders for both sides of the book ()
-    0038-OLIQ-012: In addition adjust market price range and see offsets are being adjusted accordingly
-    0038-OLIQ-013: In addition adjust market price range and see offsets are being adjusted accordingly
-    0044-LIME-001: Through the API, I can list all active liquidity providers for a market
-
-    """
-    # Setup trader
-    ruser = marketsTrading.traders(
-        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique"
-    )[0]
-    pub_key = context["pubkeys"][ruser]
-
-    market = context["market_test_liquidity_provision"]
-
-    orders = ordersMod.orders_by_party(pub_key)["orders"]
-    assert len(orders) == 0
-
-    # Check that market only has one order before submitting LP
-    ordersMod.WaitForOrdersCount(market, 8)
-
-    buy_shape = [
-        [7, "bestBidPrice", 5],
-        [7, "midPrice", 3],
-    ]
-    sell_shape = [
-        [3, "bestOfferPrice", 5],
-        [13, "midPrice", 7],
-    ]
-
-    liq_prov = LiquidityProvider()
-    result = liq_prov.ProvideLiquidity(
-        context,
-        marketId=market,
-        trader=ruser,
-        commitment=200000,
-        fee="0.2",
-        buyshape=buy_shape,
-        sellshape=sell_shape,
-        ref="rejected_due_to_fee",
-    )
-
-    assert result.get("txHash") != ""
-
-    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
-        market, trader=pub_key, only_first=False, expected_events=4, status="STATUS_ACTIVE"
-    )
-
-    assert len(lp_ob_orders) == 4
-    assert lp_ob_orders[0].get("price") == str(add_mprec("895")) and lp_ob_orders[0].get("side") == "SIDE_BUY"
-    assert lp_ob_orders[1].get("price") == str(add_mprec("1047")) and lp_ob_orders[1].get("side") == "SIDE_BUY"
-    assert lp_ob_orders[2].get("price") == str(add_mprec("1205")) and lp_ob_orders[2].get("side") == "SIDE_SELL"
-    assert lp_ob_orders[3].get("price") == str(add_mprec("1057")) and lp_ob_orders[3].get("side") == "SIDE_SELL"
-
-    lp_order_ids = [lp_ob_orders[i].get("id") for i in range(4)]
-
-    marketsTrading.CheckMarketData(marketId=market, state="Continuous")
-    lp = LiquidityProvider(market_id=market).get_lps_by_market()
-    lpdict = marketsTrading.GetLPResponseData(lp)
-    while lp_ob_orders[3].get("id") not in lpdict.get("sells"):
-        lp = LiquidityProvider(market_id=market).get_lps_by_market()
-        lpdict = marketsTrading.GetLPResponseData(lp)
-    ordersMod.WaitForOrdersCountByParty(pub_key, 4)
-    ordersMod.WaitForOrdersCount(market, 12)
-
-    """
-    Through the API, I can list all active liquidity providers for a market (0044-LIME-001)
-    """
-    all_lp_for_market = LiquidityProvider(market_id=market).get_lps_by_market()
-
-    assert (
-        len([node.get("node").get("partyId") for node in all_lp_for_market.get("liquidityProvisions").get("edges")]) > 0
-    )
-
-    """
-    Coverage for 0038-OLIQ-012 and 0038-OLIQ-013 - change the price range and see price adjustments to range
-    """
-
-    # decrease the price range from 1 -> 0.1
-
-    _update = governMod.UpdateMarket(context, marketId=market, proposer=proposer, lp_price_range="0.1")
-    _update.propose(proposer)
-
-    # Now submit a limit order on each side to get the LP orders repriced
-    traders = context["traders"]
-    order_profile_dict = [
-        {
-            "market": market,
-            "size": 200,
-            "price": 1400,
-            "side": "Sell",
-            "trader": traders[0],
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 200,
-            "price": 1300,
-            "side": "Buy",
-            "trader": traders[1],
-            "tforce": "GTC",
-        },
-    ]
-    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1400", market)), "SIDE_SELL")
-
-    # the mid price is 1352 (1347/1357) so the price range is 1216/1492 (0.9*1050, 1.1*1050)
-    # as the lp price is pegged outside this range we expect it to be pegged at the min/max
-    orders = marketsTrading.GetOrdersByMarket(marketId=market)
-    lp_ob_orders = []
-    for id in lp_order_ids:
-        for order in orders:
-            if order["id"] == id:
-                lp_ob_orders.append(order)
-                break
-
-    assert len(lp_ob_orders) == 4
-    # pegged to the best bid with offset 5 but adjusted to be within the range
-    assert lp_ob_orders[0].get("price") == str(add_mprec("1295")) and lp_ob_orders[0].get("side") == "SIDE_BUY"
-    # pegged to mid - within the price range, no adjustment
-    assert lp_ob_orders[1].get("price") == str(add_mprec("1347")) and lp_ob_orders[1].get("side") == "SIDE_BUY"
-    # pegged to the best offer with offset 5 but adjusted to be within the range
-    assert lp_ob_orders[2].get("price") == str(add_mprec("1405")) and lp_ob_orders[2].get("side") == "SIDE_SELL"
-    # pegged to mid - within the price range, no adjustment
-    assert lp_ob_orders[3].get("price") == str(add_mprec("1357")) and lp_ob_orders[3].get("side") == "SIDE_SELL"
-
-    # increase the price range from 0.1 -> 0.9
-    _update = governMod.UpdateMarket(context, marketId=market, proposer=proposer, lp_price_range="0.9")
-    _update.propose(proposer)
-
-    # Now submit a limit order on each side
-    order_profile_dict = [
-        {
-            "market": market,
-            "size": 300,
-            "price": 1405,
-            "side": "Sell",
-            "trader": traders[0],
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 300,
-            "price": 1305,
-            "side": "Buy",
-            "trader": traders[1],
-            "tforce": "GTC",
-        },
-    ]
-    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1405", market)), "SIDE_SELL")
-
-    # the mid price is 1052 (1047/1057) - as the lp price is pegged inside this range we expect it to be pegged at its level
-    orders = marketsTrading.GetOrdersByMarket(marketId=market)
-    lp_ob_orders = []
-    for id in lp_order_ids:
-        for order in orders:
-            if order["id"] == id:
-                lp_ob_orders.append(order)
-                break
-
-    assert len(lp_ob_orders) == 4
-    # pegged to the best bid with offset 5 no adjustment
-    assert lp_ob_orders[0].get("price") == str(add_mprec("1300")) and lp_ob_orders[0].get("side") == "SIDE_BUY"
-    # pegged to mid - within the price range, no adjustment
-    assert lp_ob_orders[1].get("price") == str(add_mprec("1349.5")) and lp_ob_orders[1].get("side") == "SIDE_BUY"
-    # pegged to the best offer with offset 5 no adjustment
-    assert lp_ob_orders[2].get("price") == str(add_mprec("1405")) and lp_ob_orders[2].get("side") == "SIDE_SELL"
-    # pegged to mid - within the price range, no adjustment
-    assert lp_ob_orders[3].get("price") == str(add_mprec("1359.5")) and lp_ob_orders[3].get("side") == "SIDE_SELL"
 
 
 def add_mprec(amount, market=None, ovr=None):
@@ -229,163 +39,108 @@ def depth_prec(depth, market):
     return result
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2462")
 @pytest.mark.liquidity
 @pytest.mark.full
-def test_RepriceLPOrders(
-    context,
-):
+def test_lp_accounts(context, proposer):
     """
-    Liquidity orders are repriced when reference price changes.
-    0038-OLIQ-004: All orders created by an LP commitment must be pegged orders
     0013-ACCT-023: A bond account holds collateral to maintain collateral for Liquidity Providers.
     0013-ACCT-018: Each party that has placed a Liquidity Provision order will have one bond account per market they have provided liquidity to
     """
-    # Setup trader
-    ruser = marketsTrading.traders(
-        context, deposit=True, update_balance=True, trader_type="unique", new_trader_set=True
-    )[0]
-    pub_key = context["pubkeys"][ruser]
 
-    market = context["market_test_liquidity_provision"]
-    traders = context["traders"]
+    # use opening auction market to check for BOND
 
-    orders = ordersMod.orders_by_party(pub_key)["orders"]
-    assert len(orders) == 0
+    _market = governMod.Market(context, proposer, sla_submit=False)
+    _market.propose(proposer)
 
-    # Retrieve and check that NO Bond account exists for the party
-    trader_bond_accounts = accountsMod.get_api_accounts(party_id=pub_key, type="Bond", asset=context["AssetID"])[
+    # open auction
+    marketsTrading.market_check(_market.id, "TRADING_MODE_OPENING_AUCTION")
+    # ensure no bond accounts for market
+    market_bond_accounts = accountsMod.get_api_accounts(market=_market.id, type="Bond", asset=_market.assetId)[
         "accounts"
     ]
-    assert (
-        len(trader_bond_accounts) == 0
-    ), f"Expected 0 account for party, received {len(trader_bond_accounts)} accounts"
+    assert len(market_bond_accounts) == 0
 
-    # Check that market only has one order before submitting LP
-    ordersMod.WaitForOrdersCount(market, 8)
-
-    buy_shape, sell_shape = [[2, "bestBidPrice", 5], [2, "midPrice", 5]], [
-        [13, "bestOfferPrice", 5],
-        [13, "midPrice", 5],
-    ]
-    liq_prov = LiquidityProvider()
-    result = liq_prov.ProvideLiquidity(
-        context,
-        marketId=market,
-        trader=ruser,
-        commitment=200000,
-        fee="0.2",
-        buyshape=buy_shape,
-        sellshape=sell_shape,
-        ref=utils.stringRand(10),
-    )
-    assert result.get("txHash") != ""
-
-    marketsTrading.CheckMarketData(marketId=market, state="Continuous", wait=3)
-
-    ordersMod.WaitForOrdersCount(market, 12)
-
-    ordersMod.WaitForOrdersCountByParty(pub_key, 4)
-
+    liq_prov = LiquidityProvider(market_id=_market.id)
+    liq_prov.new_provision()
+    liq_trader = liq_prov.sla_provider
+    liq_party = utils.trader_lookup(liq_trader)
     # Retrieve and check that one Bond account is created for the party / asset / market combination
-    trader_bond_accounts = accountsMod.get_api_accounts(party_id=pub_key, type="Bond", asset=context["AssetID"])[
-        "accounts"
-    ]
+    trader_bond_accounts = accountsMod.get_api_accounts(
+        market=_market.id, party_id=liq_party, type="Bond", asset=liq_prov.asset_id
+    )["accounts"]
     assert (
         len(trader_bond_accounts) == 1
     ), f"Expected 1 account for party, received {len(trader_bond_accounts)} accounts"
-    assert trader_bond_accounts[0]["owner"] == pub_key
-    assert trader_bond_accounts[0]["marketId"] == market
-    assert trader_bond_accounts[0]["type"] == "ACCOUNT_TYPE_BOND"
+    # Retrieve the Bond account balance and assert the value
+    bond_balance_after_commitment = int(accountsMod.GetPartyAccountBal(context, liq_trader, "Bond", liq_prov.asset_id))
+    assert (
+        bond_balance_after_commitment == liq_prov.commit_amount
+    ), f"Expected Bond account balance > 0 , found {bond_balance_after_commitment}"
+
+    # continuous trading
+    ordersMod.reset_market(context, _market.id)
+    marketsTrading.market_check(_market.id)
+
+    # Retrieve and check that one Bond account exists for the party / asset / market combination
+    trader_bond_accounts = accountsMod.get_api_accounts(
+        market=_market.id, party_id=liq_party, type="Bond", asset=liq_prov.asset_id
+    )["accounts"]
+    assert (
+        len(trader_bond_accounts) == 1
+    ), f"Expected 1 account for party, received {len(trader_bond_accounts)} accounts"
 
     # Retrieve the Bond account balance and assert the value
-    bond_balance_after_lp_orders = int(accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"]) or 0)
-    assert bond_balance_after_lp_orders > 0, f"Expected Bond account balance > 0 , found {bond_balance_after_lp_orders}"
+    bond_balance_after_commitment = int(accountsMod.GetPartyAccountBal(context, liq_trader, "Bond", liq_prov.asset_id))
+    assert (
+        bond_balance_after_commitment == liq_prov.commit_amount
+    ), f"Expected Bond account balance > 0 , found {bond_balance_after_commitment}"
 
-    # Now submit a limit order on each side
-    order_profile_dict = [
-        {
-            "market": market,
-            "size": 200,
-            "price": 1400,
-            "side": "Sell",
-            "trader": traders[0],
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 200,
-            "price": 1300,
-            "side": "Buy",
-            "trader": traders[1],
-            "tforce": "GTC",
-        },
-    ]
-    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    # termination
 
-    # Fetch and display LP orders and LP response
-    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1405", market)), "SIDE_SELL")
+    _market.data_sources.send_message({_market.data_sources.term_key_name: "True"})
+    marketsTrading.wait_for_market_terminated(_market.id)
 
-    lp = LiquidityProvider(market_id=market).get_lps_by_market()
-    lpdict = marketsTrading.GetLPResponseData(lp)
+    # attempt create new LP in termination for new party, still have 1 account
+    liq_prov.sla_provider = None  # force create new provider
+    liq_prov.new_provision(error_msg="commitment submission not allowed")
+    # check new sla provider has no account as trx failed
+    failed_liq_party = utils.trader_lookup(liq_prov.sla_provider)
+    trader_bond_accounts = accountsMod.get_api_accounts(
+        market=_market.id, party_id=failed_liq_party, type="Bond", asset=liq_prov.asset_id
+    )["accounts"]
+    assert (
+        len(trader_bond_accounts) == 0
+    ), f"Expected 1 account for party, received {len(trader_bond_accounts)} accounts"
 
-    assert len(lpdict.get("buys")) == 2
-    assert len(lpdict.get("sells")) == 2
-
-    # Fetch and verify orders
-    order = ordersMod.get_order_by_id(lpdict.get("sells")[0], all=True)
-    latest_order = ordersMod.get_latest_order_by_id(order["id"])["order"]
-    ordersMod.Verify_Order(
-        context,
-        latest_order,
-        marketId=market,
-        partyId=ruser,
-        price="1405",
-        tif="GTC",
-        status="Active",
-        side="Sell",
-        kind="Limit",
+    # attempt to amend LP in term market
+    liq_prov.amend_provision(
+        commit_amount=settings.sla_default_commitment + 1, error_msg="commitment submission not allowed", confirm=False
     )
 
-    order = ordersMod.get_order_by_id(lpdict.get("sells")[1])
-    latest_order = ordersMod.get_latest_order_by_id(order["id"])["order"]
-    ordersMod.Verify_Order(
-        context,
-        latest_order,
-        marketId=market,
-        partyId=ruser,
-        price="1355",
-        tif="GTC",
-        status="Active",
-        side="Sell",
-        kind="Limit",
+    # Retrieve the failed LP order Bond account balance and assert the value
+    bond_balance_after_failed = int(
+        accountsMod.GetPartyAccountBal(context, liq_prov.sla_provider, "Bond", liq_prov.asset_id)
     )
+    assert bond_balance_after_failed == 0, f"Expected Bond account balance = 0 , found {bond_balance_after_failed}"
 
-    order = ordersMod.get_order_by_id(lpdict.get("buys")[0])
-    ordersMod.Verify_Order(
-        context,
-        order,
-        marketId=market,
-        partyId=ruser,
-        price="1295",
-        tif="GTC",
-        status="Active",
-        side="Buy",
-        kind="Limit",
-    )
+    # Retrieve the Bond account balance and assert the value
+    # All LP commitments should be cancelled and their bond returned to the general account for the relevant asset.
+    bond_balance_after_term = int(accountsMod.GetPartyAccountBal(context, liq_trader, "Bond", liq_prov.asset_id))
+    lps = liq_prov.get_lps_by_market()
+    assert (
+        bond_balance_after_term == 0 and len(lps) == 0
+    ), f"Expected Bond account balance = 0 , found {bond_balance_after_term} and lps to be 0"
 
-    order = ordersMod.get_order_by_id(lpdict.get("buys")[1])
-    ordersMod.Verify_Order(
-        context,
-        order,
-        marketId=market,
-        partyId=ruser,
-        price="1345",
-        tif="GTC",
-        status="Active",
-        side="Buy",
-        kind="Limit",
-    )
+    # settlement
+    _market.data_sources.send_settlement_data(price="1300")
+    marketsTrading.wait_for_market_settled(_market.id)
+    utils.pause_until_new_epoch()
+
+    # Retrieve the Bond account balance and assert the value
+    bond_balance_after_commitment = int(accountsMod.GetPartyAccountBal(context, liq_trader, "Bond", liq_prov.asset_id))
+    assert (
+        bond_balance_after_commitment == liq_prov.commit_amount
+    ), f"Expected Bond account balance > 0 , found {bond_balance_after_commitment}"
 
 
 @pytest.mark.skip(reason="this is failing in the overnigh run at line 385. to be investigated later")

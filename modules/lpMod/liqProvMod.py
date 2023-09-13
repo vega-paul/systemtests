@@ -311,7 +311,7 @@ class LiquidityProvider:
             utils.get_transaction_result([wallet_response["txHash"], "STATUS_CANCELLED"])
 
     def amend_provision(
-        self, commit_amount=None, fee=None, ref=None, error_msg=None, already_scaled=None, confirm=True
+        self, commit_amount=None, fee=None, ref=None, error_msg=None, already_scaled=False, confirm=True
     ):
         if commit_amount is not None:
             self.commit_amount = str(commit_amount)
@@ -321,6 +321,9 @@ class LiquidityProvider:
 
         if ref is not None:
             self.ref = ref
+
+        if not already_scaled:
+            self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.commit_amount)
 
         if already_scaled is not None:
             self.already_scaled = already_scaled
