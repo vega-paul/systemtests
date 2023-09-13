@@ -835,7 +835,6 @@ def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, 
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.network_infra
-@pytest.mark.skip(f"https://github.com/vegaprotocol/vega/issues/8968")
 def test_settled_succeeded_parent_remembered(context, proposer, traders):
     """
     0081-SUCM-031 - A market which has been settled, and already has a child which has succeeded it, is retained in a checkpoint. Market can be queried via APIs and settled market state can be retrieved. Both child and parent retain parent/child links in market state, and are listed in "successor chain" API request
@@ -876,7 +875,7 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
     assert len(family_tree) == len(new_family_tree)
     assert not lnlMod.json_compare(family_tree, new_family_tree, exclude=["cursor", "marketTimestamps"])
 
-    # Resubmit liquidity for parent and child
+    # Resubmit liquidity for parent and child to replace original commitments
     parent.submit_sla()
     child.submit_sla()
 

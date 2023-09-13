@@ -197,8 +197,6 @@ EOT
         "market.liquidity.sla.nonPerformanceBondPenaltySlope": "2",
         "market.liquidity.sla.nonPerformanceBondPenaltyMax": "0.5",
         "market.liquidity.stakeToCcyVolume": "1",
-        "market.liquidity.bondPenaltyParameter": "0.1",
-        "market.liquidity.maximumLiquidityFeeFactorLevel": "0.3",
         "market.liquidityProvision.shapes.maxSize": "10",
         "market.liquidity.providersFeeCalculationTimeStep": "1s",
         "market.margin.scalingFactors": "{\"search_level\": 1.1, \"initial_margin\": 1.2, \"collateral_release\": 1.4}",
