@@ -1457,17 +1457,6 @@ def FindTradeInEventBus(
     return False
 
 
-def GetLPResponseData(lp):
-    assert len(lp["liquidityProvisions"]) > 0, "No Liquidity Provision returned by API"
-    sellordIds = [y["orderId"] for y in [x for x in lp["liquidityProvisions"]["edges"][0]["node"]["sells"]]]
-    buyordIds = [y["orderId"] for y in [x for x in lp["liquidityProvisions"]["edges"][0]["node"]["buys"]]]
-    return {
-        "sells": sellordIds,
-        "buys": buyordIds,
-        "status": lp["liquidityProvisions"]["edges"][0]["node"]["status"],
-    }
-
-
 def market_check(marketId, reqd_state="TRADING_MODE_CONTINUOUS"):
     state = None
     logging.info(f"Using MarketDataByIDRequest to get state reqd={reqd_state} {get_market_data(marketId=marketId)}")
@@ -2015,6 +2004,8 @@ def traders(
             "-----------------CACHE IS ENABLED--------------- This is faster, but may break your tests. Turn off if you don't know what you're doing."
         )
     # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
+
+    assert asset_to_deposit is None or len(asset_to_deposit) <= 20, f"Are you using an asset_id here?"
     new_trader_set = new_trader_set
     deposit = deposit and not USE_CACHE
 

@@ -529,7 +529,7 @@ def test_submit_more_proposals_than_spam_protection_max_proposals(context, marke
 
 @pytest.mark.full
 @pytest.mark.spam_wallet
-def test_submit_more_delegations_than_spam_protection_max_delegations(context, market):
+def test_submit_more_delegations_than_spam_protection_max_delegations(context, market, reset_stake_delegations):
     """
     Submit significantly (ten times) more delegation changes than allowed (SpamProtectionMaxDelegations = 390)
     at the same time (from an account that has more than SpamProtectionMinTokensForDelegation tokens),
@@ -541,20 +541,22 @@ def test_submit_more_delegations_than_spam_protection_max_delegations(context, m
     no_of_txnx_to_pump_in = 10
     # First set the param value
     governMod.param_change(settings.context, keyChange="spam.protection.max.delegations", valChange=3)
+    governMod.param_change(settings.context, keyChange="spam.protection.delegation.min.tokens", valChange=1)
+    governMod.param_change(settings.context, keyChange="validators.delegation.minAmount", valChange=1)
 
     tokens_to_delegate = settings.context[network_params]["spam.protection.delegation.min.tokens"]
     max_delegations = int(networkMod.return_network_param("spam.protection.max.delegations"))
     delegator = settings.context["clie_spam_proposer"][0][0]
 
     node_details = networkMod.get_node_details()
-    node_id = node_details[0]["id"]
+    node_ids = [node_detail["id"] for node_detail in node_details]
 
-    # Submit 10 proposals simultaneously
+    # Submit 10 delegations simultaneously
     utils.pause_until_new_epoch()
     start_epoch = networkMod.getEpochData().epoch.seq
     delegation_results_1 = networkMod.submit_multiple_delegation_transactions_to_pool(
         number_of_txns=no_of_txnx_to_pump_in,
-        node_id=node_id,
+        node_ids=node_ids,
         delegator=delegator,
         tokens_to_delegate=tokens_to_delegate,
     )
@@ -570,12 +572,12 @@ def test_submit_more_delegations_than_spam_protection_max_delegations(context, m
     # Assert that we are still in the same epoch
     assert start_epoch == networkMod.getEpochData().epoch.seq, f"Epoch has rolled over"
 
-    # Submit 10 proposals serially
+    # Submit 10 delegtions serially
     utils.pause_until_new_epoch()
     start_epoch = networkMod.getEpochData().epoch.seq
     delegation_results_2 = networkMod.submit_multiple_delegation_transactions(
         number_of_txns=no_of_txnx_to_pump_in,
-        node_id=node_id,
+        node_ids=node_ids,
         delegator=delegator,
         tokens_to_delegate=tokens_to_delegate,
     )
@@ -862,14 +864,14 @@ def test_submit_one_less_delegation_than_spam_protection_max_delegations(context
     delegator = settings.context["clie_spam_proposer"][0][0]
 
     node_details = networkMod.get_node_details()
-    node_id = node_details[0]["id"]
+    node_ids = [node_detail["id"] for node_detail in node_details]
 
     # Submit 2 delegations simultaneously
     utils.pause_until_new_epoch()
     start_epoch = networkMod.getEpochData().epoch.seq
     delegation_results_1 = networkMod.submit_multiple_delegation_transactions_to_pool(
         number_of_txns=no_of_txnx_to_pump_in,
-        node_id=node_id,
+        node_ids=node_ids,
         delegator=delegator,
         tokens_to_delegate=tokens_to_delegate,
     )
@@ -887,7 +889,7 @@ def test_submit_one_less_delegation_than_spam_protection_max_delegations(context
     # Now submit the remaining 2 delegations
     delegation_results_1 = networkMod.submit_multiple_delegation_transactions_to_pool(
         number_of_txns=no_of_txnx_to_pump_in,
-        node_id=node_id,
+        node_ids=node_ids,
         delegator=delegator,
         tokens_to_delegate=tokens_to_delegate,
     )
@@ -909,7 +911,7 @@ def test_submit_one_less_delegation_than_spam_protection_max_delegations(context
     start_epoch = networkMod.getEpochData().epoch.seq
     delegation_results_2 = networkMod.submit_multiple_delegation_transactions(
         number_of_txns=no_of_txnx_to_pump_in,
-        node_id=node_id,
+        node_ids=node_ids,
         delegator=delegator,
         tokens_to_delegate=tokens_to_delegate,
     )
@@ -927,7 +929,7 @@ def test_submit_one_less_delegation_than_spam_protection_max_delegations(context
     # Now submit the remaining 2 delegations
     delegation_results_2 = networkMod.submit_multiple_delegation_transactions(
         number_of_txns=no_of_txnx_to_pump_in,
-        node_id=node_id,
+        node_ids=node_ids,
         delegator=delegator,
         tokens_to_delegate=tokens_to_delegate,
     )
@@ -960,7 +962,7 @@ def test_submit_one_less_delegation_than_spam_protection_max_delegations(context
 
     delegation_results_2 = networkMod.submit_multiple_delegation_transactions(
         number_of_txns=no_of_txnx_to_pump_in,
-        node_id=node_id,
+        node_ids=node_ids,
         delegator=delegator,
         tokens_to_delegate=tokens_to_delegate,
     )
@@ -1014,7 +1016,7 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
 
     tokens_to_delegate = settings.context[network_params]["spam.protection.delegation.min.tokens"]
     node_details = networkMod.get_node_details()
-    node_id = node_details[0]["id"]
+    node_ids = [node_detail["id"] for node_detail in node_details]
 
     spam_user = []
     spam_traders = networkMod.stakeholders(
@@ -1083,7 +1085,7 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
             new_epoch, epoch = check_if_epoch_has_rolled(epoch=epoch, new_epoch=new_epoch)
             delegation_results = networkMod.submit_multiple_delegation_transactions(
                 number_of_txns=no_of_txnx_to_pump_in,
-                node_id=node_id,
+                node_ids=node_ids,
                 delegator=spam_user[i],
                 tokens_to_delegate=tokens_to_delegate,
             )
