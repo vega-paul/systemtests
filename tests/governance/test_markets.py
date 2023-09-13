@@ -1346,12 +1346,17 @@ def test_lp_fee_account_in_net_history(
     _market2 = request.getfixturevalue(test_market2)
     _traders = request.getfixturevalue(all_traders)
 
-    lp1_trader = settings.context[settings.sla_party][0]
-    lp2_trader = _traders[0]
+    lp_trader = _traders[0]
     trader1 = _traders[1]
     trader2 = _traders[2]
-    logging.info(f"{lp1_trader=} {lp2_trader=} {trader1=} {trader2=}")
-    asset = _market1.proposal.assetId
+    logging.info(f"{lp_trader=} {trader1=} {trader2=}")
+    asset_m1 = _market1.proposal.assetId
+    asset_m2 = _market2.proposal.assetId
+
+    lp_m1 = LiquidityProvider(_market1.id, asset_id=asset_m1, sla_provider=lp_trader)
+    lp_m1.submit_sla()
+    lp_m2 = LiquidityProvider(_market2.id, asset_id=asset_m2, sla_provider=lp_trader)
+    lp_m2.submit_sla()
 
     # Need a longer epoch length to ensure the
     # ACCOUNT_TYPE_LP_LIQUIDITY_FEES is not distributed before checkpoint restore
@@ -1390,13 +1395,13 @@ def test_lp_fee_account_in_net_history(
     # get account balances before restore
     # Pre test condition to have a balance > 0
     market1_agg_lp_fees_acct_balance = accountsMod.wait_for_balances_greater(
-        [lp1_trader], [0], type="Aggregate_LPFees", asset=asset, market=_market1.id
+        [lp_trader], [0], type="Aggregate_LPFees", asset=asset_m1, market=_market1.id
     )
 
     # get account balances before restore
     # Pre test condition to have a balance > 0
     market2_agg_lp_fees_acct_balance = accountsMod.wait_for_balances_greater(
-        [lp2_trader], [0], type="Aggregate_LPFees", asset=asset, market=_market2.id
+        [lp_trader], [0], type="Aggregate_LPFees", asset=asset_m2, market=_market2.id
     )
 
     # Then wait for a new snapshot to be created
@@ -1412,10 +1417,10 @@ def test_lp_fee_account_in_net_history(
 
     with datanode:
         market1_new_dn_agg_lp_fees_acct_balance = accountsMod.get_balances(
-            [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market1.id
+            [lp_trader], "Aggregate_LPFees", asset=asset_m1, market=_market1.id
         )
         market2_new_dn_agg_lp_fees_acct_balance = accountsMod.get_balances(
-            [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market2.id
+            [lp_trader], "Aggregate_LPFees", asset=asset_m2, market=_market2.id
         )
 
     current_epoch = networkMod.getEpochData().epoch.seq
