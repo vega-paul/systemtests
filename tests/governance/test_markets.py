@@ -1389,14 +1389,14 @@ def test_lp_fee_account_in_net_history(
 
     # get account balances before restore
     # Pre test condition to have a balance > 0
-    market1_agg_lp_fees_acct_balance = accountsMod.get_balances(
-        [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market1.id
+    market1_agg_lp_fees_acct_balance = accountsMod.wait_for_balances_greater(
+        [lp1_trader], [0], type="Aggregate_LPFees", asset=asset, market=_market1.id
     )
 
     # get account balances before restore
     # Pre test condition to have a balance > 0
-    market2_agg_lp_fees_acct_balance = accountsMod.get_balances(
-        [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market2.id
+    market2_agg_lp_fees_acct_balance = accountsMod.wait_for_balances_greater(
+        [lp2_trader], [0], type="Aggregate_LPFees", asset=asset, market=_market2.id
     )
 
     # Then wait for a new snapshot to be created
