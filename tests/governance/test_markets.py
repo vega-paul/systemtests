@@ -1362,7 +1362,7 @@ def test_lp_fee_account_in_net_history(
         proposer=proposer,
         voter=proposer,
         keyChange="market.liquidity.providersFeeCalculationTimeStep",
-        valChange="5m",
+        valChange="1s",
     )
     start_epoch = networkMod.getEpochData().epoch.seq
     logging.info(f"start_epoch {start_epoch=}")
