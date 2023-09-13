@@ -1,4 +1,5 @@
 import pytest
+from modules.apiMod import apiMod
 from modules.acctsMod.accountsMod import wait_for_balances_greater
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
@@ -16,6 +17,8 @@ from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
 from modules.acctsMod import accountsMod
+
+api = apiMod.get_api()
 
 
 @pytest.fixture(scope="module")
@@ -297,7 +300,10 @@ def test_market_perpetual_termination(
     """
     0053-PERP-001: Create a Cash Settled Perpetual Future with the settlement data provided by an external data source
     0053-PERP-002: Create a Cash Settled Perpetual Future for any settlement asset that's configured in Vega.
-    0001-MKTF-005: It is possible to designate a market as perpetual; this is visible via APIs in market data.
+    It is possible to designate a market as perpetual; this is visible via APIs in market data:
+    - 0001-MKTF-005: GRPC
+    - 0001-MKTF-011: REST
+    - 0001-MKTF-012: GraphQL
     """
 
     perp_config = governMod.PerpConfig(
@@ -308,23 +314,53 @@ def test_market_perpetual_termination(
     ordersMod.reset_market(context, market.id)
 
     # check some API
+    # GRPC
     r = marketsTrading.get_market(marketId=market.id)
     assert r["tradableInstrument"]["instrument"].get("perpetual"), f"expected perpetual market to have perpetual field"
     assert marketsTrading.get_market_depth(marketId=market.id), f"unable to get market depth for perpetual market"
     market_data = marketsTrading.get_market_data(marketId=market.id)
     assert market_data, f"unable to get market data for perpetual market"
-    assert "fundingRate" in market_data
+    assert "productData" in market_data
+    assert "perpetualData" in market_data["productData"]
+    assert "internalTwap" in market_data["productData"]["perpetualData"]
+    assert "externalTwap" in market_data["productData"]["perpetualData"]
+    assert "fundingPayment" in market_data["productData"]["perpetualData"]
+    assert "fundingRate" in market_data["productData"]["perpetualData"]
+
     market_info = marketsTrading.get_market(market.id)
     instrument_data = market_info["tradableInstrument"]["instrument"]
     assert "perpetual" in instrument_data
     perp_data = instrument_data["perpetual"]
 
-    assert perp_data["marginFundingFactor"] == perp_config.margin_funding_factor
-    assert perp_data["interestRate"] == perp_config.interest_rate
-    assert perp_data["clampLowerBound"] == perp_config.clamp_lower_bound
-    assert perp_data["clampUpperBound"] == perp_config.clamp_upper_bound
+    check_perp_fields(perp_config, perp_data)
 
     # market termination
     proposal = governMod.UpdateMarketStateProposal(market.id, update_type="Terminate", submit_price=True)
     proposal.propose(proposer, state="Enacted")
     wait_for_market_state(market.id, "STATE_CLOSED")
+
+    # GraphQL
+    market_graphql_query = (
+        'query {market(id:"%s") {tradableInstrument {instrument {product {... on Perpetual { clampLowerBound clampUpperBound marginFundingFactor interestRate __typename}}}}}}'
+        % market.id
+    )
+    market_graphql = apiMod.API.execute_graphql_query(market_graphql_query)
+    gql_perp_data = market_graphql["market"]["tradableInstrument"]["instrument"]["product"]
+    assert gql_perp_data["__typename"] == "Perpetual"
+    check_perp_fields(perp_config, gql_perp_data)
+
+    # REST
+    market_endpoint = f"/api/v2/market/{market.id}"
+    data_node_url = get_base_url()["data_rest_url"]
+    response = api.get_rest(rest_base_url=data_node_url, urls=[market_endpoint])
+    rest_instrument_data = response.json()["market"]["tradableInstrument"]["instrument"]
+    assert "perpetual" in rest_instrument_data
+    rest_perp_data = rest_instrument_data["perpetual"]
+    check_perp_fields(perp_config, rest_perp_data)
+
+
+def check_perp_fields(perp_config, perp_data):
+    assert perp_data["marginFundingFactor"] == perp_config.margin_funding_factor
+    assert perp_data["interestRate"] == perp_config.interest_rate
+    assert perp_data["clampLowerBound"] == perp_config.clamp_lower_bound
+    assert perp_data["clampUpperBound"] == perp_config.clamp_upper_bound

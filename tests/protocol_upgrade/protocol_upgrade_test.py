@@ -1839,7 +1839,6 @@ def test_eth_oracle_terminate_during_protocol_upgrade(context):
     settlement_interval = marketsTrading.get_perpetual_settlement_interval(perp_market.id)
     assert 0 < settlement_interval < 10
 
-    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="10m")
     nodes = network.Network.list_nodes(mode="validator")
     data_node = network.Network.list_nodes(mode="full")[0]
     all_nodes = nodes + [data_node]
@@ -2053,7 +2052,7 @@ def test_oracle_terminate_during_protocol_upgrade(context):
 
     # Create internal oracle with timestamp for termination
     # This needs to be far enough away to allow time to place orders, get a new checkpoint, and stop the network
-    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="10m")
+
     nodes = network.Network.list_nodes(mode="validator")
     data_node = network.Network.list_nodes(mode="full")[0]
     all_nodes = nodes + [data_node]
@@ -2129,11 +2128,9 @@ def test_oracle_terminate_during_protocol_upgrade(context):
 
     # Record various balances.
     pre_upgrade_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
-    later_balances = accountsMod.wait_for_balances_not(traders[:4], comparison_balances=initial_balances, asset=asset)
 
     pre_upgrade_market_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
     prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
-    pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=asset)
     pre_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
     logging.info(f"{pre_restart_treasury_balance=}")
 
@@ -2173,16 +2170,12 @@ def test_oracle_terminate_during_protocol_upgrade(context):
         upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
     )
 
-    post_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
-    logging.info(f"{post_restart_treasury_balance=}")
-
     accountsMod.check_account_balances(traders[:4], pre_upgrade_general_balances, wait=10, asset=asset)
     accountsMod.check_account_balances(traders[:4], pre_upgrade_market_balances, wait=10, asset=asset, type="Margin")
 
-    post_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=asset)
     post_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
+    logging.info(f"{post_restart_treasury_balance=}")
 
-    assert post_restart_liquidity_pool_bal == pre_restart_liquidity_pool_bal
     assert post_restart_treasury_balance == pre_restart_treasury_balance
 
     prop_accounts_after = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]

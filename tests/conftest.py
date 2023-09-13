@@ -14,6 +14,7 @@ from modules.vegacapsule import network
 from modules.vegacapsule.network import Network, NodeDropper
 from settings import *
 from modules.govMod import governMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 
 
 # def pytest_runtest_setup(item):
@@ -597,7 +598,9 @@ def new_node_generator(available_stakeholders):
                 # tries to check that `stakedByOperator` is not zero it asserts because it can't find the node
                 # to check it
                 ruser = utils.inverse_trader_lookup(context, pubkey=node_details["pubKey"])
-                networkMod.submit_undelegation_trx(context, node_details["id"], ruser, str(n_staked_total))
+                networkMod.submit_undelegation_trx(
+                    context, node_id=node_details["id"], trader=ruser, amount=str(n_staked_total)
+                )
 
         for node in new_nodes:
             node_detail = node["details"]
@@ -649,3 +652,13 @@ def clean_up_restored_datanodes(context):
         if node.get_name() in context["restored_datanodes"]:
             Network.remove_node(node=node)
             logging.info(f"Full node removed {node.get_name()}")
+
+
+@pytest.fixture()
+def reset_stake_delegations(context):
+    yield
+    governMod.param_change(settings.context, keyChange="spam.protection.max.delegations", valChange=100)
+    networkMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    governMod.param_change(settings.context, keyChange="spam.protection.max.delegations", valChange=3)
