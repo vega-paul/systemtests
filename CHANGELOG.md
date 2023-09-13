@@ -328,3 +328,4 @@
 - [149](https://github.com/vegaprotocol/OctoberACs/issues/149) - refactor and rename existing test `0026-AUCT-018`
 - [151](https://github.com/vegaprotocol/OctoberACs/issues/151) - add test for `0026-AUCT-020`
 - [2662](https://github.com/vegaprotocol/system-tests/pull/2662) - Add tests for perpetual markets - `0001-MKTF-011 0001-MKTF-012`
+- [279](https://github.com/vegaprotocol/OctoberACs/issues/279) - add test for `0044-LIME-083`
