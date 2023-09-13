@@ -57,7 +57,8 @@ def test_party_cancels_commitments_in_open_auction(proposer):
 def test_max_fee_factor(traders):
     """
     Change of market.liquidity.maximumLiquidityFeeFactorLevel will change the maximum liquidity fee factor.
-    Any new submission or amendments must respect the new maximum (those that don't get rejected). (0044-LIME-006)
+     Any LP orders that have already been submitted are unaffected but any new submission or amendments must respect
+      the new maximum (those that don't get rejected). (0044-LIME-006)
 
     Test that amendments are not effected until new epoch starts
     """
@@ -251,10 +252,10 @@ def test_GFA_orders_SLA(context, proposer, traders):
     _market.submit_sla(submit_orders=False)
 
     pre_GFA_liq_provider_bond_bal = accountsMod.GetPartyAccountBal(
-        context, trader=_market.default_market_lp.sla_provider, accType="Bond", asset=assetId
+        context, trader=_market.liquidity_provider.sla_provider, accType="Bond", asset=assetId
     )
 
-    size = _market.default_market_lp.raw_commit_amount
+    size = _market.liquidity_provider.raw_commit_amount
     # LP places GFA orders in book in opening auction at size full commitment to meet SLA
     ordersMod.limit_order_submit(
         settings.context,
@@ -262,7 +263,7 @@ def test_GFA_orders_SLA(context, proposer, traders):
         size=size,
         price=1,
         side="Sell",
-        trader=_market.default_market_lp.sla_provider,
+        trader=_market.liquidity_provider.sla_provider,
         tforce="GFA",
         already_scaled=False,
     )
@@ -284,7 +285,7 @@ def test_GFA_orders_SLA(context, proposer, traders):
         size=size,
         price=1,
         side="Buy",
-        trader=_market.default_market_lp.sla_provider,
+        trader=_market.liquidity_provider.sla_provider,
         tforce="GFA",
         already_scaled=False,
     )
@@ -328,6 +329,6 @@ def test_GFA_orders_SLA(context, proposer, traders):
     # did we meet SLA?
     # is the BOND account slashed?
     continuous_liq_provider_bond_bal = accountsMod.GetPartyAccountBal(
-        context, trader=_market.default_market_lp.sla_provider, accType="Bond", asset=assetId
+        context, trader=_market.liquidity_provider.sla_provider, accType="Bond", asset=assetId
     )
     assert continuous_liq_provider_bond_bal == pre_GFA_liq_provider_bond_bal
