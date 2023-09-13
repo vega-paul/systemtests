@@ -1359,7 +1359,7 @@ def test_lp_fee_account_in_net_history(
     lp_m2.submit_sla()
 
     # Need a longer epoch length to ensure the
-    # ACCOUNT_TYPE_LP_LIQUIDITY_FEES is not distributed before checkpoint restore
+    # ACCOUNT_TYPE_LP_LIQUIDITY_FEES is not distributed before the new dn has caught up
     context = settings.get_context()
     utils.reset_epoch(context, "5m")
     governMod.param_change(
