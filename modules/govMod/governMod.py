@@ -1728,7 +1728,8 @@ class Market(Proposal):
         # proposal made - submit SLA
 
         # only submit SLA if required state is not a rejection or decline
-        if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED"] and not self.spam_expected:
+        # also cannot submit if state is open because the market doesn't exist until vote closes so we cannot submit orders
+        if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED", "STATE_OPEN"] and not self.spam_expected:
             if not self.exception and not self.wallet_exception and self.success:
                 if not self.submit_only and self.sla_submit:
                     self.sla_commitment = (
