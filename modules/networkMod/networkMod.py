@@ -1714,6 +1714,7 @@ def self_delegate(
 
 
 def self_undelegate(context, node_id, tokens, already_scaled=False, confirm_undelegation=True):
+    assert node_id is not None
     node = get_node_details(node=node_id)
 
     if not already_scaled:
@@ -1723,7 +1724,7 @@ def self_undelegate(context, node_id, tokens, already_scaled=False, confirm_unde
     node_pk = node["pubKey"]
     node_wallet_id = utils.inverse_trader_lookup(context, node_pk)
     assert node_wallet_id is not None
-    assert node_id is not None
+
     logging.info(f"Node is undelegating {str_tokens} tokens {node_id=} {node_pk=} {node_wallet_id=}")
     start_stake = int(node["stakedByOperator"])
     logging.info(f"Running self-undelegations for {node_id} ({tokens} VEGA token) start_stake {start_stake}")

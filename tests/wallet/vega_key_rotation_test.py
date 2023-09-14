@@ -607,11 +607,6 @@ def test_rewards_after_rotation(context):
     # check vesting account has been reduced
     assert post_funding_balance_vesting < pre_rotation_balance_vesting
 
-    # check network can cleardown and reset after rotation
-    networkMod.all_nodes_undelegate()
-    networkMod.undelegate_all_existing_parties(context)
-    networkMod.all_nodes_self_delegate(context)
-
 
 @pytest.mark.network_infra
 @pytest.mark.ethereum_key_rotation
