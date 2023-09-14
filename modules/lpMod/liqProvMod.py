@@ -348,8 +348,10 @@ class LiquidityProvider:
         for lp_nodes in lps:
             lp = lp_nodes["node"]
             lp_trader = utils.inverse_trader_lookup(self._context, lp["partyId"])
-            self.LiqProvisionCancellation(self._context, lp_trader, marketId=self.market_id)
-            # cancel LPs orders
+            # cancel LP
+            liq_prov = LiquidityProvider(market_id=self.market_id, sla_provider=lp_trader)
+            liq_prov.cancel_provision()
+            # cancel LP orders
             ordersMod.cancel_traders_orders(settings.context, [lp_trader])
         return
 
