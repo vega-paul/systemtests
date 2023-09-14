@@ -5,6 +5,7 @@ import time
 import pytest
 
 import grpc
+from modules.acctsMod import accountsMod
 import settings
 from modules.assetsMod import astsMod
 from modules.networkMod import networkMod
@@ -1321,3 +1322,108 @@ def test_can_transfer_from_parent_to_child_insurance_pool(context, proposer, ass
     post_destination_balance = _transfer.get_destination_account_balance()
     assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
     assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+
+
+@pytest.mark.network_history
+@pytest.mark.liquidity_provider
+@pytest.mark.full
+@pytest.mark.parametrize(
+    "test_market1, test_market2, all_traders",
+    [
+        ("market_future", "new_market_future", "traders"),
+    ],
+)
+def test_lp_fee_account_in_net_history(
+    test_market1, test_market2, all_traders, request, proposer, clean_up_restored_datanodes
+):
+    """
+    A datanode restored from network history will contain
+    each market's aggregate LP fee accounts which were created
+    prior to the restore and these can be retrieved via APIs
+    on the new datanode. (0044-LIME-036)
+    """
+    _market1 = request.getfixturevalue(test_market1)
+    _market2 = request.getfixturevalue(test_market2)
+    _traders = request.getfixturevalue(all_traders)
+
+    lp_trader = _traders[0]
+    trader1 = _traders[1]
+    trader2 = _traders[2]
+    logging.info(f"{lp_trader=} {trader1=} {trader2=}")
+    asset_m1 = _market1.proposal.assetId
+    asset_m2 = _market2.proposal.assetId
+
+    lp_m1 = LiquidityProvider(_market1.id, asset_id=asset_m1, sla_provider=lp_trader)
+    lp_m1.submit_sla()
+    lp_m2 = LiquidityProvider(_market2.id, asset_id=asset_m2, sla_provider=lp_trader)
+    lp_m2.submit_sla()
+
+    # Need a longer epoch length to ensure the
+    # ACCOUNT_TYPE_LP_LIQUIDITY_FEES is not distributed before the new dn has caught up
+    context = settings.get_context()
+    utils.reset_epoch(context, "5m")
+    governMod.param_change(
+        context,
+        proposer=proposer,
+        voter=proposer,
+        keyChange="market.liquidity.providersFeeCalculationTimeStep",
+        valChange="1s",
+    )
+    start_epoch = networkMod.getEpochData().epoch.seq
+    logging.info(f"start_epoch {start_epoch=}")
+
+    # market1 cross orders to generate lp fees
+    cross_orders_profile_dict = [
+        {"market": _market1.id, "size": 1, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
+        {"market": _market1.id, "size": 1, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
+    ]
+
+    market1_cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_profile_dict)
+    for order in market1_cross_orders_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
+
+    # market2 cross orders to generate lp fees
+    cross_orders_profile_dict = [
+        {"market": _market2.id, "size": 2, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
+        {"market": _market2.id, "size": 2, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
+    ]
+
+    market2_cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_profile_dict)
+    for order in market2_cross_orders_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
+
+    # get account balances before restore
+    # Pre test condition to have a balance > 0
+    market1_agg_lp_fees_acct_balance = accountsMod.wait_for_balances_greater(
+        [lp_trader], [0], type="Aggregate_LPFees", asset=asset_m1, market=_market1.id
+    )
+
+    # get account balances before restore
+    # Pre test condition to have a balance > 0
+    market2_agg_lp_fees_acct_balance = accountsMod.wait_for_balances_greater(
+        [lp_trader], [0], type="Aggregate_LPFees", asset=asset_m2, market=_market2.id
+    )
+
+    # Then wait for a new snapshot to be created
+    utils.wait_for_new_snapshot()
+
+    # Then create a new datanode from latest network history
+    datanode = networkMod.add_datanode(
+        context=context,
+        datanode_start_block="FROM_LATEST",
+        core_node_start_block="FROM_OLD_SNAPSHOT",
+        enable_rate_limiting=False,
+    )
+
+    with datanode:
+        market1_new_dn_agg_lp_fees_acct_balance = accountsMod.get_balances(
+            [lp_trader], "Aggregate_LPFees", asset=asset_m1, market=_market1.id
+        )
+        market2_new_dn_agg_lp_fees_acct_balance = accountsMod.get_balances(
+            [lp_trader], "Aggregate_LPFees", asset=asset_m2, market=_market2.id
+        )
+
+    current_epoch = networkMod.getEpochData().epoch.seq
+    assert start_epoch == current_epoch, "precondition for test, must be in one epoch"
+    assert market1_agg_lp_fees_acct_balance[0] == market1_new_dn_agg_lp_fees_acct_balance[0]
+    assert market2_agg_lp_fees_acct_balance[0] == market2_new_dn_agg_lp_fees_acct_balance[0]
