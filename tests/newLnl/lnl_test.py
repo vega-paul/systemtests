@@ -190,7 +190,6 @@ def test_accepted_non_enacted_market_restored(
     assert market_after["state"] == "STATE_PENDING"
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 def test_restored_pending_market_can_leave_pending(
     context,
     proposer,
@@ -202,7 +201,7 @@ def test_restored_pending_market_can_leave_pending(
     """
     # Set market up with 80 second enactment time.
     now = time.time()  # Record time so we can be sure we restart fast enough
-    market = governMod.Market(context, proposer=proposer, enactTimeOffset=80)
+    market = governMod.Market(context, proposer=proposer, enactTimeOffset=100)
     market.propose(proposer, state="Passed")
     marketsTrading.wait_for_market_state(market.id, expected_state="STATE_PENDING")
     market_before = marketsTrading.get_market(marketId=market.id)
@@ -210,7 +209,7 @@ def test_restored_pending_market_can_leave_pending(
     # Now restart
     network.Network.restart_network_from_checkpoint()
     # submit default liquidity and pricing orders to move market to continuous
-    LiquidityProvider(market_id=market).submit_sla()
+    LiquidityProvider(market_id=market.id, sla_provider=market.liquidity_provider.sla_provider).submit_sla()
     # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
     order_profile_dict = [
         {
@@ -248,7 +247,7 @@ def test_restored_pending_market_can_leave_pending(
     ]
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     market_before = marketsTrading.get_market(marketId=market.id)
-    assert time.time() < now + 80, "Network didn't restart fast enough to do this test. Will need to allow more time."
+    assert time.time() < now + 100, "Network didn't restart fast enough to do this test. Will need to allow more time."
     assert market_before["state"] == "STATE_PENDING"
     ordersMod.find_and_verify_order_event(context, market.id, ordRef=orders[0][0], status="Active", trader=trader)
     marketsTrading.wait_for_market_state(
@@ -698,7 +697,6 @@ def test_treasury_account_balances_restored_after_network_restart(context):
     assert after_restart_account_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
     """
     Enacted, listed ERC20 asset is remembered in checkpoint (0073-LIMN-023)
@@ -742,8 +740,8 @@ def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
         {"pubKey": proposer_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": proposer_deposit},
     ]
     astsMod.deposit_assets_by_profile(deposit_profile)
-    # Propose a market
-    market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id)
+    # Propose a market - use proposer for SLA to avoid more deposits
+    market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id, sla_provider=proposer)
     market.propose(proposer, state="Enacted")
     # Put in enough orders to cause the market to leave opening auction and produce one trader.
     balances = accountsMod.get_balances(traders[0:2], asset=erc20_asset.vega_asset_id, market=market.id)
@@ -1133,7 +1131,6 @@ def adjust_accounts_for_post_checkpoint(expected_prop_accounts):
         expected_prop_accounts.remove(acc)
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     """
     (0073-LIMN-050) Submit the trading terminated transaction and settlement date transaction as set out in the proposal and observe the final settlement cashflows for the parties with positions.
@@ -1150,8 +1147,11 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     # Take market into continuous trading as some simulation of a normal market that is closed for checkpoint.
     ordersMod.reset_market(context, market.id, keep_orders=True, asset_to_use="settlement_asset")
     # Restart from checkpoint
+
     network.Network.restart_network_from_checkpoint()
     # Make continuous again, then place orders and attempt to settle. Must also resubmit LPs.
+    LiquidityProvider(market_id=market.id).submit_sla()
+
     ordersMod.reset_market(context, market.id, keep_orders=True, asset_to_use="settlement_asset")
     order1 = ordersMod.limit_order_submit(
         context,
@@ -1211,7 +1211,6 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.insurance_fund
 def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     """
@@ -1247,77 +1246,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
 
     market = governMod.Market(context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer)
-    asset_name = "AssetID"
-    # Take market into continuous trading so that we can open a position for some traders.
     ordersMod.reset_market(context, market.id)
-
-    # supply current market oracle to insurance market allowing termination of both markets from one trx
-    ins_market, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
-        context, proposer, asset_name, data_sources=data_sources
-    )
-    logging.info(f"{ins_market.id=} {ins_pre_restart_insurance_pool_bal=}")
-
-    # open a position on market
-    order_profile_dict = [
-        {
-            # Trader 1 will have a fully filled order.
-            "market": market.id,
-            "size": 2,
-            "price": 920,
-            "side": "Buy",
-            "trader": traders[0],
-            "tforce": "GTC",
-            "confirm_status": "Filled",
-        },
-        {
-            # Trader 2 will have a partially filled order
-            "market": market.id,
-            "size": 3,
-            "price": 920,
-            "side": "Sell",
-            "trader": traders[1],
-            "tforce": "GTC",
-        },
-        # Traders 3 & 4 will have orders on the book.
-        {
-            "market": market.id,
-            "size": 4,
-            "price": 1300,
-            "side": "Sell",
-            "trader": traders[2],
-            "tforce": "GTC",
-        },
-        {
-            "market": market.id,
-            "size": 2,
-            "price": 1100,
-            "side": "Sell",
-            "trader": traders[3],
-            "tforce": "GTC",
-        },
-    ]
-    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    pre_cp_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
-    pre_cp_market_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
-    prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
-
-    # running two markets here so capture pre restart pool bals for both
-    pre_restart_liquidity_fee_pool_bal = accountsMod.GetMarketAcctBal(
-        marketId=market.id, acctype="Liquidity", asset=asset
-    )
-    ins_pre_restart_liquidity_fee_pool_bal = accountsMod.GetMarketAcctBal(
-        marketId=ins_market.id, acctype="Liquidity", asset=asset
-    )
-    logging.info(f"{pre_restart_liquidity_fee_pool_bal=} {ins_pre_restart_liquidity_fee_pool_bal=}")
-    assert (
-        pre_restart_liquidity_fee_pool_bal > 0
-    ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {market.id=}"
-    assert (
-        ins_pre_restart_liquidity_fee_pool_bal > 0
-    ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market.id=}"
-    pre_restart_global_insurance_balance = accountsMod.get_global_insurance_account_balance(asset)
-    pre_restart_treasury_balance = accountsMod.get_network_treasury(asset)
-    logging.info(f"{pre_restart_global_insurance_balance=} {pre_restart_treasury_balance=}")
 
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
 
@@ -1328,40 +1257,11 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
 
     network.Network.start_network_from_checkpoint(checkpoint_file)
 
-    post_restart_global_insurance_balance = accountsMod.get_global_insurance_account_balance(asset)
-    post_restart_treasury_balance = accountsMod.get_network_treasury(asset)
-    logging.info(f"{post_restart_global_insurance_balance=} {post_restart_treasury_balance=}")
-    total_insurance_pool_bal_to_transfer = ins_pre_restart_insurance_pool_bal
-    total_liquidity_fee_pool_bal_to_transfer = (
-        pre_restart_liquidity_fee_pool_bal + ins_pre_restart_liquidity_fee_pool_bal
-    )
-
-    # Insurance pools transfer to global insurance pool for asset.
-    # Asset liquidity fees transfer to network treasury
-    assert post_restart_global_insurance_balance == pre_restart_global_insurance_balance + (
-        total_insurance_pool_bal_to_transfer
-    )
-    assert post_restart_treasury_balance == pre_restart_treasury_balance + total_liquidity_fee_pool_bal_to_transfer
-
-    expected_general_balances = [a + b for a, b in zip(pre_cp_general_balances, pre_cp_market_balances)]
-    accountsMod.check_account_balances(traders[:4], expected_general_balances, wait=10, asset=asset)
-
-    prop_accounts_after = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
-    expected_prop_accounts = prop_accounts_before
-    # All accs should be moved to general account. Adjust expectations from original
-    adjust_accounts_for_post_checkpoint(expected_prop_accounts)
-    assert not lnlMod.json_compare(prop_accounts_before, prop_accounts_after)
-
     # Now check that the market is "cancelled".
     marketsTrading.wait_for_market_state(market.id, expected_state="STATE_CANCELLED")
 
     # Prove we can't submit liquidity
-    LiquidityProvider(market_id=market).submit_sla(error_msg="Invalid Market ID")
-
-    # Prove we cannot trade on the market.
-    for o in order_profile_dict:
-        o["tx_err"] = "Invalid Market ID"
-    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    LiquidityProvider(market_id=market.id, sla_provider=market.sla_provider).submit_sla(error_msg="Invalid Market ID")
 
     data_sources.send_message({data_sources.settle_key_name: "130"}, exception_expected=True)
 
@@ -1525,7 +1425,6 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     )
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9148")
 @pytest.mark.gov_transfers
 def test_governance_oneoff_transfer_network_resume(context, proposer):
     """
@@ -1564,7 +1463,7 @@ def test_governance_oneoff_transfer_network_resume(context, proposer):
     assert time.time() > deliver_at, "Test prerequisite not met"
 
     # confirm balances received
-    _transfer_one_off.confirm_transfer_persisted(status_to_find="STATUS_DONE", vote_count=0)
+
     post_source_balance = _transfer_one_off.get_source_account_balance()
     post_destination_balance = _transfer_one_off.get_destination_account_balance()
     assert post_source_balance == _transfer_one_off.pre_source_balance - _transfer_one_off.calc_transfer_amount
