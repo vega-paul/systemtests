@@ -1,4 +1,6 @@
+from modules.govMod import governMod
 from modules.orderMod import ordersMod
+from modules.utils import utils
 import settings
 import logging
 
@@ -173,6 +175,27 @@ def test_not_active_liquidity_providers_api(test_market, all_traders, request):
 
     graphql_response = lp1.gql_get_market_fee_share()
     assert len(graphql_response["liquidityProviders"]["edges"]) == 2
+
+
+@pytest.mark.liquidity
+@pytest.mark.full
+def test_liquidity_provisions_for_party_api(market, proposer):
+    """
+    0044-LIME-087
+    When a LP commits liquidity on market 1, on market 2 this LP has no liquidity commitment
+    when I request for all LP provisions through ListLiquidityProvisions api for this party,
+    then only LP provisions for market 1 is returned.
+    """
+    # market1 = market
+    # market2 = market_proposal
+    market_proposal = governMod.Market(settings.get_context(), proposer)
+    market_proposal.propose(proposer)
+    lp: LiquidityProvider = market_proposal.liquidity_provider
+    all_markets_for_lp = lp.get_lps_by_trader()
+    assert len(all_markets_for_lp) == 1
+    assert all_markets_for_lp[0]["node"]["marketId"] == market_proposal.id
+    assert all_markets_for_lp[0]["node"]["status"] == "STATUS_ACTIVE"
+    assert all_markets_for_lp[0]["node"]["partyId"] == settings.get_context()["pubkeys"][lp.sla_provider]
 
 
 def check_response_lp_market_fee_share_param(market_lp_response, market_id1, lp1_party):

@@ -10,3 +10,4 @@ class LPOrdersFilter(Enum):
     MARKET = 0
     TRADER_AND_MARKET = 1
     REFERENCE_AND_MARKET = 2
+    TRADER = 3
