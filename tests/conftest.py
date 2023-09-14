@@ -14,6 +14,7 @@ from modules.vegacapsule import network
 from modules.vegacapsule.network import Network, NodeDropper
 from settings import *
 from modules.govMod import governMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 
 
 # def pytest_runtest_setup(item):
@@ -660,4 +661,5 @@ def reset_stake_delegations(context):
     networkMod.undelegate_all_existing_parties(context)
     networkMod.all_nodes_undelegate()
     networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context)
     governMod.param_change(settings.context, keyChange="spam.protection.max.delegations", valChange=3)

@@ -296,8 +296,13 @@
 - [2450](https://github.com/vegaprotocol/system-tests/pull/2450) - Add more ethereum oracle tests: `0082-ETHD-023`
 - [2449](https://github.com/vegaprotocol/system-tests/pull/2449) - Ethereum oracle chain events test `0082-ETHD-019`
 - [2440](https://github.com/vegaprotocol/system-tests/pull/2440) - Single oracle class handling all combinations using `DataSource` class for building the specifications
+- [2325](https://github.com/vegaprotocol/system-tests/issues/2325) - Support for SLA default market
+- [210](https://github.com/vegaprotocol/OctoberACs/issues/210) - Amend market to use `DataSource` from a different market
+- [211](https://github.com/vegaprotocol/OctoberACs/issues/211) - Amend market to use `DataSource` of different type
+- [2462](https://github.com/vegaprotocol/system-tests/pull/2462) - SLA futures tests refactor on liquidity provisions and liquidity fee
 - [2461](https://github.com/vegaprotocol/system-tests/pull/2461) - Single oracle class handling all combinations using `DataSource` class for building the specifications
 - [2477](https://github.com/vegaprotocol/system-tests/pull/2477) - Ethereum oracle test for `0082-ETHD-022`
+- [2493](https://github.com/vegaprotocol/system-tests/pull/2493) - Ethereum oracle test for `0082-ETHD-024`
 - [2493](https://github.com/vegaprotocol/system-tests/pull/2493) - Ethereum oracle test for `0082-ETHD-024`
 - [2540](https://github.com/vegaprotocol/system-tests/pull/2540) - Ethereum oracle test for market governance `0028-GOVE-152` and `0028-GOVE-153`
 - [2325](https://github.com/vegaprotocol/system-tests/issues/2325) - Support for SLA default market
@@ -323,3 +328,4 @@
 - [149](https://github.com/vegaprotocol/OctoberACs/issues/149) - refactor and rename existing test `0026-AUCT-018`
 - [151](https://github.com/vegaprotocol/OctoberACs/issues/151) - add test for `0026-AUCT-020`
 - [2662](https://github.com/vegaprotocol/system-tests/pull/2662) - Add tests for perpetual markets - `0001-MKTF-011 0001-MKTF-012`
+- [2606](https://github.com/vegaprotocol/system-tests/issues/2606) - add wait for balance for `0044-LIME-033`
