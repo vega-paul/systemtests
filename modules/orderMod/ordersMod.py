@@ -2016,6 +2016,7 @@ def reset_market(
         cancel_traders_orders(context, context.get("auction_volume_traders", []))
         if not keep_orders and "OPENING" not in current_state:
             cancel_all_market_orders(context, market)
+        LiquidityProvider(market_id=market).submit_sla()
         submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use, skip_wait_for_trade=keep_orders)
 
         marketsTrading.wait_for_market_data_update(
