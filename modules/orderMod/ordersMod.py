@@ -1962,9 +1962,9 @@ def reset_market(
     logging.info(f"Current market data {current_state=} {market_state=} {target_stake=} {supplied_stake=} {lp_fee=}")
 
     # top-up if required
-
+    lp = LiquidityProvider(market_id=market)
     if top_up_lp:
-        LiquidityProvider(market_id=market).top_up_provider()
+        lp.top_up_provider()
 
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
@@ -2016,7 +2016,7 @@ def reset_market(
         cancel_traders_orders(context, context.get("auction_volume_traders", []))
         if not keep_orders and "OPENING" not in current_state:
             cancel_all_market_orders(context, market)
-        LiquidityProvider(market_id=market).submit_sla()
+        lp.submit_sla(use_previous_lp=True)
         submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use, skip_wait_for_trade=keep_orders)
 
         marketsTrading.wait_for_market_data_update(
