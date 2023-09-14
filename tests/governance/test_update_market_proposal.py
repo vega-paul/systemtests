@@ -133,8 +133,7 @@ def test_upd_mkt_oracle(context):
         data_sources=data_sources,
     )
     _market.propose(proposer)
-    market_details = marketsTrading.get_market(marketId=_market.id)
-    assetId = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+    assetId = marketsTrading.get_product(_market.id)["settlementAsset"]
 
     check_account_balances(traders, starting_balances, [0, 0], wait=5, asset=assetId)  # commitment removed from balance
     ordersMod.reset_market(context, _market.id)
