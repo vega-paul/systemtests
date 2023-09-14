@@ -249,6 +249,19 @@ def test_market_cancelled(
         expbal=astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=50000000),
     )
 
+    accountsMod.WaitUpdatePartyAccountBal(
+        context,
+        party=ruser,
+        accType="Bond",
+        assetId=context["AssetID"],
+        expbal=astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=0),
+    )
+
+    # check LPs cancelled
+
+    lps = liq_prov.get_lps_by_market()
+    assert len(lps) == 0, f"LPs still exist in market after termination"
+
 
 @pytest.mark.full
 @pytest.mark.market_lifecycle

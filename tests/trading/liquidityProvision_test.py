@@ -52,15 +52,17 @@ def test_party_cancels_commitments_in_open_auction(proposer):
     liquidity_provision3.new_provision(error_msg="liquidity provision already exists")
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9363")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_max_fee_factor(traders):
     """
     Change of market.liquidity.maximumLiquidityFeeFactorLevel will change the maximum liquidity fee factor.
-    Any new submission or amendments must respect the new maximum (those that don't get rejected). (0044-LIME-006)
-    """
+     Any LP orders that have already been submitted are unaffected but any new submission or amendments must respect
+      the new maximum (those that don't get rejected). (0044-LIME-006)
 
+    Test that amendments are not effected until new epoch starts
+    """
+    utils.reset_epoch(settings.context, "30s")
     ruser = marketsTrading.traders(
         settings.context, new_trader_set=True, trader_type="test_max_fee_factor", deposit_amount=400000
     )[0]
@@ -86,8 +88,7 @@ def test_max_fee_factor(traders):
         settings.context, keyChange="market.liquidity.maximumLiquidityFeeFactorLevel", valChange="0.9"
     )
     liq_prov.amend_provision(fee=0.91, error_msg="invalid liquidity provision fee")
-    liq_prov.amend_provision(fee=0.2, commit_amount=min_lp_commitment(liq_prov.asset_id))
-
+    liq_prov.amend_provision(fee=0.2, commit_amount=settings.sla_default_commitment + 1, already_scaled=False)
     # fill the old order and check the liquidity fee uses the amended max
 
     oref2, oid2 = ordersMod.limit_order_submit(
@@ -104,13 +105,31 @@ def test_max_fee_factor(traders):
     trade = marketsTrading.wait_for_trade(market, oid1, oid2, return_trade=True)
     assert int(trade["buyerFee"]["liquidityFee"]) == 100000000000000000000
 
+    utils.pause_until_new_epoch()  # when the commit/fee amendment takes affect
+
+    oref1, oid1 = ordersMod.limit_order_submit(
+        settings.context, market=market, size=1, price=1000, side="Sell", trader=ruser, tforce="GTC"
+    )
+    oref2, oid2 = ordersMod.limit_order_submit(
+        settings.context,
+        market=market,
+        size=1,
+        price=1000,
+        side="Buy",
+        trader=traders[1],
+        tforce="GTC",
+        confirm_status="Filled",
+    )
+
+    trade = marketsTrading.wait_for_trade(market, oid1, oid2, return_trade=True)
+    assert int(trade["buyerFee"]["liquidityFee"]) == 200000000000000000000
+
     # check this max impacts new submissions and they are rejected if exceeding
 
     liq_prov = LiquidityProvider(
         market_id=market,
-        sla_provider=ruser,
         commit_amount=100_000,
-        fee="0.4",
+        fee="0.99",
     )
     # new liquidity provision and confirm active
     liq_prov.new_provision(error_msg="invalid liquidity provision fee")
@@ -233,10 +252,10 @@ def test_GFA_orders_SLA(context, proposer, traders):
     _market.submit_sla(submit_orders=False)
 
     pre_GFA_liq_provider_bond_bal = accountsMod.GetPartyAccountBal(
-        context, trader=_market.default_market_lp.sla_provider, accType="Bond", asset=assetId
+        context, trader=_market.liquidity_provider.sla_provider, accType="Bond", asset=assetId
     )
 
-    size = _market.default_market_lp.raw_commit_amount
+    size = _market.liquidity_provider.raw_commit_amount
     # LP places GFA orders in book in opening auction at size full commitment to meet SLA
     ordersMod.limit_order_submit(
         settings.context,
@@ -244,7 +263,7 @@ def test_GFA_orders_SLA(context, proposer, traders):
         size=size,
         price=1,
         side="Sell",
-        trader=_market.default_market_lp.sla_provider,
+        trader=_market.liquidity_provider.sla_provider,
         tforce="GFA",
         already_scaled=False,
     )
@@ -266,7 +285,7 @@ def test_GFA_orders_SLA(context, proposer, traders):
         size=size,
         price=1,
         side="Buy",
-        trader=_market.default_market_lp.sla_provider,
+        trader=_market.liquidity_provider.sla_provider,
         tforce="GFA",
         already_scaled=False,
     )
@@ -310,6 +329,6 @@ def test_GFA_orders_SLA(context, proposer, traders):
     # did we meet SLA?
     # is the BOND account slashed?
     continuous_liq_provider_bond_bal = accountsMod.GetPartyAccountBal(
-        context, trader=_market.default_market_lp.sla_provider, accType="Bond", asset=assetId
+        context, trader=_market.liquidity_provider.sla_provider, accType="Bond", asset=assetId
     )
     assert continuous_liq_provider_bond_bal == pre_GFA_liq_provider_bond_bal

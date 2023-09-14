@@ -9,7 +9,6 @@ import subprocess
 import time
 
 import pytest
-from modules.marketMod.marketMod import FuturesMarket
 
 import settings
 from modules.acctsMod import accountsMod
@@ -2409,23 +2408,25 @@ def test_successor_markets_protocol_upgrade(context, proposer, new_node_generato
 
 @pytest.mark.liquidity_provider
 @pytest.mark.network_infra
-def test_liquidity_providers_accounts_during_protocol_upgrade(context):
+@pytest.mark.parametrize(
+    "test_market, all_traders",
+    [
+        ("market_future", "traders"),
+    ],
+)
+def test_liquidity_providers_accounts_during_protocol_upgrade(test_market, all_traders, request):
     """
     After a protocol upgrade each market's aggregate LP fee accounts and their balances are retained (0044-LIME-033)
     """
-    _proposal = governMod.market(context, create_new=True, return_proposal_object=True)
-    _market = FuturesMarket(_proposal)
-    traders = marketsTrading.traders(context, count=3, new_trader_set=True)
+    _market = request.getfixturevalue(test_market)
+    traders = request.getfixturevalue(all_traders)
 
-    lp1_trader = traders[0]
+    lp1_trader = settings.context[settings.sla_party][0]
     trader1 = traders[1]
     trader2 = traders[2]
     logging.info(f"{lp1_trader=} {trader1=} {trader2=}")
 
     asset = _market.proposal.assetId
-    lp = LiquidityProvider(market_id=_market.id, asset_id=asset, sla_provider=lp1_trader, commit_amount=200)
-    lp.submit_sla()
-    lp.wait_for_lp_state()
 
     market_id = _market.id
     logging.info(f"market is: {market_id=}")
@@ -2440,17 +2441,18 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(context):
 
     # create trades to generate fee
     cross_orders_dict = [
-        {"market": _market.id, "size": 1, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
-        {"market": _market.id, "size": 1, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
     ]
     cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_dict)
     for order in cross_orders_submitted:
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
     # get account balances before PUP
-    pre_pup_lp1_fees_paid_acct_balances = accountsMod.wait_for_balances_greater(
-        [lp1_trader], [0], type="Aggregate_LPFees", asset=asset, market=_market.id
+    pre_pup_lp1_fees_paid_acct_balances = accountsMod.get_balances(
+        [lp1_trader], "Aggregate_LPFees", asset=asset, market=market_id
     )
+    assert pre_pup_lp1_fees_paid_acct_balances[0] > 0
 
     # Ask VC to prep the directories for upgrade
     tag = FUTURE_VERSION_TAG
@@ -2477,7 +2479,7 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(context):
 
     # get account balances after PUP
     post_pup_lp1_fees_paid_acct_balances = accountsMod.get_balances(
-        [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market.id
+        [lp1_trader], "Aggregate_LPFees", asset=asset, market=market_id
     )
     current_epoch = networkMod.getEpochData().epoch.seq
     assert start_epoch == current_epoch
