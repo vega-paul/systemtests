@@ -330,4 +330,4 @@
 - [2662](https://github.com/vegaprotocol/system-tests/pull/2662) - Add tests for perpetual markets - `0001-MKTF-011 0001-MKTF-012`
 - [2606](https://github.com/vegaprotocol/system-tests/issues/2606) - add wait for balance for `0044-LIME-033`
 - [2506](https://github.com/vegaprotocol/system-tests/pull/2506) - add test for `0044-LIME-036`
-- [2694](https://github.com/vegaprotocol/system-tests/pull/2694) - Add test for perpetual markets - `0053-PERP-021`
+- [2694](https://github.com/vegaprotocol/system-tests/pull/2694) - Add tests for perpetual markets - `0053-PERP-021 0053-PERP-022`
