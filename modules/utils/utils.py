@@ -1934,16 +1934,16 @@ class BatchNPProposals:
         ]
 
     def submit(self):
-        proposer_params = []
+        if len(self.param_set) > 0:
+            proposer_params = []
 
-        max_proposers = len(self.batch_proposers)
-        proposer_seq = 0
-        for param_dict in self.param_set:
-            if proposer_seq == max_proposers:
-                proposer_seq = 0
-            param_dict["proposer"] = self.batch_proposers[proposer_seq]
-            proposer_seq += 1
-            proposer_params.append(param_dict)
+            max_proposers = len(self.batch_proposers)
+            proposer_seq = 0
+            for param_dict in self.param_set:
+                if proposer_seq == max_proposers:
+                    proposer_seq = 0
+                param_dict["proposer"] = self.batch_proposers[proposer_seq]
+                proposer_seq += 1
+                proposer_params.append(param_dict)
 
-        pool_results = submit_to_pool(self.context, governMod.just_propose_param, profile_dict=proposer_params)
-        self.results = pool_results
+            self.results = submit_to_pool(self.context, governMod.just_propose_param, profile_dict=proposer_params)
