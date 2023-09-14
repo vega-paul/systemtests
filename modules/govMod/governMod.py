@@ -3050,6 +3050,8 @@ def minimum_proposer_stake(type="NetworkParam"):
         rp = Decimal(get_context()[network_params]["governance.proposal.updateMarket.minProposerBalance"])
     if type == "Asset":
         rp = Decimal(get_context()[network_params]["governance.proposal.asset.minProposerBalance"])
+    if type == "CreateReferralCode":
+        rp = Decimal(get_context()[network_params]["referralProgram.minStakedVegaTokens"])
     return int(rp)
 
 
