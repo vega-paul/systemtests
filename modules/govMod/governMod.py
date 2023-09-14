@@ -829,12 +829,17 @@ class UpdateMarket(Proposal):
         # if updated data_sources object supplied then propose using contained specs
         # else create default specs as per Market proposal
         if data_sources is None:
-            public_key = context["pubkeys"][proposer]
-            data_sources = oracleMod.DataSource()
-            data_sources.external_term_spec(public_key=public_key)
-            data_sources.external_settle_spec(
-                public_key=public_key, settlement_number_decimal_places=self.curr_market_details["decimalPlaces"]
-            )
+            if product == "Perpetual":
+                data_sources = oracleMod.DataSource().default_perpetual()
+            elif product == "Future":
+                public_key = context["pubkeys"][proposer]
+                data_sources = oracleMod.DataSource()
+                data_sources.external_term_spec(public_key=public_key)
+                data_sources.external_settle_spec(
+                    public_key=public_key, settlement_number_decimal_places=self.curr_market_details["decimalPlaces"]
+                )
+            else:
+                assert False, f"unexpected product: {product}"
 
         self.term_spec = data_sources.term_spec
         self.term_spec_key_name = data_sources.term_key_name
@@ -3191,7 +3196,11 @@ def market(
             data_sources=data_sources,
             sla_submit=submit_lp,
         )
-        _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
+        _market.propose(
+            proposer=proposer,
+            state=state,
+            proposal_exception_expected=proposal_exception_expected,
+        )
         assert (
             _market.success is True
         ), f"Market proposal fails to reach state required {state} - check logs for event found"

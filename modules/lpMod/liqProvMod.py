@@ -685,7 +685,7 @@ class LiquidityProvider:
     ):
         bshp = self.LiqProOrderShapes(buyshape, market=marketId)
         sshp = self.LiqProOrderShapes(sellshape, market=marketId)
-        asset = marketsTrading.get_product(marketId)["settlementAsset"]["settlementAsset"]
+        asset = marketsTrading.get_product(marketId)["settlementAsset"]
         commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
         return self.LiqProvisionAmendment(
             context,
