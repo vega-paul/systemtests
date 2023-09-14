@@ -3065,7 +3065,7 @@ def token_threshold(type="NetworkParam"):
     return int(threshold)
 
 
-def param_change(context, keyChange, valChange, proposer=None, voter=None, reset_param=True, **kwargs):
+def param_change(context, keyChange, valChange, proposer=None, voter=None, reset_param=True, confirm=True, **kwargs):
     if proposer is None:
         logging.info(f"No proposer supplied for param_change? so will have to generate stakeholders....")
         networkMod.stakeholders(context)
@@ -3076,7 +3076,8 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, reset
     proposal = NetworkParam(context, keyChange=keyChange, valChange=str(valChange), **kwargs)
     proposal.reset_param = reset_param
     proposal.propose(proposer, voter_profile=voter_profile, state="Enacted")
-    check_network_param(keyChange, valChange, wait=30)
+    if confirm:
+        check_network_param(keyChange, valChange, wait=30)
     return proposal
 
 
@@ -3097,6 +3098,27 @@ def just_propose_state(market_id, proposer, update_type, settle_price, **kwargs)
     _proposal_state = UpdateMarketStateProposal(market_id, update_type=update_type, settle_price=settle_price, **kwargs)
     _proposal_state.propose(proposer, **kwargs)
     return _proposal_state.event
+
+
+def just_propose_param(
+    context,
+    keyChange,
+    valChange,
+    proposer,
+    state,
+    proposal_exception_expected=False,
+    closeTimeOffset=PROPOSAL_BASE_TIME,
+    enactTimeOffset=PROPOSAL_BASE_TIME,
+):
+    _proposal = NetworkParam(
+        context,
+        keyChange=keyChange,
+        valChange=valChange,
+        closeTimeOffset=closeTimeOffset,
+        enactTimeOffset=enactTimeOffset,
+    )
+    _proposal.propose(proposer, state=state, proposal_exception_expected=proposal_exception_expected)
+    return _proposal
 
 
 def get_proposals():
