@@ -793,7 +793,7 @@ def test_update_during_voting(context, proposer):
 
 @pytest.mark.updatemarket
 @pytest.mark.full
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9345")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9345")
 def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders):
     """
     0044-LIME-089
@@ -807,21 +807,15 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
     If the LP has fraction_of_time_on_book = 0.3 at the end of the next epoch at the end of the next epoch,
     the LP will have their bond slashed.
     """
-    # propose a market with a valid proposer
-    governMod.param_change(
-        context,
-        proposer=proposer,
-        voter=proposer,
-        keyChange="market.liquidity.sla.nonPerformanceBondPenaltySlope",
-        valChange="0.7",
+    batch = utils.BatchNPProposals()
+    batch.add_param(
+        "market.liquidity.sla.nonPerformanceBondPenaltyMax", "0.6", state="Enacted", proposal_exception_expected=False
     )
-    governMod.param_change(
-        context,
-        proposer=proposer,
-        voter=proposer,
-        keyChange="market.liquidity.sla.nonPerformanceBondPenaltyMax",
-        valChange="0.6",
+    batch.add_param(
+        "market.liquidity.sla.nonPerformanceBondPenaltySlope", "0.7", state="Enacted", proposal_exception_expected=False
     )
+    batch.create_proposers(2)
+    batch.submit()
 
     # 20s makes it easier to arrange test
     utils.reset_epoch(context=context, epoch_len="20s")
