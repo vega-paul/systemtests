@@ -191,6 +191,30 @@ def test_boundary_sla_competition_factor(proposer):
     propose_valid_market(proposer, sla_competition_factor="1")
 
 
+@pytest.mark.updatemarket
+@pytest.mark.full
+def test_boundary_update_sla_competition_factor(proposer):
+    """
+    0044-LIME-085
+    Boundary values are respected for the market parameters
+        market.liquidity.slaCompetitionFactor valid values: >=0, <=1
+    Updated market parameter
+    """
+    proposal_error = "sla competition factor must be in range [0, 1]"
+    rejection_reason = "PROPOSAL_ERROR_MISSING_SLA_PARAMS"
+    market_proposal = propose_valid_market(proposer)
+
+    update_market_proposal_rejection(
+        proposer, market_proposal.id, proposal_error, rejection_reason, sla_competition_factor="-0.1"
+    )
+    update_market_proposal_rejection(
+        proposer, market_proposal.id, proposal_error, rejection_reason, sla_competition_factor="1.1"
+    )
+
+    propose_valid_update_market(proposer, market_proposal.id, sla_competition_factor="0")
+    propose_valid_update_market(proposer, market_proposal.id, sla_competition_factor="1")
+
+
 @pytest.mark.full
 def test_boundary_epoch_hysteresis(proposer):
     """
@@ -205,3 +229,27 @@ def test_boundary_epoch_hysteresis(proposer):
 
     propose_valid_market(proposer, sla_performance_hysteresis_epochs=1)
     propose_valid_market(proposer, sla_performance_hysteresis_epochs=366)
+
+
+@pytest.mark.updatemarket
+@pytest.mark.full
+def test_boundary_update_epoch_hysteresis(proposer):
+    """
+    0044-LIME-086
+    Boundary values are respected for the market parameters
+        market.liquidity.performanceHysteresisEpochs valid values: >=1, <=366
+    Updated market parameter
+    """
+    proposal_error = "provider performance hysteresis epochs must be positive"
+    rejection_reason = "PROPOSAL_ERROR_MISSING_SLA_PARAMS"
+    market_proposal = propose_valid_market(proposer)
+
+    update_market_proposal_rejection(
+        proposer, market_proposal.id, proposal_error, rejection_reason, sla_performance_hysteresis_epochs=0
+    )
+    update_market_proposal_rejection(
+        proposer, market_proposal.id, proposal_error, rejection_reason, sla_performance_hysteresis_epochs=367
+    )
+
+    propose_valid_update_market(proposer, market_proposal.id, sla_performance_hysteresis_epochs=1)
+    propose_valid_update_market(proposer, market_proposal.id, sla_performance_hysteresis_epochs=366)
