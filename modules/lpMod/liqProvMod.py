@@ -51,6 +51,8 @@ class LiquidityProvider:
         self._context = get_context()
         self._cancel_prov_wallet_response = None
 
+        assert self.market_id is not None and type(self.market_id) == str, f"No market ID supplied"
+
         if asset_id is None:
             self.asset_id = marketsTrading.get_product(self.market_id)["settlementAsset"]
         else:
@@ -66,7 +68,7 @@ class LiquidityProvider:
             self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.raw_commit_amount)
 
         # Keep assert commented until we migrate existing tests to use new SLA
-        # assert self.marketId is not None
+
         # assert self.trader is not None
         # assert self.commit_amount is not None
         # assert self.fee is not None

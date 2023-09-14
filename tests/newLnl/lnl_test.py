@@ -111,7 +111,6 @@ def test_checkpoint_frequency_set_in_net_params(context):
     assert_checkpoint_duration(5)
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 def test_accepted_non_enacted_market_restored(
     context,
     proposer,
@@ -186,7 +185,7 @@ def test_accepted_non_enacted_market_restored(
     assert len(orders_after_checkpoint) == 0
     # Submit the orders again, check the market is still in pending.
     # Also submit liquidity, so that the enactment date is the only thing preventing continuous trading.
-    LiquidityProvider(market_id=market).submit_sla()
+    LiquidityProvider(market_id=market.id).submit_sla()
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     assert market_after["state"] == "STATE_PENDING"
 
@@ -940,7 +939,6 @@ def test_nodes_agree_on_hash():
     assert all_done, f"Did not find expected checkpoints in all nodes. Check logs for details."
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.insurance_fund
 @pytest.mark.parametrize("settled", [True, False])
 def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(context, proposer, asset, traders, settled):
@@ -953,14 +951,17 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     the asset.
     The LP fees that were not distributed have been transferred to the Vega treasury for the asset. (0073-LIMN-032)
     The insurance pool balance has been transferred to the Vega treasury for the asset. (0073-LIMN-033)
-    The LP bond account balance has been transferred to the party's general account for the asset. (0073-LIMN-034)
+
+    Each market's aggregate LP fee accounts must be included in the checkpoint and where the network is restored, the
+    aggregate LP fee account balance will be transferred to the LP's general account. (0044-LIME-034)
+
     (0073-LIMN-040) The market is not restored (it doesn't exist in core i.e. it's not possible to submit orders or LP
     provisions to this market)
     (0073-LIMN-041) If the market exists in the data node it is marked as settled with correct settlement data.
     (0073-LIMN-042) For parties that had margin balance position on the market this is now in their general account for
     the asset.
     The insurance pool balance has been transferred to the Vega treasury for the asset. (0073-LIMN-043)
-    (0073-LIMN-044) The LP bond account balance has been transferred to the party's general account for the asset.
+
     """
     # Work out what the beginning balances are
 
@@ -971,10 +972,16 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
         assetId=asset,
     )
     market.propose(proposer, state="Enacted")
-
-    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="10m")
-
+    utils.reset_epoch(context, "5m")
+    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="5m")
+    print(f"time=>{time.time()}")
     ordersMod.reset_market(context, market.id, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
+
+    sla_provider = market.liquidity_provider.sla_provider
+    pre_restart_lp_accounts = accountsMod.get_accounts_dict(
+        asset_id=market.assetId, party_id=utils.trader_lookup(sla_provider)
+    )
+
     order_profile_dict = [
         {
             # Trader 1 will have a fully filled order.
@@ -1022,7 +1029,6 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     accountsMod.wait_for_balance_not(start_balances[2], traders[2], asset=asset)
     accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
     new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
-    new_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
     asset_name = "AssetID"
     # supply current market oracle to insurance market allowing termination of both markets from one trx
     ins_market, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
@@ -1032,19 +1038,14 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     logging.info(f"{pre_restart_insurance_pool_bal=} {ins_pre_restart_insurance_pool_bal=}")
 
     # running two markets here so capture pre restart pool bals for both
-    pre_restart_liquidity_fee_pool_bal = accountsMod.GetMarketAcctBal(
-        marketId=market.id, acctype="Liquidity", asset=asset
-    )
-    ins_pre_restart_liquidity_fee_pool_bal = accountsMod.GetMarketAcctBal(
-        marketId=ins_market.id, acctype="Liquidity", asset=asset
-    )
-    logging.info(f"{pre_restart_liquidity_fee_pool_bal=} {ins_pre_restart_liquidity_fee_pool_bal=}")
+    lp_fees_to_distribute = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=asset)
+    ins_lp_fees_to_distribute = accountsMod.GetMarketAcctBal(marketId=ins_market.id, acctype="Liquidity", asset=asset)
 
     assert (
-        pre_restart_liquidity_fee_pool_bal > 0
+        lp_fees_to_distribute > 0
     ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {market.id=}"
     assert (
-        ins_pre_restart_liquidity_fee_pool_bal > 0
+        ins_lp_fees_to_distribute > 0
     ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market.id=}"
 
     pre_restart_global_insurance_balance = accountsMod.get_global_insurance_account_balance(asset)
@@ -1064,13 +1065,12 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
         accountsMod.wait_for_balance_not(new_general_balances[3], traders[3], asset=asset)
 
         marketsTrading.wait_for_market_settled(ins_market.id)
-        pre_restart_liquidity_fee_pool_bal = 0
-        ins_pre_restart_liquidity_fee_pool_bal = 0
 
     pre_cp_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     pre_cp_market_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
     prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
 
+    print(f"time=>{time.time()}")
     network.Network.restart_network_from_checkpoint()
 
     expected_general_balances = [a + b for a, b in zip(pre_cp_general_balances, pre_cp_market_balances)]
@@ -1091,9 +1091,25 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     post_restart_treasury_balance = accountsMod.get_network_treasury(asset)
     logging.info(f"{post_restart_global_insurance_balance=} {post_restart_treasury_balance=}")
     total_insurance_pool_bal_to_transfer = pre_restart_insurance_pool_bal + ins_pre_restart_insurance_pool_bal
-    total_liquidity_fee_pool_bal_to_transfer = (
-        pre_restart_liquidity_fee_pool_bal + ins_pre_restart_liquidity_fee_pool_bal
+
+    # check general accounts for LP fee distribution after restart
+
+    sla_provider = market.liquidity_provider.sla_provider
+
+    # SLA general account will get margin and bond back so will match original deposit
+    # SLA general account will also receive the market LP fees as they are sole supplier of liquidity
+
+    lp_general_was = pre_restart_lp_accounts["General"]
+    lp_margin_was = pre_restart_lp_accounts["Margin"]
+    lp_bond_was = pre_restart_lp_accounts["Bond"]
+    post_restart_lp_accounts = accountsMod.get_accounts_dict(
+        asset_id=market.assetId, party_id=utils.trader_lookup(sla_provider)
     )
+
+    lp_general_now = post_restart_lp_accounts["General"]
+
+    assert lp_general_now == lp_general_was + lp_margin_was + lp_bond_was + lp_fees_to_distribute
+
     assert post_restart_global_insurance_balance == pre_restart_global_insurance_balance + (
         total_insurance_pool_bal_to_transfer
     )
@@ -1211,7 +1227,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     """
     # Create internal oracle with timestamp for termination
     # This needs to be far enough away to allow time to place orders, get a new checkpoint, and stop the network
-    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="10m")
+
     time_delta = 230
     trading_stamp = str(int(time.time()) + time_delta)
 

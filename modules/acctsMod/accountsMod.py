@@ -3,6 +3,8 @@ import grpc
 from decimal import Decimal
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToDict
+
+import settings
 from modules.apiMod import apiMod
 from modules import exceptionHandler
 from modules.networkMod import networkMod
@@ -554,3 +556,14 @@ def list_ledger_entries(
     logging.info(f"found: {response}")
     entries = [edge.node for edge in response.ledger_entries.edges]
     return [MessageToDict(e) for e in entries]
+
+
+def get_accounts_dict(party_id, asset_id):
+    accounts = list_accounts(asset_id=asset_id, party_id=party_id)
+
+    accounts_dict = {}
+    for a in accounts:
+        a_json = MessageToDict(a)
+        user_type = [acc[0] for acc in settings.accTypeDict.items() if acc[1]["Name"] == a_json["type"]][0]
+        accounts_dict[user_type] = int(a_json["balance"])
+    return accounts_dict
