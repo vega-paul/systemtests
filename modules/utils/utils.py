@@ -1,6 +1,7 @@
 import inspect
 import sys
 
+
 # Thead pool processes will also need to rewrite their assertions. Main process won't need to do it twice. Thead pool
 # processes will import this file first, since worker_init lives here.
 if "modules.utils.assertion_rewriter" not in sys.modules:
@@ -1924,3 +1925,47 @@ def check_for_slow_block_times(st_block=None):
         logging.exception(
             f"Unable to detect slow block times due to exception. Recording exception in failure message instead"
         )
+
+
+class BatchNPProposals:
+    def __init__(self):
+        self.param_set = []
+        self.context = settings.context
+
+    def add_param(self, key, value, state, proposal_exception_expected=False):
+        self.param_set.append(
+            {
+                "keyChange": key,
+                "valChange": value,
+                "proposer": None,
+                "state": state,
+                "proposal_exception_expected": proposal_exception_expected,
+                "closeTimeOffset": PROPOSAL_BASE_TIME + 1,
+                "enactTimeOffset": PROPOSAL_BASE_TIME + 2,
+            }
+        )
+
+    def set_spam(self):
+        governMod.param_change(settings.context, "spam.protection.max.proposals", str(len(self.param_set)))
+
+    def create_proposers(self, count=10):
+        self.set_spam()
+        stakeholder_profile = ("batch_proposer", count, int(networkMod.token_threshold(type="NetworkParam")))
+        self.batch_proposers = [
+            p[0] for p in networkMod.stakeholders(settings.context, stakeholder_type=stakeholder_profile)
+        ]
+
+    def submit(self):
+        if len(self.param_set) > 0:
+            proposer_params = []
+
+            max_proposers = len(self.batch_proposers)
+            proposer_seq = 0
+            for param_dict in self.param_set:
+                if proposer_seq == max_proposers:
+                    proposer_seq = 0
+                param_dict["proposer"] = self.batch_proposers[proposer_seq]
+                proposer_seq += 1
+                proposer_params.append(param_dict)
+
+            self.results = submit_to_pool(self.context, governMod.just_propose_param, profile_dict=proposer_params)
