@@ -2606,4 +2606,3 @@ def test_perp_markets_during_protocol_upgrade(context, proposer, traders, trader
     # Now attempt some more orders.
     new_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     ordersMod.wait_for_order_status(order_ref=new_orders[1][0], status="STATUS_FILLED")
-    
