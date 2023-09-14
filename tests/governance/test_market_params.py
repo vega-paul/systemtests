@@ -87,6 +87,7 @@ def propose_valid_update_market(
         sla_performance_hysteresis_epochs=sla_performance_hysteresis_epochs,
     )
     market_proposal.propose(proposer)
+    return market_proposal
 
 
 @pytest.mark.full
@@ -167,6 +168,11 @@ def test_boundary_update_price_range(proposer):
     update_market_proposal_rejection(
         proposer, market_proposal.id, proposal_error, lower_bound_rejection_reason, sla_price_range=0
     )
+
+    # Test change to prove proposal is enacted when it should have been rejected
+    updated_market_proposal = propose_valid_update_market(proposer, market_proposal.id, sla_price_range=101)
+    assert updated_market_proposal.state == "STATE_REJECTED", "Expected proposal state to be rejected"
+
     update_market_proposal_rejection(
         proposer, market_proposal.id, proposal_error, upper_bound_rejection_reason, sla_price_range=101
     )
@@ -207,6 +213,11 @@ def test_boundary_update_sla_competition_factor(proposer):
     update_market_proposal_rejection(
         proposer, market_proposal.id, proposal_error, rejection_reason, sla_competition_factor="-0.1"
     )
+
+    # Test change to prove proposal is enacted when it should have been rejected
+    updated_market_proposal = propose_valid_update_market(proposer, market_proposal.id, sla_competition_factor="1.1")
+    assert updated_market_proposal.state == "STATE_REJECTED", "Expected proposal state to be rejected"
+
     update_market_proposal_rejection(
         proposer, market_proposal.id, proposal_error, rejection_reason, sla_competition_factor="1.1"
     )
@@ -247,6 +258,13 @@ def test_boundary_update_epoch_hysteresis(proposer):
     update_market_proposal_rejection(
         proposer, market_proposal.id, proposal_error, rejection_reason, sla_performance_hysteresis_epochs=0
     )
+
+    # Test change to prove proposal is enacted when it should have been rejected
+    updated_market_proposal = propose_valid_update_market(
+        proposer, market_proposal.id, sla_performance_hysteresis_epochs=367
+    )
+    assert updated_market_proposal.state == "STATE_REJECTED", "Expected proposal state to be rejected"
+
     update_market_proposal_rejection(
         proposer, market_proposal.id, proposal_error, rejection_reason, sla_performance_hysteresis_epochs=367
     )
