@@ -5,6 +5,7 @@ import pytest
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
+from modules.lpMod.liqProvMod import wait_for_liquidity_fee_distribution, LiquidityProvider
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
@@ -49,9 +50,8 @@ def fees_setup(context):
     # We need a longer epoch for the duration of these tests, since they rely on being able to check the fees in the
     # infra account are as expected. Tests will still need to make sure
 
-    e_length = networkMod.return_network_param("validators.epoch.length")
     governMod.param_change(context, keyChange="validators.epoch.length", valChange="10s", reset_param=False)
-    utils.wait_until_epoch_length_updated(10)
+
 
 
 @pytest.fixture(autouse=True)
@@ -81,13 +81,13 @@ def fees_test_setup(context):
     )
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
+
 @pytest.mark.full
 @pytest.mark.fees
 @pytest.mark.feebalances
 def test_fee_collection(
     context,
-    market,
+        proposer,
 ):
     """
     Fees are collected during continuous trading mod as per spec.
@@ -96,18 +96,33 @@ def test_fee_collection(
     Fees earned from liquidity provision are not paid in to the bond account (0013-ACCT-019)
     Fees earned from liquidity provision are paid in to the general account (0013-ACCT-011)
     """
+
+    market = governMod.Market(context, proposer)
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+
+    insurance_balance_before = accountsMod.get_market_accounts(market_id=market.id, acct_type="Insurance", asset_id=assetId)
+
+    lp_trader = market.liquidity_provider.sla_provider
+    lp_asset = market.liquidity_provider.asset_id
     assetId = context["AssetID"]
+    liq_provider_gen_bal = accountsMod.GetPartyAccountBal(
+        context, trader=lp_trader, accType="General", asset=lp_asset
+    )
+    liq_provider_bond_bal = accountsMod.GetPartyAccountBal(
+        context, trader=lp_trader, accType="Bond", asset=lp_asset
+    )
+
     accountsMod.wait_for_infra_acc_balance(assetId)
     # Take note of any existing position size in market, since it will also affect margin balance
     existing_pos = marketsTrading.get_position_size_for_market(
-        utils.trader_lookup(context["fees_trader_50000"][0]), market
+        utils.trader_lookup(context["fees_trader_50000"][0]), market.id
     ) / (10 ** marketsTrading.get_market_precision(market))
 
-    ord_ref, ord_id = ordersMod.limit_order_submit(
-        context, market=market, size=1, price=950, side="Buy", trader=context["fees_trader_50000"][0], tforce="GTC"
+    ordersMod.limit_order_submit(
+        context, market=market.id, size=1, price=950, side="Buy", trader=context["fees_trader_50000"][0], tforce="GTC"
     )
 
-    order_data = ordersMod.Get_Order_ByRef(ord_ref)
     trader0_orders = ordersMod.orders_by_party(pubkey=context["pubkeys"][context["fees_trader_50000"][0]])["orders"]
     logging.info(f"{len(trader0_orders)} order by trader 0 ({context['fees_trader_50000'][0]}): {trader0_orders}")
     trader1_orders = ordersMod.orders_by_party(pubkey=context["pubkeys"][context["fees_trader_40000"][0]])["orders"]
@@ -127,10 +142,8 @@ def test_fee_collection(
     t1_bm = accountsMod.GetPartyAccountBal(
         context, trader=context["fees_trader_40000"][0], accType="Margin", asset=assetId
     )
-    # Retrieve and store the Liq providers bond account balance before the trade
-    liq_provider_bond_bal = accountsMod.GetPartyAccountBal(
-        context, trader=context["valid_proposer"][0][0], accType="Bond", asset=assetId
-    )
+
+
     t0_balance = t0_bg + t0_bm
     logging.info(f"Trader 1 balance General: {t1_bg}, Trader 1 balance Margin: {t1_bm}")
 
@@ -138,7 +151,7 @@ def test_fee_collection(
     logging.info(f"Infrastructure account balance before trade: {infra_balance}")
 
     ord_ref, ord_id = ordersMod.market_order_submit(
-        context, market=market, size=1, side="Sell", trader=context["fees_trader_40000"][0], tforce="FOK"
+        context, market=market.id, size=1, side="Sell", trader=context["fees_trader_40000"][0], tforce="FOK"
     )
 
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
@@ -151,8 +164,8 @@ def test_fee_collection(
         f"{len(trader1_orders)} order by trader 1 ({context['fees_trader_40000'][0]}) orders: {trader1_orders}"
     )
 
-    market_trades = marketsTrading.GetTradesForMarket(marketId=market)
-    logging.info(f"List of trades for market {market}: \n{market_trades}")
+    market_trades = marketsTrading.GetTradesForMarket(marketId=market.id)
+    logging.info(f"List of trades for market {market.id}: \n{market_trades}")
     test_trade = next((t for t in market_trades if t["sellOrder"] == order_data["id"]), None)
 
     assert test_trade, f"Could not find trade for order {order_data['id']}. Trade did not execute (?)"
@@ -199,57 +212,30 @@ def test_fee_collection(
     # ! is special symbol for ‘no market’ and * is special symbol for ‘no party’
     # ACCOUNT_TYPE_GENERAL = 4; ACCOUNT_TYPE_FEES_LIQUIDITY = 6;
 
+    lp_fees_to_distribute = int(accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=lp_asset))
+    assert lp_fees_to_distribute>0
     liq_fees = test_trade["sellerFee"]["liquidityFee"]
 
-    current_epoch = int(networkMod.get_api_epoch_data()["seq"])
-    liq_fees_payout_events = utils.scan_events(
-        busEventTypeDict.get("Txfer")["Name"],
-        search_list=[
-            "TRANSFER_TYPE_LIQUIDITY_FEE_DISTRIBUTE",
-            market,
-            context["valid_proposer"][0][1],
-            assetId,
-            liq_fees,
-        ],
-    )
-    liq_fees_payout_event = [e for e in liq_fees_payout_events if utils.get_epoch_for_event(e) == current_epoch]
-    assert (
-        len(liq_fees_payout_event) == 1
-    ), f"Expected 1 event for the liquidity fees payout, instead found {liq_fees_payout_event}"
+    lp_party = utils.trader_lookup(lp_trader)
+    wait_for_liquidity_fee_distribution(market.id, lp_party, assetId, liq_fees)
 
-    assert (
-        json.loads(liq_fees_payout_event[0])["ledgerMovements"]["ledgerMovements"][0]["entries"][0]["fromAccount"][
-            "assetId"
-        ]
-        == assetId
+    liq_provider_gen_bal_post_trade = accountsMod.GetPartyAccountBal(
+        context, trader=lp_trader, accType="General", asset=assetId
     )
-    assert (
-        json.loads(liq_fees_payout_event[0])["ledgerMovements"]["ledgerMovements"][0]["entries"][0]["fromAccount"][
-            "type"
-        ]
-        == "ACCOUNT_TYPE_FEES_LIQUIDITY"
-    )
-    assert (
-        json.loads(liq_fees_payout_event[0])["ledgerMovements"]["ledgerMovements"][0]["entries"][0]["toAccount"][
-            "assetId"
-        ]
-        == assetId
-    )
-    assert (
-        json.loads(liq_fees_payout_event[0])["ledgerMovements"]["ledgerMovements"][0]["entries"][0]["toAccount"]["type"]
-        == "ACCOUNT_TYPE_GENERAL"
-    )
+
+    insurance_balance_after = accountsMod.get_market_accounts(market_id=market.id, acct_type="Insurance", asset_id=assetId)
+    assert liq_provider_gen_bal_post_trade == liq_provider_gen_bal + liq_fees
 
     # Retrieve the Liq providers bond account balance after the trade
     liq_provider_bond_bal_post_trade = accountsMod.GetPartyAccountBal(
-        context, trader=context["valid_proposer"][0][0], accType="Bond", asset=assetId
+        context, trader=lp_trader, accType="Bond", asset=assetId
     )
     # Check that the bond account balance remains unchanged
     assert (
         liq_provider_bond_bal == liq_provider_bond_bal_post_trade
     ), f"Liq provider bond account balance mismatch before trade {liq_provider_bond_bal} post trade {liq_provider_bond_bal_post_trade}"
     # Another legacy test simply requires another test to have run, so run it at the end of this one.
-    marketsTrading.check_buy_sell_fees(context, market, test_trade)
+    marketsTrading.check_buy_sell_fees(context, market.id, test_trade)
 
 
 @pytest.mark.skip(

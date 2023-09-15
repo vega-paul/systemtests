@@ -225,24 +225,20 @@ async def test_event_bus_stream(context, market):
     assert len(streams.get_distinct_data(stream)) > 0
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
+
 @pytest.mark.full
 @pytest.mark.asyncio
 @pytest.mark.grpc_streams
 async def test_liquidity_provisions_stream(context, market, stream_traders):
-    party_id = None
     _, tr2 = stream_traders
-    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.liquidity_provisions, market, party_id)
-    liq_prov = liqProvMod.LiquidityProvider()
-    liq_prov.ProvideLiquidity(
-        context,
-        market,
-        tr2,
-        commitment=30000,
+    party_id = utils.trader_lookup(tr2)
+    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.liquidity_provisions, market,party_id )
+    liq_prov = liqProvMod.LiquidityProvider(
+        market_id=market,
+        sla_provider=tr2,
+        commit_amount=30000,
         fee=0.005,
-        already_scaled=False,
-        buyshape=[[1, "bestBidPrice", 0]],
-        sellshape=[[1, "bestOfferPrice", 0]],
     )
+    liq_prov.new_provision()
 
     assert len(streams.get_distinct_data(stream)) > 0, "No liquidity provisions on the stream"
