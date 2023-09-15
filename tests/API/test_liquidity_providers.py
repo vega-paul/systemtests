@@ -179,23 +179,36 @@ def test_not_active_liquidity_providers_api(test_market, all_traders, request):
 
 @pytest.mark.liquidity
 @pytest.mark.full
-def test_liquidity_provisions_for_party_api(market, proposer):
+def test_liquidity_provisions_for_party_api(market_future, proposer):
     """
     0044-LIME-087
     When a LP commits liquidity on market 1, on market 2 this LP has no liquidity commitment
     when I request for all LP provisions through ListLiquidityProvisions api for this party,
     then only LP provisions for market 1 is returned.
     """
-    # market1 = market
+    # market1 = market_future
     # market2 = market_proposal
     market_proposal = governMod.Market(settings.get_context(), proposer)
     market_proposal.propose(proposer)
-    lp: LiquidityProvider = market_proposal.liquidity_provider
-    all_markets_for_lp = lp.get_lps_by_trader()
-    assert len(all_markets_for_lp) == 1
-    assert all_markets_for_lp[0]["node"]["marketId"] == market_proposal.id
-    assert all_markets_for_lp[0]["node"]["status"] == "STATUS_ACTIVE"
-    assert all_markets_for_lp[0]["node"]["partyId"] == settings.get_context()["pubkeys"][lp.sla_provider]
+    lp1: LiquidityProvider = market_future.proposal.liquidity_provider
+    lp2: LiquidityProvider = market_proposal.liquidity_provider
+
+    assert (
+        lp1.sla_provider != lp2.sla_provider
+    ), f"Test pre-requisite, LPs must be unique {lp1.sla_provider=} {lp2.sla_provider=}"
+
+    all_markets_for_lp2 = lp2.get_lps_by_trader()
+    assert len(all_markets_for_lp2) == 1
+    assert all_markets_for_lp2[0]["node"]["marketId"] == market_proposal.id
+    assert all_markets_for_lp2[0]["node"]["status"] == "STATUS_ACTIVE"
+    assert all_markets_for_lp2[0]["node"]["partyId"] == settings.get_context()["pubkeys"][lp2.sla_provider]
+
+    lp1: LiquidityProvider = market_future.proposal.liquidity_provider
+    all_markets_for_lp1 = lp1.get_lps_by_trader()
+    assert len(all_markets_for_lp1) == 1
+    assert all_markets_for_lp1[0]["node"]["marketId"] == market_future.id
+    assert all_markets_for_lp1[0]["node"]["status"] == "STATUS_ACTIVE"
+    assert all_markets_for_lp1[0]["node"]["partyId"] == settings.get_context()["pubkeys"][lp1.sla_provider]
 
 
 def check_response_lp_market_fee_share_param(market_lp_response, market_id1, lp1_party):
