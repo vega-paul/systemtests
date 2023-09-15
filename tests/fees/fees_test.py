@@ -5,12 +5,11 @@ import pytest
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
-from modules.lpMod.liqProvMod import wait_for_liquidity_fee_distribution, LiquidityProvider
+from modules.lpMod.liqProvMod import wait_for_ledger_movement
 from modules.marketTrad import marketsTrading
-from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
-from settings import network_params, busEventTypeDict
+from settings import network_params
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -22,63 +21,89 @@ def fees_setup(context):
         governMod.param_change(context, "market.fee.factors.infrastructureFee", "0.001")
     if not governMod.network_param_equals("market.liquidity.maximumLiquidityFeeFactorLevel", "0.3"):
         governMod.param_change(context, "market.liquidity.maximumLiquidityFeeFactorLevel", "0.3")
+    #
+    # fee_factors = {
+    #     "maker_fee": float(context[network_params]["market.fee.factors.makerFee"]),
+    #     "infrastructure_fee": float(context[network_params]["market.fee.factors.infrastructureFee"]),
+    #     "liquidity_fee": float(context[network_params]["market.liquidity.maximumLiquidityFeeFactorLevel"]),
+    # }
+    # context["fee_factors"] = fee_factors
+    #
+    # governMod.market(context, create_new=True)
+    # t0 = marketsTrading.traders(context, trader_type="fees_trader_50000", deposit=True, deposit_amount=50000)[0]
+    # t1 = marketsTrading.traders(
+    #     context, trader_type="fees_trader_40000", deposit=True, update_balance=True, deposit_amount=40000
+    # )[0]
+    # t2 = marketsTrading.traders(
+    #     context, trader_type="fees_trader_30000", deposit=True, update_balance=True, deposit_amount=30000
+    # )[0]
+    # t3 = marketsTrading.traders(
+    #     context, trader_type="fees_trader_1", deposit=True, update_balance=True, deposit_amount=1
+    # )[0]
+    #
+    # # get precisions
+    # asset_precision = int(astsMod.get_asset_by_id(context["AssetID"])["details"]["decimals"])
+    # market_precision = int(marketsTrading.get_market(marketId=context["MarketID"])["decimalPlaces"])
+    # position_precision = int(marketsTrading.get_market(marketId=context["MarketID"])["positionDecimalPlaces"])
+    # context["precisions"] = {"asset": asset_precision, "market": market_precision, "position": position_precision}
+    # # We need a longer epoch for the duration of these tests, since they rely on being able to check the fees in the
+    # # infra account are as expected. Tests will still need to make sure
+    #
+    # governMod.param_change(context, keyChange="validators.epoch.length", valChange="10s", reset_param=False)
 
-    fee_factors = {
-        "maker_fee": float(context[network_params]["market.fee.factors.makerFee"]),
-        "infrastructure_fee": float(context[network_params]["market.fee.factors.infrastructureFee"]),
-        "liquidity_fee": float(context[network_params]["market.liquidity.maximumLiquidityFeeFactorLevel"]),
-    }
-    context["fee_factors"] = fee_factors
-
-    governMod.market(context, create_new=True)
-    t0 = marketsTrading.traders(context, trader_type="fees_trader_50000", deposit=True, deposit_amount=50000)[0]
-    t1 = marketsTrading.traders(
-        context, trader_type="fees_trader_40000", deposit=True, update_balance=True, deposit_amount=40000
-    )[0]
-    t2 = marketsTrading.traders(
-        context, trader_type="fees_trader_30000", deposit=True, update_balance=True, deposit_amount=30000
-    )[0]
-    t3 = marketsTrading.traders(
-        context, trader_type="fees_trader_1", deposit=True, update_balance=True, deposit_amount=1
-    )[0]
-
-    # get precisions
-    asset_precision = int(astsMod.get_asset_by_id(context["AssetID"])["details"]["decimals"])
-    market_precision = int(marketsTrading.get_market(marketId=context["MarketID"])["decimalPlaces"])
-    position_precision = int(marketsTrading.get_market(marketId=context["MarketID"])["positionDecimalPlaces"])
-    context["precisions"] = {"asset": asset_precision, "market": market_precision, "position": position_precision}
-    # We need a longer epoch for the duration of these tests, since they rely on being able to check the fees in the
-    # infra account are as expected. Tests will still need to make sure
-
-    governMod.param_change(context, keyChange="validators.epoch.length", valChange="10s", reset_param=False)
 
 
 
-@pytest.fixture(autouse=True)
-def fees_test_setup(context):
-    # Guarantee we start each test at the beginning of an epoch so that they can arrange test progress, to monitor
-    # the infrastructure fee account reliably.
-    utils.pause_until_new_epoch()
-    # Unfortunately, there is no way to know which balance transfers may have been queued up, and they may take up to
-    # a couple of seconds to filter through to data node. These tests really care about knowing what balances these
-    # traders and the infra account have, so we have no choice but to wait a couple of seconds after the end of an
-    # epoch, to be sure that both the infra pool and any trades from previous tests, have had all their balance
-    # transfers complete according to data-node.
-    # (Technically, other options are: 1: Be certain every test handles this themselves, which we can't assume. 2: Use
-    # different traders for every test to be sure of their balances, but this option takes longer than the 2s sleep to
-    # arrange a new trader, and even then does not solve the infra account problem.
-    time.sleep(2)
-    infra_balance = accountsMod.GetInfraAccountBal(assetId=context["AssetID"], expected_bal=0)
-    yield
-    # Tests in this module switch between markets but use the same traders. Let's make sure we cancel these orders after
-    # each test.
-    ordersMod.cancel_traders_orders(
+
+def test_liquidity_distribution(context, proposer, traders):
+    market = governMod.Market(context, proposer, sla_commitment_min_time_fraction=0.1, sla_price_range=100)
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+
+    utils.reset_epoch(context, "30s")
+    governMod.param_change(
         context,
-        traders=context["fees_trader_50000"]
-        + context["fees_trader_40000"]
-        + context["fees_trader_30000"]
-        + context["fees_trader_1"],
+        proposer=proposer,
+        voter=proposer,
+        keyChange="market.liquidity.providersFeeCalculationTimeStep",
+        valChange="30s",
     )
+
+
+    lp_trader = market.liquidity_provider.sla_provider
+    lp_asset = market.liquidity_provider.asset_id
+    lp_party = utils.trader_lookup(lp_trader)
+
+    insurance_balance_before = accountsMod.get_market_accounts(market_id=market.id, acct_type="Insurance", asset_id=lp_asset)
+
+    # generate LP fees
+    _, id1 = ordersMod.limit_order_submit(
+        context,
+        market=market.id,
+        size=1,
+        price=1199,
+        side="Sell",
+        trader=traders[0],
+        tforce="GTC",
+    )
+    _, id2 = ordersMod.limit_order_submit(
+        context,
+        market=market.id,
+        size=1,
+        price=1199,
+        side="Buy",
+        trader=traders[1],
+        tforce="GTC",
+    )
+    trade = marketsTrading.wait_for_trade(marketId=market.id, ord1=id1, ord2=id2, return_trade=True)
+    liq_fees_s = int(trade["buyerFee"]["liquidityFee"])
+    liq_fees_b = int(trade["sellerFee"]["liquidityFee"])
+
+    wait_for_ledger_movement("TRANSFER_TYPE_LIQUIDITY_FEE_NET_DISTRIBUTE", market.id, lp_party, lp_asset, str(liq_fees_s+liq_fees_b), wait=60)
+
+
+
+
 
 
 
@@ -97,15 +122,16 @@ def test_fee_collection(
     Fees earned from liquidity provision are paid in to the general account (0013-ACCT-011)
     """
 
-    market = governMod.Market(context, proposer)
+    market = governMod.Market(context, proposer, sla_commitment_min_time_fraction=0.1, sla_price_range=100)
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
+    assetId = context["AssetID"]
 
     insurance_balance_before = accountsMod.get_market_accounts(market_id=market.id, acct_type="Insurance", asset_id=assetId)
 
     lp_trader = market.liquidity_provider.sla_provider
     lp_asset = market.liquidity_provider.asset_id
-    assetId = context["AssetID"]
+
     liq_provider_gen_bal = accountsMod.GetPartyAccountBal(
         context, trader=lp_trader, accType="General", asset=lp_asset
     )
@@ -113,11 +139,36 @@ def test_fee_collection(
         context, trader=lp_trader, accType="Bond", asset=lp_asset
     )
 
+    # lp provides some volume to avoid distributing LP fees to insurance/general acc instead
+
+    ordersMod.limit_order_submit(
+        context,
+        market=market.id,
+        size=1,
+        price=700,
+        side="Buy",
+        trader=lp_trader,
+        tforce="GTC",
+        confirm_status="Active"
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=market.id,
+        size=1,
+        price=1300,
+        side="Sell",
+        trader=lp_trader,
+        tforce="GTC",
+        confirm_status="Active"
+    )
+
+
+
     accountsMod.wait_for_infra_acc_balance(assetId)
     # Take note of any existing position size in market, since it will also affect margin balance
     existing_pos = marketsTrading.get_position_size_for_market(
         utils.trader_lookup(context["fees_trader_50000"][0]), market.id
-    ) / (10 ** marketsTrading.get_market_precision(market))
+    ) / (10 ** marketsTrading.get_market_precision(market.id))
 
     ordersMod.limit_order_submit(
         context, market=market.id, size=1, price=950, side="Buy", trader=context["fees_trader_50000"][0], tforce="GTC"
@@ -224,7 +275,7 @@ def test_fee_collection(
     )
 
     insurance_balance_after = accountsMod.get_market_accounts(market_id=market.id, acct_type="Insurance", asset_id=assetId)
-    assert liq_provider_gen_bal_post_trade == liq_provider_gen_bal + liq_fees
+    assert liq_provider_gen_bal_post_trade == liq_provider_gen_bal + int(liq_fees)
 
     # Retrieve the Liq providers bond account balance after the trade
     liq_provider_bond_bal_post_trade = accountsMod.GetPartyAccountBal(
