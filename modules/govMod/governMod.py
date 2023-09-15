@@ -829,12 +829,17 @@ class UpdateMarket(Proposal):
         # if updated data_sources object supplied then propose using contained specs
         # else create default specs as per Market proposal
         if data_sources is None:
-            public_key = context["pubkeys"][proposer]
-            data_sources = oracleMod.DataSource()
-            data_sources.external_term_spec(public_key=public_key)
-            data_sources.external_settle_spec(
-                public_key=public_key, settlement_number_decimal_places=self.curr_market_details["decimalPlaces"]
-            )
+            if product == "Perpetual":
+                data_sources = oracleMod.DataSource().default_perpetual()
+            elif product == "Future":
+                public_key = context["pubkeys"][proposer]
+                data_sources = oracleMod.DataSource()
+                data_sources.external_term_spec(public_key=public_key)
+                data_sources.external_settle_spec(
+                    public_key=public_key, settlement_number_decimal_places=self.curr_market_details["decimalPlaces"]
+                )
+            else:
+                assert False, f"unexpected product: {product}"
 
         self.term_spec = data_sources.term_spec
         self.term_spec_key_name = data_sources.term_key_name
@@ -1723,7 +1728,8 @@ class Market(Proposal):
         # proposal made - submit SLA
 
         # only submit SLA if required state is not a rejection or decline
-        if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED"] and not self.spam_expected:
+        # also cannot submit if state is open because the market doesn't exist until vote closes so we cannot submit orders
+        if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED", "STATE_OPEN"] and not self.spam_expected:
             if not self.exception and not self.wallet_exception and self.success:
                 if not self.submit_only and self.sla_submit:
                     self.sla_commitment = (
@@ -3044,6 +3050,8 @@ def minimum_proposer_stake(type="NetworkParam"):
         rp = Decimal(get_context()[network_params]["governance.proposal.updateMarket.minProposerBalance"])
     if type == "Asset":
         rp = Decimal(get_context()[network_params]["governance.proposal.asset.minProposerBalance"])
+    if type == "CreateReferralCode":
+        rp = Decimal(get_context()[network_params]["referralProgram.minStakedVegaTokens"])
     return int(rp)
 
 
@@ -3065,7 +3073,7 @@ def token_threshold(type="NetworkParam"):
     return int(threshold)
 
 
-def param_change(context, keyChange, valChange, proposer=None, voter=None, reset_param=True, **kwargs):
+def param_change(context, keyChange, valChange, proposer=None, voter=None, reset_param=True, confirm=True, **kwargs):
     if proposer is None:
         logging.info(f"No proposer supplied for param_change? so will have to generate stakeholders....")
         networkMod.stakeholders(context)
@@ -3076,7 +3084,8 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, reset
     proposal = NetworkParam(context, keyChange=keyChange, valChange=str(valChange), **kwargs)
     proposal.reset_param = reset_param
     proposal.propose(proposer, voter_profile=voter_profile, state="Enacted")
-    check_network_param(keyChange, valChange, wait=30)
+    if confirm:
+        check_network_param(keyChange, valChange, wait=30)
     return proposal
 
 
@@ -3097,6 +3106,27 @@ def just_propose_state(market_id, proposer, update_type, settle_price, **kwargs)
     _proposal_state = UpdateMarketStateProposal(market_id, update_type=update_type, settle_price=settle_price, **kwargs)
     _proposal_state.propose(proposer, **kwargs)
     return _proposal_state.event
+
+
+def just_propose_param(
+    context,
+    keyChange,
+    valChange,
+    proposer,
+    state,
+    proposal_exception_expected=False,
+    closeTimeOffset=PROPOSAL_BASE_TIME,
+    enactTimeOffset=PROPOSAL_BASE_TIME,
+):
+    _proposal = NetworkParam(
+        context,
+        keyChange=keyChange,
+        valChange=valChange,
+        closeTimeOffset=closeTimeOffset,
+        enactTimeOffset=enactTimeOffset,
+    )
+    _proposal.propose(proposer, state=state, proposal_exception_expected=proposal_exception_expected)
+    return _proposal
 
 
 def get_proposals():
@@ -3169,7 +3199,11 @@ def market(
             data_sources=data_sources,
             sla_submit=submit_lp,
         )
-        _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
+        _market.propose(
+            proposer=proposer,
+            state=state,
+            proposal_exception_expected=proposal_exception_expected,
+        )
         assert (
             _market.success is True
         ), f"Market proposal fails to reach state required {state} - check logs for event found"

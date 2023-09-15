@@ -522,6 +522,9 @@ def test_rewards_after_rotation(context):
 
     ruser = utils.inverse_trader_lookup(context, node_pk)
 
+    stakedTotal_pre = networkMod.get_node_details(node=node_id)["stakedTotal"]
+    stakedByOperator_pre = networkMod.get_node_details(node=node_id)["stakedByOperator"]
+
     # establish starting vested account bals
 
     pre_rotation_balance_vesting = accountsMod.get_balances([ruser], asset=vega_asset_id, type="Vesting")[0]
@@ -549,6 +552,12 @@ def test_rewards_after_rotation(context):
     )[0]
 
     rotate_to_wallet = utils.inverse_trader_lookup(context, vega_rotator.rotate_to)
+
+    # check the new stakedTotal and stakedByOperator totals match starting position
+    stakedTotal_rotated = networkMod.get_node_details(node=node_id)["stakedTotal"]
+    stakedByOperator_rotated = networkMod.get_node_details(node=node_id)["stakedByOperator"]
+    assert stakedTotal_pre == stakedTotal_rotated
+    assert stakedByOperator_rotated == stakedByOperator_pre
 
     # check we can transfer the balance to the new key, or withdraw it
     to_transfer = int(from_acc_post_rotation_balance_vested) // 2
