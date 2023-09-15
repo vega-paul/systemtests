@@ -1972,6 +1972,7 @@ def reset_market(
         submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use, skip_wait_for_trade=keep_orders)
         cancel_traders_orders(context, context.get("auction_volume_traders", []))
         cancel_all_market_orders(context, market)
+        # expecting lp from goverMod.Propose
         lp.cancel_market_lps()
 
         marketsTrading.wait_for_market_data_update(
