@@ -1665,10 +1665,7 @@ class Market(Proposal):
         """Initialises the data source parameters for the current market, based on provided parameters or defaults."""
         # if datasources supplied use both of them and bind
         if data_sources is not None:
-            self.term_spec = data_sources.term_spec
-            self.term_spec_key_name = data_sources.term_key_name
-            self.settle_spec = data_sources.settle_spec
-            self.settle_spec_key_name = data_sources.settle_key_name
+            self.data_sources = data_sources
         else:
             if self.product == "Perpetual":
                 self.data_sources = oracleMod.DataSource().default_perpetual()
@@ -1680,14 +1677,14 @@ class Market(Proposal):
                 self.data_sources.external_term_spec(public_key=public_key)
                 self.data_sources.external_settle_spec(public_key=public_key)
 
-                self.term_spec = self.data_sources.term_spec
-                self.term_spec_key_name = self.data_sources.term_key_name
-                self.settle_spec = self.data_sources.settle_spec
-                self.settle_spec_key_name = self.data_sources.settle_key_name
-                self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
-                    settlement_data_property=self.settle_spec_key_name,
-                    trading_termination_property=self.term_spec_key_name,
-                )
+        self.term_spec = self.data_sources.term_spec
+        self.term_spec_key_name = self.data_sources.term_key_name
+        self.settle_spec = self.data_sources.settle_spec
+        self.settle_spec_key_name = self.data_sources.settle_key_name
+        self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
+            settlement_data_property=self.settle_spec_key_name,
+            trading_termination_property=self.term_spec_key_name,
+        )
 
     def _init_ins_name(self, ins_name, product):
         """Returns a default ins name if not overridden, given the supplied product type."""
