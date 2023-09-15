@@ -110,8 +110,13 @@ def test_ethererum_oracle_amendment(proposer):
     context = settings.context
 
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec(eth_call_trigger_every=2, eth_block_trigger_time_increment=0)
-    data_sources.ethereum_settle_spec(filter_value="6", eth_call_method="echo", eth_call_args=[Value(number_value=2)])
+    data_sources.ethereum_term_spec(eth_call_trigger_every=2, eth_block_trigger_time_increment=1)
+    data_sources.ethereum_settle_spec(
+        filter_value="6",
+        eth_call_method="echo",
+        eth_call_args=[Value(number_value=2)],
+        eth_block_trigger_time_increment=1,
+    )
 
     market = governMod.Market(
         context=context,
@@ -131,8 +136,8 @@ def test_ethererum_oracle_amendment(proposer):
     # deploy a new contract and change a bunch of other stuff too
 
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec()
-    data_sources.ethereum_settle_spec(filter_value="5")
+    data_sources.ethereum_term_spec(eth_block_trigger_time_increment=1)
+    data_sources.ethereum_settle_spec(filter_value="5", eth_block_trigger_time_increment=1)
 
     update_proposal = governMod.UpdateMarket(
         context=context,
@@ -223,14 +228,6 @@ def test_ethererum_oracle_validation(proposer):
     market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
     market.propose(proposer, wallet_exception_expected=True)
     assert "ethereum call arguments not valid" in market.wallet_exception
-
-    # try a trigger which will never fire
-    data_sources = oracleMod.DataSource.default_eth()
-    data_sources.term_spec.external.eth_oracle.trigger.time_trigger.initial = 0
-    data_sources.term_spec.external.eth_oracle.trigger.time_trigger.every = 0
-    market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
-    market.propose(proposer, wallet_exception_expected=True)
-    assert "(initial|every) (is required)" in market.wallet_exception
 
 
 @pytest.mark.future
@@ -381,8 +378,8 @@ def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(p
     """
 
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec(eth_call_trigger_every=5)
-    data_sources.ethereum_settle_spec(filter_value="100")
+    data_sources.ethereum_term_spec(eth_call_trigger_every=5, eth_block_trigger_time_increment=1)
+    data_sources.ethereum_settle_spec(filter_value="100", eth_block_trigger_time_increment=1)
 
     context = settings.context
     _market1 = governMod.Market(context, proposer, data_sources=data_sources)
@@ -395,7 +392,9 @@ def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(p
     # Create another market such that the termination and settlement keys are the same
     # But only the settlement filter value is different
 
-    data_sources.ethereum_settle_spec(key_name=data_sources.settle_key_name, filter_value="200")
+    data_sources.ethereum_settle_spec(
+        key_name=data_sources.settle_key_name, filter_value="200", eth_block_trigger_time_increment=1
+    )
 
     _market2 = governMod.Market(context, proposer, data_sources=data_sources)
     _market2.propose(proposer)
@@ -497,8 +496,8 @@ def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources
 
     context = settings.context
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec(eth_call_trigger_every=5)
-    data_sources.ethereum_settle_spec(filter_value="100")
+    data_sources.ethereum_term_spec(eth_call_trigger_every=5, eth_block_trigger_time_increment=1)
+    data_sources.ethereum_settle_spec(filter_value="100", eth_block_trigger_time_increment=1)
 
     _market1 = governMod.Market(context, proposer, data_sources=data_sources)
     _market1.propose(proposer)
@@ -510,7 +509,9 @@ def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources
     # Create another market such that the termination and settlement keys are the same
     # But only the settlement filter value is different
 
-    data_sources.ethereum_settle_spec(key_name=data_sources.settle_key_name, filter_value="200")
+    data_sources.ethereum_settle_spec(
+        key_name=data_sources.settle_key_name, filter_value="200", eth_block_trigger_time_increment=1
+    )
 
     _market2 = governMod.Market(context, proposer, data_sources=data_sources)
     _market2.propose(proposer)

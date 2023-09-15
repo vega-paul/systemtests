@@ -99,10 +99,10 @@ class DataSource:
         self.term_abi = None
 
     @classmethod
-    def default_eth(cls):
+    def default_eth(cls, eth_block_trigger_time_increment=0):
         data_sources = cls()
-        data_sources.ethereum_term_spec()
-        data_sources.ethereum_settle_spec()
+        data_sources.ethereum_term_spec(eth_block_trigger_time_increment=eth_block_trigger_time_increment)
+        data_sources.ethereum_settle_spec(eth_block_trigger_time_increment=eth_block_trigger_time_increment)
         return data_sources
 
     @classmethod
