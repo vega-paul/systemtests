@@ -1,6 +1,7 @@
 import logging
 
 import pytest
+from modules.lpMod.liqProvMod import LiquidityProvider
 
 
 import settings
@@ -671,6 +672,8 @@ def test_UncrossBookOnExitAuction(context, market, marketId, new_traders):
     gtt_order, gtt_id = ordersMod.limit_order_submit(
         context, market=marketId, side="Sell", price=980, trader=new_traders[3], tforce="GTC"
     )
+    lp = LiquidityProvider(market_id=marketId)
+    lp.submit_sla(use_previous_lp=True)
 
     marketsTrading.market_check(marketId)
     assert ordersMod.find_and_verify_order_event(
