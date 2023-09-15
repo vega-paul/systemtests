@@ -1557,7 +1557,7 @@ def test_proposals_can_span_upgrade(context, proposer, traders, order_profile_di
     proposer_deposit = 10000000
     proposer_pubkey = context["pubkeys"][proposer]
     deposit_profile = [
-        {"pubKey": trader1_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},mke
+        {"pubKey": trader1_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},
         {"pubKey": trader2_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},
         {"pubKey": proposer_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": proposer_deposit},
     ]
