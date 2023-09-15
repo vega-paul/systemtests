@@ -138,18 +138,17 @@ def test_boundary_price_range(proposer):
         market.liquidity.priceRange valid values: >0, <=100
     New market
     """
-    # lower_bound_wallet_error = (
-    #     "proposal_submission.terms.change.new_market.changes.sla_params.price_range (must be positive)"
-    # )
-    # upper_bound_wallet_error = (
-    #     "proposal_submission.terms.change.new_market.changes.sla_params.price_range (must be at most 100)"
-    # )
-    wallet_error = "proposal_submission.terms.change.new_market.changes.sla_params.price_range (must be in range 0.1 and 20)"
-    propose_invalid_market_wallet_rejection(proposer, wallet_error, sla_price_range=0)
-    propose_invalid_market_wallet_rejection(proposer, wallet_error, sla_price_range=21)
+    lower_bound_wallet_error = (
+        "proposal_submission.terms.change.new_market.changes.sla_params.price_range (must be positive)"
+    )
+    upper_bound_wallet_error = (
+        "proposal_submission.terms.change.new_market.changes.sla_params.price_range (must be at most 100)"
+    )
+    propose_invalid_market_wallet_rejection(proposer, lower_bound_wallet_error, sla_price_range=0)
+    propose_invalid_market_wallet_rejection(proposer, upper_bound_wallet_error, sla_price_range=101)
 
     propose_valid_market(proposer, sla_price_range=0.1)
-    propose_valid_market(proposer, sla_price_range=20)
+    propose_valid_market(proposer, sla_price_range=100)
 
 
 @pytest.mark.updatemarket
@@ -161,7 +160,7 @@ def test_boundary_update_price_range(proposer):
         market.liquidity.priceRange valid values: >0, <=100
     Updated market parameter
     """
-    proposal_error = "price range must be in range (0, 20]"
+    proposal_error = "price range must be in range (0, 100]"
     lower_bound_rejection_reason = "PROPOSAL_ERROR_MISSING_SLA_PARAMS"
     upper_bound_rejection_reason = None
     market_proposal = propose_valid_market(proposer)
@@ -170,11 +169,11 @@ def test_boundary_update_price_range(proposer):
         proposer, market_proposal.id, proposal_error, lower_bound_rejection_reason, sla_price_range=0
     )
     update_market_proposal_rejection(
-        proposer, market_proposal.id, proposal_error, upper_bound_rejection_reason, sla_price_range=21
+        proposer, market_proposal.id, proposal_error, upper_bound_rejection_reason, sla_price_range=101
     )
 
     propose_valid_update_market(proposer, market_proposal.id, sla_price_range=0.1)
-    propose_valid_update_market(proposer, market_proposal.id, sla_price_range=20)
+    propose_valid_update_market(proposer, market_proposal.id, sla_price_range=100)
 
 
 @pytest.mark.full
