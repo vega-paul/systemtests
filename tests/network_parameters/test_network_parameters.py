@@ -742,6 +742,7 @@ def test_network_parameters_parameter_ranges(context):
         market.liquidity.sla.nonPerformanceBondPenaltySlope valid values: >=0, <=1000 default value of 2 (0044-LIME-040)
         market.liquidity.sla.nonPerformanceBondPenaltyMax valid values: >=0, <=1 default value of 0.5 (0044-LIME-041)
         market.liquidity.stakeToCcyVolume valid values: >=0, <=100 default value of 1 (0044-LIME-042)
+        market.liquidity.providersFeeCalculationTimeStep valid values: >0, <= validators.epoch.length default value of 60m (0044-LIME-100)
     """
     params = [
         {
