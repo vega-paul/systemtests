@@ -2078,8 +2078,7 @@ def get_market_cumulative_trade_volume(market_id):
     # Retrieve and store the market decimal places
     market_decimal_places = int(get_market(marketId=market_id)["decimalPlaces"])
     market_scale_precision = 10**market_decimal_places
-    market_details = get_market(marketId=market_id)
-    market_settlement_asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+    market_settlement_asset = get_product(market_id)["settlementAsset"]
     settlement_asset_quantum = int(astsMod.get_asset_by_id(asset=market_settlement_asset)["details"]["quantum"])
     # Retrieve the list of trades for the market and iterate and calculate size * price
     market_trades = GetTradesForMarket(marketId=market_id)
@@ -2097,8 +2096,7 @@ def get_market_cumulative_trade_volume(market_id):
 
 def calculate_market_threshold_value(market_id):
     # Retrieve the quantum value of the settlement asset and store for calcs
-    market_details = get_market(marketId=market_id)
-    market_settlement_asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+    market_settlement_asset = get_product(market_id)["settlementAsset"]
     settlement_asset_quantum = int(astsMod.get_asset_by_id(asset=market_settlement_asset)["details"]["quantum"])
     logging.info(f"Settlement Asset quantum is {settlement_asset_quantum}")
 
