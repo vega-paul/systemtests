@@ -1586,36 +1586,14 @@ class Market(Proposal):
         self.perp = None
         self.fut = None
         self.market_config = market_config
+        self.product = product
 
-        # if datasources supplied use both of them and bind
-        if data_sources is not None:
-            self.term_spec = data_sources.term_spec
-            self.term_spec_key_name = data_sources.term_key_name
-            self.settle_spec = data_sources.settle_spec
-            self.settle_spec_key_name = data_sources.settle_key_name
-        else:
-            public_key = context["pubkeys"][proposer]
-            data_sources = oracleMod.DataSource()
-            data_sources.external_term_spec(public_key=public_key)
-            data_sources.external_settle_spec(public_key=public_key)
-
-            self.term_spec = data_sources.term_spec
-            self.term_spec_key_name = data_sources.term_key_name
-            self.settle_spec = data_sources.settle_spec
-            self.settle_spec_key_name = data_sources.settle_key_name
-
-        self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
-            settlement_data_property=self.settle_spec_key_name,
-            trading_termination_property=self.term_spec_key_name,
-        )
-
-        self.data_sources = data_sources
+        self._init_data_sources(data_sources)
 
         self.ins_code = ins_code
         self.ins_name = self._init_ins_name(ins_name, product)
         self.ins_base = ins_base
         self.ins_quote = ins_quote
-        self.product = product
         self.rmod_tau = rmod_tau
         self.dec = dec
         self.pos_dec = pos_dec
@@ -1666,6 +1644,7 @@ class Market(Proposal):
                 self.assetId,
                 self.ins_quote,
                 self.market_config,
+                self.data_sources,
             )
             self.tags.append("product:perpetuals")
 
@@ -1681,6 +1660,31 @@ class Market(Proposal):
         else:
             self.parent_market_id = None
             self.insurance_pool_fraction = None
+
+    def _init_data_sources(self, data_sources):
+        """Initialises the data source parameters for the current market, based on provided parameters or defaults."""
+        # if datasources supplied use both of them and bind
+        if data_sources is not None:
+            self.data_sources = data_sources
+        else:
+            if self.product == "Perpetual":
+                self.data_sources = oracleMod.DataSource().default_perpetual()
+                # and a default price for the data source
+                self.data_sources.eth_send_settlement_data(price=1000)
+            else:
+                public_key = self.context["pubkeys"][self.proposer]
+                self.data_sources = oracleMod.DataSource()
+                self.data_sources.external_term_spec(public_key=public_key)
+                self.data_sources.external_settle_spec(public_key=public_key)
+
+        self.term_spec = self.data_sources.term_spec
+        self.term_spec_key_name = self.data_sources.term_key_name
+        self.settle_spec = self.data_sources.settle_spec
+        self.settle_spec_key_name = self.data_sources.settle_key_name
+        self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
+            settlement_data_property=self.settle_spec_key_name,
+            trading_termination_property=self.term_spec_key_name,
+        )
 
     def _init_ins_name(self, ins_name, product):
         """Returns a default ins name if not overridden, given the supplied product type."""
@@ -1793,9 +1797,11 @@ class Market(Proposal):
             fee=self.sla_fee,
         )
         self.liquidity_provider.submit_sla(submit_orders=submit_orders)
+        # If sla_provider arg was None, will be initialised in object. Update for convenience..
+        self.sla_provider = self.liquidity_provider.sla_provider
 
 
-# Rename this later once we rename Market(Proposal) into MarketProposal(Propsal)
+# Rename this later once we rename Market(Proposal) into MarketProposal(Proposal)
 class BaseMarket:
     @classmethod
     def from_proposal(cls, proposal):
@@ -2578,15 +2584,9 @@ def create_future_product(context, f_asset, ins_quote, settl_spec, term_spec, bi
     return fut
 
 
-def create_perpetual_product(f_asset, ins_quote, market_config):
-    # TODO needs to be configurable somehow if a test needs non-defaults
-    data_sources = oracleMod.DataSource().default_perpetual()
-
+def create_perpetual_product(f_asset, ins_quote, market_config, data_sources):
     if market_config is None:
         market_config = PerpConfig()
-
-    # and a default price for the data source
-    data_sources.eth_send_settlement_data(price=1000)
 
     binding_spec = mrkt.DataSourceSpecToPerpetualBinding(
         settlement_data_property=data_sources.settle_key_name,
