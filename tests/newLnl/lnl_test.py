@@ -11,6 +11,7 @@ from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.lnlMod import lnlMod
 from modules.lpMod.liqProvMod import LiquidityProvider
+from modules.marketMod.marketMod import FuturesMarket
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.oraclesMod import oracleMod
@@ -1564,14 +1565,17 @@ def test_governance_oneoff_transfer_network_resume(context, proposer):
     ],
 )
 @pytest.mark.network_infra
-def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request):
+def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request, context, proposer):
     """
     Each market's aggregate LP fee accounts must be included in the checkpoint and
     where the network is restored, the aggregate LP fee account balance will be
     transferred to the LP's general account. (0044-LIME-034)
     """
-    _market = request.getfixturevalue(test_market)
+    # _market = request.getfixturevalue(test_market)
     _traders = request.getfixturevalue(all_traders)
+    _market_prop = governMod.Market(context, proposer, sla_commitment_min_time_fraction=0.3, sla_price_range=5, sla_submit=False)
+    _market_prop.propose(proposer)
+    _market = FuturesMarket(_market_prop)
 
     lp1_trader = _traders[0]
     trader1 = _traders[1]
@@ -1579,21 +1583,40 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
     logging.info(f"{lp1_trader=} {trader1=} {trader2=}")
     asset = _market.proposal.assetId
 
-    lp1 = LiquidityProvider(market_id=_market.id, sla_provider=lp1_trader, commit_amount=30000)
-    lp1.submit_sla()
+    lp1 = LiquidityProvider(market_id=_market.id, sla_provider=lp1_trader, commit_amount=400)
+    lp_orders_profile_dict = [
+        {"market": _market.id, "size": 100000000, "price": 11, "side": "Sell", "trader": trader1, "tforce": "GTC"},
+        {"market": _market.id, "size": 100000000, "price": 13, "side": "Buy", "trader": trader2, "tforce": "GTC"},
+    ]
+    lp_orders_submitted = ordersMod.submit_limit_orders_to_pool(lp_orders_profile_dict)
+
+    lp1.new_provision()
+
+    # lp1.submit_sla()
     lp1.wait_for_lp_state()
+
+    # cross orders to generate lp fees
+    cross_orders_profile_dict = [
+        {"market": _market.id, "size": 1, "price": 12, "side": "Sell", "trader": trader1, "tforce": "GTC"},
+        {"market": _market.id, "size": 1, "price": 12, "side": "Buy", "trader": trader2, "tforce": "GTC"},
+    ]
+
+    cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_profile_dict)
+    for order in cross_orders_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
+
 
     # Need a longer epoch length to ensure the
     # ACCOUNT_TYPE_LP_LIQUIDITY_FEES is not distributed before checkpoint restore
     context = get_context()
-    utils.reset_epoch(context, "2m")
+    utils.reset_epoch(context, "30s")
     start_epoch = networkMod.getEpochData().epoch.seq
     logging.info(f"start_epoch {start_epoch=}")
 
     # cross orders to generate lp fees
     cross_orders_profile_dict = [
-        {"market": _market.id, "size": 1, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
-        {"market": _market.id, "size": 1, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
+        {"market": _market.id, "size": 1, "price": 12, "side": "Sell", "trader": trader1, "tforce": "GTC"},
+        {"market": _market.id, "size": 1, "price": 12, "side": "Buy", "trader": trader2, "tforce": "GTC"},
     ]
 
     cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_profile_dict)
