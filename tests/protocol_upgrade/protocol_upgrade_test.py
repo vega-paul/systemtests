@@ -1483,7 +1483,6 @@ def test_pending_and_active_assets_available_after_upgrade(context, traders, pro
     erc20_asset_2.list_asset()
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.network_infra
 def test_proposals_can_span_upgrade(context, proposer, traders, order_profile_dict):
     """
@@ -1546,6 +1545,7 @@ def test_proposals_can_span_upgrade(context, proposer, traders, order_profile_di
     governMod.check_network_param("market.fee.factors.infrastructureFee", "0.75")
 
     # Trade on the market to prove it's all fine.
+    LiquidityProvider(market_id=m_prop.id).submit_sla()
     ordersMod.reset_market(context, m_prop.id)
     new_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
@@ -1557,12 +1557,12 @@ def test_proposals_can_span_upgrade(context, proposer, traders, order_profile_di
     proposer_deposit = 10000000
     proposer_pubkey = context["pubkeys"][proposer]
     deposit_profile = [
-        {"pubKey": trader1_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},
+        {"pubKey": trader1_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},mke
         {"pubKey": trader2_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},
         {"pubKey": proposer_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": proposer_deposit},
     ]
     astsMod.deposit_assets_by_profile(deposit_profile)
-    market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id)
+    market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id, sla_provider=proposer)
     market.propose(proposer, state="Enacted")
     # Put in enough orders to cause the market to leave opening auction and produce one trade.
     balances = accountsMod.get_balances(traders[0:2], asset=erc20_asset.vega_asset_id, market=market.id)
