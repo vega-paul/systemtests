@@ -355,6 +355,7 @@ class LiquidityProvider:
             # cancel LP
             liq_prov = LiquidityProvider(market_id=self.market_id, sla_provider=lp_trader)
             liq_prov.cancel_provision()
+            utils.get_transaction_result([liq_prov.cancel_prov_wallet_response["txHash"], "STATUS_CANCELLED"])
             # cancel LP orders
             ordersMod.cancel_traders_orders(settings.context, [lp_trader])
         return
@@ -793,3 +794,4 @@ def confirm_lp_state(attributes: list, timeout=10):
         rows_reqd=1,
     )
     assert len(evts) > 0
+    logging.info(f"Found liquidity provision event: {evts=}")
