@@ -1865,8 +1865,7 @@ def leave_price_mon_auction(context, marketId):
     """
     logging.info("Trade inside price mon boundries to leave monitoring auction - submitting orders to cross")
     mid_price = marketsTrading.get_market_data(marketId)["midPrice"]
-    market_details = marketsTrading.get_market(marketId=marketId)
-    asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+    asset = marketsTrading.get_product(marketId)["settlementAsset"]
     marketsTrading.traders(
         context,
         trader_type="auction_volume_traders",
