@@ -225,14 +225,13 @@ async def test_event_bus_stream(context, market):
     assert len(streams.get_distinct_data(stream)) > 0
 
 
-
 @pytest.mark.full
 @pytest.mark.asyncio
 @pytest.mark.grpc_streams
 async def test_liquidity_provisions_stream(context, market, stream_traders):
     _, tr2 = stream_traders
     party_id = utils.trader_lookup(tr2)
-    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.liquidity_provisions, market,party_id )
+    stream = await asyncio.get_event_loop().run_in_executor(executor, Stream.liquidity_provisions, market, party_id)
     liq_prov = liqProvMod.LiquidityProvider(
         market_id=market,
         sla_provider=tr2,

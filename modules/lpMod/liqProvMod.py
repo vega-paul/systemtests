@@ -759,41 +759,33 @@ def wait_for_ledger_movement(type, market_id, party, asset_id, amount, wait=30):
     in the market settlement asset from the trade aggressor to the LP party
     """
 
-    assert wait>10, f"Wait time too small"
+    assert wait > 10, f"Wait time too small"
     found = False
     now = time.time()
-    while not found and now+wait>time.time():
+    while not found and now + wait > time.time():
         confirmed_lfee_dist = utils.scan_events(
             settings.busEventTypeDict.get("Txfer")["Name"],
-            search_list=[
-                market_id,
-                party,
-                asset_id,
-                amount
-            ],
+            search_list=[market_id, party, asset_id, amount],
         )
         found = False
         for e in confirmed_lfee_dist:
             e_json = json.loads(e)
-            entries = e_json['ledgerMovements']['ledgerMovements'][0]['entries']
+            entries = e_json["ledgerMovements"]["ledgerMovements"][0]["entries"]
             for entry in entries:
                 try:
                     if entry["toAccount"]["assetId"] == asset_id:
                         if entry["toAccount"]["owner"] == party:
-                            if entry['toAccount']["marketId"] == market_id:
+                            if entry["toAccount"]["marketId"] == market_id:
                                 if entry["amount"] == str(amount):
                                     if entry["type"] == type:
                                         found = True
                                         break
                 except KeyError as err:
-                    logging.info(err)
+                    logging.info(f"Found invalid account entry {entry=}")
+                    continue
         if found:
             break
     assert found, f"Cannot find ledger movement for {type=} {market_id=} {party=} {asset_id=} {amount=}"
-
-
-
-
 
 
 def get_fees_from_trade(trade: dict):

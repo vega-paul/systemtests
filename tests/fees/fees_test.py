@@ -52,9 +52,6 @@ def fees_setup(context):
     # governMod.param_change(context, keyChange="validators.epoch.length", valChange="10s", reset_param=False)
 
 
-
-
-
 def test_liquidity_distribution(context, proposer, traders):
     market = governMod.Market(context, proposer, sla_commitment_min_time_fraction=0.1, sla_price_range=100)
     market.propose(proposer)
@@ -69,12 +66,13 @@ def test_liquidity_distribution(context, proposer, traders):
         valChange="30s",
     )
 
-
     lp_trader = market.liquidity_provider.sla_provider
     lp_asset = market.liquidity_provider.asset_id
     lp_party = utils.trader_lookup(lp_trader)
 
-    insurance_balance_before = accountsMod.get_market_accounts(market_id=market.id, acct_type="Insurance", asset_id=lp_asset)
+    insurance_balance_before = accountsMod.get_market_accounts(
+        market_id=market.id, acct_type="Insurance", asset_id=lp_asset
+    )
 
     # generate LP fees
     _, id1 = ordersMod.limit_order_submit(
@@ -99,12 +97,14 @@ def test_liquidity_distribution(context, proposer, traders):
     liq_fees_s = int(trade["buyerFee"]["liquidityFee"])
     liq_fees_b = int(trade["sellerFee"]["liquidityFee"])
 
-    wait_for_ledger_movement("TRANSFER_TYPE_LIQUIDITY_FEE_NET_DISTRIBUTE", market.id, lp_party, lp_asset, str(liq_fees_s+liq_fees_b), wait=60)
-
-
-
-
-
+    wait_for_ledger_movement(
+        "TRANSFER_TYPE_LIQUIDITY_FEE_NET_DISTRIBUTE",
+        market.id,
+        lp_party,
+        lp_asset,
+        str(liq_fees_s + liq_fees_b),
+        wait=60,
+    )
 
 
 @pytest.mark.full
@@ -112,7 +112,7 @@ def test_liquidity_distribution(context, proposer, traders):
 @pytest.mark.feebalances
 def test_fee_collection(
     context,
-        proposer,
+    proposer,
 ):
     """
     Fees are collected during continuous trading mod as per spec.
@@ -127,17 +127,15 @@ def test_fee_collection(
     ordersMod.reset_market(context, market.id)
     assetId = context["AssetID"]
 
-    insurance_balance_before = accountsMod.get_market_accounts(market_id=market.id, acct_type="Insurance", asset_id=assetId)
+    insurance_balance_before = accountsMod.get_market_accounts(
+        market_id=market.id, acct_type="Insurance", asset_id=assetId
+    )
 
     lp_trader = market.liquidity_provider.sla_provider
     lp_asset = market.liquidity_provider.asset_id
 
-    liq_provider_gen_bal = accountsMod.GetPartyAccountBal(
-        context, trader=lp_trader, accType="General", asset=lp_asset
-    )
-    liq_provider_bond_bal = accountsMod.GetPartyAccountBal(
-        context, trader=lp_trader, accType="Bond", asset=lp_asset
-    )
+    liq_provider_gen_bal = accountsMod.GetPartyAccountBal(context, trader=lp_trader, accType="General", asset=lp_asset)
+    liq_provider_bond_bal = accountsMod.GetPartyAccountBal(context, trader=lp_trader, accType="Bond", asset=lp_asset)
 
     # lp provides some volume to avoid distributing LP fees to insurance/general acc instead
 
@@ -149,7 +147,7 @@ def test_fee_collection(
         side="Buy",
         trader=lp_trader,
         tforce="GTC",
-        confirm_status="Active"
+        confirm_status="Active",
     )
     ordersMod.limit_order_submit(
         context,
@@ -159,10 +157,8 @@ def test_fee_collection(
         side="Sell",
         trader=lp_trader,
         tforce="GTC",
-        confirm_status="Active"
+        confirm_status="Active",
     )
-
-
 
     accountsMod.wait_for_infra_acc_balance(assetId)
     # Take note of any existing position size in market, since it will also affect margin balance
@@ -193,7 +189,6 @@ def test_fee_collection(
     t1_bm = accountsMod.GetPartyAccountBal(
         context, trader=context["fees_trader_40000"][0], accType="Margin", asset=assetId
     )
-
 
     t0_balance = t0_bg + t0_bm
     logging.info(f"Trader 1 balance General: {t1_bg}, Trader 1 balance Margin: {t1_bm}")
@@ -264,7 +259,7 @@ def test_fee_collection(
     # ACCOUNT_TYPE_GENERAL = 4; ACCOUNT_TYPE_FEES_LIQUIDITY = 6;
 
     lp_fees_to_distribute = int(accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=lp_asset))
-    assert lp_fees_to_distribute>0
+    assert lp_fees_to_distribute > 0
     liq_fees = test_trade["sellerFee"]["liquidityFee"]
 
     lp_party = utils.trader_lookup(lp_trader)
@@ -274,7 +269,9 @@ def test_fee_collection(
         context, trader=lp_trader, accType="General", asset=assetId
     )
 
-    insurance_balance_after = accountsMod.get_market_accounts(market_id=market.id, acct_type="Insurance", asset_id=assetId)
+    insurance_balance_after = accountsMod.get_market_accounts(
+        market_id=market.id, acct_type="Insurance", asset_id=assetId
+    )
     assert liq_provider_gen_bal_post_trade == liq_provider_gen_bal + int(liq_fees)
 
     # Retrieve the Liq providers bond account balance after the trade
