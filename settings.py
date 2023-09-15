@@ -1104,6 +1104,14 @@ busEventTypeDict = {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_BEGIN_BLOCK,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_BEGIN_BLOCK),
     },
+    "CreateReferralSet": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REFERRAL_SET_CREATED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_REFERRAL_SET_CREATED),
+    },
+    "ApplyReferralCode": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REFEREE_JOINED_REFERRAL_SET,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_REFEREE_JOINED_REFERRAL_SET),
+    },
 }
 
 liqProvisionDict = {
