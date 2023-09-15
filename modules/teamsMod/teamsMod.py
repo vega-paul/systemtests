@@ -24,7 +24,7 @@ class ReferralSet:
         expected_error_message=None,
         wallet_exception=None,
     ):
-        self.referrer = referer
+        self.referer = referer
         self.referee = referee
         self.is_team = is_team
         self.team_name = team_name
@@ -48,7 +48,7 @@ class ReferralSet:
             submission.closed = self.team_is_closed
 
         request = {"create_referral_set": MessageToDict(submission, including_default_value_fields=True)}
-        self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referrer, request)
+        self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referer, request)
         walletsMod.verify_wallet_response(wallet_response=self.wallet_response, error_msg=self.expected_error_message)
 
         create_referral_code_event = utils.scan_events(
@@ -68,7 +68,7 @@ class ReferralSet:
             submission.closed = self.team_is_closed
 
         request = {"update_referral_set": MessageToDict(submission, including_default_value_fields=True)}
-        self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referrer, request)
+        self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referer, request)
         walletsMod.verify_wallet_response(wallet_response=self.wallet_response, error_msg=self.expected_error_message)
 
     def apply_referral_code(self):
