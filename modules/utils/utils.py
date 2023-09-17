@@ -795,6 +795,14 @@ def scan_events(
                             ):
                                 continue
                             add_row = True
+                        if event_type == "BUS_EVENT_TYPE_REFEREE_JOINED_REFERRAL_SET":
+                            if row_check(row, tx_hash):
+                                add_row = True
+                                lets_return = True
+                        if event_type == "BUS_EVENT_TYPE_REFERRAL_SET_CREATED":
+                            if row_check(row, tx_hash):
+                                add_row = True
+                                lets_return = True
 
                     if add_row:
                         events_selected.append(row)

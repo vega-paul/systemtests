@@ -397,8 +397,7 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
             continuous=False,
         )
         ordersMod.reset_market(settings.context, market=market, state_reqd="TRADING_MODE_MONITORING_AUCTION")
-        market_details = marketsTrading.get_market(marketId=market)
-        market_settlement_asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+        market_settlement_asset = marketsTrading.get_product(market)["settlementAsset"]
         starting_balances = accountsMod.get_balances(traders, asset=market_settlement_asset)
 
         ordersMod.limit_order_submit(
