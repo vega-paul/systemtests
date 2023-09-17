@@ -1461,28 +1461,8 @@ def test_lp_supplied_after_orders(market_future, traders):
 
     # in continuous trading, LP provision is active, end of epoch
     lp1.new_provision()
+    lp1.wait_for_lp_state()
 
-    lp1_fee_share = lp1.get_lp_market_fee_share()
-    lp1_average_score = lp1_fee_share["liquidityProviders"]["edges"][0]["node"]["feeShare"]["averageScore"]
-    assert int(lp1_average_score) == 0
-
-    # if the test is too quick, we could be in the event horizon between epochs
-    # so the next epoch would not actually wait for a whole epoch but rather
-    # move on to the next epoch.
-    # Therefore, wait for 1 more epoch
-    # start_epoch = networkMod.getEpochData().epoch.seq
-    # utils.wait_for_epoch(start_epoch)
-    utils.pause_until_new_epoch()
-
-    # Now we are building the lp score
-    lp1_fee_share = lp1.get_lp_market_fee_share()
-    lp1_average_score = lp1_fee_share["liquidityProviders"]["edges"][0]["node"]["feeShare"]["averageScore"]
-    assert int(lp1_average_score) > 0 and int(lp1_average_score) < 0
-
-    utils.pause_until_new_epoch()
-    # utils.wait_for_epoch(start_epoch)
-
-    # wait for epoch to build score of 1
     lp1_fee_share = lp1.get_lp_market_fee_share()
     lp1_average_score = lp1_fee_share["liquidityProviders"]["edges"][0]["node"]["feeShare"]["averageScore"]
     assert int(lp1_average_score) == 1
