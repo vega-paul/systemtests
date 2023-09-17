@@ -331,4 +331,5 @@
 - [2606](https://github.com/vegaprotocol/system-tests/issues/2606) - add wait for balance for `0044-LIME-033`
 - [2506](https://github.com/vegaprotocol/system-tests/pull/2506) - add test for `0044-LIME-036`
 - [2694](https://github.com/vegaprotocol/system-tests/pull/2694) - Add tests for perpetual markets - `0053-PERP-021 0053-PERP-022`
+- [283](https://github.com/vegaprotocol/OctoberACs/issues/283) - add test for `0044-LIME-087`
 - [279](https://github.com/vegaprotocol/OctoberACs/issues/279) - add test for `0044-LIME-083 0044-LIME-084 0044-LIME-085 0044-LIME-086`
