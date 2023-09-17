@@ -784,6 +784,10 @@ txferTypeDict = {
         "Val": vega_pb2.TRANSFER_TYPE_PERPETUALS_FUNDING_LOSS,
         "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_PERPETUALS_FUNDING_LOSS),
     },
+    "SLABondPenalty": {
+        "Val": vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY,
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY),
+    },
 }
 
 proposalVoteDict = {
