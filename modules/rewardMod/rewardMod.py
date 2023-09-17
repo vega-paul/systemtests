@@ -394,8 +394,7 @@ def verify_validator_staking_pos_rewards(
             m = t["marketId"]
             infrastructure_fee = int(t["buyerFee"]["infrastructureFee"]) + int(t["sellerFee"]["infrastructureFee"])
             if infrastructure_fee > 0:
-                market_details = marketsTrading.get_market(marketId=m)
-                trade_asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+                trade_asset = marketsTrading.get_product(m)["settlementAsset"]
                 for n in node_details:
                     node_pubkey = n["pubKey"]
                     try:

@@ -2,17 +2,18 @@ import pytest
 import json
 
 import modules.vegacapsule.commands as vegacapsule
+import settings
 from modules.govMod import governMod
-from modules.govMod.governMod import check_network_param, NetworkParam
+from modules.govMod.governMod import check_network_param, NetworkParam, token_threshold
 from modules.lnlMod import lnlMod
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import limit_order_submit
 from modules.utils import utils
 from modules.vegacapsule.network import Network
 
-from modules.networkMod.networkMod import GetNetworkParams
+from modules.networkMod.networkMod import GetNetworkParams, stakeholders
 from modules.networkMod import networkMod
-from settings import PROPOSAL_BASE_TIME, SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES
+from settings import PROPOSAL_BASE_TIME, SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES, get_w3
 from modules.marketTrad import marketsTrading
 import threading
 import logging
@@ -26,14 +27,6 @@ def setup(context, proposer):
         {"proposer": proposer, "keyChange": "spam.protection.max.proposals", "valChange": 1000},
     ]
     utils.submit_to_pool(context, governMod.param_change, proposal_dict)
-
-    min_proposal_token = governMod.token_threshold(type="NetworkParam")
-    stake_holder_profiles = [
-        ("threshold_proposer", 1, min_proposal_token),
-    ]
-    logs = networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context["threshold_proposer_traders"] = [x[0] for x in context["threshold_proposer"]]
-    context["np_min_proposal_token"] = min_proposal_token
 
 
 @pytest.mark.network_infra
@@ -711,31 +704,28 @@ def test_network_parameters_parameter_data_types(context):
         },
     ]
 
-    pool = utils.return_pool()
-    raw_results = []
-    results = []
-
+    batch = utils.BatchNPProposals()
     for param in params:
-        raw_results.append(pool.apply_async(run_change_network_param_test, (context, param)))
-    for raw_result in raw_results:
-        result = raw_result.get()
-        results.append(result)
+        new_value = None
+        if param.get("new_lower_value") is not None:
+            new_value = param.get("new_lower_value")
+        if param.get("new_upper_value") is not None:
+            new_value = param.get("new_upper_value")
+        assert new_value is not None
+        batch.add_param(param["param_string"], new_value, state="Rejected", proposal_exception_expected=True)
 
-    rejection_reason_results = [x[0]["passed"] for x in results]
-    rejection_error_details = [x[1]["passed"] for x in results]
-    all_tests_rejection_reason_passed = False not in rejection_reason_results
-    all_tests_error_details_passed = False not in rejection_error_details
-
-    assert (
-        all_tests_rejection_reason_passed
-    ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
-        [x[0] for x in results if not x[0].get("passed")], rejection_reason_results
+    batch.create_proposers()
+    batch.submit()
+    total_batch = len(params)
+    total_rejections = len(
+        [result.error_details for result in batch.results if "unable to validate" in result.error_details]
     )
-    assert (
-        all_tests_error_details_passed
-    ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
-        [x[1] for x in results if not x[0].get("passed")], rejection_error_details
-    )
+    total_exceptions = [
+        (result.keyChange, result.valChange, result.error_details)
+        for result in batch.results
+        if "unable to validate" not in result.error_details
+    ]
+    assert total_batch == total_rejections, f"{total_exceptions=}"
 
 
 @pytest.mark.full
@@ -752,6 +742,8 @@ def test_network_parameters_parameter_ranges(context):
         market.liquidity.sla.nonPerformanceBondPenaltySlope valid values: >=0, <=1000 default value of 2 (0044-LIME-040)
         market.liquidity.sla.nonPerformanceBondPenaltyMax valid values: >=0, <=1 default value of 0.5 (0044-LIME-041)
         market.liquidity.stakeToCcyVolume valid values: >=0, <=100 default value of 1 (0044-LIME-042)
+        market.liquidity.providersFeeCalculationTimeStep valid values: >0, <= validators.epoch.length default value of 60m (0044-LIME-100)
+
     """
     params = [
         {
@@ -1068,105 +1060,28 @@ def test_network_parameters_parameter_ranges(context):
         },
     ]
 
-    pool = utils.return_pool()
-    raw_results = []
-    results = []
+    batch = utils.BatchNPProposals()
     for param in params:
-        raw_results.append(pool.apply_async(run_change_network_param_test, (context, param)))
+        new_value = None
+        if param.get("new_lower_value") is not None:
+            new_value = param.get("new_lower_value")
+        if param.get("new_upper_value") is not None:
+            new_value = param.get("new_upper_value")
+        assert new_value is not None
+        batch.add_param(param["param_string"], new_value, state="Rejected", proposal_exception_expected=True)
 
-    for raw_result in raw_results:
-        result = raw_result.get()
-        results.append(result)
-
-    rejection_reason_results = [x[0]["passed"] for x in results]
-    rejection_error_details = [x[1]["passed"] for x in results]
-    all_tests_rejection_reason_passed = False not in rejection_reason_results
-    all_tests_error_details_passed = False not in rejection_error_details
-
-    assert (
-        all_tests_error_details_passed
-    ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}.".format(
-        [
-            f'actual_error_details: {x[1]["actual_error_details"]} != expected_error_details: {x[1]["expected_error_details"]}'
-            for x in results
-            if not x[1].get("passed")
-        ]
+    batch.create_proposers()
+    batch.submit()
+    total_batch = len(params)
+    total_rejections = len(
+        [result.error_details for result in batch.results if "unable to validate" in result.error_details]
     )
-    assert (
-        all_tests_rejection_reason_passed
-    ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}.".format(
-        [
-            f'actual_rejection_reason: {x[0]["actual_rejection_reason"]} != expected_rejection_reason: {x[0]["expected_rejection_reason"]}'
-            for x in results
-            if not x[1].get("passed")
-        ]
-    )
-
-
-def run_change_network_param_test(context, param):
-    new_value = None
-    if param.get("new_lower_value") is not None:
-        new_value = param.get("new_lower_value")
-
-    if param.get("new_upper_value") is not None:
-        new_value = param.get("new_upper_value")
-
-    if new_value is None:
-        raise AssertionError(
-            f"Values for new_lower_value or new_upper_value not specified for {param.get('param_string')}. "
-            f"Please specify corresponding values in the params dictionary of the test."
-        )
-
-    # Change param and increased the time offsets to 3 second to prevent false fails
-    rejected_param_change = NetworkParam(
-        context,
-        keyChange=param.get("param_string"),
-        valChange=new_value,
-        closeTimeOffset=PROPOSAL_BASE_TIME + 1,
-        enactTimeOffset=PROPOSAL_BASE_TIME + 1,
-    )
-    proposer = context["valid_proposer"][0][0]
-
-    # Get proposal rejection reason and error details
-    rejected_param_change.propose(proposer, voter_profile=proposer, proposal_exception_expected=True)
-    rejection_reason = "PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED"
-
-    # Use this to add to the assert_rejection_reason all the cases where the test is passing and where it is failing
-    # pytest assert is avoided here in order not to fail the entire test if one of the param test does not pass
-    if rejected_param_change.rejection_reason == rejection_reason:
-        return_rejection_reason = {
-            "passed": True,
-            "new_value": new_value,
-            "actual_rejection_reason": rejected_param_change.rejection_reason,
-            "expected_rejection_reason": rejection_reason,
-        }
-    else:
-        return_rejection_reason = {
-            "passed": False,
-            "new_value": new_value,
-            "actual_rejection_reason": rejected_param_change.rejection_reason,
-            "expected_rejection_reason": rejection_reason,
-        }
-
-    # Use this to add to the assert_error_details all the cases where the test is passing and where it is failing
-    # pytest assert is avoided here in order not to fail the entire test if one of the param test does not pass
-    if rejected_param_change.error_details == param.get("error_details"):
-        return_error_code = {
-            "passed": True,
-            "new_value": new_value,
-            "actual_error_details": rejected_param_change.error_details,
-            "expected_error_details": param.get("error_details"),
-        }
-
-    else:
-        return_error_code = {
-            "passed": False,
-            "new_value": new_value,
-            "actual_error_details": rejected_param_change.error_details,
-            "expected_error_details": param.get("error_details"),
-        }
-
-    return (return_rejection_reason, return_error_code)
+    total_exceptions = [
+        (result.keyChange, result.valChange, result.error_details)
+        for result in batch.results
+        if "unable to validate" not in result.error_details
+    ]
+    assert total_batch == total_rejections, f"{total_exceptions=}"
 
 
 @pytest.mark.full

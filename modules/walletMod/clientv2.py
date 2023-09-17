@@ -356,7 +356,7 @@ class WalletClientV2(object):
         r._content = str.encode(json.dumps(payload))
         return r
 
-    def signtx_v2(self, req, pubKey) -> requests.Response:
+    def signtx_v2(self, req, pubKey: str) -> requests.Response:
         """
         Sign and submit a transaction.
 
@@ -394,7 +394,7 @@ class WalletClientV2(object):
         now = time.time()
         while time.time() < now + 1:
             r = self._request(data)
-            if "a request is already being processed" in r.text:
+            if "is already in use, retry later" in r.text:
                 time.sleep(0.05)
                 logging.info("client.send_transaction locked, retrying...")
                 continue

@@ -829,12 +829,17 @@ class UpdateMarket(Proposal):
         # if updated data_sources object supplied then propose using contained specs
         # else create default specs as per Market proposal
         if data_sources is None:
-            public_key = context["pubkeys"][proposer]
-            data_sources = oracleMod.DataSource()
-            data_sources.external_term_spec(public_key=public_key)
-            data_sources.external_settle_spec(
-                public_key=public_key, settlement_number_decimal_places=self.curr_market_details["decimalPlaces"]
-            )
+            if product == "Perpetual":
+                data_sources = oracleMod.DataSource().default_perpetual()
+            elif product == "Future":
+                public_key = context["pubkeys"][proposer]
+                data_sources = oracleMod.DataSource()
+                data_sources.external_term_spec(public_key=public_key)
+                data_sources.external_settle_spec(
+                    public_key=public_key, settlement_number_decimal_places=self.curr_market_details["decimalPlaces"]
+                )
+            else:
+                assert False, f"unexpected product: {product}"
 
         self.term_spec = data_sources.term_spec
         self.term_spec_key_name = data_sources.term_key_name
@@ -1581,36 +1586,14 @@ class Market(Proposal):
         self.perp = None
         self.fut = None
         self.market_config = market_config
+        self.product = product
 
-        # if datasources supplied use both of them and bind
-        if data_sources is not None:
-            self.term_spec = data_sources.term_spec
-            self.term_spec_key_name = data_sources.term_key_name
-            self.settle_spec = data_sources.settle_spec
-            self.settle_spec_key_name = data_sources.settle_key_name
-        else:
-            public_key = context["pubkeys"][proposer]
-            data_sources = oracleMod.DataSource()
-            data_sources.external_term_spec(public_key=public_key)
-            data_sources.external_settle_spec(public_key=public_key)
-
-            self.term_spec = data_sources.term_spec
-            self.term_spec_key_name = data_sources.term_key_name
-            self.settle_spec = data_sources.settle_spec
-            self.settle_spec_key_name = data_sources.settle_key_name
-
-        self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
-            settlement_data_property=self.settle_spec_key_name,
-            trading_termination_property=self.term_spec_key_name,
-        )
-
-        self.data_sources = data_sources
+        self._init_data_sources(data_sources)
 
         self.ins_code = ins_code
         self.ins_name = self._init_ins_name(ins_name, product)
         self.ins_base = ins_base
         self.ins_quote = ins_quote
-        self.product = product
         self.rmod_tau = rmod_tau
         self.dec = dec
         self.pos_dec = pos_dec
@@ -1661,6 +1644,7 @@ class Market(Proposal):
                 self.assetId,
                 self.ins_quote,
                 self.market_config,
+                self.data_sources,
             )
             self.tags.append("product:perpetuals")
 
@@ -1676,6 +1660,31 @@ class Market(Proposal):
         else:
             self.parent_market_id = None
             self.insurance_pool_fraction = None
+
+    def _init_data_sources(self, data_sources):
+        """Initialises the data source parameters for the current market, based on provided parameters or defaults."""
+        # if datasources supplied use both of them and bind
+        if data_sources is not None:
+            self.data_sources = data_sources
+        else:
+            if self.product == "Perpetual":
+                self.data_sources = oracleMod.DataSource().default_perpetual()
+                # and a default price for the data source
+                self.data_sources.eth_send_settlement_data(price=1000)
+            else:
+                public_key = self.context["pubkeys"][self.proposer]
+                self.data_sources = oracleMod.DataSource()
+                self.data_sources.external_term_spec(public_key=public_key)
+                self.data_sources.external_settle_spec(public_key=public_key)
+
+        self.term_spec = self.data_sources.term_spec
+        self.term_spec_key_name = self.data_sources.term_key_name
+        self.settle_spec = self.data_sources.settle_spec
+        self.settle_spec_key_name = self.data_sources.settle_key_name
+        self.binding_spec = mrkt.DataSourceSpecToFutureBinding(
+            settlement_data_property=self.settle_spec_key_name,
+            trading_termination_property=self.term_spec_key_name,
+        )
 
     def _init_ins_name(self, ins_name, product):
         """Returns a default ins name if not overridden, given the supplied product type."""
@@ -1723,7 +1732,8 @@ class Market(Proposal):
         # proposal made - submit SLA
 
         # only submit SLA if required state is not a rejection or decline
-        if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED"] and not self.spam_expected:
+        # also cannot submit if state is open because the market doesn't exist until vote closes so we cannot submit orders
+        if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED", "STATE_OPEN"] and not self.spam_expected:
             if not self.exception and not self.wallet_exception and self.success:
                 if not self.submit_only and self.sla_submit:
                     self.sla_commitment = (
@@ -1787,9 +1797,11 @@ class Market(Proposal):
             fee=self.sla_fee,
         )
         self.liquidity_provider.submit_sla(submit_orders=submit_orders)
+        # If sla_provider arg was None, will be initialised in object. Update for convenience..
+        self.sla_provider = self.liquidity_provider.sla_provider
 
 
-# Rename this later once we rename Market(Proposal) into MarketProposal(Propsal)
+# Rename this later once we rename Market(Proposal) into MarketProposal(Proposal)
 class BaseMarket:
     @classmethod
     def from_proposal(cls, proposal):
@@ -2572,15 +2584,9 @@ def create_future_product(context, f_asset, ins_quote, settl_spec, term_spec, bi
     return fut
 
 
-def create_perpetual_product(f_asset, ins_quote, market_config):
-    # TODO needs to be configurable somehow if a test needs non-defaults
-    data_sources = oracleMod.DataSource().default_perpetual()
-
+def create_perpetual_product(f_asset, ins_quote, market_config, data_sources):
     if market_config is None:
         market_config = PerpConfig()
-
-    # and a default price for the data source
-    data_sources.eth_send_settlement_data(price=1000)
 
     binding_spec = mrkt.DataSourceSpecToPerpetualBinding(
         settlement_data_property=data_sources.settle_key_name,
@@ -3044,6 +3050,8 @@ def minimum_proposer_stake(type="NetworkParam"):
         rp = Decimal(get_context()[network_params]["governance.proposal.updateMarket.minProposerBalance"])
     if type == "Asset":
         rp = Decimal(get_context()[network_params]["governance.proposal.asset.minProposerBalance"])
+    if type == "CreateReferralCode":
+        rp = Decimal(get_context()[network_params]["referralProgram.minStakedVegaTokens"])
     return int(rp)
 
 
@@ -3065,7 +3073,7 @@ def token_threshold(type="NetworkParam"):
     return int(threshold)
 
 
-def param_change(context, keyChange, valChange, proposer=None, voter=None, reset_param=True, **kwargs):
+def param_change(context, keyChange, valChange, proposer=None, voter=None, reset_param=True, confirm=True, **kwargs):
     if proposer is None:
         logging.info(f"No proposer supplied for param_change? so will have to generate stakeholders....")
         networkMod.stakeholders(context)
@@ -3076,7 +3084,8 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, reset
     proposal = NetworkParam(context, keyChange=keyChange, valChange=str(valChange), **kwargs)
     proposal.reset_param = reset_param
     proposal.propose(proposer, voter_profile=voter_profile, state="Enacted")
-    check_network_param(keyChange, valChange, wait=30)
+    if confirm:
+        check_network_param(keyChange, valChange, wait=30)
     return proposal
 
 
@@ -3097,6 +3106,27 @@ def just_propose_state(market_id, proposer, update_type, settle_price, **kwargs)
     _proposal_state = UpdateMarketStateProposal(market_id, update_type=update_type, settle_price=settle_price, **kwargs)
     _proposal_state.propose(proposer, **kwargs)
     return _proposal_state.event
+
+
+def just_propose_param(
+    context,
+    keyChange,
+    valChange,
+    proposer,
+    state,
+    proposal_exception_expected=False,
+    closeTimeOffset=PROPOSAL_BASE_TIME,
+    enactTimeOffset=PROPOSAL_BASE_TIME,
+):
+    _proposal = NetworkParam(
+        context,
+        keyChange=keyChange,
+        valChange=valChange,
+        closeTimeOffset=closeTimeOffset,
+        enactTimeOffset=enactTimeOffset,
+    )
+    _proposal.propose(proposer, state=state, proposal_exception_expected=proposal_exception_expected)
+    return _proposal
 
 
 def get_proposals():
@@ -3169,7 +3199,11 @@ def market(
             data_sources=data_sources,
             sla_submit=submit_lp,
         )
-        _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
+        _market.propose(
+            proposer=proposer,
+            state=state,
+            proposal_exception_expected=proposal_exception_expected,
+        )
         assert (
             _market.success is True
         ), f"Market proposal fails to reach state required {state} - check logs for event found"

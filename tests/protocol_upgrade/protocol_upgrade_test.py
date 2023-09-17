@@ -9,6 +9,7 @@ import subprocess
 import time
 
 import pytest
+from modules.marketMod.marketMod import FuturesMarket
 
 import settings
 from modules.acctsMod import accountsMod
@@ -2408,25 +2409,23 @@ def test_successor_markets_protocol_upgrade(context, proposer, new_node_generato
 
 @pytest.mark.liquidity_provider
 @pytest.mark.network_infra
-@pytest.mark.parametrize(
-    "test_market, all_traders",
-    [
-        ("market_future", "traders"),
-    ],
-)
-def test_liquidity_providers_accounts_during_protocol_upgrade(test_market, all_traders, request):
+def test_liquidity_providers_accounts_during_protocol_upgrade(context):
     """
     After a protocol upgrade each market's aggregate LP fee accounts and their balances are retained (0044-LIME-033)
     """
-    _market = request.getfixturevalue(test_market)
-    traders = request.getfixturevalue(all_traders)
+    _proposal = governMod.market(context, create_new=True, return_proposal_object=True)
+    _market = FuturesMarket(_proposal)
+    traders = marketsTrading.traders(context, count=3, new_trader_set=True)
 
-    lp1_trader = settings.context[settings.sla_party][0]
+    lp1_trader = traders[0]
     trader1 = traders[1]
     trader2 = traders[2]
     logging.info(f"{lp1_trader=} {trader1=} {trader2=}")
 
     asset = _market.proposal.assetId
+    lp = LiquidityProvider(market_id=_market.id, asset_id=asset, sla_provider=lp1_trader, commit_amount=200)
+    lp.submit_sla()
+    lp.wait_for_lp_state()
 
     market_id = _market.id
     logging.info(f"market is: {market_id=}")
@@ -2441,18 +2440,17 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(test_market, all_t
 
     # create trades to generate fee
     cross_orders_dict = [
-        {"market": market_id, "size": 1, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
-        {"market": market_id, "size": 1, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
+        {"market": _market.id, "size": 1, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
+        {"market": _market.id, "size": 1, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
     ]
     cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_dict)
     for order in cross_orders_submitted:
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
     # get account balances before PUP
-    pre_pup_lp1_fees_paid_acct_balances = accountsMod.get_balances(
-        [lp1_trader], "Aggregate_LPFees", asset=asset, market=market_id
+    pre_pup_lp1_fees_paid_acct_balances = accountsMod.wait_for_balances_greater(
+        [lp1_trader], [0], type="Aggregate_LPFees", asset=asset, market=_market.id
     )
-    assert pre_pup_lp1_fees_paid_acct_balances[0] > 0
 
     # Ask VC to prep the directories for upgrade
     tag = FUTURE_VERSION_TAG
@@ -2479,10 +2477,132 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(test_market, all_t
 
     # get account balances after PUP
     post_pup_lp1_fees_paid_acct_balances = accountsMod.get_balances(
-        [lp1_trader], "Aggregate_LPFees", asset=asset, market=market_id
+        [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market.id
     )
     current_epoch = networkMod.getEpochData().epoch.seq
     assert start_epoch == current_epoch
 
     # same balance post upgrade
     assert pre_pup_lp1_fees_paid_acct_balances[0] == post_pup_lp1_fees_paid_acct_balances[0]
+
+
+@pytest.mark.network_infra
+@pytest.mark.perpetual
+def test_perp_markets_during_protocol_upgrade(context, proposer, traders, trader):
+    """
+    0053-PERP-021 - A perpetual market which is active and has open orders, continues to function after protocol upgrade, and preserves all market settings and statistics.
+    """
+    tag = FUTURE_VERSION_TAG
+    # Set all rewards to vest immediately so that balances will be stable across the upgrade.
+    governMod.param_change(context, keyChange="rewards.vesting.baseRate", valChange="1")
+    # Set up a perpetual market
+    # Set interest rate to 0 so that we can arrange stable account balances over upgrade to compare. Other values are
+    # arbitrary non-zero
+    perp_config = governMod.PerpConfig(
+        margin_funding_factor="0.1", interest_rate="0", clamp_lower_bound="-0.8", clamp_upper_bound="0.7"
+    )
+    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, market_config=perp_config)
+    market.propose(proposer, state="Enacted")
+
+    # Get proposer's balance. After the orders below, it will have some delayed LP fee payments. We'll have to
+    # wait for those to be paid before balances will be stable for the upgrade.
+    lp_balance = accountsMod.get_balances([market.sla_provider])
+    logging.info(lp_balance)
+
+    # Submit some orders before and after upgrade to prove 1: Existing orders persist, 2: Can place new orders.
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "900",
+            "trader": traders[0],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "950",
+            "trader": traders[1],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "950",
+            "trader": traders[2],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "1000",
+            "trader": traders[3],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    # Stabilise the funding rate so that we can check all balances stay the same after upgrade.
+    market.data_sources.eth_send_settlement_data(price=950)
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+
+    # Wait for trade, since otherwise margin balances haven't been taken.
+    marketsTrading.wait_for_trade(market.id, orders[1][1], orders[2][1])
+    accounts_before = accountsMod.get_api_accounts()["accounts"]
+
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 1)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+    market_after = marketsTrading.get_market(marketId=market.id)
+    assert market_after
+    assert market_after["state"] == "STATE_ACTIVE"
+    assert market_after["tradingMode"] == "TRADING_MODE_CONTINUOUS"
+    active_orders = 0
+    for order in orders:
+        status = ordersMod.Get_Order_ByRef(order[0])["status"]
+        assert status in ["STATUS_FILLED", "STATUS_ACTIVE"]
+        if status == "STATUS_ACTIVE":
+            active_orders += 1
+    assert active_orders == 2, "Orders on market no longer active."
+
+    mismatches = []
+    accounts_after = accountsMod.get_api_accounts()["accounts"]
+    for account_before in accounts_before:
+        party = account_before["owner"]
+        type = account_before["type"]
+        market = account_before["marketId"]
+        asset = account_before["asset"]
+        account_after = [
+            a
+            for a in accounts_after
+            if a["owner"] == party and a["type"] == type and a["marketId"] == market and a["asset"] == asset
+        ]
+        assert len(account_after) == 1, f"Could not find {account_before} in {accounts_after}"
+        account_after = account_after[0]
+        if lnlMod.json_compare(account_before, account_after):
+            mismatches.append(account_before)
+            logging.info(f"f{account_before} did not match {account_after}")
+
+    assert not mismatches, f"{mismatches} were not as expected."
+
+    # Now attempt some more orders.
+    new_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(order_ref=new_orders[1][0], status="STATUS_FILLED")
