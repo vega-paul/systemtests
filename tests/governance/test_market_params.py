@@ -128,7 +128,7 @@ def test_boundary_price_range(proposer):
     """
     0044-LIME-084
     Boundary values are respected for the market parameters
-        market.liquidity.priceRange valid values: >0, <=100
+        market.liquidity.priceRange valid values: >0, <=20
     New market
     """
     wallet_error = "proposal_submission.terms.change.new_market.changes.sla_params.price_range (price range must be strictly greater than 0 and less than or equal to 20)"
@@ -145,7 +145,7 @@ def test_boundary_update_price_range(proposer):
     """
     0044-LIME-084
     Boundary values are respected for the market parameters
-        market.liquidity.priceRange valid values: >0, <=100
+        market.liquidity.priceRange valid values: >0, <=20
     Updated market parameter
     """
     wallet_error = "proposal_submission.terms.change.update_market.changes.sla_params.price_range (price range must be strictly greater than 0 and less than or equal to 20)"
