@@ -153,6 +153,10 @@ class LiquidityProvider:
                 )
             case LPOrdersFilter.REFERENCE_AND_MARKET:
                 request = trd_v2.ListLiquidityProvisionsRequest(market_id=self.market_id, reference=self.ref, live=live)
+            case LPOrdersFilter.TRADER:
+                request = trd_v2.ListLiquidityProvisionsRequest(
+                    party_id=self._context["pubkeys"][self.sla_provider], live=live
+                )
             case _:
                 request = trd_v2.ListLiquidityProvisionsRequest(market_id=self.market_id, live=live)
 
@@ -362,6 +366,9 @@ class LiquidityProvider:
 
     def get_lps_by_market_trader(self, live=True, expected_count=None, max_wait=5):
         return self._get_lps(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
+
+    def get_lps_by_trader(self, live=True, expected_count=None, max_wait=5):
+        return self._get_lps(LPOrdersFilter.TRADER, live, expected_count, max_wait)
 
     def get_lps_by_market_reference(self, live=True, expected_count=None, max_wait=5):
         lps = self._get_lps(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait)
