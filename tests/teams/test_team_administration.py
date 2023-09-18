@@ -3,13 +3,16 @@ Test set for a core node's teams functionality
 """
 import logging
 import time
+import json
 
 import pytest
+import settings
 
 from modules.marketTrad import marketsTrading
 from modules.teamsMod import teamsMod
 from modules.networkMod import networkMod
 from modules.govMod import governMod
+from modules.utils import utils
 
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9386")
@@ -26,7 +29,11 @@ def test_create_referral_set_without_team(context):
     """
     # First set the network param to 10 tokens
     referer_min_stake = 10000000000000000000
-    governMod.param_change(context, keyChange="referralProgram.minStakedVegaTokens", valChange=referer_min_stake)
+    governMod.param_change(
+        context,
+        keyChange="referralProgram.minStakedVegaTokens",
+        valChange=referer_min_stake,
+    )
 
     # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
     stake_holder_profiles = [
@@ -72,3 +79,54 @@ def test_create_referral_set_without_team(context):
         f"not eligible for referral rewards, staking balance required of {referer_min_stake}"
     )
     referral_set.create_referral_code()
+
+
+@pytest.mark.full
+@pytest.mark.teams
+def test_update_referral_set(context):
+    """
+    If a party is currently the referrer of a referral set from which a team has not yet been created, the party can create a
+        team by submitting a signed UpdateReferralSet transaction and setting is_team=True (0083-RFPR-022).
+    If a party is currently the referrer of a referral set from which a team has already been created, the party can update a
+        team by submitting a signed UpdateReferralSet transaction specifying the fields they want to update (0083-RFPR-023).
+    If a party submits an UpdateReferralSet transaction for a referral set they are not the referrer off, the transaction
+        should be rejected (0083-RFPR-024).
+    """
+    # First set the network param to 10 tokens
+    referer_min_stake = 10000000000000000000
+    governMod.param_change(
+        context,
+        keyChange="referralProgram.minStakedVegaTokens",
+        valChange=referer_min_stake,
+    )
+
+    # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
+    stake_holder_profiles = [("referer", 1, referer_min_stake)]
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
+    context["referer"] = [x[0] for x in context["referer"]]
+
+    # Then create a set of referees - these are normal traders
+    referees = marketsTrading.traders(context, count=1, trader_type="referee", deposit=False)
+
+    # New referrer and referee
+    # Should be able to create a referral code and the referee should be able to apply the created referral code
+    referral_set = teamsMod.ReferralSet(referer=context["referer"][0], referee=referees[0])
+    referral_set.create_referral_code()
+
+    # Create team by submitting UpdateReferralSet
+    referral_set.team_name = "created team"
+    referral_set.team_url = "http://created-team.io"
+    referral_set.team_avatar_url = "http://created-team.io/avatar.png"
+    referral_set.is_team = True
+    referral_set.update_team(expect_event="TeamCreated")
+
+    # Update team by submitting UpdateReferralSet
+    referral_set.team_name = "updated team"
+    referral_set.team_url = "http://updated-team.io"
+    referral_set.team_avatar_url = "http://updated-team.io/avatar.png"
+    referral_set.update_team()
+
+    # A non referer who tries to update is rejected
+    referral_set.referer = referees[0]
+    referral_set.expected_error_message = "only the referrer can update the team properties"
+    referral_set.update_team()
