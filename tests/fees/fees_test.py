@@ -57,19 +57,20 @@ def test_liquidity_distribution(context, proposer, traders):
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
 
-    utils.reset_epoch(context, "30s")
+    utils.reset_epoch(context, "20s")
     governMod.param_change(
         context,
         proposer=proposer,
         voter=proposer,
         keyChange="market.liquidity.providersFeeCalculationTimeStep",
-        valChange="29s",
+        valChange="19s",
     )
 
     lp_trader = market.liquidity_provider.sla_provider
     lp_asset = market.liquidity_provider.asset_id
     lp_party = utils.trader_lookup(lp_trader)
 
+    accounts_before_trade = accountsMod.get_accounts_dict(lp_party, lp_asset)
     insurance_balance_before = accountsMod.get_market_accounts(
         market_id=market.id, acct_type="Insurance", asset_id=lp_asset
     )
@@ -97,15 +98,22 @@ def test_liquidity_distribution(context, proposer, traders):
     liq_fees_s = int(trade["buyerFee"]["liquidityFee"])
     liq_fees_b = int(trade["sellerFee"]["liquidityFee"])
 
+    # wait for fee distribution event - should be at providersFeeCalculationTimeStep
     wait_for_ledger_movement(
         "TRANSFER_TYPE_LIQUIDITY_FEE_NET_DISTRIBUTE",
         market.id,
         lp_party,
         lp_asset,
         str(liq_fees_s + liq_fees_b),
-        wait=60,
+        wait=20,
     )
-
+    insurance_balance_after = accountsMod.get_market_accounts(
+        market_id=market.id, acct_type="Insurance", asset_id=lp_asset
+    )
+    accounts_after_trade = accountsMod.get_accounts_dict(lp_party, lp_asset)
+    assert accounts_before_trade["General"] > accounts_after_trade["General"]
+    # ensure no penalty paid to insurance
+    assert insurance_balance_after == insurance_balance_before
 
 @pytest.mark.full
 @pytest.mark.fees
