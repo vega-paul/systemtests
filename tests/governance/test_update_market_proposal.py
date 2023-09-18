@@ -793,7 +793,6 @@ def test_update_during_voting(context, proposer):
 
 @pytest.mark.updatemarket
 @pytest.mark.full
-# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9345")
 def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders):
     """
     0044-LIME-089
