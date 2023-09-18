@@ -878,6 +878,7 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
     )
     _update.propose(proposer)
 
+    assert start_epoch == networkMod.getEpochData().epoch.seq, f"Test pre-requisite, we should be in {start_epoch=}"
     # ledger event could have multiple entries
     # filter to a specific entry
     bond_penalty_entry_start_epoch = utils.get_bond_penalty_ledger_entry_from_events(
@@ -908,6 +909,7 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
     # lp has fraction of time on book = 6s so 6s/20s = 0.3
     ordersMod.cancel_order(context=context, market=market.id, trader=lp_trader, orderId=lp_buy_oi2, confirm_cancel=True)
 
+    assert current_epoch == networkMod.getEpochData().epoch.seq, f"Test pre-requisite, we should be in {current_epoch=}"
     # ledger event could have multiple entries
     # filter to a specific entry
     bond_penalty_entry_current_epoch = utils.get_bond_penalty_ledger_entry_from_events(
