@@ -15,7 +15,6 @@ from modules.govMod import governMod
 from modules.utils import utils
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9386")
 @pytest.mark.full
 @pytest.mark.teams
 def test_create_referral_set_without_team(context):
