@@ -3,13 +3,16 @@ Test set for a core node's teams functionality
 """
 import logging
 import time
+import json
 
 import pytest
+import settings
 
 from modules.marketTrad import marketsTrading
 from modules.teamsMod import teamsMod
 from modules.networkMod import networkMod
 from modules.govMod import governMod
+from modules.utils import utils
 
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9386")
@@ -26,7 +29,11 @@ def test_create_referral_set_without_team(context):
     """
     # First set the network param to 10 tokens
     referer_min_stake = 10000000000000000000
-    governMod.param_change(context, keyChange="referralProgram.minStakedVegaTokens", valChange=referer_min_stake)
+    governMod.param_change(
+        context,
+        keyChange="referralProgram.minStakedVegaTokens",
+        valChange=referer_min_stake,
+    )
 
     # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
     stake_holder_profiles = [
@@ -41,11 +48,15 @@ def test_create_referral_set_without_team(context):
     context["threshold_referee"] = [x[0] for x in context["threshold_referee"]]
 
     # Then create a set of referees - these are normal traders
-    referees = marketsTrading.traders(context, count=2, trader_type="referee", deposit=False)
+    referees = marketsTrading.traders(
+        context, count=2, trader_type="referee", deposit=False
+    )
 
     #  New referrer and referee
     # Should be able to create a referral code and the referee should be able to apply the created referral code
-    referral_set = teamsMod.ReferralSet(referer=context["threshold_referer"][0], referee=referees[0])
+    referral_set = teamsMod.ReferralSet(
+        referer=context["threshold_referer"][0], referee=referees[0]
+    )
     referral_set.create_referral_code()
 
     # Apply the referral code for a new referee
@@ -68,7 +79,82 @@ def test_create_referral_set_without_team(context):
     # Min staking requirements for creating a new referral code - referralProgram.minStakedVegaTokens
     # A party with stake less than network param referralProgram.minStakedVegaTokens can not create a referral code
     referral_set.referer = context["less_stake_referer"][0]
-    referral_set.expected_error_message = (
-        f"not eligible for referral rewards, staking balance required of {referer_min_stake}"
+    referral_set.expected_error_message = f"not eligible for referral rewards, staking balance required of {referer_min_stake}"
+    referral_set.create_referral_code()
+
+
+@pytest.mark.full
+@pytest.mark.teams
+def test_update_referral_set(context):
+    """
+    If a party is currently the referrer of a referral set from which a team has not yet been created, the party can create a
+        team by submitting a signed UpdateReferralSet transaction and setting is_team=True (0083-RFPR-022).
+    If a party is currently the referrer of a referral set from which a team has already been created, the party can update a
+        team by submitting a signed UpdateReferralSet transaction specifying the fields they want to update (0083-RFPR-023).
+    If a party submits an UpdateReferralSet transaction for a referral set they are not the referrer off, the transaction
+        should be rejected (0083-RFPR-024).
+    """
+    # First set the network param to 10 tokens
+    referer_min_stake = 10000000000000000000
+    governMod.param_change(
+        context,
+        keyChange="referralProgram.minStakedVegaTokens",
+        valChange=referer_min_stake,
+    )
+
+    # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
+    stake_holder_profiles = [("referer", 1, referer_min_stake)]
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
+    context["referer"] = [x[0] for x in context["referer"]]
+
+    # Then create a set of referees - these are normal traders
+    referees = marketsTrading.traders(
+        context, count=1, trader_type="referee", deposit=False
+    )
+
+    # New referrer and referee
+    # Should be able to create a referral code and the referee should be able to apply the created referral code
+    referral_set = teamsMod.ReferralSet(
+        referer=context["referer"][0], referee=referees[0]
     )
     referral_set.create_referral_code()
+
+    # Create team by submitting UpdateReferralSet
+    referral_set.team_name = "created team"
+    referral_set.team_url = "http://created-team.io"
+    referral_set.team_avatar_url = "http://created-team.io/avatar.png"
+    referral_set.is_team = True
+    referral_set.update_team()
+
+    update_referral_code_events = utils.scan_events(
+        settings.busEventTypeDict.get("TeamCreated")["Name"],
+        tx_hash=referral_set.wallet_response["txHash"],
+    )
+
+    update_referral_code_event = json.loads(update_referral_code_events[0])
+
+    assert update_referral_code_event["teamCreated"]["name"] == referral_set.team_name
+    assert update_referral_code_event["teamCreated"]["teamUrl"] == referral_set.team_url
+    assert update_referral_code_event["teamCreated"]["avatarUrl"] == referral_set.team_avatar_url
+
+    # Update team by submitting UpdateReferralSet
+    referral_set.team_name = "updated team"
+    referral_set.team_url = "http://updated-team.io"
+    referral_set.team_avatar_url = "http://updated-team.io/avatar.png"
+    referral_set.update_team()
+
+    update_referral_code_events = utils.scan_events(
+        settings.busEventTypeDict.get("TeamUpdated")["Name"],
+        tx_hash=referral_set.wallet_response["txHash"],
+    )
+
+    update_referral_code_event = json.loads(update_referral_code_events[0])
+
+    assert update_referral_code_event["teamUpdated"]["name"] == referral_set.team_name
+    assert update_referral_code_event["teamUpdated"]["teamUrl"] == referral_set.team_url
+    assert update_referral_code_event["teamUpdated"]["avatarUrl"] == referral_set.team_avatar_url
+
+    # A non referer who tries to update is rejected
+    referral_set.referer = referees[0]
+    referral_set.expected_error_message = "only the referrer can update the team properties"
+    referral_set.update_team()

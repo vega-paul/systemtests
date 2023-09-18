@@ -62,14 +62,15 @@ class ReferralSet:
         submission.id = self.referral_set_id
         submission.is_team = self.is_team
         if self.is_team:
-            submission.name = self.team_name
-            submission.team_url = self.team_url
-            submission.avatar_url = self.team_avatar_url
-            submission.closed = self.team_is_closed
+            submission.team.name = self.team_name
+            submission.team.team_url = self.team_url
+            submission.team.avatar_url = self.team_avatar_url
+            submission.team.closed = self.team_is_closed
 
         request = {"update_referral_set": MessageToDict(submission, including_default_value_fields=True)}
         self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referer, request)
         walletsMod.verify_wallet_response(wallet_response=self.wallet_response, error_msg=self.expected_error_message)
+    
 
     def apply_referral_code(self):
         submission = cmd.ApplyReferralCode()
