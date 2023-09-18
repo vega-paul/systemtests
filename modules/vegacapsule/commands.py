@@ -80,13 +80,23 @@ def add_validator(mode, start_node=True):
     return json.loads(output.stdout)[0]
 
 
-def remove_validator(to_remove):
+def remove_validator(to_remove, datanode_backup_dir):
     """
     Remove the given validators from the network
     parameters:
         to_remove(Node): to be removed
     """
-    command = [VEGACAPSULE_BIN, "nodes", "remove", "--name", to_remove, "--home-path", str(NETWORK_HOME_PATH)]
+    command = [
+        VEGACAPSULE_BIN,
+        "nodes",
+        "remove",
+        "--name",
+        to_remove,
+        "--home-path",
+        str(NETWORK_HOME_PATH),
+        "--datanode-backup-dir",
+        datanode_backup_dir,
+    ]
     logging.info(" ".join(command))
     output = _subprocess_run(command)
 

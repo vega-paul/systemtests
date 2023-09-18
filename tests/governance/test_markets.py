@@ -5,6 +5,7 @@ import time
 import pytest
 
 import grpc
+from modules.acctsMod import accountsMod
 import settings
 from modules.assetsMod import astsMod
 from modules.networkMod import networkMod
@@ -676,7 +677,6 @@ def test_modify_the_parent_of_a_pending_market(context, proposer):
     assert marketsTrading.get_market(child.id)["parentMarketId"] == parent2.id
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9202")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
@@ -699,14 +699,14 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     # This is unlikely to ever happen where the parent market is not a child market and the successor to the parent is
     # enacted  before the parent. In this case, there has been no trading on the parent, and therefore no equity like
     # shares to be passed on to the successor.
-    md_parent_equity_like_share = marketsTrading.wait_for_equity_like_share(parent.id, 0)
-    md_child_equity_like_share = marketsTrading.wait_for_equity_like_share(parent.id, 0)
+    md_parent_equity_like_share = marketsTrading.wait_for_equity_like_share(parent.id, 1)
+    md_child_equity_like_share = marketsTrading.wait_for_equity_like_share(child1.id, 0)
 
     # Now we do a little trading on the first successor market to establish some ELS for that market
     tr1 = traders[0]
     tr2 = traders[1]
     # Get the market into continuous with some trivial traders
-    ordersMod.reset_market(context, child1.id, cancel_lps=False)
+    ordersMod.reset_market(context, child1.id)
     # Do some more trades to prove that things diverge.
     order_profile_dict = [
         {"market": child1.id, "size": 1, "price": 1, "side": "Buy", "trader": tr1, "tforce": "GTC"},
@@ -736,14 +736,14 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     md_child2_els = md_child2["liquidityProviderFeeShare"][0]["equityLikeShare"]
     assert md_child2_els == "0"
 
-    ordersMod.reset_market(context, child3.id, cancel_lps=False)
+    ordersMod.reset_market(context, child3.id)
     md_child3 = marketsTrading.get_market_data(child3.id)
     md_child3_els = int(md_child3["liquidityProviderFeeShare"][0]["equityLikeShare"])
     assert md_child3_els == md_child1_equity_like_share
 
     # Now enact child2 and make sure it goes into continuous trading
     assert governMod.CheckFinalProposalState(context, "", "Enacted", propId=child2.id, max_wait=30)
-    ordersMod.reset_market(context, child2.id, cancel_lps=False)
+    ordersMod.reset_market(context, child2.id)
 
     md_child2 = marketsTrading.get_market_data(child2.id)
     md_child3 = marketsTrading.get_market_data(child3.id)
@@ -835,7 +835,6 @@ def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, 
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.network_infra
-@pytest.mark.skip(f"https://github.com/vegaprotocol/vega/issues/8968")
 def test_settled_succeeded_parent_remembered(context, proposer, traders):
     """
     0081-SUCM-031 - A market which has been settled, and already has a child which has succeeded it, is retained in a checkpoint. Market can be queried via APIs and settled market state can be retrieved. Both child and parent retain parent/child links in market state, and are listed in "successor chain" API request
@@ -876,7 +875,7 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
     assert len(family_tree) == len(new_family_tree)
     assert not lnlMod.json_compare(family_tree, new_family_tree, exclude=["cursor", "marketTimestamps"])
 
-    # Resubmit liquidity for parent and child
+    # Resubmit liquidity for parent and child to replace original commitments
     parent.submit_sla()
     child.submit_sla()
 
@@ -1008,7 +1007,7 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     0081-SUCM-008 - Successor markets cannot be enacted if the parent market is still in the "proposed" state. There is no virtual stake to copy over and no insurance pool balance to transfer
     """
     # Make a parent which will still be "proposed" when the new market leaves opening auction
-    parent = Market(context, proposer=proposer, closeTimeOffset=22, enactTimeOffset=23)
+    parent = Market(context, proposer=proposer, closeTimeOffset=32, enactTimeOffset=33)
     parent.propose(proposer, state="Open")
 
     # Propose a child and attempt to enact it
@@ -1038,14 +1037,19 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     utils.scan_events(
         evts=busEventTypeDict.get("Proposal")["Name"],
         ref=parent.ref,
-        state="Enacted",
+        state="STATE_ENACTED",
         prop=parent.id,
-        tmout=time.time() + 15,
+        tmout=time.time() + 10,
         rows_reqd=1,
     )
     marketsTrading.wait_for_market_state(market_id=parent.id, expected_state="STATE_PENDING")
+
+    liq_prov = LiquidityProvider(market_id=child2.id)
+    liq_prov.submit_sla()
+
     marketsTrading.wait_for_market_state(market_id=child2.id, expected_state="STATE_PENDING")
     ordersMod.reset_market(context, market=parent.id)
+
     ordersMod.reset_market(context, market=child2.id)
 
 
@@ -1088,6 +1092,7 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
         insurance_pool_fraction=0.5,
         closeTimeOffset=5,
         enactTimeOffset=6,
+        sla_submit=False,
     )
     child1.propose(
         proposer, state="Open" if continuous_case else "Rejected", proposal_exception_expected=not continuous_case
@@ -1105,6 +1110,7 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
     assert f"market to succeed does not exist" in child2.error_details
 
     if continuous_case:
+        child1.submit_sla()
         # Check child 1 is valid, can leave opening auction, and does not list "parent" as parent.
         ordersMod.reset_market(context, child1.id)
         successor_markets = marketsTrading.list_successor_markets(child1.id)["successorMarkets"]["edges"]
@@ -1205,6 +1211,60 @@ def test_successor_markets_snapshots(context, proposer, new_node_generator):
     Network.node_up(new_node, target_block_height=int(networkMod.get_api_statistics().statistics.block_height))
 
 
+@pytest.mark.network_history
+@pytest.mark.markets
+@pytest.mark.successor_markets
+@pytest.mark.full
+def test_successor_markets_in_net_history(context, proposer, clean_up_restored_datanodes):
+    """
+    0081-SUCM-026 - A data node restored from network history includes the full succession chain for a market.
+    """
+    # Need a long expiry window to make sure a settled market stays in the snapshot.
+    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="2s")
+
+    # Create a parent, do some trading. Confirm ELS is non-zero.
+    parent = Market(context, proposer=proposer)
+    parent.propose(proposer)
+    ordersMod.reset_market(context, parent.id)
+
+    # Now create the child market.
+    child = Market(context, proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5)
+    child.propose(proposer)
+
+    # Get the market into continuous with some trivial traders
+    ordersMod.reset_market(context, child.id)
+
+    parent.data_sources.send_termination_value("True")
+    parent.data_sources.send_settlement_data(500)
+    marketsTrading.wait_for_market_settled(parent.id)
+
+    marketsTrading.wait_for_successor_window_passed(parent.id)
+
+    parent_data = marketsTrading.get_market(parent.id)
+    child_data = marketsTrading.get_market(child.id)
+    history = marketsTrading.list_successor_markets(parent.id, True)["successorMarkets"]["edges"]
+
+    # Then wait for a new snapshot to be created
+    utils.wait_for_new_snapshot()
+
+    # Then create a new datanode from latest network history
+    datanode = networkMod.add_datanode(
+        context=context,
+        datanode_start_block="FROM_LATEST",
+        core_node_start_block="FROM_OLD_SNAPSHOT",
+        enable_rate_limiting=False,
+    )
+
+    with datanode:
+        other_dn_parent = marketsTrading.get_market(parent.id)
+        other_dn_child = marketsTrading.get_market(child.id)
+        other_dn_history = marketsTrading.list_successor_markets(parent.id, True)["successorMarkets"]["edges"]
+
+    assert other_dn_parent == parent_data
+    assert other_dn_child == child_data
+    assert other_dn_history == history
+
+
 @pytest.mark.full
 @pytest.mark.gov_transfers
 @pytest.mark.successor_markets
@@ -1262,3 +1322,108 @@ def test_can_transfer_from_parent_to_child_insurance_pool(context, proposer, ass
     post_destination_balance = _transfer.get_destination_account_balance()
     assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
     assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+
+
+@pytest.mark.network_history
+@pytest.mark.liquidity_provider
+@pytest.mark.full
+@pytest.mark.parametrize(
+    "test_market1, test_market2, all_traders",
+    [
+        ("market_future", "new_market_future", "traders"),
+    ],
+)
+def test_lp_fee_account_in_net_history(
+    test_market1, test_market2, all_traders, request, proposer, clean_up_restored_datanodes
+):
+    """
+    A datanode restored from network history will contain
+    each market's aggregate LP fee accounts which were created
+    prior to the restore and these can be retrieved via APIs
+    on the new datanode. (0044-LIME-036)
+    """
+    _market1 = request.getfixturevalue(test_market1)
+    _market2 = request.getfixturevalue(test_market2)
+    _traders = request.getfixturevalue(all_traders)
+
+    lp_trader = _traders[0]
+    trader1 = _traders[1]
+    trader2 = _traders[2]
+    logging.info(f"{lp_trader=} {trader1=} {trader2=}")
+    asset_m1 = _market1.proposal.assetId
+    asset_m2 = _market2.proposal.assetId
+
+    lp_m1 = LiquidityProvider(_market1.id, asset_id=asset_m1, sla_provider=lp_trader)
+    lp_m1.submit_sla()
+    lp_m2 = LiquidityProvider(_market2.id, asset_id=asset_m2, sla_provider=lp_trader)
+    lp_m2.submit_sla()
+
+    # Need a longer epoch length to ensure the
+    # ACCOUNT_TYPE_LP_LIQUIDITY_FEES is not distributed before the new dn has caught up
+    context = settings.get_context()
+    utils.reset_epoch(context, "5m")
+    governMod.param_change(
+        context,
+        proposer=proposer,
+        voter=proposer,
+        keyChange="market.liquidity.providersFeeCalculationTimeStep",
+        valChange="1s",
+    )
+    start_epoch = networkMod.getEpochData().epoch.seq
+    logging.info(f"start_epoch {start_epoch=}")
+
+    # market1 cross orders to generate lp fees
+    cross_orders_profile_dict = [
+        {"market": _market1.id, "size": 1, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
+        {"market": _market1.id, "size": 1, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
+    ]
+
+    market1_cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_profile_dict)
+    for order in market1_cross_orders_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
+
+    # market2 cross orders to generate lp fees
+    cross_orders_profile_dict = [
+        {"market": _market2.id, "size": 2, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
+        {"market": _market2.id, "size": 2, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
+    ]
+
+    market2_cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_profile_dict)
+    for order in market2_cross_orders_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
+
+    # get account balances before restore
+    # Pre test condition to have a balance > 0
+    market1_agg_lp_fees_acct_balance = accountsMod.wait_for_balances_greater(
+        [lp_trader], [0], type="Aggregate_LPFees", asset=asset_m1, market=_market1.id
+    )
+
+    # get account balances before restore
+    # Pre test condition to have a balance > 0
+    market2_agg_lp_fees_acct_balance = accountsMod.wait_for_balances_greater(
+        [lp_trader], [0], type="Aggregate_LPFees", asset=asset_m2, market=_market2.id
+    )
+
+    # Then wait for a new snapshot to be created
+    utils.wait_for_new_snapshot()
+
+    # Then create a new datanode from latest network history
+    datanode = networkMod.add_datanode(
+        context=context,
+        datanode_start_block="FROM_LATEST",
+        core_node_start_block="FROM_OLD_SNAPSHOT",
+        enable_rate_limiting=False,
+    )
+
+    with datanode:
+        market1_new_dn_agg_lp_fees_acct_balance = accountsMod.get_balances(
+            [lp_trader], "Aggregate_LPFees", asset=asset_m1, market=_market1.id
+        )
+        market2_new_dn_agg_lp_fees_acct_balance = accountsMod.get_balances(
+            [lp_trader], "Aggregate_LPFees", asset=asset_m2, market=_market2.id
+        )
+
+    current_epoch = networkMod.getEpochData().epoch.seq
+    assert start_epoch == current_epoch, "precondition for test, must be in one epoch"
+    assert market1_agg_lp_fees_acct_balance[0] == market1_new_dn_agg_lp_fees_acct_balance[0]
+    assert market2_agg_lp_fees_acct_balance[0] == market2_new_dn_agg_lp_fees_acct_balance[0]

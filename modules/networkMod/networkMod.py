@@ -1500,7 +1500,14 @@ def all_nodes_undelegate():
     for node_detail in get_node_details():
         n_staked_total = int(node_detail["stakedByOperator"])
         if n_staked_total > 0:
-            profiles.append({"node_id": node_detail["id"], "tokens": n_staked_total, "already_scaled": True})
+            profiles.append(
+                {
+                    "node_id": node_detail["id"],
+                    "tokens": n_staked_total,
+                    "already_scaled": True,
+                    "confirm_undelegation": False,
+                }
+            )
     if len(profiles) == 0:
         logging.info(f"All stakedByOperator already 0, nothing to do")
         return
@@ -1706,35 +1713,40 @@ def self_delegate(
     assert int(updated_nominated) - int(pre_nominated) == int(delegate_amount)
 
 
-def self_undelegate(context, node_id, tokens, already_scaled=False):
+def self_undelegate(context, node_id, tokens, already_scaled=False, confirm_undelegation=True):
+    assert node_id is not None
+    node = get_node_details(node=node_id)
+
     if not already_scaled:
         str_tokens = str(network.Token().erc20_token_formatter(tokens))
     else:
         str_tokens = str(tokens)
-    logging.info(f"Scaled tokens being undelegated {str_tokens=}")
-    node_wallet_pk = get_node_details(node=node_id)["pubKey"]
-    ruser = utils.inverse_trader_lookup(context, node_wallet_pk)
+    node_pk = node["pubKey"]
+    node_wallet_id = utils.inverse_trader_lookup(context, node_pk)
+    assert node_wallet_id is not None
 
-    assert node_id is not None
-    start_stake = int(get_node_details(node=node_id)["stakedByOperator"])
+    logging.info(f"Node is undelegating {str_tokens} tokens {node_id=} {node_pk=} {node_wallet_id=}")
+    start_stake = int(node["stakedByOperator"])
     logging.info(f"Running self-undelegations for {node_id} ({tokens} VEGA token) start_stake {start_stake}")
-    undelegate_resp, undel_epoch = submit_undelegation_trx(context, node_id, ruser, str_tokens)
-    assert "txHash" in undelegate_resp, f"{undelegate_resp}"
-    logging.info(
-        f"Validator id {node_id} self-undelegated {str_tokens} to staking bridge via vega wallet {node_wallet_pk}"
+    undelegate_resp, undel_epoch = submit_undelegation_trx(
+        context, node_id=node_id, amount=str_tokens, trader=node_wallet_id
     )
-    now = time.time()
-    updated_stakedByOperator = 0
-    while now + 60 > time.time():
-        updated_stakedByOperator = get_node_details(node=node_id)["stakedByOperator"]
-        if int(updated_stakedByOperator) == start_stake - int(str_tokens):
-            logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} - {int(str_tokens)}")
-            break
-        time.sleep(0.1)
-    remaining_node_stake = int(get_node_details(node=node_id)["stakedByOperator"])
-    assert int(updated_stakedByOperator) == start_stake - int(
-        str_tokens
-    ), f"undelegation not seen in data node expected {start_stake - int(str_tokens)} got {int(updated_stakedByOperator)}"
+    assert "txHash" in undelegate_resp, f"{undelegate_resp}"
+    logging.info(f"Validator id {node_id} self-undelegated {str_tokens} to staking bridge via vega wallet {node_pk}")
+    if confirm_undelegation:
+        now = time.time()
+        updated_stakedByOperator = 0
+        while now + 60 > time.time():
+            updated_stakedByOperator = get_node_details(node=node_id)["stakedByOperator"]
+            if int(updated_stakedByOperator) == start_stake - int(str_tokens):
+                logging.info(
+                    f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} - {int(str_tokens)}"
+                )
+                break
+            time.sleep(0.1)
+        assert int(updated_stakedByOperator) == start_stake - int(
+            str_tokens
+        ), f"undelegation not seen in data node expected {start_stake - int(str_tokens)} got {int(updated_stakedByOperator)}"
 
 
 def ensure_eth_account_is_imported(eth_priv_key, eth_address):
@@ -1958,67 +1970,60 @@ def top_up_asset_balance(stakeholders, asset, min_required=None, top_up_amount=1
 @timefunc
 def undelegate_all_existing_parties(context, node_id=None):
     nodes = get_node_details()
-    found_delegations = 0
-    profiles = []
-    for node in nodes:
-        if node_id is not None:
-            if node["id"] != node_id:
-                continue
 
-        # only parse the historic list if there are any current stakedByDelegates totals
-        if int(node["stakedByDelegates"]) > 0:
-            delegator_delegations = node["delegations"]
-            if len(delegator_delegations) > 0:
-                for d in delegator_delegations:
-                    party = d["party"]
-                    if party != node["pubKey"]:
-                        # here we need to use wallet commands to find the old
-                        # wallet id (traderId) from the wallet list
-                        trader = utils.inverse_trader_lookup(context, party)
-                        if trader is None:
-                            continue
-                        amount = d["amount"]
-                        profiles.append({"node_id": node["id"], "trader": trader, "amount": amount})
-                        found_delegations += int(amount)
+    delegations_still_active = True
+    start_undelegating_time = time.time()
 
-    if not found_delegations:
-        logging.info(f"All stakedByDelegates delegations already 0, nothing to do")
-        return
-    else:
-        # pool it
-        utils.submit_to_pool(get_context(), submit_undelegation_trx, profiles)
+    while delegations_still_active and start_undelegating_time + 60 > time.time():
+        cur_epoch = getEpochData().epoch.seq
+        cur_delegations = get_api_delegations(epoch_seq=cur_epoch)["delegations"]
+        operator_pks = [node_details["pubKey"] for node_details in nodes]
+        filtered_delegations = [
+            d for d in cur_delegations if any([node_id == d["nodeId"] and node_id is not None, node_id is None])
+        ]
+        profiles = []
+        for d in filtered_delegations:
+            if d["party"] not in operator_pks:
+                # here we need to use wallet commands to find the old
+                # wallet id (traderId) from the wallet list
+                trader = utils.inverse_trader_lookup(context, d["party"])
+                assert trader is not None
+                profiles.append({"node_id": d["nodeId"], "trader": trader, "amount": d["amount"]})
 
-    # check if successful
-    utils.pause_until_new_epoch()
-    logging.info(f"Confirming no party delegations for node {node['id']}")
-    now = time.time()
-    success = False
-    while now + 20 > time.time():
-        nodes = get_node_details()
-        stakedByDelegates = 0
-        for node in nodes:
-            if node_id is not None and node["id"] != node_id:
-                continue
-            logging.info(f"Delegtions found {node['delegations']}")
-            stakedByDelegates += int(node["stakedByDelegates"])
-        if stakedByDelegates == 0:
-            success = True
-            break
-        else:
-            time.sleep(0.2)
-        if success:
-            break
-    if success:
-        logging.info("Successfully undelegated from all nodes")
-        return
-    raise AssertionError(f"Unsuccessfully undelegated from all nodes, still {stakedByDelegates} exists, nodes {nodes}")
+        if len(profiles):
+            # only send trx if datanode has active epoch delegations
+            utils.submit_to_pool(get_context(), submit_undelegation_trx, profiles)
+
+        # delegation parties may still be banned from sending trx (undelegations) so need to persevere until delegation balance is cleared
+
+        delegator_stakes = 0
+        start_confirming_time = time.time()
+        while start_confirming_time + 10 > time.time():
+            nodes = get_node_details()
+            delegator_stakes = sum(
+                [
+                    int(node["stakedByDelegates"])
+                    for node in nodes
+                    if any([node_id == node["id"] and node_id is not None, node_id is None])
+                ]
+            )
+            if delegator_stakes == 0:
+                logging.info("Successfully undelegated from all nodes")
+                delegations_still_active = False
+                break
+
+        if delegator_stakes:
+            logging.info(f"stakedByDelegates not yet cleared")
+
+    if delegations_still_active:
+        raise AssertionError(f"Unsuccessfully undelegated from all nodes {nodes}")
 
 
 def submit_undelegation_trx(
     context,
     node_id,
-    trader,
     amount,
+    trader=None,
     pubKey=None,
     wallet_err=None,
     tx_err=None,
@@ -2034,19 +2039,21 @@ def submit_undelegation_trx(
     req = {"undelegateSubmission": MessageToDict(submission, including_default_value_fields=True)}
 
     if pubKey is None:
+        assert trader is not None, f"We need trader for pubKey for undelegation trx"
         pubKey = context["pubkeys"][trader]
     req["pubKey"] = pubKey
 
-    resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req=req)
     if not confirm_undelegation and (tx_err is None and wallet_err is None):
         return resp
     if wallet_err:
         assert wallet_err in resp, f"Did not find expected wallet error {wallet_err} in {resp}"
     if confirm_undelegation:
-        delegation_event = []
         if "txHash" in resp:
             txHash = resp["txHash"]
             delegation_event = utils.scan_events(busEventTypeDict.get("Delegation")["Name"], tx_hash=txHash)
+        else:
+            raise AssertionError(f"Undelegation trx failed - no txHash {resp=}")
         if len(delegation_event) == 0:
             txerr_event = utils.find_failed_transaction_by_hash(txHash, timeout=5)
             logging.info(f"tx_error---->{txerr_event}")
@@ -2131,7 +2138,7 @@ def undelegate_all_for_trader(trader):
         deles = get_api_delegations(pubkey, node_id=node["id"], epoch_seq=getEpochData().epoch.seq + 1)["delegations"]
         if len(deles) > 0:
             dele = deles[0]
-            submit_undelegation_trx(get_context(), node["id"], trader, dele["amount"])
+            submit_undelegation_trx(get_context(), node_id=node["id"], amount=dele["amount"], trader=trader)
         else:
             logging.info(f"Found no delegations for party: {pubkey}, node: {node['id']}")
     # Now wait for this to become true
@@ -2676,6 +2683,12 @@ def get_validator_score(node_details, node_id, totalStake, minVal, numVall, comp
     return linearScore, totalValScore
 
 
+class HistorySegments(object):
+    def __init__(self, datanode_home, history_segments):
+        self.datanode_home = datanode_home
+        self.history_segments = history_segments
+
+
 def get_history_segments_from_node(golden_node=False, datanode_home=None):
     # Retrieve the current block height to calculate expected number of history segments
     stats = get_api_statistics()
@@ -2715,16 +2728,23 @@ def get_history_segments_from_node(golden_node=False, datanode_home=None):
 
     history_segments = history_segments.replace("\n\n", "\n")
     history_segments = history_segments.split("\n")
-    return history_segments
+    return HistorySegments(datanode_home, history_segments)
 
 
-def compare_history_segments_across_nodes(source_hist_segments=None, target_hist_segments=None):
+def compare_history_segments_across_nodes(source_hist_segments: HistorySegments, target_hist_segments: HistorySegments):
     logging.info(
-        f"Comparing history segment for node {target_hist_segments} against golden node {source_hist_segments}"
+        f"Comparing {target_hist_segments.datanode_home} against node " + f"{source_hist_segments.datanode_home}"
     )
-    for hist_segment in target_hist_segments:
-        if " block " not in hist_segment:
-            assert hist_segment in source_hist_segments
+
+    for hist_segment in target_hist_segments.history_segments:
+        if " block " not in hist_segment and "Available" not in hist_segment:
+            assert hist_segment in source_hist_segments.history_segments, (
+                f"Target history segment {hist_segment} "
+                f"from node {target_hist_segments.datanode_home}"
+                f" not found in node {source_hist_segments.datanode_home}"
+                f"\n\nSource node segments: {source_hist_segments.history_segments}" + "\n\nTarget node segments:"
+                f"{target_hist_segments.history_segments}"
+            )
 
 
 def update_datanode_configs(
@@ -2972,10 +2992,10 @@ def add_datanode(
     enable_rate_limiting=False,
     enable_network_history=True,
 ):
-    logging.info("Calling create datanode 5 times")
-
-    context["restored_datanodes"] = []
-    context["failed_datanodes"] = []
+    if "restored_datanodes" not in context:
+        context["restored_datanodes"] = []
+    if "failed_datanodes" not in context:
+        context["failed_datanodes"] = []
 
     datanode = add_and_wait_for_datanode(
         context=context,
@@ -3007,12 +3027,21 @@ def add_and_wait_for_datanode(
         if enable_rate_limiting:
             update_datanode_rate_limiting_config_value(datanode=datanode)
 
+        assert datanode_start_block in [
+            "FROM_LATEST",
+            "FROM_INVALID_SEGMENT",
+            None,
+        ], f"Invalid datanode_start_block specified."
+
         # Set the dehistory configs
         if datanode_start_block == "FROM_LATEST":
             update_datanode_configs(datanode=datanode)
         elif datanode_start_block == "FROM_INVALID_SEGMENT":
             invalid_history_segment = "QmdyEP2Jk5DJRyQDJfsGQ3tLuBiTLnUKToR4UxKwJXg6b7"
             update_datanode_configs(datanode=datanode, to_segment=invalid_history_segment, fetch_timeout="1m0s")
+        else:
+            # Do nothing. Data node starts from block 0.
+            logging.info(f"Data node will replay from block 0")
 
         if not enable_network_history:
             update_datanode_configs(datanode=datanode, enable_network_history=enable_network_history)
@@ -3036,6 +3065,8 @@ def add_and_wait_for_datanode(
             datanode.start()
 
         # Add the new datanode to context to be removed from the network at the end of the test
+        if "restored_datanodes" not in context:
+            context["restored_datanodes"] = []
         context["restored_datanodes"].append(datanode.get_name())
 
         # Wait for the datanode to start successfully
@@ -3055,10 +3086,10 @@ def add_and_wait_for_datanode(
     assert False, "Unable to start datanode after 10 attempts"
 
 
-def remove_failed_datanodes():
+def remove_failed_datanodes(datanode_backup_dir=""):
     for node in Network.list_nodes("full"):
         if node.get_name() in settings.context["failed_datanodes"]:
-            Network.remove_node(node=node)
+            Network.remove_node(node, datanode_backup_dir)
             settings.context["restored_datanodes"].remove(node.get_name())
             logging.info(f"Full node removed {node.get_name()}")
 
@@ -3208,15 +3239,17 @@ def submit_multiple_proposal_transactions(number_of_txns=None, proposer=None, st
 
 
 def submit_multiple_delegation_transactions_to_pool(
-    number_of_txns=None, node_id=None, delegator=None, tokens_to_delegate=None
+    number_of_txns=None, node_ids=None, delegator=None, tokens_to_delegate=None
 ):
     pool = utils.return_pool(workers=number_of_txns)
     retry_count = 10
+
     for i in range(retry_count):
+        # alternate val nodes to attempt to reduce favouring one node
         results = [
             pool.apply_async(
                 submit_delegation_trx,
-                (settings.context, node_id, delegator, tokens_to_delegate, None, None, False),
+                (settings.context, node_ids[(v + 1) % 2], delegator, tokens_to_delegate, None, None, False),
             )
             for v in range(number_of_txns)
         ]
@@ -3234,12 +3267,15 @@ def submit_multiple_delegation_transactions_to_pool(
     )
 
 
-def submit_multiple_delegation_transactions(number_of_txns=None, node_id=None, delegator=None, tokens_to_delegate=None):
+def submit_multiple_delegation_transactions(
+    number_of_txns=None, node_ids=None, delegator=None, tokens_to_delegate=None
+):
     delegation_results = []
     for i in range(number_of_txns):
+        # alternate val nodes to attempt to reduce favouring one node
         delegation_result = submit_delegation_trx(
             context=settings.context,
-            node_id=node_id,
+            node_id=node_ids[(i + 1) % 2],
             trader=delegator,
             amount=tokens_to_delegate,
             confirm_delegation=False,

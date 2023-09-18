@@ -78,14 +78,16 @@ def test_triggers_available_via_api_and_max_triggers_allowed_is_five(context, pr
     # update market and check new trigger is added
     updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers1)
     updated_market.propose(proposer)
-    market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"]["parameters"]["triggers"]
-    assert market_triggers == triggers1_converted
+    marketsTrading.wait_for_market_details_update(
+        _market.id, ["priceMonitoringSettings", "parameters", "triggers"], triggers1_converted
+    )
 
     # update market and replace previous trigger with two new ones
     updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers2)
     updated_market.propose(proposer)
-    market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"]["parameters"]["triggers"]
-    assert market_triggers == triggers2_converted
+    marketsTrading.wait_for_market_details_update(
+        _market.id, ["priceMonitoringSettings", "parameters", "triggers"], triggers2_converted
+    )
 
     # try to add more than 5 triggers and get the relevant error
     updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers_too_many)
@@ -230,14 +232,17 @@ def test_change_of_priceMonitoringParameters(context, proposer, asset, lambda_va
     # update market and check new trigger is added
     updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers1)
     updated_market.propose(proposer)
-    market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"]["parameters"]["triggers"]
-    assert market_triggers == triggers1_converted
+    marketsTrading.wait_for_market_details_update(
+        _market.id, ["priceMonitoringSettings", "parameters", "triggers"], triggers1_converted
+    )
 
     # update market and replace previous trigger with trigger3, 0032-PRIM-011
     updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers3)
     updated_market.propose(proposer)
+    marketsTrading.wait_for_market_details_update(
+        _market.id, ["priceMonitoringSettings", "parameters", "triggers"], triggers3_converted
+    )
     market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"]["parameters"]["triggers"]
-    assert market_triggers == triggers3_converted
 
     proposer = proposer
     update_market = governMod.UpdateMarket(

@@ -296,8 +296,13 @@
 - [2450](https://github.com/vegaprotocol/system-tests/pull/2450) - Add more ethereum oracle tests: `0082-ETHD-023`
 - [2449](https://github.com/vegaprotocol/system-tests/pull/2449) - Ethereum oracle chain events test `0082-ETHD-019`
 - [2440](https://github.com/vegaprotocol/system-tests/pull/2440) - Single oracle class handling all combinations using `DataSource` class for building the specifications
+- [2325](https://github.com/vegaprotocol/system-tests/issues/2325) - Support for SLA default market
+- [210](https://github.com/vegaprotocol/OctoberACs/issues/210) - Amend market to use `DataSource` from a different market
+- [211](https://github.com/vegaprotocol/OctoberACs/issues/211) - Amend market to use `DataSource` of different type
+- [2462](https://github.com/vegaprotocol/system-tests/pull/2462) - SLA futures tests refactor on liquidity provisions and liquidity fee
 - [2461](https://github.com/vegaprotocol/system-tests/pull/2461) - Single oracle class handling all combinations using `DataSource` class for building the specifications
 - [2477](https://github.com/vegaprotocol/system-tests/pull/2477) - Ethereum oracle test for `0082-ETHD-022`
+- [2493](https://github.com/vegaprotocol/system-tests/pull/2493) - Ethereum oracle test for `0082-ETHD-024`
 - [2493](https://github.com/vegaprotocol/system-tests/pull/2493) - Ethereum oracle test for `0082-ETHD-024`
 - [2540](https://github.com/vegaprotocol/system-tests/pull/2540) - Ethereum oracle test for market governance `0028-GOVE-152` and `0028-GOVE-153`
 - [2325](https://github.com/vegaprotocol/system-tests/issues/2325) - Support for SLA default market
@@ -312,4 +317,22 @@
 - [148](https://github.com/vegaprotocol/OctoberACs/issues/148) - add test for `0026-AUCT-017`
 - [2580](https://github.com/vegaprotocol/system-tests/issues/2580) -  fix get account for test market
 - [2478] (https://github.com/vegaprotocol/system-tests/pull/2478) -  add tests for `0044-LIME-057 0044-LIME-058 0044-LIME-059 0042-LIQF-050 0042-LIQF-051 0042-LIQF-052`
+- [2633](https://github.com/vegaprotocol/system-tests/issues/2633) - fix wait for balance update
+- [2599](https://github.com/vegaprotocol/system-tests/pull/2599) - Add tests for ethereum oracles for perpetual markets - `0082-ETHD-043 0082-ETHD-044 0082-ETHD-049`
+- [2696](https://github.com/vegaprotocol/system-tests/issues/2629) - remove unused parameter
+- [150](https://github.com/vegaprotocol/OctoberACs/issues/150) - add test `0026-AUCT-019`
+- [2618](https://github.com/vegaprotocol/system-tests/pull/2618) - add test for `0026-AUCT-019`
+- [2650](https://github.com/vegaprotocol/system-tests/pull/2650) - add test `0026-AUCT-021 0026-AUCT-022`
+- [2654](https://github.com/vegaprotocol/system-tests/pull/2654) - Add tests for perpetual markets - `0001-MKTF-005`
+- [2661](https://github.com/vegaprotocol/system-tests/pull/2661) - Add tests for ethereum oracles - `0082-ETHD-050 0082-ETHD-051`
+- [149](https://github.com/vegaprotocol/OctoberACs/issues/149) - refactor and rename existing test `0026-AUCT-018`
+- [151](https://github.com/vegaprotocol/OctoberACs/issues/151) - add test for `0026-AUCT-020`
+- [2662](https://github.com/vegaprotocol/system-tests/pull/2662) - Add tests for perpetual markets - `0001-MKTF-011 0001-MKTF-012`
+- [2606](https://github.com/vegaprotocol/system-tests/issues/2606) - add wait for balance for `0044-LIME-033`
+- [2506](https://github.com/vegaprotocol/system-tests/pull/2506) - add test for `0044-LIME-036`
+- [2694](https://github.com/vegaprotocol/system-tests/pull/2694) - Add tests for perpetual markets - `0053-PERP-021 0053-PERP-022`
+- [283](https://github.com/vegaprotocol/OctoberACs/issues/283) - add test for `0044-LIME-087`
+- [2704](https://github.com/vegaprotocol/system-tests/pull/2704) - Add test for perpetual markets - `0053-PERP-023`
+- [279](https://github.com/vegaprotocol/OctoberACs/issues/279) - add test for `0044-LIME-083 0044-LIME-084 0044-LIME-085 0044-LIME-086`
+- [2674](https://github.com/vegaprotocol/system-tests/pull/2674) - add test for `0044-LIME-090`
 

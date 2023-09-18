@@ -28,6 +28,11 @@ api = get_api()
 tol = 1e-5
 
 
+def calc_vested_reward(start_epoch, vesting_start_bal, pubkey, asset_id):
+    wallet_name = utils.inverse_trader_lookup(settings.context, pubkey)
+    bal = int(accountsMod.get_balances([wallet_name], asset=asset_id, type="Vesting")[0])
+
+
 def setup_rewards_trader(deposit=1000):
     """
     Setup a trader that will fund the global rewards accounts throughout the rewardsMod
@@ -389,8 +394,7 @@ def verify_validator_staking_pos_rewards(
             m = t["marketId"]
             infrastructure_fee = int(t["buyerFee"]["infrastructureFee"]) + int(t["sellerFee"]["infrastructureFee"])
             if infrastructure_fee > 0:
-                market_details = marketsTrading.get_market(marketId=m)
-                trade_asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+                trade_asset = marketsTrading.get_product(m)["settlementAsset"]
                 for n in node_details:
                     node_pubkey = n["pubKey"]
                     try:

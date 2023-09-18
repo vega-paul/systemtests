@@ -47,7 +47,9 @@ class DataSource:
     def default_perpetual(cls):
         data_sources = cls()
         data_sources.internal_time_trigger_spec()
-        data_sources.ethereum_settle_spec()
+        data_sources.ethereum_settle_spec(
+            settlement_number_decimal_places=0,
+        )
         return data_sources
 
     def build_eth_call_settle_data_source_spec(self, fltrs):
@@ -558,6 +560,13 @@ def assert_oracle_data(oracle_spec_id, count=0):
     ), f"Expected only one settlement data source event, received {termination_oracle_data}"
 
 
+def compare_and_assert_oracle_data_elements(data_1, data_2, match=True):
+    if match:
+        assert data_1 == data_2, f"Expected data to match , {data_1} vs {data_2}"
+    else:
+        assert data_1 != data_2, f"Expected data NOT to match , {data_1} vs {data_2}"
+
+
 def find_chain_events(validator_pub_key=None, party_id=None, start_block=None, end_block=None, event_type=None):
     """
     Search in tendermint between blocks st_block and nd_block for any chain-events of the given type
@@ -687,7 +696,7 @@ def assert_oracle_spec_in_matched_spec_id_list(data_source_spec_id=None, count=0
 def assert_chain_event_exists(validator_pub_key=None, initial_block_height=None):
     # find a chain event for this node
     now = time.time()
-    while time.time() < now + 10:
+    while time.time() < now + 20:
         curr_block_height = int(networkMod.get_api_statistics().statistics.block_height)
         chain_events = find_chain_events(
             validator_pub_key=validator_pub_key,

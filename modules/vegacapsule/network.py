@@ -1,3 +1,5 @@
+import copy
+
 from web3.exceptions import ContractLogicError
 
 from decorators import timefunc
@@ -92,11 +94,11 @@ class Network:
         return new_node
 
     @staticmethod
-    def remove_node(node):
+    def remove_node(node, datanode_backup_dir=""):
         """
         Remove the given node from the networkMod
         """
-        vegacapsule.remove_validator(node.get_name())
+        vegacapsule.remove_validator(node.get_name(), datanode_backup_dir)
 
     @staticmethod
     def restart_network_from_checkpoint(checkpoint_file=None, immediate=False):
@@ -462,6 +464,31 @@ class Node:
         self._conn_state = None
         self._conn_datanode = None
 
+    ##### Context functions allow use of:
+    # with node:
+    #   # call utility functions that use this node.
+    def __enter__(self):
+        # Replace API object
+        logging.info(f"Swapping utility functions to use custom node for APIs..")
+        self.old_urls = copy.deepcopy(settings.BASE_URL)
+        # Edit URLS.
+        core_address = self.get_core_address()
+        # Currently, will explode if used for a non-data node. TODO: Add support for core-only by only conditionally
+        #  changing the data node URL.
+        dn_address = self.get_data_node_address()
+        settings.BASE_URL["data_grpc_node"] = dn_address
+        settings.BASE_URL["core_grpc_node"] = core_address
+
+        api.refresh_channels()
+        # TODO: Currently only replaces data_node and core GRPC URLs. Need to make it replace all.
+        return self
+
+    def __exit__(self, type, value, traceback):
+        # Put back the old urls
+        logging.info(f"Resetting utility functions to use original nodes.")
+        settings.BASE_URL = self.old_urls
+        api.refresh_channels()
+
     def core_connection(self):
         """
         Return a connection to the core rpc endpoint for this node. We only attempt to connect on the
@@ -472,8 +499,7 @@ class Node:
             return self._conn
 
         logging.info(f"connecting to {self.get_name()}")
-        cfg = self.read_vega_config()
-        network_addr = ":".join([get_base_url()["network_addr"], str(cfg["API"]["Port"])])
+        network_addr = self.get_core_address()
         core_channel = grpc.insecure_channel(network_addr)
         grpc.channel_ready_future(core_channel).result(timeout=10)
         self._conn = trading_grpc.CoreServiceStub(core_channel)
@@ -490,13 +516,17 @@ class Node:
             return self._conn_state
 
         logging.info(f"connecting to {self.get_name()}")
-        cfg = self.read_vega_config()
-        network_addr = ":".join([get_base_url()["network_addr"], str(cfg["API"]["Port"])])
+        network_addr = self.get_core_address()
         core_channel = grpc.insecure_channel(network_addr)
         grpc.channel_ready_future(core_channel).result(timeout=10)
         self._conn_state = trading_state_grpc.CoreStateServiceStub(core_channel)
 
         return self._conn_state
+
+    def get_core_address(self):
+        cfg = self.read_vega_config()
+        network_addr = ":".join([get_base_url()["network_addr"], str(cfg["API"]["Port"])])
+        return network_addr
 
     def datanode_connection(self):
         """
@@ -509,14 +539,19 @@ class Node:
         if self._conn_datanode is not None:
             return self._conn_datanode
 
-        cfg = self.read_datanode_config()
-        network_addr = ":".join([get_base_url()["network_addr"], str(cfg["API"]["Port"])])
+        network_addr = self.get_data_node_address()
         logging.info(f"connecting to datanode {self.get_name()} at {network_addr}")
         data_channel_v2 = grpc.insecure_channel(network_addr)
         grpc.channel_ready_future(data_channel_v2).result(timeout=10)
         self._conn_datanode = trading_data_grpc_v2.TradingDataServiceStub(data_channel_v2)
 
         return self._conn_datanode
+
+    def get_data_node_address(self):
+        assert self.get_mode() == "full", f"cannot not get data-node connection for node type {self.get_mode()}"
+        cfg = self.read_datanode_config()
+        network_addr = ":".join([get_base_url()["network_addr"], str(cfg["API"]["Port"])])
+        return network_addr
 
     def get_name(self):
         return self._payload["Name"]
@@ -724,7 +759,7 @@ class Node:
                 logging.exception(f"Datanode not yet ready - Data node RPC error.")
             return e.code, e.initial_metadata()
 
-    def get_list_of_all_history_segments(self):
+    def get_list_of_all_history_segments(self, datanode_home=""):
         stub = self.datanode_connection()
         response = stub.ListAllNetworkHistorySegments(Empty())
         return json.loads(MessageToJson(response, including_default_value_fields=True))
@@ -772,31 +807,37 @@ class Node:
         time_at_last_block_height = time.time()
 
         replay_finished = False
+        error_count = 0
         logging.info(f"waiting for {self.get_name()} to replay chain, max timeout {target_block_height} seconds")
         while time.time() <= end_time and not replay_finished:
             time.sleep(1)
             try:
                 stats = self.statistics(as_json=True)
+                block_height = stats.get("blockHeight")
+                if block_height is None:
+                    logging.info("no block height in statistics, node is maybe still starting")
+                    error_count += 1
+                    if error_count == 30:
+                        assert False, f"{self.get_name()} Node not ready: no block height in statistics for 30 secs"
+                    continue
+
+                logging.info(f"node {self.get_name()} block-height {block_height} target {target_block_height}")
+                replay_finished = int(block_height) >= int(target_block_height)
+
+                if last_block_height == int(block_height):
+                    assert (
+                        time.time() < time_at_last_block_height + max_block_time
+                    ), f"node has been stuck on block {last_block_height} got {max_block_time} seconds"
+                    continue
+
+                last_block_height = int(block_height)
+                time_at_last_block_height = time.time()
             except grpc.FutureTimeoutError as e:
                 logging.info(f"{self.get_name()} Node not ready: FutureTimeoutError.")
+                error_count += 1
+                if error_count == 30:
+                    assert False, f"{self.get_name()} Node not ready: FutureTimeoutError for 30 secs"
                 continue
-
-            block_height = stats.get("blockHeight")
-            if block_height is None:
-                logging.info("no block height in statistics, node is maybe still starting")
-                continue
-
-            logging.info(f"node {self.get_name()} block-height {block_height} target {target_block_height}")
-            replay_finished = int(block_height) >= int(target_block_height)
-
-            if last_block_height == int(block_height):
-                assert (
-                    time.time() < time_at_last_block_height + max_block_time
-                ), f"node has been stuck on block {last_block_height} got {max_block_time} seconds"
-                continue
-
-            last_block_height = int(block_height)
-            time_at_last_block_height = time.time()
 
         assert replay_finished, f"node {self.get_name()} took too long to replay"
 

@@ -509,3 +509,48 @@ def get_global_insurance_account_balance(asset_id=None) -> int:
         f"Asset Id: {asset_id=} ACCOUNT_TYPE_GLOBAL_INSURANCE account: {accounts=} balance: {insurance_balance=}"
     )
     return int(insurance_balance)
+
+
+def list_ledger_entries(
+    market_id=None, from_party_id=None, to_party_id=None, transfer_type=None, from_timestamp=None, to_timestamp=None
+):
+    """
+    Get a list of ledger entries using the given filteres on to/from parties and transfer types.
+    """
+    date_range = trd_v2.DateRange()
+
+    if from_timestamp:
+        date_range.start_timestamp = int(from_timestamp)
+    if to_timestamp:
+        date_range.end_timestamp = int(to_timestamp)
+
+    ledger_entries_filter = trd_v2.LedgerEntryFilter()
+    if transfer_type:
+        p_transfer_type = txferTypeDict[transfer_type]["Val"]
+        ledger_entries_filter.transfer_types.append(p_transfer_type)
+
+    if market_id:
+        ledger_entries_filter.from_account_filter.market_ids.append(market_id)
+        ledger_entries_filter.to_account_filter.market_ids.append(market_id)
+
+    if from_party_id:
+        ledger_entries_filter.from_account_filter.party_ids.append(from_party_id)
+    if to_party_id:
+        ledger_entries_filter.to_account_filter.party_ids.append(to_party_id)
+
+    ledger_entries_filter.close_on_account_filters = True
+
+    request = trd_v2.ListLedgerEntriesRequest(filter=ledger_entries_filter, date_range=date_range)
+    logging.info(f"calling list ledger entries: {request}")
+    try:
+        response = api.grpc_stub_trd_data_v2.ListLedgerEntries(request)
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            return {}
+    except Exception as e:
+        raise e
+    logging.info(f"found: {response}")
+    entries = [edge.node for edge in response.ledger_entries.edges]
+    return [MessageToDict(e) for e in entries]

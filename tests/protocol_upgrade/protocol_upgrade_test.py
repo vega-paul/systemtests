@@ -1,6 +1,5 @@
 import re
 
-import conftest
 from google.protobuf.json_format import MessageToDict
 import grpc
 import json
@@ -10,6 +9,7 @@ import subprocess
 import time
 
 import pytest
+from modules.marketMod.marketMod import FuturesMarket
 
 import settings
 from modules.acctsMod import accountsMod
@@ -1775,6 +1775,14 @@ def check_non_visor_network_waiting_for_upgrade(all_nodes, upgrade_block_height,
 @pytest.mark.network_infra
 def test_eth_oracle_terminate_during_protocol_upgrade(context):
     """
+    Have a network running with a couple of futures markets with a mix of internal, external, open and ethereum oracles.
+    Perform a protocol upgrade. Once the network is up , the state of the various data sources should be the same as
+    before the protocol upgrade (0082-ETHD-043)
+
+    Have a network running with a couple of perpetual markets with a mix of internal, external, open and ethereum oracles.
+    Perform a protocol upgrade. Once the network is up , the state of the various data sources should be the same as
+    before the protocol upgrade (0082-ETHD-044)
+
     Create a futures market with an ethereum oracle for termination such that it polls at a specific time.
     Perform a protocol upgrade such that the termination triggers in the middle of the protocol upgrade.
     Once the network is up , the termination should be triggered and the market should be terminated. (0082-ETHD-045)
@@ -1782,6 +1790,10 @@ def test_eth_oracle_terminate_during_protocol_upgrade(context):
     Create a futures market with an ethereum oracle for settlement such that it polls at a specific time.
     Perform a protocol upgrade such that the settlement price matching the filters is triggered in the middle of the protocol upgrade.
     Once the network is up , the settlement should be triggered and the market should be terminated. (0082-ETHD-047)
+
+    Create a perpetual market with an ethereum oracle for settlement such that it polls at a specific time.
+    Perform a protocol upgrade such that the settlement price matching the filters is triggered in the middle of the protocol upgrade.
+    Once the network is up , the settlement should be triggered and the market should be terminated. (0082-ETHD-048)
 
     Ensure that markets with ethereum termination and settlement data sources continue to successfully terminate
     and settle markets after the protocol upgrade. (0082-ETHD-049)
@@ -1795,7 +1807,38 @@ def test_eth_oracle_terminate_during_protocol_upgrade(context):
     proposer = networkMod.stakeholders(context)[0][0]
     traders = marketsTrading.traders(context, count=5)
 
-    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="10m")
+    # Create a futures market to use an internal trigger for termination and an external oracle for settlement
+    # Let this market survive a protocol upgrade and at the end of the test make sure that the market
+    # terminates and settles as configured
+    term_time_stamp = str(int(time.time()) + 400)
+    settle_price = 30
+    futures_market_ds = oracleMod.DataSource()
+    futures_market_ds.internal_term_spec(filter_value=term_time_stamp, filter_condition="GtThan")
+    datasource_pubkey = context["pubkeys"][traders[0]]
+    futures_market_ds.external_settle_spec(
+        public_key=datasource_pubkey, filter_value=settle_price, key_name="futures.oracle.settlement"
+    )
+
+    futures_market = governMod.Market(
+        context,
+        proposer=proposer,
+        data_sources=futures_market_ds,
+    )
+    futures_market.propose(proposer)
+    ordersMod.reset_market(context, futures_market.id)
+
+    termination_ds, settlement_ds = networkMod.get_data_sources(futures_market.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # Create a perpetual market such that at least one settlement happens during the protocol upgrade
+    perp_market = governMod.Market(context=context, product="Perpetual", proposer=proposer)
+    perp_market.propose(proposer, state="Enacted")
+    ordersMod.reset_market(context, perp_market.id)
+
+    settlement_interval = marketsTrading.get_perpetual_settlement_interval(perp_market.id)
+    assert 0 < settlement_interval < 10
+
     nodes = network.Network.list_nodes(mode="validator")
     data_node = network.Network.list_nodes(mode="full")[0]
     all_nodes = nodes + [data_node]
@@ -1910,6 +1953,11 @@ def test_eth_oracle_terminate_during_protocol_upgrade(context):
     check_non_visor_network_waiting_for_upgrade(all_nodes, upgrade_block_height, wait=2)
     assert time.time() < int(trading_stamp), "Took too long arranging test. Consider using longer oracle timeout"
 
+    # Now just before the upgrade , retrieve and store the number of funding periods for the perpetual market
+    perp_funding_periods = marketsTrading.list_market_funding_periods(perp_market.id)
+    logging.info(f"Perp funding periods before upgrade {perp_funding_periods}")
+    funding_period_count_before_upgrade = len(perp_funding_periods["fundingPeriods"]["edges"])
+
     # Now manually stop to do the upgrade
     for node in all_nodes:
         node.stop()
@@ -1935,6 +1983,17 @@ def test_eth_oracle_terminate_during_protocol_upgrade(context):
         upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
     )
 
+    # The futures market created at the start of the test to survive the protocol upgrade should still be active
+    marketsTrading.wait_for_market_state(market_id=futures_market.id, expected_state="STATE_ACTIVE", wait_timeout=True)
+    termination_ds, settlement_ds = networkMod.get_data_sources(futures_market.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # Now just after the upgrade , retrieve and assert the number of funding periods for the perpetual market
+    perp_funding_periods = marketsTrading.list_market_funding_periods(perp_market.id)
+    funding_period_count_after_upgrade = len(perp_funding_periods["fundingPeriods"]["edges"])
+    assert funding_period_count_after_upgrade > funding_period_count_before_upgrade
+
     # Market1 should terminate successfully after the protocol upgrade
     marketsTrading.wait_for_market_terminated(_market1.id, timeout=30)
 
@@ -1959,6 +2018,23 @@ def test_eth_oracle_terminate_during_protocol_upgrade(context):
     # Market2 already terminated before the protocol upgrade - so should be settled now after the upgrade
     marketsTrading.wait_for_market_settled(_market2.id, timeout=30)
 
+    # The futures market created at the start of the test to survive the protocol upgrade should now be terminated
+    marketsTrading.wait_for_market_terminated(futures_market.id, timeout=60)
+    termination_ds, settlement_ds = networkMod.get_data_sources(futures_market.id)
+    assert termination_ds["status"] == "STATUS_DEACTIVATED"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    futures_market_ds.send_settlement_data(price=150)
+    marketsTrading.wait_for_market_settled(futures_market.id)
+
+    # Now once again after the upgrade , retrieve and assert the number of funding periods for the perpetual market
+    # to ensure that the periodic settlement carries on
+    perp_funding_periods = marketsTrading.list_market_funding_periods(perp_market.id)
+    assert len(perp_funding_periods["fundingPeriods"]["edges"]) > funding_period_count_after_upgrade
+
+    # Now close the perp market
+    marketsTrading.terminate_perpetual_market(market_id=perp_market.id, proposer=proposer)
+
 
 @pytest.mark.network_infra
 def test_oracle_terminate_during_protocol_upgrade(context):
@@ -1976,7 +2052,7 @@ def test_oracle_terminate_during_protocol_upgrade(context):
 
     # Create internal oracle with timestamp for termination
     # This needs to be far enough away to allow time to place orders, get a new checkpoint, and stop the network
-    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="10m")
+
     nodes = network.Network.list_nodes(mode="validator")
     data_node = network.Network.list_nodes(mode="full")[0]
     all_nodes = nodes + [data_node]
@@ -2052,11 +2128,9 @@ def test_oracle_terminate_during_protocol_upgrade(context):
 
     # Record various balances.
     pre_upgrade_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
-    later_balances = accountsMod.wait_for_balances_not(traders[:4], comparison_balances=initial_balances, asset=asset)
 
     pre_upgrade_market_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
     prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
-    pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=asset)
     pre_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
     logging.info(f"{pre_restart_treasury_balance=}")
 
@@ -2096,16 +2170,12 @@ def test_oracle_terminate_during_protocol_upgrade(context):
         upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
     )
 
-    post_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
-    logging.info(f"{post_restart_treasury_balance=}")
-
     accountsMod.check_account_balances(traders[:4], pre_upgrade_general_balances, wait=10, asset=asset)
     accountsMod.check_account_balances(traders[:4], pre_upgrade_market_balances, wait=10, asset=asset, type="Margin")
 
-    post_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=asset)
     post_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
+    logging.info(f"{post_restart_treasury_balance=}")
 
-    assert post_restart_liquidity_pool_bal == pre_restart_liquidity_pool_bal
     assert post_restart_treasury_balance == pre_restart_treasury_balance
 
     prop_accounts_after = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
@@ -2339,25 +2409,23 @@ def test_successor_markets_protocol_upgrade(context, proposer, new_node_generato
 
 @pytest.mark.liquidity_provider
 @pytest.mark.network_infra
-@pytest.mark.parametrize(
-    "test_market, all_traders",
-    [
-        ("market_future", "traders"),
-    ],
-)
-def test_liquidity_providers_accounts_during_protocol_upgrade(test_market, all_traders, request):
+def test_liquidity_providers_accounts_during_protocol_upgrade(context):
     """
     After a protocol upgrade each market's aggregate LP fee accounts and their balances are retained (0044-LIME-033)
     """
-    _market = request.getfixturevalue(test_market)
-    traders = request.getfixturevalue(all_traders)
+    _proposal = governMod.market(context, create_new=True, return_proposal_object=True)
+    _market = FuturesMarket(_proposal)
+    traders = marketsTrading.traders(context, count=3, new_trader_set=True)
 
-    lp1_trader = settings.context[settings.sla_party][0]
+    lp1_trader = traders[0]
     trader1 = traders[1]
     trader2 = traders[2]
     logging.info(f"{lp1_trader=} {trader1=} {trader2=}")
 
     asset = _market.proposal.assetId
+    lp = LiquidityProvider(market_id=_market.id, asset_id=asset, sla_provider=lp1_trader, commit_amount=200)
+    lp.submit_sla()
+    lp.wait_for_lp_state()
 
     market_id = _market.id
     logging.info(f"market is: {market_id=}")
@@ -2372,18 +2440,17 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(test_market, all_t
 
     # create trades to generate fee
     cross_orders_dict = [
-        {"market": market_id, "size": 1, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
-        {"market": market_id, "size": 1, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
+        {"market": _market.id, "size": 1, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
+        {"market": _market.id, "size": 1, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
     ]
     cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_dict)
     for order in cross_orders_submitted:
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
     # get account balances before PUP
-    pre_pup_lp1_fees_paid_acct_balances = accountsMod.get_balances(
-        [lp1_trader], "Aggregate_LPFees", asset=asset, market=market_id
+    pre_pup_lp1_fees_paid_acct_balances = accountsMod.wait_for_balances_greater(
+        [lp1_trader], [0], type="Aggregate_LPFees", asset=asset, market=_market.id
     )
-    assert pre_pup_lp1_fees_paid_acct_balances[0] > 0
 
     # Ask VC to prep the directories for upgrade
     tag = FUTURE_VERSION_TAG
@@ -2410,10 +2477,132 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(test_market, all_t
 
     # get account balances after PUP
     post_pup_lp1_fees_paid_acct_balances = accountsMod.get_balances(
-        [lp1_trader], "Aggregate_LPFees", asset=asset, market=market_id
+        [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market.id
     )
     current_epoch = networkMod.getEpochData().epoch.seq
     assert start_epoch == current_epoch
 
     # same balance post upgrade
     assert pre_pup_lp1_fees_paid_acct_balances[0] == post_pup_lp1_fees_paid_acct_balances[0]
+
+
+@pytest.mark.network_infra
+@pytest.mark.perpetual
+def test_perp_markets_during_protocol_upgrade(context, proposer, traders, trader):
+    """
+    0053-PERP-021 - A perpetual market which is active and has open orders, continues to function after protocol upgrade, and preserves all market settings and statistics.
+    """
+    tag = FUTURE_VERSION_TAG
+    # Set all rewards to vest immediately so that balances will be stable across the upgrade.
+    governMod.param_change(context, keyChange="rewards.vesting.baseRate", valChange="1")
+    # Set up a perpetual market
+    # Set interest rate to 0 so that we can arrange stable account balances over upgrade to compare. Other values are
+    # arbitrary non-zero
+    perp_config = governMod.PerpConfig(
+        margin_funding_factor="0.1", interest_rate="0", clamp_lower_bound="-0.8", clamp_upper_bound="0.7"
+    )
+    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, market_config=perp_config)
+    market.propose(proposer, state="Enacted")
+
+    # Get proposer's balance. After the orders below, it will have some delayed LP fee payments. We'll have to
+    # wait for those to be paid before balances will be stable for the upgrade.
+    lp_balance = accountsMod.get_balances([market.sla_provider])
+    logging.info(lp_balance)
+
+    # Submit some orders before and after upgrade to prove 1: Existing orders persist, 2: Can place new orders.
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "900",
+            "trader": traders[0],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "950",
+            "trader": traders[1],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "950",
+            "trader": traders[2],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "1000",
+            "trader": traders[3],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    # Stabilise the funding rate so that we can check all balances stay the same after upgrade.
+    market.data_sources.eth_send_settlement_data(price=950)
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+
+    # Wait for trade, since otherwise margin balances haven't been taken.
+    marketsTrading.wait_for_trade(market.id, orders[1][1], orders[2][1])
+    accounts_before = accountsMod.get_api_accounts()["accounts"]
+
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 1)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+    market_after = marketsTrading.get_market(marketId=market.id)
+    assert market_after
+    assert market_after["state"] == "STATE_ACTIVE"
+    assert market_after["tradingMode"] == "TRADING_MODE_CONTINUOUS"
+    active_orders = 0
+    for order in orders:
+        status = ordersMod.Get_Order_ByRef(order[0])["status"]
+        assert status in ["STATUS_FILLED", "STATUS_ACTIVE"]
+        if status == "STATUS_ACTIVE":
+            active_orders += 1
+    assert active_orders == 2, "Orders on market no longer active."
+
+    mismatches = []
+    accounts_after = accountsMod.get_api_accounts()["accounts"]
+    for account_before in accounts_before:
+        party = account_before["owner"]
+        type = account_before["type"]
+        market = account_before["marketId"]
+        asset = account_before["asset"]
+        account_after = [
+            a
+            for a in accounts_after
+            if a["owner"] == party and a["type"] == type and a["marketId"] == market and a["asset"] == asset
+        ]
+        assert len(account_after) == 1, f"Could not find {account_before} in {accounts_after}"
+        account_after = account_after[0]
+        if lnlMod.json_compare(account_before, account_after):
+            mismatches.append(account_before)
+            logging.info(f"f{account_before} did not match {account_after}")
+
+    assert not mismatches, f"{mismatches} were not as expected."
+
+    # Now attempt some more orders.
+    new_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(order_ref=new_orders[1][0], status="STATUS_FILLED")

@@ -9,17 +9,14 @@ from google.protobuf.json_format import MessageToDict
 from google.protobuf.json_format import MessageToJson
 
 import settings
-from modules import exceptionHandler
 from decorators import timefunc
 from modules.acctsMod import accountsMod
-from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.utils import utils, tendermint
 from modules.walletMod import walletsMod
 from modules.apiMod import apiMod
-from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.lpMod.liqProvMod import LiquidityProvider
 from vega import vega_pb2 as vega
 from vega.commands.v1 import commands_pb2 as cmd
@@ -1868,8 +1865,7 @@ def leave_price_mon_auction(context, marketId):
     """
     logging.info("Trade inside price mon boundries to leave monitoring auction - submitting orders to cross")
     mid_price = marketsTrading.get_market_data(marketId)["midPrice"]
-    market_details = marketsTrading.get_market(marketId=marketId)
-    asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+    asset = marketsTrading.get_product(marketId)["settlementAsset"]
     marketsTrading.traders(
         context,
         trader_type="auction_volume_traders",
@@ -1887,7 +1883,9 @@ def leave_price_mon_auction(context, marketId):
     assert marketsTrading.market_check(marketId) is None
 
 
-def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, asset_to_use="AssetID"):
+def submit_price_orders_volume(
+    context, marketId, bestBid=100, bestAsk=100100, asset_to_use="AssetID", skip_wait_for_trade=False
+):
     logging.info("Provide market liquidity - create/update auction trader sets")
     marketsTrading.traders(context, trader_type="auction_volume_traders", count=2, asset_to_deposit=asset_to_use)
     networkMod.top_up_asset_balance(context["auction_volume_traders"], asset=asset_to_use, min_required=10000)
@@ -1914,7 +1912,8 @@ def submit_price_orders_volume(context, marketId, bestBid=100, bestAsk=100100, a
     # one pair of orders should have matched so we wait for that
     passive_id = order_list[0][1]
     aggressive_id = order_list[1][1]
-    marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
+    if not skip_wait_for_trade:
+        marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
 
 
 def orders_by_party(pubkey, expected=False, wait=5):
@@ -1952,8 +1951,7 @@ def reset_market(
     keep_orders=False,
     recursive=False,
     asset_to_use="AssetID",
-    cancel_lp=False,
-    submit_lp=False,
+    top_up_lp=True,
 ):
     md = marketsTrading.get_market_data(marketId=market)
     current_state = md["marketTradingMode"]
@@ -1963,23 +1961,26 @@ def reset_market(
     lp_fee = md["liquidityProviderFeeShare"]
     logging.info(f"Current market data {current_state=} {market_state=} {target_stake=} {supplied_stake=} {lp_fee=}")
 
-    if cancel_lp:
-        LiquidityProvider(market_id=market).cancel_market_lps()
-    if submit_lp:
-        LiquidityProvider(market_id=market).submit_sla()
+    # top-up if required
+    lp = LiquidityProvider(market_id=market)
+    if top_up_lp:
+        lp.top_up_provider()
 
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
-        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+        # If "keep_orders", can't really make any predictions about what trades are expected...
+        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use, skip_wait_for_trade=keep_orders)
         cancel_traders_orders(context, context.get("auction_volume_traders", []))
         cancel_all_market_orders(context, market)
+        # expecting lp from goverMod.Propose
+        lp.cancel_market_lps()
 
         marketsTrading.wait_for_market_data_update(
             market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_MONITORING_AUCTION"
         )
 
     elif state_reqd == "TRADING_MODE_CONTINUOUS" and current_state == "TRADING_MODE_OPENING_AUCTION":
-        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use, skip_wait_for_trade=keep_orders)
 
     elif state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_MONITORING_AUCTION":
         cancel_traders_orders(context, context.get("auction_volume_traders", []))
@@ -1994,7 +1995,7 @@ def reset_market(
         if not keep_orders:
             cancel_all_market_orders(context, market)
 
-        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use, skip_wait_for_trade=keep_orders)
 
         marketsTrading.wait_for_market_data_update(
             market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_CONTINUOUS"
@@ -2002,7 +2003,8 @@ def reset_market(
 
     elif "AUCTION" in state_reqd and "TRADING_MODE_CONTINUOUS" in current_state:
         cancel_traders_orders(context, context.get("auction_volume_traders", []))
-        cancel_traders_orders(context, context.get(settings.sla_party, []))
+        # cancel lp and lp orders
+        lp.cancel_market_lps()
         if not keep_orders:
             cancel_all_market_orders(context, market)
         # we dont know which AUCTION to trigger so we cant call marketsTrading.wait_for_market_data_update()
@@ -2016,7 +2018,8 @@ def reset_market(
         cancel_traders_orders(context, context.get("auction_volume_traders", []))
         if not keep_orders and "OPENING" not in current_state:
             cancel_all_market_orders(context, market)
-        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use)
+        lp.submit_sla(use_previous_lp=True)
+        submit_price_orders_volume(context, market, bestBid, bestAsk, asset_to_use, skip_wait_for_trade=keep_orders)
 
         marketsTrading.wait_for_market_data_update(
             market_id=market, param="marketTradingMode", exp_value="TRADING_MODE_CONTINUOUS"
@@ -2435,24 +2438,6 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
     accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "Margin", context[asset_name], 0)
     logging.info(f"Insurance pool value now {insurance_pool_bal} for {market.id}")
     return market, insurance_pool_bal
-
-
-def wait_for_all_lp_status(context, market, status="STATUS_STOPPED", timeout=10):
-    """
-    Iterate over LP orders in market and ensure all match expected status
-    """
-    now = time.time()
-    while now + timeout > time.time():
-        found_diff_status = False
-        all_lp_for_market = liq_prov.GetLiqProvOrders(context, marketId=market)
-        for node in all_lp_for_market.get("liquidityProvisions").get("edges"):
-            if node.get("node").get("status") != status:
-                found_diff_status = True
-                break
-        if not found_diff_status:
-            # all match so lets return
-            return
-    raise AssertionError(f"Unable to confirm LP orders are all at {status=} {market=}")
 
 
 def assert_iceberg_order_fields(iceberg_order=None):

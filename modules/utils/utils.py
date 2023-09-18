@@ -1,6 +1,7 @@
 import inspect
 import sys
 
+
 # Thead pool processes will also need to rewrite their assertions. Main process won't need to do it twice. Thead pool
 # processes will import this file first, since worker_init lives here.
 if "modules.utils.assertion_rewriter" not in sys.modules:
@@ -533,13 +534,13 @@ def scan_events(
                     return events_selected
             rows_collected = 0
             while time.time() < tmout:
+                lets_return = False
                 logfile.seek(0)
                 for row in logfile:
                     if not is_json(row):
                         continue
                     if tx_hash and not row_check(row, tx_hash):
                         continue
-                    lets_return = False
                     add_row = False
                     # if row not already added to list
                     if row not in events_selected:
@@ -607,7 +608,7 @@ def scan_events(
 
                         if "TRADE" in event_type:
                             if row_check(row, marketId):
-                                if len(search_list) > 0 and not any(
+                                if len(search_list) > 0 and not all(
                                     [search_string in row for search_string in search_list]
                                 ):
                                     continue
@@ -793,6 +794,14 @@ def scan_events(
                             ):
                                 continue
                             add_row = True
+                        if event_type == "BUS_EVENT_TYPE_REFEREE_JOINED_REFERRAL_SET":
+                            if row_check(row, tx_hash):
+                                add_row = True
+                                lets_return = True
+                        if event_type == "BUS_EVENT_TYPE_REFERRAL_SET_CREATED":
+                            if row_check(row, tx_hash):
+                                add_row = True
+                                lets_return = True
 
                     if add_row:
                         events_selected.append(row)
@@ -803,7 +812,11 @@ def scan_events(
                         if lets_return:
                             logging.debug(f"Found event - short circuit event scanner")
                             tmout = 0
+                            # Initial just breaks out of the for loop in the log file
                             break
+                if lets_return:
+                    # Second break jumps out of the while loop.
+                    break
                 time.sleep(0.1)
 
             elapsed_scan = time.time() - start_scan
@@ -1023,6 +1036,8 @@ def inverse_trader_lookup(context, pubkey):
     except StopIteration:
         logging.info(f"Cant reverse lookup trader from pubkey {pubkey} - using vegawallet list cmd")
         trader = find_wallet(pubkey)
+        if trader is None:
+            return None
         logging.info(f"Found wallet {trader} for pubkey {pubkey}")
         context["pubkeys"][trader] = pubkey
     return trader
@@ -1071,11 +1086,22 @@ def pm_market_profile():
 
 
 def get_transaction_result_by_hash(txHash, timeout=10):
-    logging.info("Running TX Error check")
+    logging.info(f"Scanning TransactionResult using {txHash=}")
     return scan_events(
         busEventTypeDict.get("TransactionResult")["Name"],
         search_list=[txHash],
         tmout=time.time() + timeout,
+        rows_reqd=1,
+    )
+
+
+def get_transaction_result(attributes: list, timeout=10):
+    logging.info(f"Scanning TransactionResult using {attributes=}")
+    return scan_events(
+        busEventTypeDict.get("TransactionResult")["Name"],
+        search_list=attributes,
+        tmout=time.time() + timeout,
+        rows_reqd=1,
     )
 
 
@@ -1398,30 +1424,16 @@ def trader_from_pubkey(pubkey):
             return k["name"]
 
 
-@timefunc
 def find_wallet(party):
     logging.info(f"Search local wallets for party {party}")
     cmd_wallets_list = list_wallet_keys()["wallets"]
-    results = []
-    pool = return_pool()
-    for wallet in cmd_wallets_list:
-        results.append(pool.apply_async(check_wallet, (wallet, party)))
-    result = [p.get() for p in results]
-    wallet = next(item for item in result if item is not None)
-    assert wallet is not None, f"Cant find wallet using vegawallet list searched for {party}"
-    return wallet
-
-
-def check_wallet(wallet, party):
     wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
-    r = wcli.login(wallet, good_wallet_pass())
-    if r.status_code == 200:
-        try:
-            wallet_pubkey = json.loads(wcli.listkeys().json())["keys"][0]["pub"]
+    for wallet in cmd_wallets_list:
+        r = wcli.login(wallet, good_wallet_pass())
+        if r.status_code == 200:
+            wallet_pubkey = wcli.listkeys().json()["keys"][0]["pub"]
             if wallet_pubkey == party:
                 return wallet
-        except Exception:
-            return None
     return None
 
 
@@ -1899,3 +1911,47 @@ def check_for_slow_block_times(st_block=None):
         logging.exception(
             f"Unable to detect slow block times due to exception. Recording exception in failure message instead"
         )
+
+
+class BatchNPProposals:
+    def __init__(self):
+        self.param_set = []
+        self.context = settings.context
+
+    def add_param(self, key, value, state, proposal_exception_expected=False):
+        self.param_set.append(
+            {
+                "keyChange": key,
+                "valChange": value,
+                "proposer": None,
+                "state": state,
+                "proposal_exception_expected": proposal_exception_expected,
+                "closeTimeOffset": PROPOSAL_BASE_TIME + 1,
+                "enactTimeOffset": PROPOSAL_BASE_TIME + 2,
+            }
+        )
+
+    def set_spam(self):
+        governMod.param_change(settings.context, "spam.protection.max.proposals", str(len(self.param_set)))
+
+    def create_proposers(self, count=10):
+        self.set_spam()
+        stakeholder_profile = ("batch_proposer", count, int(networkMod.token_threshold(type="NetworkParam")))
+        self.batch_proposers = [
+            p[0] for p in networkMod.stakeholders(settings.context, stakeholder_type=stakeholder_profile)
+        ]
+
+    def submit(self):
+        if len(self.param_set) > 0:
+            proposer_params = []
+
+            max_proposers = len(self.batch_proposers)
+            proposer_seq = 0
+            for param_dict in self.param_set:
+                if proposer_seq == max_proposers:
+                    proposer_seq = 0
+                param_dict["proposer"] = self.batch_proposers[proposer_seq]
+                proposer_seq += 1
+                proposer_params.append(param_dict)
+
+            self.results = submit_to_pool(self.context, governMod.just_propose_param, profile_dict=proposer_params)

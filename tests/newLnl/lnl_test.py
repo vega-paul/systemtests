@@ -965,10 +965,14 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     # Work out what the beginning balances are
 
     start_balances = accountsMod.get_balances(traders[:4], asset=asset)
-    market = governMod.Market(context, proposer=proposer, assetId=asset)
+    market = governMod.Market(
+        context,
+        proposer=proposer,
+        assetId=asset,
+    )
     market.propose(proposer, state="Enacted")
 
-    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="10m")
+    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="10m")
 
     ordersMod.reset_market(context, market.id, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
     order_profile_dict = [
@@ -1207,7 +1211,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     """
     # Create internal oracle with timestamp for termination
     # This needs to be far enough away to allow time to place orders, get a new checkpoint, and stop the network
-    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="10m")
+    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="10m")
     time_delta = 230
     trading_stamp = str(int(time.time()) + time_delta)
 
@@ -1575,7 +1579,7 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
     logging.info(f"{lp1_trader=} {trader1=} {trader2=}")
     asset = _market.proposal.assetId
 
-    lp1 = LiquidityProvider(market_id=_market.id, sla_provider=lp1_trader)
+    lp1 = LiquidityProvider(market_id=_market.id, sla_provider=lp1_trader, commit_amount=30000)
     lp1.submit_sla()
     lp1.wait_for_lp_state()
 
@@ -1597,8 +1601,8 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
     # get account balances before checkpoint
-    pre_restore_agg_lp_fees_acct_balance = accountsMod.get_balances(
-        [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market.id
+    pre_restore_agg_lp_fees_acct_balance = accountsMod.wait_for_balances_greater(
+        [lp1_trader], [0], "Aggregate_LPFees", asset, _market.id
     )
     pre_restore_lp_general_acct_balance = accountsMod.get_balances([lp1_trader], asset=asset)
     pre_restore_lp_bond_acct_balance = accountsMod.get_balances([lp1_trader], "Bond", asset=asset, market=_market.id)
@@ -1611,6 +1615,11 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
         + pre_restore_lp_bond_acct_balance[0]
         + pre_restore_lp_margin_acct_balance[0]
     )
+
+    logging.info(
+        f"{pre_restore_agg_lp_fees_acct_balance[0]=} {pre_restore_lp_general_acct_balance[0]=} {pre_restore_lp_bond_acct_balance[0]=} {pre_restore_lp_margin_acct_balance[0]=}"
+    )
+
     # Need to have funds in this account
     # After checkpoint it will be transferred to general account
     assert pre_restore_agg_lp_fees_acct_balance[0] > 0
@@ -1627,3 +1636,115 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
 
     assert post_restore_agg_lp_fees_acct_balance[0] == 0
     assert post_restore_lp_general_acct_balance[0] == expected_general_account_balance
+
+
+@pytest.mark.network_infra
+@pytest.mark.perpetuals
+def test_perpetual_market_in_checkpoint(context, proposer, traders, asset):
+    """
+    0053-PERP-022 - A perpetual market which is active and has open orders, after checkpoint restart, is in opening auction. All margin accounts are transferred to general accounts.
+    """
+    # Set up a perpetual market
+    # Set interest rate to 0 so that we can arrange stable account balances over upgrade to compare. Other values are
+    # arbitrary non-zero
+    perp_config = governMod.PerpConfig(
+        margin_funding_factor="0.1", interest_rate="0", clamp_lower_bound="-0.8", clamp_upper_bound="0.7"
+    )
+    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, market_config=perp_config)
+    market.propose(proposer, state="Enacted")
+    market.data_sources.eth_send_settlement_data(price=950)
+
+    # Work out what the beginning balances are
+    start_balances = accountsMod.get_balances(traders[:4], asset=asset)
+    order_profile_dict = [
+        {
+            # Trader 1 will have a fully filled order.
+            "market": market.id,
+            "size": 2,
+            "price": 950,
+            "side": "Buy",
+            "trader": traders[0],
+            "tforce": "GTC",
+        },
+        {
+            # Trader 2 will have a partially filled order
+            "market": market.id,
+            "size": 3,
+            "price": 950,
+            "side": "Sell",
+            "trader": traders[1],
+            "tforce": "GTC",
+        },
+        # Traders 3 & 4 will have orders on the book.
+        {
+            "market": market.id,
+            "size": 4,
+            "price": 1300,
+            "side": "Sell",
+            "trader": traders[2],
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 2,
+            "price": 1100,
+            "side": "Sell",
+            "trader": traders[3],
+            "tforce": "GTC",
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(orders[0][0], "STATUS_FILLED")
+    ordersMod.wait_for_order_volume_remaining(
+        orders[1][0], marketsTrading.apply_position_precision(market=market.id, size=1)
+    )
+    accountsMod.wait_for_balance_not(start_balances[0], traders[0], asset=asset)
+    accountsMod.wait_for_balance_not(start_balances[1], traders[1], asset=asset)
+    accountsMod.wait_for_balance_not(start_balances[2], traders[2], asset=asset)
+    accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
+    new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
+    new_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
+    pre_cp_market_info = marketsTrading.get_market(market.id)
+
+    network.Network.restart_network_from_checkpoint()
+
+    expected_general_balances = [a + b for a, b in zip(new_general_balances, new_margin_balances)]
+    accountsMod.check_account_balances(traders[:4], expected_general_balances, wait=10, asset=asset)
+    market_after = marketsTrading.get_market(marketId=market.id)
+    assert market_after, f"Did not find market {market} after checkpoint restore."
+    assert market_after["state"] == "STATE_PENDING"
+    assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
+
+    # submit default liquidity and pricing orders to move market to continuous
+    LiquidityProvider(market_id=market.id).submit_sla()
+    marketsTrading.wait_for_market_details_update(market.id, ["fees", "factors", "liquidityFee"], exp_value=0.3)
+    # Now we can check that all the market state has been preserved correctly.
+    market_after = marketsTrading.get_market(marketId=market.id)
+    ignored_keys = ["openingAuction", "tradingMode", "state", "marketTimestamps"]
+    for key, value in pre_cp_market_info.items():
+        if key in ignored_keys:
+            continue
+        logging.info(f"Comparing market state before and after")
+        assert (
+            value == market_after[key]
+        ), f"Market state for {key} does not match. {value} not equal to {market_after[key]}"
+    ordersMod.reset_market(context, market.id)
+
+    # Confirm I can make the same orders, as a way of checking the market is working correctly after checkpoint load.
+    # Need to add one extra order to make sure the market is able to leave opening auction.
+    order_profile_dict.append(
+        {
+            # Order with lower buy price, to remain on the book and keep the market open when the other trades go through.
+            "market": market.id,
+            "size": 1,
+            "price": 700,
+            "side": "Buy",
+            "trader": traders[0],
+            "tforce": "GTC",
+        }
+    )
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(orders[0][0], "STATUS_FILLED")
+    ordersMod.wait_for_order_volume_remaining(
+        orders[1][0], marketsTrading.apply_position_precision(market=market.id, size=1)
+    )

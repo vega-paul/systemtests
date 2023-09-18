@@ -697,6 +697,14 @@ accTypeDict = {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_LIQUIDITY_FEES_BONUS_DISTRIBUTION,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_LIQUIDITY_FEES_BONUS_DISTRIBUTION),
     },
+    "Vesting": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_VESTING_REWARDS,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_VESTING_REWARDS),
+    },
+    "Vested": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_VESTED_REWARDS,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_VESTED_REWARDS),
+    },
 }
 
 txferTypeDict = {
@@ -767,6 +775,14 @@ txferTypeDict = {
     "BondSlashing": {
         "Val": vega_pb2.TRANSFER_TYPE_BOND_SLASHING,
         "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_BOND_SLASHING),
+    },
+    "PerpetualsFundingWin": {
+        "Val": vega_pb2.TRANSFER_TYPE_PERPETUALS_FUNDING_WIN,
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_PERPETUALS_FUNDING_WIN),
+    },
+    "PerpetualsFundingLoss": {
+        "Val": vega_pb2.TRANSFER_TYPE_PERPETUALS_FUNDING_LOSS,
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_PERPETUALS_FUNDING_LOSS),
     },
 }
 
@@ -1087,6 +1103,14 @@ busEventTypeDict = {
     "BeginBlock": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_BEGIN_BLOCK,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_BEGIN_BLOCK),
+    },
+    "CreateReferralSet": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REFERRAL_SET_CREATED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_REFERRAL_SET_CREATED),
+    },
+    "ApplyReferralCode": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REFEREE_JOINED_REFERRAL_SET,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_REFEREE_JOINED_REFERRAL_SET),
     },
 }
 

@@ -1,4 +1,5 @@
 import pytest
+from modules.apiMod import apiMod
 from modules.acctsMod.accountsMod import wait_for_balances_greater
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
@@ -12,10 +13,13 @@ from modules.marketTrad.marketsTrading import (
 from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
+from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
 from modules.acctsMod import accountsMod
+
+api = apiMod.get_api()
 
 
 @pytest.fixture(scope="module")
@@ -268,6 +272,7 @@ def test_market_termination_before_voting(
         proposer=ruser,
         assetId=context["AssetID"],
         enactTimeOffset=3 * 60,
+        closeTimeOffset=10,
     )
     market.propose(proposer, state="Open")
     wait_for_market_state(market.id, "STATE_PROPOSED")
@@ -296,19 +301,138 @@ def test_market_perpetual_termination(
     """
     0053-PERP-001: Create a Cash Settled Perpetual Future with the settlement data provided by an external data source
     0053-PERP-002: Create a Cash Settled Perpetual Future for any settlement asset that's configured in Vega.
+    It is possible to designate a market as perpetual; this is visible via APIs in market data:
+    - 0001-MKTF-005: GRPC
+    - 0001-MKTF-011: REST
+    - 0001-MKTF-012: GraphQL
     """
-
-    market = governMod.Market(context=context, product="Perpetual", proposer=proposer)
+    perp_config = governMod.PerpConfig(
+        margin_funding_factor="0.1", interest_rate="0.5", clamp_lower_bound="-0.8", clamp_upper_bound="0.7"
+    )
+    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, market_config=perp_config)
     market.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, market.id)
 
     # check some API
+    # GRPC
     r = marketsTrading.get_market(marketId=market.id)
     assert r["tradableInstrument"]["instrument"].get("perpetual"), f"expected perpetual market to have perpetual field"
     assert marketsTrading.get_market_depth(marketId=market.id), f"unable to get market depth for perpetual market"
-    assert marketsTrading.get_market_data(marketId=market.id), f"unable to get market data for perpetual market"
+    market_data = marketsTrading.get_market_data(marketId=market.id)
+    assert market_data, f"unable to get market data for perpetual market"
+    assert "productData" in market_data
+    assert "perpetualData" in market_data["productData"]
+    assert "internalTwap" in market_data["productData"]["perpetualData"]
+    assert "externalTwap" in market_data["productData"]["perpetualData"]
+    assert "fundingPayment" in market_data["productData"]["perpetualData"]
+    assert "fundingRate" in market_data["productData"]["perpetualData"]
+
+    market_info = marketsTrading.get_market(market.id)
+    instrument_data = market_info["tradableInstrument"]["instrument"]
+    assert "perpetual" in instrument_data
+    perp_data = instrument_data["perpetual"]
+
+    check_perp_fields(perp_config, perp_data)
 
     # market termination
     proposal = governMod.UpdateMarketStateProposal(market.id, update_type="Terminate", submit_price=True)
     proposal.propose(proposer, state="Enacted")
     wait_for_market_state(market.id, "STATE_CLOSED")
+
+    # GraphQL
+    market_graphql_query = (
+        'query {market(id:"%s") {tradableInstrument {instrument {product {... on Perpetual { clampLowerBound clampUpperBound marginFundingFactor interestRate __typename}}}}}}'
+        % market.id
+    )
+    market_graphql = apiMod.API.execute_graphql_query(market_graphql_query)
+    gql_perp_data = market_graphql["market"]["tradableInstrument"]["instrument"]["product"]
+    assert gql_perp_data["__typename"] == "Perpetual"
+    check_perp_fields(perp_config, gql_perp_data)
+
+    # REST
+    market_endpoint = f"/api/v2/market/{market.id}"
+    data_node_url = get_base_url()["data_rest_url"]
+    response = api.get_rest(rest_base_url=data_node_url, urls=[market_endpoint])
+    rest_instrument_data = response.json()["market"]["tradableInstrument"]["instrument"]
+    assert "perpetual" in rest_instrument_data
+    rest_perp_data = rest_instrument_data["perpetual"]
+    check_perp_fields(perp_config, rest_perp_data)
+
+
+def check_perp_fields(perp_config, perp_data):
+    assert perp_data["marginFundingFactor"] == perp_config.margin_funding_factor
+    assert perp_data["interestRate"] == perp_config.interest_rate
+    assert perp_data["clampLowerBound"] == perp_config.clamp_lower_bound
+    assert perp_data["clampUpperBound"] == perp_config.clamp_upper_bound
+
+
+@pytest.mark.network_history
+@pytest.mark.markets
+@pytest.mark.perpetuals
+@pytest.mark.full
+def test_perpetual_markets_in_net_history(context, proposer, traders, clean_up_restored_datanodes):
+    """
+    0053-PERP-023 - A perpetual market which is active and has open orders. Wait for a new network history snapshot to be created. Load a new data node from network history. All market data is preserved.
+    """
+    perp_config = governMod.PerpConfig(
+        margin_funding_factor="0.1", interest_rate="0.5", clamp_lower_bound="-0.8", clamp_upper_bound="0.7"
+    )
+    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, market_config=perp_config)
+    market.propose(proposer, state="Enacted")
+
+    # Submit some orders to the market so that it is continuous
+    # Submit some orders before and after upgrade to prove 1: Existing orders persist, 2: Can place new orders.
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "900",
+            "trader": traders[0],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "950",
+            "trader": traders[1],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "950",
+            "trader": traders[2],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "1000",
+            "trader": traders[3],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    # Stabilise the funding rate so that we can check all balances stay the same for data node comparison.
+    market.data_sources.eth_send_settlement_data(price=950)
+
+    # Then wait for a new snapshot to be created
+    utils.wait_for_new_snapshot()
+
+    # Then create a new datanode from latest network history
+    datanode = networkMod.add_datanode(
+        context=context,
+        datanode_start_block="FROM_LATEST",
+        core_node_start_block="FROM_OLD_SNAPSHOT",
+        enable_rate_limiting=False,
+    )
+
+    market_info = marketsTrading.get_market(market.id)
+    with datanode:
+        other_dn_market_info = marketsTrading.get_market(market.id)
+
+    assert market_info == other_dn_market_info
