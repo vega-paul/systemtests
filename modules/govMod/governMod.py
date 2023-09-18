@@ -674,7 +674,6 @@ class UpdateMarket(Proposal):
         closeTimeOffset=PROPOSAL_BASE_TIME,
         enactTimeOffset=PROPOSAL_BASE_TIME,
         proposal_title=None,
-        lp_price_range=None,
         quadratic_slippage_factor=None,
         linear_slippage_factor=None,
         parent_market_id=None,
@@ -733,11 +732,6 @@ class UpdateMarket(Proposal):
             self.sla_competition_factor = sla_competition_factor
         else:
             self.sla_competition_factor = self.curr_market_details["liquiditySlaParams"]["slaCompetitionFactor"]
-
-        if lp_price_range is not None:
-            self.lp_price_range = lp_price_range
-        else:
-            self.lp_price_range = self.curr_market_details["lpPriceRange"]
 
         if linear_slippage_factor is not None:
             self.linear_slippage_factor = linear_slippage_factor
@@ -885,7 +879,6 @@ class UpdateMarket(Proposal):
                         metadata=self.tags,
                         liquidity_monitoring_parameters=self.lmParams,
                         price_monitoring_parameters=self.pmParams,
-                        lp_price_range=str(self.lp_price_range),
                         linear_slippage_factor=str(self.linear_slippage_factor),
                         quadratic_slippage_factor=str(self.quadratic_slippage_factor),
                         liquidity_sla_parameters=mrkt.LiquiditySLAParameters(
