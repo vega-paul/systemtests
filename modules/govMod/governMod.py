@@ -1770,6 +1770,7 @@ class Market(Proposal):
                         position_decimal_places=self.pos_dec,
                         metadata=self.tags,
                         price_monitoring_parameters=self.pmParams,
+                        liquidity_monitoring_parameters=self.lmParams,
                         linear_slippage_factor=str(self.linear_slippage_factor),
                         quadratic_slippage_factor=str(self.quadratic_slippage_factor),
                         successor=successor,
