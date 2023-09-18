@@ -53,7 +53,7 @@ def fees_setup(context):
 
 
 def test_liquidity_distribution(context, proposer, traders):
-    market = governMod.Market(context, proposer, sla_commitment_min_time_fraction=0.1, sla_price_range=100)
+    market = governMod.Market(context, proposer, sla_commitment_min_time_fraction=0.1, sla_price_range=20)
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
 
@@ -63,7 +63,7 @@ def test_liquidity_distribution(context, proposer, traders):
         proposer=proposer,
         voter=proposer,
         keyChange="market.liquidity.providersFeeCalculationTimeStep",
-        valChange="30s",
+        valChange="29s",
     )
 
     lp_trader = market.liquidity_provider.sla_provider
