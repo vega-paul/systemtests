@@ -605,7 +605,6 @@ def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources
     assert oracle_event_1 != oracle_event_2
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9332")
 @pytest.mark.full
 @pytest.mark.ethereum_oracles
 @pytest.mark.parametrize("same_settlement_keys", [False, True])
@@ -618,7 +617,6 @@ def test_eth_oracle_different_events_for_different_contracts(proposer, asset, sa
     Different contracts on different markets - Create 2 markets with ethereum oracle settlement data sources containing
     different contract addresses and with the same settlement keys, but with all conditions and filters the same.
     Confirm that sending settlement value that passes the market spec filter only settles one market. (0082-ETHD-051)
-    ******** THIS AC IS FAILING ***************
     """
 
     context = settings.context
