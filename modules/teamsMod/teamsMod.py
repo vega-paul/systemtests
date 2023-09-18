@@ -52,7 +52,8 @@ class ReferralSet:
         walletsMod.verify_wallet_response(wallet_response=self.wallet_response, error_msg=self.expected_error_message)
 
         create_referral_code_event = utils.scan_events(
-            settings.busEventTypeDict.get("CreateReferralSet")["Name"], tx_hash=self.wallet_response["txHash"]
+            settings.busEventTypeDict.get("CreateReferralSet")["Name"],
+            tx_hash=self.wallet_response["txHash"],
         )
         logging.info(f"Referral code creation event - {create_referral_code_event}")
         self.referral_set_id = walletUtils.deterministic_id(self.wallet_response)
@@ -70,7 +71,6 @@ class ReferralSet:
         request = {"update_referral_set": MessageToDict(submission, including_default_value_fields=True)}
         self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referer, request)
         walletsMod.verify_wallet_response(wallet_response=self.wallet_response, error_msg=self.expected_error_message)
-    
 
     def apply_referral_code(self):
         submission = cmd.ApplyReferralCode()

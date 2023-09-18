@@ -48,15 +48,11 @@ def test_create_referral_set_without_team(context):
     context["threshold_referee"] = [x[0] for x in context["threshold_referee"]]
 
     # Then create a set of referees - these are normal traders
-    referees = marketsTrading.traders(
-        context, count=2, trader_type="referee", deposit=False
-    )
+    referees = marketsTrading.traders(context, count=2, trader_type="referee", deposit=False)
 
     #  New referrer and referee
     # Should be able to create a referral code and the referee should be able to apply the created referral code
-    referral_set = teamsMod.ReferralSet(
-        referer=context["threshold_referer"][0], referee=referees[0]
-    )
+    referral_set = teamsMod.ReferralSet(referer=context["threshold_referer"][0], referee=referees[0])
     referral_set.create_referral_code()
 
     # Apply the referral code for a new referee
@@ -79,7 +75,9 @@ def test_create_referral_set_without_team(context):
     # Min staking requirements for creating a new referral code - referralProgram.minStakedVegaTokens
     # A party with stake less than network param referralProgram.minStakedVegaTokens can not create a referral code
     referral_set.referer = context["less_stake_referer"][0]
-    referral_set.expected_error_message = f"not eligible for referral rewards, staking balance required of {referer_min_stake}"
+    referral_set.expected_error_message = (
+        f"not eligible for referral rewards, staking balance required of {referer_min_stake}"
+    )
     referral_set.create_referral_code()
 
 
@@ -108,15 +106,11 @@ def test_update_referral_set(context):
     context["referer"] = [x[0] for x in context["referer"]]
 
     # Then create a set of referees - these are normal traders
-    referees = marketsTrading.traders(
-        context, count=1, trader_type="referee", deposit=False
-    )
+    referees = marketsTrading.traders(context, count=1, trader_type="referee", deposit=False)
 
     # New referrer and referee
     # Should be able to create a referral code and the referee should be able to apply the created referral code
-    referral_set = teamsMod.ReferralSet(
-        referer=context["referer"][0], referee=referees[0]
-    )
+    referral_set = teamsMod.ReferralSet(referer=context["referer"][0], referee=referees[0])
     referral_set.create_referral_code()
 
     # Create team by submitting UpdateReferralSet
