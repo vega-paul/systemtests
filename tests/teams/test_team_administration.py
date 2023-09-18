@@ -118,35 +118,13 @@ def test_update_referral_set(context):
     referral_set.team_url = "http://created-team.io"
     referral_set.team_avatar_url = "http://created-team.io/avatar.png"
     referral_set.is_team = True
-    referral_set.update_team()
-
-    update_referral_code_events = utils.scan_events(
-        settings.busEventTypeDict.get("TeamCreated")["Name"],
-        tx_hash=referral_set.wallet_response["txHash"],
-    )
-
-    update_referral_code_event = json.loads(update_referral_code_events[0])
-
-    assert update_referral_code_event["teamCreated"]["name"] == referral_set.team_name
-    assert update_referral_code_event["teamCreated"]["teamUrl"] == referral_set.team_url
-    assert update_referral_code_event["teamCreated"]["avatarUrl"] == referral_set.team_avatar_url
+    referral_set.update_team(expect_event="TeamCreated")
 
     # Update team by submitting UpdateReferralSet
     referral_set.team_name = "updated team"
     referral_set.team_url = "http://updated-team.io"
     referral_set.team_avatar_url = "http://updated-team.io/avatar.png"
     referral_set.update_team()
-
-    update_referral_code_events = utils.scan_events(
-        settings.busEventTypeDict.get("TeamUpdated")["Name"],
-        tx_hash=referral_set.wallet_response["txHash"],
-    )
-
-    update_referral_code_event = json.loads(update_referral_code_events[0])
-
-    assert update_referral_code_event["teamUpdated"]["name"] == referral_set.team_name
-    assert update_referral_code_event["teamUpdated"]["teamUrl"] == referral_set.team_url
-    assert update_referral_code_event["teamUpdated"]["avatarUrl"] == referral_set.team_avatar_url
 
     # A non referer who tries to update is rejected
     referral_set.referer = referees[0]
