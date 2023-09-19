@@ -116,6 +116,8 @@ def test_liquidity_distribution(context, proposer, traders):
     # ensure no penalty paid to insurance
     assert insurance_balance_after == insurance_balance_before
 
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2745")
 @pytest.mark.full
 @pytest.mark.fees
 @pytest.mark.feebalances
@@ -518,10 +520,14 @@ def test_fees_pegged_order(context, market):
     )
     logging.info(f"t2_bg_post_trade: {t2_bg_post_trade}, t2_bm_post_trade {t2_bm_post_trade}")
 
-    buyer_fees = {key: test_trade["buyerFee"][key] for key in test_trade["buyerFee"].keys()
-           & {'infrastructureFee', 'liquidityFee', 'makerFee'}}
-    seller_fees = {key: test_trade["sellerFee"][key] for key in test_trade["buyerFee"].keys()
-           & {'infrastructureFee', 'liquidityFee', 'makerFee'}}
+    buyer_fees = {
+        key: test_trade["buyerFee"][key]
+        for key in test_trade["buyerFee"].keys() & {"infrastructureFee", "liquidityFee", "makerFee"}
+    }
+    seller_fees = {
+        key: test_trade["sellerFee"][key]
+        for key in test_trade["buyerFee"].keys() & {"infrastructureFee", "liquidityFee", "makerFee"}
+    }
     logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
 
     for val in seller_fees.values():

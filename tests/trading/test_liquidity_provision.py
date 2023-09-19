@@ -644,6 +644,7 @@ def test_check_market_data_lp(context, proposer):
     _market.liquidity_provider.cancel_provision()
     _market.liquidity_provider.new_provision(error_msg="commitment submission not allowed", confirm=False)
 
+    utils.pause_until_new_epoch()
     post_sla_refresh = marketsTrading.get_market(_market.id)
     ignored_keys = ["openingAuction", "tradingMode", "state", "marketTimestamps", "liquidityFee"]
     for key, value in source.items():

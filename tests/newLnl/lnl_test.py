@@ -936,6 +936,7 @@ def test_nodes_agree_on_hash():
             time.sleep(0.2)
     assert all_done, f"Did not find expected checkpoints in all nodes. Check logs for details."
 
+
 @pytest.mark.insurance_fund
 def test_terminated_market_before_checkpoint_is_not_resurrected(context, proposer, asset, traders):
     """
@@ -966,7 +967,7 @@ def test_terminated_market_before_checkpoint_is_not_resurrected(context, propose
         assetId=asset,
     )
     market.propose(proposer, state="Enacted")
-    utils.reset_epoch(context, '5m')
+    utils.reset_epoch(context, "5m")
     governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="5m")
 
     ordersMod.reset_market(context, market.id, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
@@ -1050,31 +1051,18 @@ def test_terminated_market_before_checkpoint_is_not_resurrected(context, propose
     market.data_sources.send_message({market.data_sources.term_key_name: "True"})
     marketsTrading.wait_for_market_terminated(market.id)
 
-
-
     # The entire insurance pool balance will be restored to the global insurance pool (for the same reason the
     # insurance pool for non-terminated markets will end up in the global insurance pool)
 
-    term_lp_fee_pool = accountsMod.GetMarketAcctBal(
-        marketId=market.id, acctype="Liquidity", asset=asset
-    )
-    term_ins_lp_fee_pool = accountsMod.GetMarketAcctBal(
-        marketId=ins_market.id, acctype="Liquidity", asset=asset
-    )
+    term_lp_fee_pool = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=asset)
+    term_ins_lp_fee_pool = accountsMod.GetMarketAcctBal(marketId=ins_market.id, acctype="Liquidity", asset=asset)
 
-    term_insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Insurance",
-                                                              asset=asset)
-    term_ins_insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=ins_market.id, acctype="Insurance",
-                                                                  asset=asset)
-
-
-
+    term_insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Insurance", asset=asset)
+    term_ins_insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=ins_market.id, acctype="Insurance", asset=asset)
 
     pre_cp_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     pre_cp_market_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
     prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
-
-
 
     network.Network.restart_network_from_checkpoint()
 
@@ -1095,9 +1083,8 @@ def test_terminated_market_before_checkpoint_is_not_resurrected(context, propose
     post_restart_global_insurance_balance = accountsMod.get_global_insurance_account_balance(asset)
     post_restart_treasury_balance = accountsMod.get_network_treasury(asset)
 
-    assert post_restart_global_insurance_balance == term_ins_insurance_pool_bal +  term_insurance_pool_bal
+    assert post_restart_global_insurance_balance == term_ins_insurance_pool_bal + term_insurance_pool_bal
     assert post_restart_treasury_balance == term_ins_lp_fee_pool + term_lp_fee_pool
-
 
 
 @pytest.mark.insurance_fund
@@ -1130,7 +1117,7 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
         assetId=asset,
     )
     market.propose(proposer, state="Enacted")
-    utils.reset_epoch(context, '5m')
+    utils.reset_epoch(context, "5m")
     governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="5m")
 
     ordersMod.reset_market(context, market.id, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
@@ -1227,19 +1214,20 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
     # If the market was settled before the checkpoint is created, then the insurance pool will have been
     # distributed equally if the market was succeeded or successor time window has expired
 
-    settled_global_insurance_balance = accountsMod.wait_for_market_acc_balance(marketId=None, asset=asset, operator=">", balance=0, acctype="Global_Insurance")
+    settled_global_insurance_balance = accountsMod.wait_for_market_acc_balance(
+        marketId=None, asset=asset, operator=">", balance=0, acctype="Global_Insurance"
+    )
 
-    assert settled_global_insurance_balance == pre_restart_liquidity_fee_pool_bal + ins_pre_restart_liquidity_fee_pool_bal + ins_pre_restart_insurance_pool_bal
-
-
-
-
+    assert (
+        settled_global_insurance_balance
+        == pre_restart_liquidity_fee_pool_bal
+        + ins_pre_restart_liquidity_fee_pool_bal
+        + ins_pre_restart_insurance_pool_bal
+    )
 
     pre_cp_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     pre_cp_market_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
     prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
-
-
 
     network.Network.restart_network_from_checkpoint()
 
@@ -1260,9 +1248,6 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
     post_restart_global_insurance_balance = accountsMod.get_global_insurance_account_balance(asset)
 
     assert post_restart_global_insurance_balance == settled_global_insurance_balance
-
-
-
 
 
 def adjust_accounts_for_post_checkpoint(expected_prop_accounts):
