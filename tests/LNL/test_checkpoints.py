@@ -184,29 +184,29 @@ def check_network_params(network_params):
     # We also need to know which checkpoint parameters will have been overridden by genesis:
     overrides = mnnt_genesis.override_params
 
-    allowed_lost_params = [
-        "market.liquidity.providers.fee.distributionTimeStep",
-        "governance.proposal.VolumeDiscountProgram.maxClose",
-        "governance.proposal.VolumeDiscountProgram.maxEnact",
-        "governance.proposal.VolumeDiscountProgram.minClose",
-        "governance.proposal.VolumeDiscountProgram.minEnact",
-        "governance.proposal.VolumeDiscountProgram.minProposerBalance",
-        "governance.proposal.VolumeDiscountProgram.minVoterBalance",
-        "governance.proposal.VolumeDiscountProgram.requiredMajority",
-        "governance.proposal.VolumeDiscountProgram.requiredParticipation",
-        "referralProgram.maxReferralRewardProportion",
-        "referralProgram.maxReferralTiers",
-        "rewards.activityStreak.benefitTiers",
-        "rewards.activityStreak.minQuantumOpenVolume",
-        "rewards.activityStreak.minQuantumTradeVolume",
-        "rewards.team.minEpochsInTeam",
-        "rewards.vesting.benefitTiers",
-        "volumeDiscountProgram.maxBenefitTiers",
-        "volumeDiscountProgram.maxVolumeDiscountFactor",
+    allowed_lost_params = {
+        "market.liquidity.providers.fee.distributionTimeStep": "renamed to market.liquidity.providersFeeCalculationTimeStep",
+        "governance.proposal.VolumeDiscountProgram.maxClose": "new for referrals feature",
+        "governance.proposal.VolumeDiscountProgram.maxEnact": "new for referrals feature",
+        "governance.proposal.VolumeDiscountProgram.minClose": "new for referrals feature",
+        "governance.proposal.VolumeDiscountProgram.minEnact": "new for referrals feature",
+        "governance.proposal.VolumeDiscountProgram.minProposerBalance": "new for referrals feature",
+        "governance.proposal.VolumeDiscountProgram.minVoterBalance": "new for referrals feature",
+        "governance.proposal.VolumeDiscountProgram.requiredMajority": "new for referrals feature",
+        "governance.proposal.VolumeDiscountProgram.requiredParticipation": "new for referrals feature",
+        "referralProgram.maxReferralRewardProportion": "new for referrals feature",
+        "referralProgram.maxReferralTiers": "new for referrals feature",
+        "rewards.activityStreak.benefitTiers": "new for referrals feature",
+        "rewards.activityStreak.minQuantumOpenVolume": "new for referrals feature",
+        "rewards.activityStreak.minQuantumTradeVolume": "new for referrals feature",
+        "rewards.team.minEpochsInTeam": "new for referrals feature",
+        "rewards.vesting.benefitTiers": "new for referrals feature",
+        "volumeDiscountProgram.maxBenefitTiers": "new for referrals feature",
+        "volumeDiscountProgram.maxVolumeDiscountFactor": "new for referrals feature",
         # "network parameter": "reason(issue/some comment)"
         # example:
         # "network.checkpoint.networkEndOfLifeDate": "https://github.com/vegaprotocol/vega/issues/6189",
-    ]
+    }
 
     allow_unexplained_params = [
         # Those parameters have not been added to genesis so they have default value
