@@ -120,6 +120,22 @@ class LiquidityProvider:
         else:
             logging.info(f"LP API returns empty response - no data to log")
 
+    def _get_recent_lp_trader(self, market_lps):
+        if len(market_lps) == 1:
+            json_lps = market_lps[0]["node"]
+            lp_party = json_lps["partyId"]
+        else:
+            lps_ascending = sorted(market_lps, key=lambda d: d["node"]["updatedAt"])[
+                0
+            ]  # may need to sort ascending by created ts
+            lp = lps_ascending["node"]
+            lp_party = lp["partyId"]
+            logging.info(
+                f"Multiple LPs exist for this market - using earliest updated LP record to find provider to top-up"
+            )
+        lp_trader = utils.inverse_trader_lookup(self._context, lp_party)
+        return lp_trader
+
     def _build_request(self, request_template):
         assert self.market_id is not None
         request_template.market_id = self.market_id
@@ -139,6 +155,10 @@ class LiquidityProvider:
                 )
             case LPOrdersFilter.REFERENCE_AND_MARKET:
                 request = trd_v2.ListLiquidityProvisionsRequest(market_id=self.market_id, reference=self.ref, live=live)
+            case LPOrdersFilter.TRADER:
+                request = trd_v2.ListLiquidityProvisionsRequest(
+                    party_id=self._context["pubkeys"][self.sla_provider], live=live
+                )
             case _:
                 request = trd_v2.ListLiquidityProvisionsRequest(market_id=self.market_id, live=live)
 
@@ -261,19 +281,7 @@ class LiquidityProvider:
             return
 
         else:
-            if len(market_lps) == 1:
-                json_lps = market_lps[0]["node"]
-                lp_party = json_lps["partyId"]
-            else:
-                lps_ascending = sorted(market_lps, key=lambda d: d["node"]["updatedAt"])[
-                    0
-                ]  # may need to sort ascending by created ts
-                lp = lps_ascending["node"]
-                lp_party = lp["partyId"]
-                logging.info(
-                    f"Multiple LPs exist for this market - using earliest updated LP record to find provider to top-up"
-                )
-            lp_trader = utils.inverse_trader_lookup(self._context, lp_party)
+            lp_trader = self._get_recent_lp_trader(market_lps)
             networkMod.top_up_asset_balance([lp_trader], asset=asset_name)
 
     def new_provision(self, error_msg=None, confirm=True):
@@ -353,13 +361,19 @@ class LiquidityProvider:
         for lp_nodes in lps:
             lp = lp_nodes["node"]
             lp_trader = utils.inverse_trader_lookup(self._context, lp["partyId"])
-            self.LiqProvisionCancellation(self._context, lp_trader, marketId=self.market_id)
-            # cancel LPs orders
+            # cancel LP
+            liq_prov = LiquidityProvider(market_id=self.market_id, sla_provider=lp_trader)
+            liq_prov.cancel_provision()
+            utils.get_transaction_result([liq_prov.cancel_prov_wallet_response["txHash"], "STATUS_CANCELLED"])
+            # cancel LP orders
             ordersMod.cancel_traders_orders(settings.context, [lp_trader])
         return
 
     def get_lps_by_market_trader(self, live=True, expected_count=None, max_wait=5):
         return self._get_lps(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
+
+    def get_lps_by_trader(self, live=True, expected_count=None, max_wait=5):
+        return self._get_lps(LPOrdersFilter.TRADER, live, expected_count, max_wait)
 
     def get_lps_by_market_reference(self, live=True, expected_count=None, max_wait=5):
         lps = self._get_lps(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait)
@@ -391,9 +405,21 @@ class LiquidityProvider:
         raise AssertionError(f"Unable to find LP at {state_reqd=} for {self.market_id=} {self.ref=}")
 
     def submit_sla(
-        self, submit_orders=True, buy_price=None, sell_price=None, order_size=None, error_msg=None, already_scaled=False
+        self,
+        submit_orders=True,
+        buy_price=None,
+        sell_price=None,
+        order_size=None,
+        error_msg=None,
+        already_scaled=False,
+        use_previous_lp=False,
     ):
         logging.info(f"[{type(self).__name__.upper()}] SLA setup...")
+
+        if use_previous_lp:
+            market_lps = self.get_lps_by_market(expected_count=None, live=False)
+            assert len(market_lps) > 0, f"Expecting market to have had a liquidity provider in the past"
+            self.sla_provider = self._get_recent_lp_trader(market_lps)
 
         if self.sla_provider is None:
             asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
@@ -815,3 +841,4 @@ def confirm_lp_state(attributes: list, timeout=10):
         rows_reqd=1,
     )
     assert len(evts) > 0
+    logging.info(f"Found liquidity provision event: {evts=}")

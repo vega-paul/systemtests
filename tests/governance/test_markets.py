@@ -416,6 +416,7 @@ def test_successor_market_with_invalid_parent_fails(context, proposer):
 @pytest.mark.markets
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.future
 def test_can_enact_and_trade_on_a_successor_market(context, proposer, traders):
     """
     Ensure a market can be proposed, specifying a parent market.
@@ -507,6 +508,7 @@ def test_list_successor_markets_parent_only(context, proposer):
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
+@pytest.mark.future
 def test_list_successor_markets_parent_and_children(context, proposer):
     """
     ListSuccessorMarkets should return the market requested and all its children
@@ -550,6 +552,7 @@ def test_list_successor_markets_parent_and_children(context, proposer):
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
+@pytest.mark.future
 def test_list_successor_markets_full_history(context, proposer):
     """
     It is possible to fetch a market "parent / successor chain" containing the initial market and the full successor line via:
@@ -625,6 +628,7 @@ def test_list_successor_markets_bad_market_id(context, proposer):
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
+@pytest.mark.future
 def test_parent_and_successor_market_have_same_product_and_assets(context, asset, proposer):
     """
     - A parent and successor markets must have the same:
@@ -680,6 +684,7 @@ def test_modify_the_parent_of_a_pending_market(context, proposer):
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
+@pytest.mark.future
 def test_successor_can_be_enacted_when_parent_in_opening_auction(context, proposer, traders):
     """
     0081-SUCM-009 Successor markets can be enacted when the parent market is in opening auction
@@ -836,6 +841,7 @@ def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, 
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.network_infra
+@pytest.mark.future
 def test_settled_succeeded_parent_remembered(context, proposer, traders):
     """
     0081-SUCM-031 - A market which has been settled, and already has a child which has succeeded it, is retained in a checkpoint. Market can be queried via APIs and settled market state can be retrieved. Both child and parent retain parent/child links in market state, and are listed in "successor chain" API request
@@ -888,6 +894,7 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.network_infra
+@pytest.mark.future
 def test_expired_settled_market_not_saved_in_checkpoint(context, proposer, traders):
     """
     0081-SUCM-030 - A market which has been settled, and beyond the successor expiry window, is not retained in a checkpoint, and cannot be used by a successor market after restart
@@ -923,6 +930,7 @@ def test_expired_settled_market_not_saved_in_checkpoint(context, proposer, trade
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
+@pytest.mark.future
 def test_first_child_is_only_successor(context, proposer, traders):
     """
     0081-SUCM-014 - With two successor markets in opening auction, that have the same parent market, and one additional market in the state "Proposed". Get one of the two markets to leave the opening auction (passage of time, LP commitment, crossing trade). The other market in auction and the proposed market should both be "Rejected" and all LP funds will be released
@@ -954,6 +962,7 @@ def test_first_child_is_only_successor(context, proposer, traders):
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
+@pytest.mark.future
 def test_first_child_is_only_successor_overlapping_proposals(context, proposer, traders):
     """
     0081-SUCM-028 - Propose two markets which are attempting to succeed the same parent, and which have an overlapping voting period. Ensure the first child passes governance and enters opening auction. Ensure that the second child is also able to enter opening auction. The first to complete opening auction becomes the successor, and the other is rejected.
@@ -1003,6 +1012,7 @@ def test_first_child_is_only_successor_overlapping_proposals(context, proposer, 
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
+@pytest.mark.future
 def test_parent_of_successor_in_proposed_state(context, proposer):
     """
     0081-SUCM-008 - Successor markets cannot be enacted if the parent market is still in the "proposed" state. There is no virtual stake to copy over and no insurance pool balance to transfer
@@ -1057,6 +1067,7 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.parametrize("terminate_in", ["auction", "continuous"])
 def test_propose_successor_on_expired_terminated_market(context, proposer, traders, terminate_in):
     """
@@ -1123,6 +1134,7 @@ def test_propose_successor_on_expired_terminated_market(context, proposer, trade
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
+@pytest.mark.future
 def test_parent_rejected_before_child_closes(context, proposer):
     """
     0081-SUCM-027 - Parent market is rejected and proposal closed down before a successor market reaches vote closing/enacted
@@ -1167,6 +1179,7 @@ def test_parent_rejected_before_child_closes(context, proposer):
 @pytest.mark.markets
 @pytest.mark.network_infra
 @pytest.mark.troubleshoot
+@pytest.mark.future
 def test_successor_markets_snapshots(context, proposer, new_node_generator):
     """
     0081-SUCM-017 - After snapshot restart the successor (child) / parent market state is preserved where applicable inc. the LPs ELS
@@ -1216,6 +1229,7 @@ def test_successor_markets_snapshots(context, proposer, new_node_generator):
 @pytest.mark.markets
 @pytest.mark.successor_markets
 @pytest.mark.full
+@pytest.mark.future
 def test_successor_markets_in_net_history(context, proposer, clean_up_restored_datanodes):
     """
     0081-SUCM-026 - A data node restored from network history includes the full succession chain for a market.
@@ -1269,6 +1283,7 @@ def test_successor_markets_in_net_history(context, proposer, clean_up_restored_d
 @pytest.mark.full
 @pytest.mark.gov_transfers
 @pytest.mark.successor_markets
+@pytest.mark.future
 def test_can_transfer_from_parent_to_child_insurance_pool(context, proposer, asset, traders):
     """
     0028-GOVE-093 - For successor markets we allow transfer between Market insurance pool account of parent market to Market insurance pool account of child market

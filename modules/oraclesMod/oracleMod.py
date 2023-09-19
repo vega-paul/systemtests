@@ -24,7 +24,69 @@ from vega.commands.v1 import data_pb2 as orcl
 from vega.data.v1 import spec_pb2 as spec
 import vega.commands.v1.transaction_pb2 as transaction_proto
 
+rest_base_url = None
 api = apiMod.get_api()
+
+signed_oracle_spec_gql_query = """query OracleSpec {
+            oracleSpec (oracleSpecId:"%s") {
+                dataSourceSpec {
+                    spec {
+                        id
+                        data {
+                            sourceType {
+                                ... on DataSourceDefinitionExternal {
+                                    sourceType {
+                                        ... on DataSourceSpecConfiguration {
+                                            filters {
+                                                key {
+                                                    name
+                                                    type
+                                                }
+                                                conditions {
+                                                    value
+                                                    operator
+                                                }
+                                            }
+                                            signers {
+                                                signer {
+                                                    ... on PubKey {
+                                                        key
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }"""
+
+builtin_timestamp_termination_gql_query = """query OracleSpec {
+            oracleSpec (oracleSpecId:"%s") {
+                dataSourceSpec {
+                    spec {
+                        id
+                        data {
+                            sourceType {
+                                ... on DataSourceDefinitionInternal {
+                                    sourceType {
+                                        ... on DataSourceSpecConfigurationTime {
+                                            conditions {
+                                                value
+                                                operator
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }"""
 
 
 class DataSource:
@@ -526,6 +588,111 @@ class DataSource:
         receipt = settings.get_w3().eth.wait_for_transaction_receipt(transaction)
         logging.info(f"Receipt for setting price: {receipt}")
         assert receipt.status == 1, f"contract trx to set price failed"
+
+    def get_external_data_source_spec(self, data_source_id: str = None):
+        assert data_source_id is not None, "no data source id was provided"
+
+        oracle_spec_endpoint = "/api/v2/oracle/spec/" + data_source_id
+        data_node_url = settings.get_base_url()["data_rest_url"]
+
+        response = api.get_rest(rest_base_url=data_node_url, urls=[oracle_spec_endpoint])
+        assert response.status_code == 200, f"got response code: {response.status_code}"
+
+        spec = response.json().get("oracleSpec").get("externalDataSourceSpec").get("spec")
+        return spec["data"]["external"]["oracle"]
+
+    def get_internal_time_data_source_spec(self, data_source_id: str = None):
+        assert data_source_id is not None, "no data source id was provided"
+
+        oracle_spec_endpoint = "/api/v2/oracle/spec/" + data_source_id
+        data_node_url = settings.get_base_url()["data_rest_url"]
+
+        response = api.get_rest(rest_base_url=data_node_url, urls=[oracle_spec_endpoint])
+        assert response.status_code == 200, f"got response code: {response.status_code}"
+
+        spec = response.json().get("oracleSpec").get("externalDataSourceSpec").get("spec")
+        return spec["data"]["internal"]["time"]
+
+    def assert_external_data_source_settle_spec_matches(self, spec_json: dict):
+        assert spec_json["filters"][0]["key"]["name"] == self.settle_key_name
+        if spec_json["filters"][0]["key"]["type"] == "TYPE_BOOLEAN":
+            assert self.settle_filter_key_type == "Boolean"
+        else:
+            assert self.settle_filter_key_type == "Integer"
+        assert spec_json["filters"][0]["conditions"][0]["value"] == str(self.settle_filter_value)
+        assert (
+            spec_json["filters"][0]["conditions"][0]["operator"]
+            == oracleCondOper.get(self.settle_filter_condition)["Name"]
+        )
+        assert spec_json["signers"][0]["pubKey"]["key"] == self.settle_public_key
+
+    def assert_external_data_source_term_spec_matches(self, spec_json: dict):
+        assert spec_json["filters"][0]["key"]["name"] == self.term_key_name
+        if spec_json["filters"][0]["key"]["type"] == "TYPE_BOOLEAN":
+            assert self.term_filter_key_type == "Boolean"
+        else:
+            assert self.term_filter_key_type == "Integer"
+
+        assert spec_json["filters"][0]["conditions"][0]["value"] == str(self.term_filter_value)
+        assert (
+            spec_json["filters"][0]["conditions"][0]["operator"]
+            == oracleCondOper.get(self.term_filter_condition)["Name"]
+        )
+        assert spec_json["signers"][0]["pubKey"]["key"] == self.term_public_key
+
+    def assert_external_data_source_settle_spec_matches_gql_result(self, ds_id: str = None):
+        assert ds_id is not None, "no data source id was provided"
+
+        ds_graphql_query = signed_oracle_spec_gql_query % ds_id
+
+        # Data Source specification for settlement
+        oracles_graphql_res = apiMod.API.execute_graphql_query(ds_graphql_query)
+        oracles_data = oracles_graphql_res["oracleSpec"]["dataSourceSpec"]["spec"]["data"]["sourceType"]["sourceType"]
+
+        assert oracles_data["filters"][0]["key"]["name"] == self.settle_key_name
+        oracles_data["filters"][0]["key"]["type"] == self.settle_filter_condition
+        assert oracles_data["filters"][0]["conditions"][0]["value"] == str(self.settle_filter_value)
+
+        assert (
+            oracles_data["filters"][0]["conditions"][0]["operator"]
+            == oracleCondOper.get(self.settle_filter_condition)["Name"]
+        )
+        assert oracles_data["signers"][0]["signer"]["key"] == self.settle_public_key
+
+    def assert_external_data_source_term_spec_matches_gql_result(self, ds_id: str = None):
+        assert ds_id is not None, "no data source id was provided"
+
+        ds_graphql_query = signed_oracle_spec_gql_query % ds_id
+
+        # Data Source specification for settlement
+        oracles_graphql_res = apiMod.API.execute_graphql_query(ds_graphql_query)
+        oracles_data = oracles_graphql_res["oracleSpec"]["dataSourceSpec"]["spec"]["data"]["sourceType"]["sourceType"]
+
+        assert oracles_data["filters"][0]["key"]["name"] == self.term_key_name
+        if oracles_data["filters"][0]["key"]["type"] == "TYPE_BOOLEAN":
+            assert self.term_filter_key_type == "Boolean"
+        else:
+            assert self.term_filter_key_type == "Integer"
+        assert oracles_data["filters"][0]["conditions"][0]["value"] == str(self.term_filter_value)
+        assert (
+            oracles_data["filters"][0]["conditions"][0]["operator"]
+            == oracleCondOper.get(self.term_filter_condition)["Name"]
+        )
+        assert oracles_data["signers"][0]["signer"]["key"] == self.term_public_key
+
+    def assert_internal_data_source_time_term_spec_matches(self, spec_json: dict):
+        assert spec_json["conditions"][0]["value"] == str(self.term_filter_value)
+        assert spec_json["conditions"][0]["operator"] == oracleCondOper.get(self.term_filter_condition)["Name"]
+
+    def assert_internal_data_source_time_term_spec_matches_gql_result(self, ds_id: str = None):
+        assert ds_id is not None, "no data source id was provided"
+
+        ds_graphql_query = builtin_timestamp_termination_gql_query % ds_id
+
+        oracles_graphql_res = apiMod.API.execute_graphql_query(ds_graphql_query)
+        oracles_data = oracles_graphql_res["oracleSpec"]["dataSourceSpec"]["spec"]["data"]["sourceType"]["sourceType"]
+        assert oracles_data["conditions"][0]["value"] == str(self.term_filter_value)
+        assert oracles_data["conditions"][0]["operator"] == oracleCondOper.get(self.term_filter_condition)["Name"]
 
 
 def list_oracle_data(oracle_spec_id):

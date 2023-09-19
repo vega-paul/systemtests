@@ -202,6 +202,7 @@ def test_MarketDataByID(context):
 
 
 @pytest.mark.full
+@pytest.mark.future
 def test_get_markets_by_id(context):
     """
     Gets all markets with MarketByID and checks

@@ -25,6 +25,7 @@ api = apiMod.get_api()
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_settlement(proposer):
     """
@@ -95,6 +96,7 @@ def assert_settlement_spec_matches_oracle(spec_json: dict, data_source: oracleMo
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethererum_oracle_amendment(proposer):
     """
@@ -179,6 +181,7 @@ def test_ethererum_oracle_amendment(proposer):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethererum_oracle_validation(proposer):
     """
@@ -230,6 +233,7 @@ def test_ethererum_oracle_validation(proposer):
     assert "(initial|every) (is required)" in market.wallet_exception
 
 
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_confirmation_heights(proposer):
     """
@@ -293,6 +297,7 @@ def test_ethereum_oracle_confirmation_heights(proposer):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
     """
@@ -360,6 +365,7 @@ def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(proposer, asset):
     """
@@ -477,6 +483,7 @@ def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(p
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources(proposer, asset):
     """
@@ -605,8 +612,8 @@ def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources
     assert oracle_event_1 != oracle_event_2
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9332")
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 @pytest.mark.parametrize("same_settlement_keys", [False, True])
 def test_eth_oracle_different_events_for_different_contracts(proposer, asset, same_settlement_keys):
@@ -618,7 +625,6 @@ def test_eth_oracle_different_events_for_different_contracts(proposer, asset, sa
     Different contracts on different markets - Create 2 markets with ethereum oracle settlement data sources containing
     different contract addresses and with the same settlement keys, but with all conditions and filters the same.
     Confirm that sending settlement value that passes the market spec filter only settles one market. (0082-ETHD-051)
-    ******** THIS AC IS FAILING ***************
     """
 
     context = settings.context
@@ -778,6 +784,7 @@ def test_eth_oracle_different_events_for_different_contracts(proposer, asset, sa
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_chain_events(proposer, asset):
     """
@@ -853,6 +860,7 @@ def test_ethereum_oracle_chain_events(proposer, asset):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_deactivation(proposer, asset):
     """
@@ -926,6 +934,7 @@ def test_ethereum_oracles_settle_with_internal_termination_type(proposer, asset)
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracles_settle_with_external_termination_type(proposer, asset):
     """
@@ -996,6 +1005,7 @@ def test_ethereum_oracles_settle_with_external_termination_type(proposer, asset)
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracles_terminate_with_external_settlement_type(proposer, asset):
     """

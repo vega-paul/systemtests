@@ -1771,6 +1771,7 @@ def check_non_visor_network_waiting_for_upgrade(all_nodes, upgrade_block_height,
         assert node.statistics().block_height == upgrade_block_height
 
 
+@pytest.mark.future
 @pytest.mark.network_infra
 def test_eth_oracle_terminate_during_protocol_upgrade(context):
     """
@@ -2035,6 +2036,7 @@ def test_eth_oracle_terminate_during_protocol_upgrade(context):
     marketsTrading.terminate_perpetual_market(market_id=perp_market.id, proposer=proposer)
 
 
+@pytest.mark.future
 @pytest.mark.network_infra
 def test_oracle_terminate_during_protocol_upgrade(context):
     """
@@ -2355,6 +2357,7 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.network_infra
+@pytest.mark.future
 def test_successor_markets_protocol_upgrade(context, proposer, new_node_generator):
     """
     0081-SUCM-025 - A market which has expired before a protocol upgrade is still eligible to be used as a successor market after the upgrade, if it is inside the successor time window

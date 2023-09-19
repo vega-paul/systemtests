@@ -14,6 +14,7 @@ from vega import data_source_pb2 as dspb
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_amending_datasources_to_pre_existing(proposer):
     """
@@ -47,6 +48,7 @@ def test_ethereum_oracle_amending_datasources_to_pre_existing(proposer):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_amending_datasources_type(proposer):
     """
