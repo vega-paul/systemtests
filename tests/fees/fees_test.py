@@ -5,8 +5,9 @@ import pytest
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
-from modules.lpMod.liqProvMod import wait_for_ledger_movement
+from modules.lpMod.liqProvMod import wait_for_ledger_movement, LiquidityProvider, wait_for_liquidity_fee_distribution
 from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from settings import network_params
@@ -22,34 +23,34 @@ def fees_setup(context):
     if not governMod.network_param_equals("market.liquidity.maximumLiquidityFeeFactorLevel", "0.3"):
         governMod.param_change(context, "market.liquidity.maximumLiquidityFeeFactorLevel", "0.3")
     #
-    # fee_factors = {
-    #     "maker_fee": float(context[network_params]["market.fee.factors.makerFee"]),
-    #     "infrastructure_fee": float(context[network_params]["market.fee.factors.infrastructureFee"]),
-    #     "liquidity_fee": float(context[network_params]["market.liquidity.maximumLiquidityFeeFactorLevel"]),
-    # }
-    # context["fee_factors"] = fee_factors
-    #
-    # governMod.market(context, create_new=True)
-    # t0 = marketsTrading.traders(context, trader_type="fees_trader_50000", deposit=True, deposit_amount=50000)[0]
-    # t1 = marketsTrading.traders(
-    #     context, trader_type="fees_trader_40000", deposit=True, update_balance=True, deposit_amount=40000
-    # )[0]
-    # t2 = marketsTrading.traders(
-    #     context, trader_type="fees_trader_30000", deposit=True, update_balance=True, deposit_amount=30000
-    # )[0]
-    # t3 = marketsTrading.traders(
-    #     context, trader_type="fees_trader_1", deposit=True, update_balance=True, deposit_amount=1
-    # )[0]
-    #
-    # # get precisions
-    # asset_precision = int(astsMod.get_asset_by_id(context["AssetID"])["details"]["decimals"])
-    # market_precision = int(marketsTrading.get_market(marketId=context["MarketID"])["decimalPlaces"])
-    # position_precision = int(marketsTrading.get_market(marketId=context["MarketID"])["positionDecimalPlaces"])
-    # context["precisions"] = {"asset": asset_precision, "market": market_precision, "position": position_precision}
-    # # We need a longer epoch for the duration of these tests, since they rely on being able to check the fees in the
-    # # infra account are as expected. Tests will still need to make sure
-    #
-    # governMod.param_change(context, keyChange="validators.epoch.length", valChange="10s", reset_param=False)
+    fee_factors = {
+        "maker_fee": float(context[network_params]["market.fee.factors.makerFee"]),
+        "infrastructure_fee": float(context[network_params]["market.fee.factors.infrastructureFee"]),
+        "liquidity_fee": float(context[network_params]["market.liquidity.maximumLiquidityFeeFactorLevel"]),
+    }
+    context["fee_factors"] = fee_factors
+
+    governMod.market(context, create_new=True)
+    t0 = marketsTrading.traders(context, trader_type="fees_trader_50000", deposit=True, deposit_amount=50000)[0]
+    t1 = marketsTrading.traders(
+        context, trader_type="fees_trader_40000", deposit=True, update_balance=True, deposit_amount=40000
+    )[0]
+    t2 = marketsTrading.traders(
+        context, trader_type="fees_trader_30000", deposit=True, update_balance=True, deposit_amount=30000
+    )[0]
+    t3 = marketsTrading.traders(
+        context, trader_type="fees_trader_1", deposit=True, update_balance=True, deposit_amount=1
+    )[0]
+
+    # get precisions
+    asset_precision = int(astsMod.get_asset_by_id(context["AssetID"])["details"]["decimals"])
+    market_precision = int(marketsTrading.get_market(marketId=context["MarketID"])["decimalPlaces"])
+    position_precision = int(marketsTrading.get_market(marketId=context["MarketID"])["positionDecimalPlaces"])
+    context["precisions"] = {"asset": asset_precision, "market": market_precision, "position": position_precision}
+    # We need a longer epoch for the duration of these tests, since they rely on being able to check the fees in the
+    # infra account are as expected. Tests will still need to make sure
+
+    governMod.param_change(context, keyChange="validators.epoch.length", valChange="10s", reset_param=False)
 
 
 def test_liquidity_distribution(context, proposer, traders):
@@ -63,7 +64,7 @@ def test_liquidity_distribution(context, proposer, traders):
         proposer=proposer,
         voter=proposer,
         keyChange="market.liquidity.providersFeeCalculationTimeStep",
-        valChange="19s",
+        valChange="10s",
     )
 
     lp_trader = market.liquidity_provider.sla_provider
@@ -130,7 +131,7 @@ def test_fee_collection(
     Fees earned from liquidity provision are paid in to the general account (0013-ACCT-011)
     """
 
-    market = governMod.Market(context, proposer, sla_commitment_min_time_fraction=0.1, sla_price_range=100)
+    market = governMod.Market(context, proposer, sla_commitment_min_time_fraction=0.1, sla_price_range=20)
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
     assetId = context["AssetID"]
@@ -517,8 +518,10 @@ def test_fees_pegged_order(context, market):
     )
     logging.info(f"t2_bg_post_trade: {t2_bg_post_trade}, t2_bm_post_trade {t2_bm_post_trade}")
 
-    buyer_fees = test_trade["buyerFee"]
-    seller_fees = test_trade["sellerFee"]
+    buyer_fees = {key: test_trade["buyerFee"][key] for key in test_trade["buyerFee"].keys()
+           & {'infrastructureFee', 'liquidityFee', 'makerFee'}}
+    seller_fees = {key: test_trade["sellerFee"][key] for key in test_trade["buyerFee"].keys()
+           & {'infrastructureFee', 'liquidityFee', 'makerFee'}}
     logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
 
     for val in seller_fees.values():
@@ -816,20 +819,28 @@ def test_change_network_params(context, order_param, market):
 @pytest.mark.full
 @pytest.mark.fees
 @pytest.mark.fee_factors
-def test_fee_factors(context, market):
+def test_fee_factors(context, proposer):
     """
     The three component fee rates (fee_factor[infrastructure, fee_factor[maker], fee_factor[liquidity]
     are available via an API such as the market data API or market framework. (0029-FEES-012)
     """
+    ifee = float(networkMod.get_network_param("market.fee.factors.infrastructureFee").network_parameter.value)
+    mfee = float(networkMod.get_network_param("market.fee.factors.makerFee").network_parameter.value)
 
-    ffactors = marketsTrading.GetFeeFactorForMarket(market)
-    logging.info(f"Fee factors for market id {market}: {ffactors}")
-    mfee = ffactors[0]
-    lfee = ffactors[1]
-    ifee = ffactors[2]
-    assert mfee == context["fee_factors"]["maker_fee"]
-    assert ifee == context["fee_factors"]["infrastructure_fee"]
-    assert lfee == context["fee_factors"]["liquidity_fee"]
+    _m = governMod.Market(context, proposer)
+    _m.propose(proposer)
+
+    # in opening auction - submit LPs
+
+    LiquidityProvider(market_id=_m.id, commit_amount=100, fee=0.25).new_provision()
+
+    utils.pause_until_new_epoch()  # fees only updated end of epoch
+    ffactors = marketsTrading.GetFeeFactorForMarket(_m.id)
+
+    logging.info(f"Fee factors for market id {_m.id}: {ffactors}")
+    assert mfee == ffactors[0]
+    assert ifee == ffactors[2]
+    assert 0.25 == ffactors[1]
 
 
 def scale_up(context, amount):
