@@ -145,7 +145,14 @@ class LiquidityProvider:
         request_template.reference = self.ref
         return request_template
 
-    def _get_lps(self, filter: LPOrdersFilter = LPOrdersFilter.MARKET, live=True, expected_count=None, max_wait=5):
+    def _get_lps(
+        self,
+        filter: LPOrdersFilter = LPOrdersFilter.MARKET,
+        live=True,
+        expected_count=None,
+        expected_commitment_amount=None,
+        max_wait=5,
+    ):
         match filter:
             case LPOrdersFilter.TRADER_AND_MARKET:
                 request = trd_v2.ListLiquidityProvisionsRequest(
@@ -162,11 +169,20 @@ class LiquidityProvider:
 
         jsons = {}
         logged_found_less_expected = False
+        logged_found_expected_commitment_amt = False
         start = time.time()
         while time.time() - start <= max_wait:
             response = self._api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             lps = jsons["liquidityProvisions"]["edges"]
+
+            if expected_commitment_amount is not None:
+                if lps[0]["node"]["commitmentAmount"] != str(expected_commitment_amount):
+                    logging.info(f"LP commitment amount not yet updated, waiting ...")
+                    continue
+                else:
+                    logged_found_expected_commitment_amt = True
+
             if expected_count is not None:
                 total_lps = len(lps)
                 if total_lps == expected_count:
@@ -184,12 +200,15 @@ class LiquidityProvider:
                 # just return what we find
                 return lps
 
-        if expected_count > 0:
+        if expected_commitment_amount is not None and not logged_found_expected_commitment_amt:
             raise AssertionError(
-                f"Did not find expected LPs for market {self.market_id=} {self.sla_provider=} {self.ref=} {expected_count=}"
+                f"LP commitment amount not updated for LPs for market {self.market_id=} {self.sla_provider=} {self.ref=} {expected_commitment_amount=}"
             )
-        else:
-            return lps
+
+        # Raise error if we reach this point
+        raise AssertionError(
+            f"Did not find expected LPs for market {self.market_id=} {self.sla_provider=} {self.ref=} {expected_count=}"
+        )
 
     def _api_build_request_variables(self, trader=True, marketId=True):
         variables = {}
@@ -274,7 +293,7 @@ class LiquidityProvider:
         # do we have an existing LP(s) for this market
         market_lps = self.get_lps_by_market(expected_count=None, live=False)
 
-        if len(market_lps) == 0:
+        if market_lps is None:
             logging.info(f"No LP exists for market - no provider to top-up")
             return
 
@@ -345,6 +364,7 @@ class LiquidityProvider:
         wallet_response = walletsMod.verify_wallet_response(self._amend_prov_wallet_response, error_msg)
         if confirm:
             confirm_lp_state([wallet_response["txHash"], "STATUS_ACTIVE"])
+            self.get_lps_by_market_trader(expected_commitment_amount=commit_amount)
 
     def cancel_market_lps(self):
         """
@@ -364,14 +384,16 @@ class LiquidityProvider:
             ordersMod.cancel_traders_orders(settings.context, [lp_trader])
         return
 
-    def get_lps_by_market_trader(self, live=True, expected_count=None, max_wait=5):
-        return self._get_lps(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
+    def get_lps_by_market_trader(self, live=True, expected_count=None, expected_commitment_amount=None, max_wait=5):
+        return self._get_lps(
+            LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, expected_commitment_amount, max_wait
+        )
 
     def get_lps_by_trader(self, live=True, expected_count=None, max_wait=5):
-        return self._get_lps(LPOrdersFilter.TRADER, live, expected_count, max_wait)
+        return self._get_lps(LPOrdersFilter.TRADER, live, expected_count, max_wait=max_wait)
 
     def get_lps_by_market_reference(self, live=True, expected_count=None, max_wait=5):
-        lps = self._get_lps(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait)
+        lps = self._get_lps(LPOrdersFilter.REFERENCE_AND_MARKET, live, expected_count, max_wait=max_wait)
         try:
             return lps[0]["node"]
         except IndexError:
@@ -380,13 +402,13 @@ class LiquidityProvider:
             return []
 
     def get_lps_by_market(self, live=True, expected_count=None, max_wait=5):
-        return self._get_lps(LPOrdersFilter.MARKET, live, expected_count, max_wait)
+        return self._get_lps(LPOrdersFilter.MARKET, live, expected_count, max_wait=max_wait)
 
     def wait_for_lp_state(self, live=True, expected_count=1, max_wait=10, state_reqd="STATUS_ACTIVE"):
         now = time.time()
         while now + max_wait > time.time():
             # Cancelled LP event does not emit REFERENCE
-            lps = self._get_lps(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait)
+            lps = self._get_lps(LPOrdersFilter.TRADER_AND_MARKET, live, expected_count, max_wait=max_wait)
             try:
                 lp = lps[0]["node"]
             except KeyError or IndexError:
