@@ -129,3 +129,33 @@ def test_update_referral_set(context):
     referral_set.referer = referees[0]
     referral_set.expected_error_message = "only the referrer can update the team properties"
     referral_set.update_team()
+
+
+@pytest.mark.full
+@pytest.mark.teams
+def test_reject_referral_code_for_party_referrer(context):
+    """
+    0083-RFPR-029
+    An ApplyReferralCode transaction should be rejected if the party is a referrer
+    """
+    # First set the network param to 10 tokens
+    referer_min_stake = 10000000000000000000
+    governMod.param_change(
+        context,
+        keyChange="referralProgram.minStakedVegaTokens",
+        valChange=referer_min_stake,
+    )
+
+    # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
+    stake_holder_profiles = [("referer", 1, referer_min_stake)]
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
+    context["referer"] = [x[0] for x in context["referer"]]
+
+    # New referrer and referee
+    # Should be able to create a referral code and the referee should be able to apply the created referral code
+    referral_set = teamsMod.ReferralSet(referer=context["referer"][0], referee=context["referer"][0])
+    referral_set.create_referral_code()
+    # referral_set.expected_error_message = "get error message"
+
+    # test should fail
+    referral_set.apply_referral_code()
