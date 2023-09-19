@@ -144,11 +144,11 @@ def deposit_internal_asset(
             while accBal != expected_final_bal and now + 60 > time.time():
                 accBal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id))
 
-            # if accBal != expected_final_bal:
-            # if pre/post balance dont match check the ledger entries to
-            # to confirm the pre/post balance
-            logging.info(f"Checking ledger entries for pre/post balance of General account")
-            check_general_account_balance_from_ledger(context, trader_id, accBal, scaled_amount)
+            if accBal != expected_final_bal:
+                # if pre/post balance dont match check the ledger entries to
+                # to confirm the pre/post balance
+                logging.info(f"Checking ledger entries for pre/post balance of General account")
+                check_general_account_balance_from_ledger(context, trader_id, accBal, scaled_amount)
             logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
             return f"Deposit asset: {asset_id} failed {response.text}"
