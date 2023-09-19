@@ -485,6 +485,7 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
     )
 
 
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_gov_suspend_market_with_shared_eth_oracles(proposer):
     """
@@ -550,6 +551,7 @@ def test_gov_suspend_market_with_shared_eth_oracles(proposer):
     marketsTrading.wait_for_oracle_spec_deactivation(_market2.id, including_settlement=True)
 
 
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_gov_resumed_market_can_be_terminated_settled_using_eth_oracles(proposer):
     """

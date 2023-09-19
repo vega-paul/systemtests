@@ -14,6 +14,7 @@ def setup(context):
 
 
 @pytest.mark.full
+@pytest.mark.future
 def test_Markets(context):
     """
     Gets all the markets and checks that

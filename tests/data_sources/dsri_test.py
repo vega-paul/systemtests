@@ -36,6 +36,7 @@ def dsri_traders(context):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 @pytest.mark.parametrize(
     "filter_condition, time_delta",
@@ -95,6 +96,7 @@ def test_oracle_updated_with_termination_trigger():
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_update_term_future_trigger(context, dsri_proposer, dsri_traders):
     """
@@ -143,6 +145,7 @@ def test_update_term_future_trigger(context, dsri_proposer, dsri_traders):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 @pytest.mark.parametrize(
     "time_delta",
@@ -225,6 +228,7 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context, d
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_termination_oracle_update_after_market_terminates(context, proposer):
     """

@@ -13,6 +13,7 @@ from modules.marketTrad.marketsTrading import (
 from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
+from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
@@ -59,6 +60,7 @@ def test_market_rejected(context, proposer, asset):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.market_lifecycle
 @pytest.mark.parametrize("unusual_price, tradeprice", [(200_000, 1000)])
 def test_market_lifecycle(context, proposer, asset, unusual_price, tradeprice):
@@ -161,6 +163,7 @@ def test_market_lifecycle(context, proposer, asset, unusual_price, tradeprice):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.market_lifecycle
 def test_market_cancelled(
     context,
@@ -251,6 +254,7 @@ def test_market_cancelled(
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.market_lifecycle
 def test_market_termination_before_voting(
     context,
@@ -305,7 +309,6 @@ def test_market_perpetual_termination(
     - 0001-MKTF-011: REST
     - 0001-MKTF-012: GraphQL
     """
-
     perp_config = governMod.PerpConfig(
         margin_funding_factor="0.1", interest_rate="0.5", clamp_lower_bound="-0.8", clamp_upper_bound="0.7"
     )
@@ -364,3 +367,75 @@ def check_perp_fields(perp_config, perp_data):
     assert perp_data["interestRate"] == perp_config.interest_rate
     assert perp_data["clampLowerBound"] == perp_config.clamp_lower_bound
     assert perp_data["clampUpperBound"] == perp_config.clamp_upper_bound
+
+
+@pytest.mark.network_history
+@pytest.mark.markets
+@pytest.mark.perpetuals
+@pytest.mark.full
+def test_perpetual_markets_in_net_history(context, proposer, traders, clean_up_restored_datanodes):
+    """
+    0053-PERP-023 - A perpetual market which is active and has open orders. Wait for a new network history snapshot to be created. Load a new data node from network history. All market data is preserved.
+    """
+    perp_config = governMod.PerpConfig(
+        margin_funding_factor="0.1", interest_rate="0.5", clamp_lower_bound="-0.8", clamp_upper_bound="0.7"
+    )
+    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, market_config=perp_config)
+    market.propose(proposer, state="Enacted")
+
+    # Submit some orders to the market so that it is continuous
+    # Submit some orders before and after upgrade to prove 1: Existing orders persist, 2: Can place new orders.
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "900",
+            "trader": traders[0],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "950",
+            "trader": traders[1],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "950",
+            "trader": traders[2],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "1000",
+            "trader": traders[3],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    # Stabilise the funding rate so that we can check all balances stay the same for data node comparison.
+    market.data_sources.eth_send_settlement_data(price=950)
+
+    # Then wait for a new snapshot to be created
+    utils.wait_for_new_snapshot()
+
+    # Then create a new datanode from latest network history
+    datanode = networkMod.add_datanode(
+        context=context,
+        datanode_start_block="FROM_LATEST",
+        core_node_start_block="FROM_OLD_SNAPSHOT",
+        enable_rate_limiting=False,
+    )
+
+    market_info = marketsTrading.get_market(market.id)
+    with datanode:
+        other_dn_market_info = marketsTrading.get_market(market.id)
+
+    assert market_info == other_dn_market_info
