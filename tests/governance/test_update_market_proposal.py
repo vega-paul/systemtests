@@ -2,6 +2,7 @@ from decimal import Decimal
 
 import deepdiff
 import pytest
+from modules.acctsMod import accountsMod
 
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
@@ -789,3 +790,132 @@ def test_update_during_voting(context, proposer):
     market_upd.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert market_upd.rejection_reason == "PROPOSAL_ERROR_INVALID_MARKET"
     assert market_upd.error_details == "market has been enacted yet"
+
+
+@pytest.mark.updatemarket
+@pytest.mark.full
+def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders):
+    """
+    0044-LIME-089
+    If a liquidity provider has
+      fraction_of_time_on_book = 0.3,
+      market.liquidity.commitmentMinTimeFraction = 0.0,
+      market.liquidity.sla.nonPerformanceBondPenaltySlope = 0.7,
+      market.liquidity.sla.nonPerformanceBondPenaltyMax = 0.6
+    and the market parameter change market.liquidity.commitmentMinTimeFraction = 0.6 is enacted during the epoch
+    then at the end of the current epoch LP will not forfeit any of their bond stake.
+    If the LP has fraction_of_time_on_book = 0.3 at the end of the next epoch at the end of the next epoch,
+    the LP will have their bond slashed.
+    """
+    batch = utils.BatchNPProposals()
+    batch.add_param(
+        "market.liquidity.sla.nonPerformanceBondPenaltyMax", "0.6", state="Enacted", proposal_exception_expected=False
+    )
+    batch.add_param(
+        "market.liquidity.sla.nonPerformanceBondPenaltySlope", "0.7", state="Enacted", proposal_exception_expected=False
+    )
+    batch.create_proposers(2)
+    batch.submit()
+
+    # 20s makes it easier to arrange test
+    utils.reset_epoch(context=context, epoch_len="20s")
+
+    market = Market(context, proposer=proposer, sla_commitment_min_time_fraction=0)  # , sla_submit=False)
+    market.propose(proposer)
+
+    lp_trader = new_traders[0]
+    trader1 = new_traders[1]
+    trader2 = new_traders[2]
+
+    lp = LiquidityProvider(market.id, market.assetId, sla_provider=lp_trader, commit_amount=400)
+    lp.new_provision()
+
+    # lp orders to meet sla
+    lp_buy_or, lp_buy_oi = ordersMod.limit_order_submit(
+        context=context, market=market.id, size=20000, price=97, side="Buy", trader=lp_trader, tforce="GTC"
+    )
+
+    lp_sell_or, _ = ordersMod.limit_order_submit(
+        # context=context, market=market.id, size=20000, price=102, side="Sell", trader=lp_trader, tforce="GTC"
+        context=context,
+        market=market.id,
+        size=20000,
+        price=97,
+        side="Sell",
+        trader=lp_trader,
+        tforce="GTC",
+    )
+
+    for lp_or in [lp_buy_or, lp_sell_or]:
+        ordersMod.wait_for_order_status(order_ref=lp_or, status="STATUS_ACTIVE")
+
+    # move market to continuous trading
+    cross_order_profile_dict = [
+        {"market": market.id, "size": 1, "price": 99, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market.id, "size": 1, "price": 99, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+    ]
+    cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_order_profile_dict)
+    for order in cross_orders_submitted:
+        ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
+
+    mkt_trad_mode = marketsTrading.get_market_data(marketId=market.id, marketData="marketTradingMode")
+    assert mkt_trad_mode == "TRADING_MODE_CONTINUOUS"
+
+    # test
+    utils.pause_until_new_epoch()
+    start_epoch = networkMod.getEpochData().epoch.seq
+    logging.info(f"start_epoch {start_epoch=}")
+
+    # sleep for 6 seconds in a 20s epoch
+    time.sleep(6)
+
+    # cancel order so that lp does not meet their sla for the rest of epoch
+    # lp has fraction of time on book = 6s so 6s/20s = 0.3
+    ordersMod.cancel_order(context=context, market=market.id, trader=lp_trader, orderId=lp_buy_oi, confirm_cancel=True)
+
+    # update market parameter
+    _update = governMod.UpdateMarket(
+        context, marketId=market.id, proposer=proposer, sla_commitment_min_time_fraction=0.6
+    )
+    _update.propose(proposer)
+
+    assert start_epoch == networkMod.getEpochData().epoch.seq, f"Test pre-requisite, we should be in {start_epoch=}"
+    # ledger event could have multiple entries
+    # filter to a specific entry
+    bond_penalty_entry_start_epoch = utils.get_bond_penalty_ledger_entry_from_events(
+        market.id, lp.sla_provider, start_epoch
+    )
+    penalty_amount_start_epoch = int(bond_penalty_entry_start_epoch["entries"][0]["amount"])
+
+    assert penalty_amount_start_epoch == 0, f"Bond penalty not expected {bond_penalty_entry_start_epoch=}"
+
+    # Test2 Next epoch bond penalty applies
+    # lp orders to meet sla
+    lp_buy_or2, lp_buy_oi2 = ordersMod.limit_order_submit(
+        context=context, market=market.id, size=20000, price=970, side="Buy", trader=lp_trader, tforce="GTC"
+    )
+
+    ordersMod.wait_for_order_status(order_ref=lp_buy_or2, status="STATUS_ACTIVE")
+
+    # new epoch
+    utils.pause_until_new_epoch()
+
+    current_epoch = networkMod.getEpochData().epoch.seq
+    logging.info(f"current_epoch {current_epoch=}")
+
+    # sleep for 6 seconds in a 20s epoch
+    time.sleep(6)
+
+    # cancel order so that lp does not meet their sla for the rest of epoch
+    # lp has fraction of time on book = 6s so 6s/20s = 0.3
+    ordersMod.cancel_order(context=context, market=market.id, trader=lp_trader, orderId=lp_buy_oi2, confirm_cancel=True)
+
+    assert current_epoch == networkMod.getEpochData().epoch.seq, f"Test pre-requisite, we should be in {current_epoch=}"
+    # ledger event could have multiple entries
+    # filter to a specific entry
+    bond_penalty_entry_current_epoch = utils.get_bond_penalty_ledger_entry_from_events(
+        market.id, lp.sla_provider, current_epoch
+    )
+    penalty_amount_current_epoch = int(bond_penalty_entry_current_epoch["entries"][0]["amount"])
+
+    assert penalty_amount_current_epoch > 0, f"Bond penalty for LP party expected {bond_penalty_entry_current_epoch=}"

@@ -26,8 +26,8 @@ def test_ethereum_oracle_amending_datasources_to_pre_existing(proposer):
     context = settings.context
 
     # make a pair of markets with their own data sources
-    ds1, market1, spec1_ids = ds_setup(context, proposer)
-    ds2, market2, spec2_ids = ds_setup(context, proposer)
+    ds1, market1, spec1_ids = ds_setup(context, proposer, 1)
+    ds2, market2, spec2_ids = ds_setup(context, proposer, 1)
 
     # both sets of specs should start out active
     assert_specs_with_ids_are(spec1_ids + spec2_ids, dspb.DataSourceSpec.STATUS_ACTIVE)
@@ -60,7 +60,7 @@ def test_ethereum_oracle_amending_datasources_type(proposer):
     context = settings.context
 
     # make a pair of markets with their own data sources
-    ds, market, initial_spec_ids = ds_setup(context, proposer)
+    ds, market, initial_spec_ids = ds_setup(context, proposer, 1)
     # specs should start out active
     assert_specs_with_ids_are(initial_spec_ids, dspb.DataSourceSpec.STATUS_ACTIVE)
 
@@ -109,8 +109,8 @@ def test_ethereum_oracle_amending_datasources_type(proposer):
 ###################################################################################################
 
 
-def ds_setup(context, proposer):
-    ds = oracleMod.DataSource.default_eth()
+def ds_setup(context, proposer, eth_block_trigger_time_increment=0):
+    ds = oracleMod.DataSource.default_eth(eth_block_trigger_time_increment=eth_block_trigger_time_increment)
     market = governMod.Market(context=context, proposer=proposer, data_sources=ds)
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
