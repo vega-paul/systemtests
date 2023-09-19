@@ -21,6 +21,7 @@ from vega import data_source_pb2 as dspb
 from google.protobuf.struct_pb2 import Value
 from modules.utils import utils
 
+
 api = apiMod.get_api()
 
 
@@ -1091,3 +1092,24 @@ def test_ethereum_oracles_terminate_with_external_settlement_type(proposer, asse
     termination_ds, settlement_ds = networkMod.get_data_sources(market2.id)
     assert termination_ds["status"] == "STATUS_DEACTIVATED"
     assert settlement_ds["status"] == "STATUS_DEACTIVATED"
+
+
+@pytest.mark.full
+@pytest.mark.ethereum_oracles
+def test_ethereum_oracle_default_initial_trigger_time(proposer):
+    """
+    Tests that the initial time is set to the market enactment time if not specified
+    """
+
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec()
+    data_sources.ethereum_settle_spec(filter_value="5", eth_block_trigger_time_increment=0)
+
+    market = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    market.propose(proposer)
+    ordersMod.reset_market(settings.context, market.id)
+    termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
+    market_enactment_secs = market.enactment_time // 1e9
+    assert int(settlement_ds["data"]["external"]["ethOracle"]["trigger"]["timeTrigger"]["initial"]) == int(
+        market_enactment_secs
+    )
