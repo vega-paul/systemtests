@@ -1395,7 +1395,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     marketsTrading.wait_for_market_state(market.id, expected_state="STATE_CANCELLED")
 
     # Prove we can't submit liquidity
-    LiquidityProvider(market_id=market.id, sla_provider=market.sla_provider).submit_sla(error_msg="Invalid Market ID")
+    market.liquidity_provider.submit_sla(error_msg="Invalid Market ID")
 
     data_sources.send_message({data_sources.settle_key_name: "130"}, exception_expected=True)
 

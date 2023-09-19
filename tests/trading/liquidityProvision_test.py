@@ -62,7 +62,6 @@ def test_max_fee_factor(traders):
 
     Test that amendments are not effected until new epoch starts
     """
-    utils.reset_epoch(settings.context, "30s")
     ruser = marketsTrading.traders(
         settings.context, new_trader_set=True, trader_type="test_max_fee_factor", deposit_amount=400000
     )[0]
@@ -80,6 +79,7 @@ def test_max_fee_factor(traders):
     )
     # new liquidity provision and confirm active
     liq_prov.new_provision()
+    utils.reset_epoch(settings.context, "30s")
 
     oref1, oid1 = ordersMod.limit_order_submit(
         settings.context, market=market, size=1, price=1000, side="Sell", trader=ruser, tforce="GTC"

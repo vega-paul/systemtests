@@ -1545,7 +1545,7 @@ def test_proposals_can_span_upgrade(context, proposer, traders, order_profile_di
     governMod.check_network_param("market.fee.factors.infrastructureFee", "0.75")
 
     # Trade on the market to prove it's all fine.
-    LiquidityProvider(market_id=m_prop.id).submit_sla()
+    m_prop.liquidity_provider.submit_sla()
     ordersMod.reset_market(context, m_prop.id)
     new_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
@@ -2411,18 +2411,11 @@ def test_successor_markets_protocol_upgrade(context, proposer, new_node_generato
 
 @pytest.mark.liquidity_provider
 @pytest.mark.network_infra
-@pytest.mark.parametrize(
-    "test_market, all_traders",
-    [
-        ("market_future", "traders"),
-    ],
-)
-def test_liquidity_providers_accounts_during_protocol_upgrade(test_market, all_traders, request):
+def test_liquidity_providers_accounts_during_protocol_upgrade(context, traders, market):
     """
     After a protocol upgrade each market's aggregate LP fee accounts and their balances are retained (0044-LIME-033)
     """
-    _market = request.getfixturevalue(test_market)
-    traders = request.getfixturevalue(all_traders)
+    _market = market
 
     lp1_trader = settings.context[settings.sla_party][0]
     trader1 = traders[1]
