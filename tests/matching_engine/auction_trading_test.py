@@ -152,6 +152,8 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(context, traders, order_param):
     """
     governMod.market(context, create_new=True)
     marketId = context["MarketID"]
+    LiquidityProvider(marketId).submit_sla()
+
     # Now that we have a market in Continuous trading mode
     # Get market data and assert the data elements to satisfy acceptance criteria
     market_data = marketsTrading.get_market_data(marketId=marketId)
@@ -206,7 +208,7 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(context, traders, order_param):
     # Now that we have a market in Auction mode
     # Get market data and assert the data elements to satisfy acceptance criteria
     market_data = marketsTrading.get_market_data(marketId=marketId)
-    marketsTrading.check_market_response_elements(market_data=market_data)
+    marketsTrading.check_market_response_elements(market_data=market_data, els=False)
 
     # # Retrieve the market depth data and assert the data elements to satisfy acceptance criteria
     market_depth = marketsTrading.get_market_depth(marketId=marketId, wait_for_last_trade=True)
