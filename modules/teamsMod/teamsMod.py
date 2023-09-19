@@ -47,10 +47,10 @@ class ReferralSet:
         submission = cmd.CreateReferralSet()
         submission.is_team = self.is_team
         if self.is_team:
-            submission.name = self.team_name
-            submission.team_url = self.team_url
-            submission.avatar_url = self.team_avatar_url
-            submission.closed = self.team_is_closed
+            submission.team.name = self.team_name
+            submission.team.team_url = self.team_url
+            submission.team.avatar_url = self.team_avatar_url
+            submission.team.closed = self.team_is_closed
 
         request = {"create_referral_set": MessageToDict(submission, including_default_value_fields=True)}
         self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referer, request)
@@ -120,6 +120,21 @@ class ReferralSet:
         request = trd_v2.ListReferralSetsRequest(referrer=partyId)
         try:
             response = apiMod.get_api().grpc_stub_trd_data_v2.ListReferralSets(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+
+        return MessageToDict(response)["referralSets"]
+
+    def get_team_by_referrer(self):
+        partyId = settings.context["pubkeys"][self.referer]
+        request = trd_v2.ListTeamsRequest(party_id=partyId)
+        try:
+            response = apiMod.get_api().grpc_stub_trd_data_v2.ListTeams(request)
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
                 exceptionHandler.get_status_metadata(e)

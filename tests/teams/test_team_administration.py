@@ -148,7 +148,6 @@ def setup_referral_set():
     # New referrer and referee
     # Should be able to create a referral code and the referee should be able to apply the created referral code
     referral_set = teamsMod.ReferralSet(referer=context["referrer"][0])
-    referral_set.create_referral_code()
     return referral_set
 
 
@@ -163,6 +162,19 @@ def test_referee_submit_signed_referral_code(setup_referral_set):
     This test is for first part only
     """
     referral_set: teamsMod.ReferralSet = setup_referral_set
+
+
+    # Create team 
+    team_name = f"team_{utils.stringRand(10)}"
+    referral_set.team_name = team_name
+    referral_set.team_url = "http://new-team.io"
+    referral_set.team_avatar_url = "http://created-new.io/avatar.png"
+    referral_set.is_team = True
+    
+    referral_set.create_referral_code()
+    team_by_referrer = referral_set.get_team_by_referrer()
+
+
 
     # Then create a referee
     referee = marketsTrading.traders(settings.context, count=2, trader_type="referee", deposit=False)
@@ -184,3 +196,11 @@ def test_referee_submit_signed_referral_code(setup_referral_set):
     assert int(epoch) >= int(
         all_referee_by_referrer["edges"][0]["node"]["atEpoch"]
     ), f"referee not added in this test {all_referee_by_referrer=}"
+
+    team_by_referrer = referral_set.get_team_by_referrer()
+    referral_set_by_referrer = referral_set.get_referral_set_by_referrer()
+    logging.info(referral_set_by_referrer) 
+  
+
+
+   
