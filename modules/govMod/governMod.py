@@ -97,18 +97,12 @@ def define_liquidity_monitoring_params(triggers: dict = None):
     else:
         ts_params = mrkt.TargetStakeParameters()
 
-    # dont supply triggering_ratio if class default used - core shoudl use NP
-    if "triggering_ratio" in triggers and len(str(triggers["triggering_ratio"])) > 0:
-        lmParams = mrkt.LiquidityMonitoringParameters(
-            target_stake_parameters=ts_params,
-            triggering_ratio=str(triggers["triggering_ratio"]),
-            auction_extension=int(triggers["auction_extension"]),
+    lmParams = mrkt.LiquidityMonitoringParameters(
+        target_stake_parameters=ts_params,
+        triggering_ratio=str(triggers["triggering_ratio"]),
+        auction_extension=int(triggers["auction_extension"]),
         )
-    else:
-        # triggering_ratio is only optional param - comes from NP if not supplied
-        lmParams = mrkt.LiquidityMonitoringParameters(
-            target_stake_parameters=ts_params, auction_extension=int(triggers["auction_extension"])
-        )
+
     return lmParams
 
 
