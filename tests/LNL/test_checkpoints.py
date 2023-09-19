@@ -227,6 +227,7 @@ def check_network_params(network_params):
         "governance.proposal.referralProgram.requiredMajority",
         "governance.proposal.referralProgram.minProposerBalance",
         "governance.proposal.referralProgram.minVoterBalance",
+        "market.liquidity.providers.fee.distributionTimeStep",
         # END: https://github.com/vegaprotocol/vega/pull/9015
     ]
 
