@@ -173,8 +173,7 @@ def test_referee_submit_signed_referral_code(setup_referral_set):
     
     referral_set.create_referral_code()
     team_by_referrer = referral_set.get_team_by_referrer()
-
-
+    assert len(team_by_referrer) == 1
 
     # Then create a referee
     referee = marketsTrading.traders(settings.context, count=2, trader_type="referee", deposit=False)
@@ -198,8 +197,8 @@ def test_referee_submit_signed_referral_code(setup_referral_set):
     ), f"referee not added in this test {all_referee_by_referrer=}"
 
     team_by_referrer = referral_set.get_team_by_referrer()
-    referral_set_by_referrer = referral_set.get_referral_set_by_referrer()
-    logging.info(referral_set_by_referrer) 
+    # Add assert len(team_by_referrer) == 1
+    logging.info(team_by_referrer) 
   
 
 
