@@ -185,6 +185,24 @@ def check_network_params(network_params):
     overrides = mnnt_genesis.override_params
 
     allowed_lost_params = {
+        "market.liquidity.providers.fee.distributionTimeStep",
+        "governance.proposal.VolumeDiscountProgram.maxClose",
+        "governance.proposal.VolumeDiscountProgram.maxEnact",
+        "governance.proposal.VolumeDiscountProgram.minClose",
+        "governance.proposal.VolumeDiscountProgram.minEnact",
+        "governance.proposal.VolumeDiscountProgram.minProposerBalance",
+        "governance.proposal.VolumeDiscountProgram.minVoterBalance",
+        "governance.proposal.VolumeDiscountProgram.requiredMajority",
+        "governance.proposal.VolumeDiscountProgram.requiredParticipation",
+        "referralProgram.maxReferralRewardProportion",
+        "referralProgram.maxReferralTiers",
+        "rewards.activityStreak.benefitTiers",
+        "rewards.activityStreak.minQuantumOpenVolume",
+        "rewards.activityStreak.minQuantumTradeVolume",
+        "rewards.team.minEpochsInTeam",
+        "rewards.vesting.benefitTiers",
+        "volumeDiscountProgram.maxBenefitTiers",
+        "volumeDiscountProgram.maxVolumeDiscountFactor"
         # "network parameter": "reason(issue/some comment)"
         # example:
         # "network.checkpoint.networkEndOfLifeDate": "https://github.com/vegaprotocol/vega/issues/6189",
@@ -227,24 +245,6 @@ def check_network_params(network_params):
         "governance.proposal.referralProgram.requiredMajority",
         "governance.proposal.referralProgram.minProposerBalance",
         "governance.proposal.referralProgram.minVoterBalance",
-        "market.liquidity.providers.fee.distributionTimeStep",
-        "governance.proposal.VolumeDiscountProgram.maxClose",
-        "governance.proposal.VolumeDiscountProgram.maxEnact",
-        "governance.proposal.VolumeDiscountProgram.minClose",
-        "governance.proposal.VolumeDiscountProgram.minEnact",
-        "governance.proposal.VolumeDiscountProgram.minProposerBalance",
-        "governance.proposal.VolumeDiscountProgram.minVoterBalance",
-        "governance.proposal.VolumeDiscountProgram.requiredMajority",
-        "governance.proposal.VolumeDiscountProgram.requiredParticipation",
-        "referralProgram.maxReferralRewardProportion",
-        "referralProgram.maxReferralTiers",
-        "rewards.activityStreak.benefitTiers",
-        "rewards.activityStreak.minQuantumOpenVolume",
-        "rewards.activityStreak.minQuantumTradeVolume",
-        "rewards.team.minEpochsInTeam",
-        "rewards.vesting.benefitTiers",
-        "volumeDiscountProgram.maxBenefitTiers",
-        "volumeDiscountProgram.maxVolumeDiscountFactor"
         # END: https://github.com/vegaprotocol/vega/pull/9015
     ]
 
