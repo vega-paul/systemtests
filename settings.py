@@ -1112,6 +1112,14 @@ busEventTypeDict = {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REFEREE_JOINED_REFERRAL_SET,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_REFEREE_JOINED_REFERRAL_SET),
     },
+    "TeamCreated": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TEAM_CREATED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_TEAM_CREATED),
+    },
+    "TeamUpdated": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TEAM_UPDATED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_TEAM_UPDATED),
+    },
 }
 
 liqProvisionDict = {

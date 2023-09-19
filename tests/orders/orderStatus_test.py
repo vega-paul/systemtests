@@ -960,6 +960,7 @@ def test_missing_general_account(context):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.orderstatus
 def test_order_market_closed(context, proposer):
     """

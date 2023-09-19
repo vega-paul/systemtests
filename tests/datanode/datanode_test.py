@@ -264,9 +264,9 @@ def test_datanode_restore_from_dehistory(context, market, proposer):
     astsMod.create_asset(context=context)
     marketsTrading.traders(context=context, count=2, deposit=True, update_balance=True, new_trader_set=True)
     governMod.market(context=context)
-    context["oracle_spec_id"] = marketsTrading.get_market(marketId=context["MarketID"])["tradableInstrument"][
-        "instrument"
-    ]["future"]["dataSourceSpecForSettlementData"]["id"]
+    context["oracle_spec_id"] = marketsTrading.get_product(market_id=context["MarketID"])[
+        "dataSourceSpecForSettlementData"
+    ]["id"]
 
     # Create a new erc20 asset for the erc20ListAssetBundle and ExplorerUpdateAssetSignatureBundle graphql to return meaningful data
     erc20_asset = astsMod.create_listed_asset(proposer=proposer)
@@ -1546,6 +1546,7 @@ def test_datanode_governance_transfers(context, proposer):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.network_history
 @pytest.mark.ethereum_oracles
 def test_datanode_ethereum_oracles(context, proposer):

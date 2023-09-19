@@ -52,24 +52,40 @@ class ReferralSet:
         walletsMod.verify_wallet_response(wallet_response=self.wallet_response, error_msg=self.expected_error_message)
 
         create_referral_code_event = utils.scan_events(
-            settings.busEventTypeDict.get("CreateReferralSet")["Name"], tx_hash=self.wallet_response["txHash"]
+            settings.busEventTypeDict.get("CreateReferralSet")["Name"],
+            tx_hash=self.wallet_response["txHash"],
         )
         logging.info(f"Referral code creation event - {create_referral_code_event}")
         self.referral_set_id = walletUtils.deterministic_id(self.wallet_response)
 
-    def update_team(self):
+    def update_team(self, expect_event="TeamUpdated"):
         submission = cmd.UpdateReferralSet()
         submission.id = self.referral_set_id
         submission.is_team = self.is_team
         if self.is_team:
-            submission.name = self.team_name
-            submission.team_url = self.team_url
-            submission.avatar_url = self.team_avatar_url
-            submission.closed = self.team_is_closed
+            submission.team.name = self.team_name
+            submission.team.team_url = self.team_url
+            submission.team.avatar_url = self.team_avatar_url
+            submission.team.closed = self.team_is_closed
 
         request = {"update_referral_set": MessageToDict(submission, including_default_value_fields=True)}
         self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referer, request)
         walletsMod.verify_wallet_response(wallet_response=self.wallet_response, error_msg=self.expected_error_message)
+
+        if self.expected_error_message:
+            return
+
+        update_referral_code_events = utils.scan_events(
+            settings.busEventTypeDict.get(expect_event)["Name"],
+            tx_hash=self.wallet_response["txHash"],
+        )
+
+        update_referral_code_event = json.loads(update_referral_code_events[0])
+
+        lower_event_name = expect_event[0].lower() + expect_event[1:]
+        assert update_referral_code_event[lower_event_name]["name"] == self.team_name
+        assert update_referral_code_event[lower_event_name]["teamUrl"] == self.team_url
+        assert update_referral_code_event[lower_event_name]["avatarUrl"] == self.team_avatar_url
 
     def apply_referral_code(self):
         submission = cmd.ApplyReferralCode()

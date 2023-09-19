@@ -25,6 +25,7 @@ api = apiMod.get_api()
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_settlement(proposer):
     """
@@ -95,6 +96,7 @@ def assert_settlement_spec_matches_oracle(spec_json: dict, data_source: oracleMo
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethererum_oracle_amendment(proposer):
     """
@@ -179,6 +181,7 @@ def test_ethererum_oracle_amendment(proposer):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethererum_oracle_validation(proposer):
     """
@@ -230,6 +233,7 @@ def test_ethererum_oracle_validation(proposer):
     assert "(initial|every) (is required)" in market.wallet_exception
 
 
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_confirmation_heights(proposer):
     """
@@ -293,6 +297,7 @@ def test_ethereum_oracle_confirmation_heights(proposer):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
     """
@@ -360,6 +365,7 @@ def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(proposer, asset):
     """
@@ -477,6 +483,7 @@ def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(p
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources(proposer, asset):
     """
@@ -606,6 +613,7 @@ def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 @pytest.mark.parametrize("same_settlement_keys", [False, True])
 def test_eth_oracle_different_events_for_different_contracts(proposer, asset, same_settlement_keys):
@@ -776,6 +784,7 @@ def test_eth_oracle_different_events_for_different_contracts(proposer, asset, sa
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_chain_events(proposer, asset):
     """
@@ -851,6 +860,7 @@ def test_ethereum_oracle_chain_events(proposer, asset):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_deactivation(proposer, asset):
     """
@@ -924,6 +934,7 @@ def test_ethereum_oracles_settle_with_internal_termination_type(proposer, asset)
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracles_settle_with_external_termination_type(proposer, asset):
     """
@@ -994,6 +1005,7 @@ def test_ethereum_oracles_settle_with_external_termination_type(proposer, asset)
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracles_terminate_with_external_settlement_type(proposer, asset):
     """
