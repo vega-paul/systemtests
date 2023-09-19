@@ -188,6 +188,7 @@ def test_snapshot_rejected_market(context, with_new_node, proposer):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.smoke
 @pytest.mark.snapshot
 def test_snapshot_settled_market(context, with_new_node, proposer):
@@ -463,6 +464,7 @@ def find_mid_snapshot(new_node, start_block, end_block):
 
 @pytest.mark.network_infra
 @pytest.mark.snapshot
+@pytest.mark.future
 def test_snapshot_market_with_ethereum_oracle_data_sources(context, new_node_generator, proposer):
     """
     Oracle data sources linked to markets should be stored on snapshots and should be able to be restored from snapshots.

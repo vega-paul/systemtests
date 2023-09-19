@@ -319,6 +319,7 @@ def test_gov_transfer_invalid_types(asset, proposer):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.gov_transfers
 def test_governance_transfers_market_types(proposer, treasury_funding):
     """

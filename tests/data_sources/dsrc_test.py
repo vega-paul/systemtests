@@ -54,6 +54,7 @@ def o_traders(context):
 
 @pytest.mark.full
 @pytest.mark.oracles
+@pytest.mark.future
 @pytest.mark.parametrize(
     "oracle_set_cond, oracle_set_val, wrong_price, right_price",
     [
@@ -266,6 +267,7 @@ def test_common_roots_with_different_filters(
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_oracle_update(context, o_proposer, o_traders, oracle_asset):
     """
@@ -352,6 +354,7 @@ def test_oracle_update(context, o_proposer, o_traders, oracle_asset):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_traders, oracle_asset):
     """0045-DSRC-009 - if a previous historic data point or data transaction would have matched a newly created data
@@ -436,6 +439,7 @@ def test_order_of_oracle_message_reception():
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_oracles_available_through_api(context, o_available_stakeholders, o_proposer, oracle_asset, o_traders):
     """0045-DSRC-012 - Data sources are retrievable via API"""
@@ -469,6 +473,7 @@ def test_oracles_available_through_api(context, o_available_stakeholders, o_prop
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 @pytest.mark.parametrize(
     "trade_price, settlement_data, oracle_precision, decimals",
@@ -540,6 +545,7 @@ def test_oracle_decimals_conversion(
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_reject_data_source_without_active_references(context, o_proposer, oracle_asset, o_traders):
     """
@@ -593,6 +599,7 @@ def test_reject_data_source_without_active_references(context, o_proposer, oracl
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_proposer):
     """
@@ -675,6 +682,7 @@ def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_propos
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_oracle_spec_unregisters_after_trading_termination(context, o_proposer, o_traders):
     """
@@ -735,6 +743,7 @@ def test_oracle_spec_unregisters_after_trading_termination(context, o_proposer, 
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_termination_and_settlement_in_one_message(context, o_proposer, o_traders):
     """
@@ -778,6 +787,7 @@ def test_termination_and_settlement_in_one_message(context, o_proposer, o_trader
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_two_markets_with_same_datasource_with_different_termination_but_same_settlement(context, proposer, traders):
     """
@@ -849,6 +859,7 @@ def test_two_markets_with_same_datasource_with_different_termination_but_same_se
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_zero_balance_trader_can_terminate_and_settle_market(context, o_proposer):
     """0045-DSRC-018 - Data source transactions can be submitted by a party with zero balance in all assets"""
@@ -883,6 +894,7 @@ def test_zero_balance_trader_can_terminate_and_settle_market(context, o_proposer
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_zero_balance_trader_can_terminate_with_ext_source_using_key_for_internal_and_settle_market(
     context, o_proposer
@@ -966,6 +978,7 @@ def test_zero_balance_trader_can_terminate_with_ext_source_using_key_for_interna
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_terminating_multiple_time_based_markets(context, proposer, asset, traders):
     """

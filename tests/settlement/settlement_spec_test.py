@@ -61,6 +61,7 @@ def settlement_traders(context):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.settlement
 def test_full_balance_restored_if_no_position_exists(context, proposer, settlement_traders, asset):
     """
@@ -135,6 +136,7 @@ def test_full_balance_restored_if_no_position_exists(context, proposer, settleme
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.settlement
 @pytest.mark.parametrize("desired_market_state", ["regular", "suspended"])
 def test_balance_adjustment_by_market_status(context, proposer, settlement_traders, asset, desired_market_state):
@@ -277,6 +279,7 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.settlement
 def test_settlement_before_termination(context, proposer, settlement_traders, asset):
     """
@@ -392,6 +395,7 @@ def test_settlement_before_termination(context, proposer, settlement_traders, as
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.settlement
 @pytest.mark.parametrize(
     "source,settlement_data", [("margin_only", 1050), ("margin_and_general", 1500), ("loss_socialisation", 3000)]

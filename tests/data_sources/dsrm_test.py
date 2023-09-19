@@ -37,6 +37,7 @@ def dsrm_available_stakeholders(context):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_invalid_oracle_fails_proposal(context, proposer, traders):
     """
@@ -63,6 +64,7 @@ def test_invalid_oracle_fails_proposal(context, proposer, traders):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_oracle_invalid_data(context, proposer, traders):
     """
@@ -98,6 +100,7 @@ def test_oracle_invalid_data(context, proposer, traders):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/8298")
 def test_ignore_data_source_tx_not_required(
@@ -139,6 +142,7 @@ def test_ignore_data_source_tx_not_required(
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_oracles_can_be_signed_with_multiple_keys(context, dsrm_available_stakeholders, traders, proposer):
     """
@@ -199,6 +203,7 @@ def test_oracles_can_be_signed_with_multiple_keys(context, dsrm_available_stakeh
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_oracle_messages_signed_with_wrong_key_are_rejected(context, proposer, traders):
     """
@@ -237,6 +242,7 @@ def test_oracle_messages_signed_with_wrong_key_are_rejected(context, proposer, t
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_reject_duplicated_or_filtered_out_messages(context, proposer):
     """
@@ -284,6 +290,7 @@ def test_reject_duplicated_or_filtered_out_messages(context, proposer):
 
 @pytest.mark.coinbase
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 @pytest.mark.parametrize(
     "condition",
