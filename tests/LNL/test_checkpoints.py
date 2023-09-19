@@ -184,7 +184,7 @@ def check_network_params(network_params):
     # We also need to know which checkpoint parameters will have been overridden by genesis:
     overrides = mnnt_genesis.override_params
 
-    allowed_lost_params = {
+    allowed_lost_params = [
         "market.liquidity.providers.fee.distributionTimeStep",
         "governance.proposal.VolumeDiscountProgram.maxClose",
         "governance.proposal.VolumeDiscountProgram.maxEnact",
@@ -202,11 +202,11 @@ def check_network_params(network_params):
         "rewards.team.minEpochsInTeam",
         "rewards.vesting.benefitTiers",
         "volumeDiscountProgram.maxBenefitTiers",
-        "volumeDiscountProgram.maxVolumeDiscountFactor"
+        "volumeDiscountProgram.maxVolumeDiscountFactor",
         # "network parameter": "reason(issue/some comment)"
         # example:
         # "network.checkpoint.networkEndOfLifeDate": "https://github.com/vegaprotocol/vega/issues/6189",
-    }
+    ]
 
     allow_unexplained_params = [
         # Those parameters have not been added to genesis so they have default value
