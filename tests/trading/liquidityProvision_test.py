@@ -221,7 +221,6 @@ def test_open_auction_liquidity_provider_decrease_commitment(test_auction_market
 
 @pytest.mark.full
 @pytest.mark.liquidity
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9307")
 def test_GFA_orders_SLA(context, proposer, traders):
     """
     GFA orders during auction from LP count towards LPs liquidity commitment (0044-LIME-079)
