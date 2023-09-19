@@ -1434,6 +1434,7 @@ def test_lp_supplied_after_orders(market_future, traders):
     market then makes a liquidity commitment to that market, at the start of the next epoch the
     active orders will count towards the LPs liquidity commitment.
     """
+    governMod.param_change(settings.context, "market.liquidity.providersFeeCalculationTimeStep", "5s")
     lp1_trader = traders[0]
     lp1_order_profile_dict = [
         {"market": market_future.id, "size": 20000, "price": 950, "side": "Buy", "trader": lp1_trader, "tforce": "GTC"},
