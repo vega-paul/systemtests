@@ -145,12 +145,9 @@ def setup_referral_set():
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
     context["referrer"] = [x[0] for x in context["referrer"]]
 
-    # Then create a set of referees - these are normal traders
-    referees = marketsTrading.traders(context, count=2, trader_type="referee", deposit=False)
-
     # New referrer and referee
     # Should be able to create a referral code and the referee should be able to apply the created referral code
-    referral_set = teamsMod.ReferralSet(referer=context["referrer"][0], referee=referees[0])
+    referral_set = teamsMod.ReferralSet(referer=context["referrer"][0])
     referral_set.create_referral_code()
     return referral_set
 
@@ -165,22 +162,25 @@ def test_referee_submit_signed_referral_code(setup_referral_set):
         2 the party will be added to the associated team (if one exists and the team is not closed).
     This test is for first part only
     """
-    referral_set = setup_referral_set()
+    referral_set: teamsMod.ReferralSet = setup_referral_set
+
+    # Then create a referee
+    referee = marketsTrading.traders(settings.context, count=2, trader_type="referee", deposit=False)
+    referral_set.referee = referee[0]
 
     # referee will not exist yet
-    referral_set_by_referee1 = referral_set.get_referral_set_by_referee()
-    assert "edges" not in referral_set_by_referee1, f"referee not expected, {referral_set_by_referee1=}"
+    referee_does_not_exist = referral_set.get_referees_by_referrer()
+    assert "edges" not in referee_does_not_exist, f"referee not expected, {referee_does_not_exist=}"
 
     # referee applies referral code
+    epoch = networkMod.getEpochData().epoch.seq
     referral_set.apply_referral_code()
-    referral_set_by_referee2 = referral_set.get_referral_set_by_referee()
+    all_referee_by_referrer = referral_set.get_referees_by_referrer()
 
-    assert len(referral_set_by_referee2) == 1, f"expected one referee, {referral_set_by_referee2=}"
+    assert len(all_referee_by_referrer["edges"]) == 1, f"expected one referee, {all_referee_by_referrer=}"
     assert (
-        referral_set.referral_set_id == referral_set_by_referee2["edges"][0]["id"]
-    ), f"referee not added to the correct referer set id {referral_set_by_referee2=}"
-
-    referrer = settings.context["pubkeys"][referral_set.referer]
-    assert referrer == referral_set_by_referee2["edges"][0]["referrer"]
-
-
+        referral_set.referral_set_id == all_referee_by_referrer["edges"][0]["node"]["referralSetId"]
+    ), f"referee not added to the correct referer set id {all_referee_by_referrer=}"
+    assert int(epoch) >= int(
+        all_referee_by_referrer["edges"][0]["node"]["atEpoch"]
+    ), f"referee not added in this test {all_referee_by_referrer=}"

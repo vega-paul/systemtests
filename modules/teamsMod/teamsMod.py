@@ -10,7 +10,6 @@ from modules.walletMod import walletsMod, utils as walletUtils
 from vega.commands.v1 import commands_pb2 as cmd
 from modules.utils import utils
 from google.protobuf.json_format import MessageToDict
-from google.protobuf.json_format import MessageToJson
 from data_node.api.v2 import trading_data_pb2 as trd_v2
 
 
@@ -101,9 +100,24 @@ class ReferralSet:
         self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referee, request)
         walletsMod.verify_wallet_response(wallet_response=self.wallet_response, error_msg=self.expected_error_message)
 
-    def get_referral_set_by_referee(self):
-        partyId = settings.context["pubkeys"][self.referee]
-        request = trd_v2.ListReferralSetsRequest(referee=partyId)
+    def get_referees_by_referrer(self):
+        partyId = settings.context["pubkeys"][self.referer]
+        request = trd_v2.ListReferralSetRefereesRequest(referrer=partyId)
+        try:
+            response = apiMod.get_api().grpc_stub_trd_data_v2.ListReferralSetReferees(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+
+        return MessageToDict(response)["referralSetReferees"]
+
+    def get_referral_set_by_referrer(self):
+        partyId = settings.context["pubkeys"][self.referer]
+        request = trd_v2.ListReferralSetsRequest(referrer=partyId)
         try:
             response = apiMod.get_api().grpc_stub_trd_data_v2.ListReferralSets(request)
         except grpc.RpcError as e:
@@ -115,6 +129,3 @@ class ReferralSet:
             raise e
 
         return MessageToDict(response)["referralSets"]
-
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        return jsons["edges"]
