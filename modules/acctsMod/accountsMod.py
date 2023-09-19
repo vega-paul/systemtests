@@ -336,7 +336,7 @@ def GetSubStreamAcc(stream, asset, acctype, bal):
 
 
 def wait_for_market_acc_balance(
-    marketId: str, acctype: str, asset: str, operator: str = "==", balance: int = 0, max_wait=10
+    marketId, acctype: str, asset: str, operator: str = "==", balance: int = 0, max_wait=10
 ):
     assert operator in ["==", "<", ">", "!="]
     checked = False
