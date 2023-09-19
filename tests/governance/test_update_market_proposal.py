@@ -218,6 +218,7 @@ def test_upd_mkt_oracle(context):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.updatemarket
 def test_update_oracle_after_termination(context):
     """

@@ -21,10 +21,12 @@ from vega import data_source_pb2 as dspb
 from google.protobuf.struct_pb2 import Value
 from modules.utils import utils
 
+
 api = apiMod.get_api()
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_settlement(proposer):
     """
@@ -95,6 +97,7 @@ def assert_settlement_spec_matches_oracle(spec_json: dict, data_source: oracleMo
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethererum_oracle_amendment(proposer):
     """
@@ -108,8 +111,13 @@ def test_ethererum_oracle_amendment(proposer):
     context = settings.context
 
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec(eth_call_trigger_every=2, eth_block_trigger_time_increment=0)
-    data_sources.ethereum_settle_spec(filter_value="6", eth_call_method="echo", eth_call_args=[Value(number_value=2)])
+    data_sources.ethereum_term_spec(eth_call_trigger_every=2, eth_block_trigger_time_increment=1)
+    data_sources.ethereum_settle_spec(
+        filter_value="6",
+        eth_call_method="echo",
+        eth_call_args=[Value(number_value=2)],
+        eth_block_trigger_time_increment=1,
+    )
 
     market = governMod.Market(
         context=context,
@@ -129,8 +137,8 @@ def test_ethererum_oracle_amendment(proposer):
     # deploy a new contract and change a bunch of other stuff too
 
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec()
-    data_sources.ethereum_settle_spec(filter_value="5")
+    data_sources.ethereum_term_spec(eth_block_trigger_time_increment=1)
+    data_sources.ethereum_settle_spec(filter_value="5", eth_block_trigger_time_increment=1)
 
     update_proposal = governMod.UpdateMarket(
         context=context,
@@ -179,6 +187,7 @@ def test_ethererum_oracle_amendment(proposer):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethererum_oracle_validation(proposer):
     """
@@ -221,15 +230,8 @@ def test_ethererum_oracle_validation(proposer):
     market.propose(proposer, wallet_exception_expected=True)
     assert "ethereum call arguments not valid" in market.wallet_exception
 
-    # try a trigger which will never fire
-    data_sources = oracleMod.DataSource.default_eth()
-    data_sources.term_spec.external.eth_oracle.trigger.time_trigger.initial = 0
-    data_sources.term_spec.external.eth_oracle.trigger.time_trigger.every = 0
-    market = governMod.Market(context=context, proposer=proposer, data_sources=data_sources)
-    market.propose(proposer, wallet_exception_expected=True)
-    assert "(initial|every) (is required)" in market.wallet_exception
 
-
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_confirmation_heights(proposer):
     """
@@ -293,6 +295,7 @@ def test_ethereum_oracle_confirmation_heights(proposer):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
     """
@@ -360,6 +363,7 @@ def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(proposer, asset):
     """
@@ -375,8 +379,8 @@ def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(p
     """
 
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec(eth_call_trigger_every=5)
-    data_sources.ethereum_settle_spec(filter_value="100")
+    data_sources.ethereum_term_spec(eth_call_trigger_every=5, eth_block_trigger_time_increment=1)
+    data_sources.ethereum_settle_spec(filter_value="100", eth_block_trigger_time_increment=1)
 
     context = settings.context
     _market1 = governMod.Market(context, proposer, data_sources=data_sources)
@@ -389,7 +393,9 @@ def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(p
     # Create another market such that the termination and settlement keys are the same
     # But only the settlement filter value is different
 
-    data_sources.ethereum_settle_spec(key_name=data_sources.settle_key_name, filter_value="200")
+    data_sources.ethereum_settle_spec(
+        key_name=data_sources.settle_key_name, filter_value="200", eth_block_trigger_time_increment=1
+    )
 
     _market2 = governMod.Market(context, proposer, data_sources=data_sources)
     _market2.propose(proposer)
@@ -477,6 +483,7 @@ def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(p
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources(proposer, asset):
     """
@@ -490,8 +497,8 @@ def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources
 
     context = settings.context
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec(eth_call_trigger_every=5)
-    data_sources.ethereum_settle_spec(filter_value="100")
+    data_sources.ethereum_term_spec(eth_call_trigger_every=5, eth_block_trigger_time_increment=1)
+    data_sources.ethereum_settle_spec(filter_value="100", eth_block_trigger_time_increment=1)
 
     _market1 = governMod.Market(context, proposer, data_sources=data_sources)
     _market1.propose(proposer)
@@ -503,7 +510,9 @@ def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources
     # Create another market such that the termination and settlement keys are the same
     # But only the settlement filter value is different
 
-    data_sources.ethereum_settle_spec(key_name=data_sources.settle_key_name, filter_value="200")
+    data_sources.ethereum_settle_spec(
+        key_name=data_sources.settle_key_name, filter_value="200", eth_block_trigger_time_increment=1
+    )
 
     _market2 = governMod.Market(context, proposer, data_sources=data_sources)
     _market2.propose(proposer)
@@ -605,8 +614,8 @@ def test_ethereum_oracle_multiple_chain_event_for_multiple_matching_data_sources
     assert oracle_event_1 != oracle_event_2
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9332")
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 @pytest.mark.parametrize("same_settlement_keys", [False, True])
 def test_eth_oracle_different_events_for_different_contracts(proposer, asset, same_settlement_keys):
@@ -618,7 +627,6 @@ def test_eth_oracle_different_events_for_different_contracts(proposer, asset, sa
     Different contracts on different markets - Create 2 markets with ethereum oracle settlement data sources containing
     different contract addresses and with the same settlement keys, but with all conditions and filters the same.
     Confirm that sending settlement value that passes the market spec filter only settles one market. (0082-ETHD-051)
-    ******** THIS AC IS FAILING ***************
     """
 
     context = settings.context
@@ -778,6 +786,7 @@ def test_eth_oracle_different_events_for_different_contracts(proposer, asset, sa
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_chain_events(proposer, asset):
     """
@@ -853,6 +862,7 @@ def test_ethereum_oracle_chain_events(proposer, asset):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracle_deactivation(proposer, asset):
     """
@@ -926,6 +936,7 @@ def test_ethereum_oracles_settle_with_internal_termination_type(proposer, asset)
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracles_settle_with_external_termination_type(proposer, asset):
     """
@@ -996,6 +1007,7 @@ def test_ethereum_oracles_settle_with_external_termination_type(proposer, asset)
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracles_terminate_with_external_settlement_type(proposer, asset):
     """
@@ -1080,3 +1092,24 @@ def test_ethereum_oracles_terminate_with_external_settlement_type(proposer, asse
     termination_ds, settlement_ds = networkMod.get_data_sources(market2.id)
     assert termination_ds["status"] == "STATUS_DEACTIVATED"
     assert settlement_ds["status"] == "STATUS_DEACTIVATED"
+
+
+@pytest.mark.full
+@pytest.mark.ethereum_oracles
+def test_ethereum_oracle_default_initial_trigger_time(proposer):
+    """
+    Tests that the initial time is set to the market enactment time if not specified
+    """
+
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec()
+    data_sources.ethereum_settle_spec(filter_value="5", eth_block_trigger_time_increment=0)
+
+    market = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    market.propose(proposer)
+    ordersMod.reset_market(settings.context, market.id)
+    termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
+    market_enactment_secs = market.enactment_time // 1e9
+    assert int(settlement_ds["data"]["external"]["ethOracle"]["trigger"]["timeTrigger"]["initial"]) == int(
+        market_enactment_secs
+    )

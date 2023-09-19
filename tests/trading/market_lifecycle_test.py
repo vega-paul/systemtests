@@ -60,6 +60,7 @@ def test_market_rejected(context, proposer, asset):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.market_lifecycle
 @pytest.mark.parametrize("unusual_price, tradeprice", [(200_000, 1000)])
 def test_market_lifecycle(context, proposer, asset, unusual_price, tradeprice):
@@ -162,6 +163,7 @@ def test_market_lifecycle(context, proposer, asset, unusual_price, tradeprice):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.market_lifecycle
 def test_market_cancelled(
     context,
@@ -252,6 +254,7 @@ def test_market_cancelled(
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.market_lifecycle
 def test_market_termination_before_voting(
     context,

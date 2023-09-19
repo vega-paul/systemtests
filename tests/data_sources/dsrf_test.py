@@ -37,6 +37,7 @@ def dsrf_traders(context):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_mixed_oracles(context, proposer, traders):
     """
