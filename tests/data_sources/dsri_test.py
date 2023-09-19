@@ -280,3 +280,97 @@ def test_termination_oracle_update_after_market_terminates(context, proposer):
         time.sleep(1)
     data_sources.send_message({data_sources.settle_key_name: "150"})
     marketsTrading.wait_for_market_settled(market.id)
+
+
+@pytest.mark.full
+@pytest.mark.oracles
+@pytest.mark.parametrize(
+    "filter_condition, time_delta",
+    [
+        pytest.param("GtThan", 60, id="0047-DSRF-020-GtThan"),
+        pytest.param("GtThanEqual", 60, id="0047-DSRF-022-GtThanEqual"),
+    ],
+)
+def test_internal_termination_oracle_available_from_api(context, proposer, traders, filter_condition, time_delta):
+    """
+    0048-DSRI8-COSMICELEVATOR-009
+    It's possible to query all active and deactivated internal data sources for a market via REST, gRPC and GraphQL.
+    """
+    trading_stamp = str(int(time.time()) + time_delta)
+
+    public_key = context["pubkeys"][proposer]
+    data_sources = oracleMod.DataSource()
+    data_sources.internal_term_spec(filter_value=trading_stamp, filter_condition=filter_condition)
+    data_sources.external_settle_spec(public_key=public_key, filter_value="60", filter_condition=filter_condition)
+
+    # Create market with internal termination
+    _market1 = governMod.Market(
+        context=context,
+        proposer=proposer,
+        data_sources=data_sources,
+    )
+    _market1.propose(proposer)
+
+    # Take market into continuous trading so that we can open a position for two traders.
+    ordersMod.reset_market(context, _market1.id)
+
+    termination_ds_actv, settlement_ds_actv = networkMod.get_data_sources(_market1.id)
+    assert termination_ds_actv["status"] == "STATUS_ACTIVE"
+
+    # Query via REST
+    # Data Source specification for termination
+    term_spec = data_sources.get_internal_time_data_source_spec(data_source_id=termination_ds_actv["id"])
+    data_sources.assert_internal_data_source_time_term_spec_matches(spec_json=term_spec)
+
+    # Query via gRPC
+    # Get the data source specification using the market ID
+    termination_ds_actv_grpc, settlement_ds_actv_grpc = networkMod.get_data_sources(_market1.id)
+    assert termination_ds_actv_grpc["status"] == "STATUS_ACTIVE"
+
+    data_sources.assert_internal_data_source_time_term_spec_matches(
+        spec_json=termination_ds_actv_grpc["data"]["internal"]["time"]
+    )
+
+    # Query via GraphQL
+    # Data Source specification for  termination
+    data_sources.assert_internal_data_source_time_term_spec_matches_gql_result(ds_id=termination_ds_actv["id"])
+
+    # open a position on market 1
+    ordersMod.limit_order_submit(
+        context,
+        market=_market1.id,
+        size=1,
+        price=100,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+    )
+    order2ref, order2id = ordersMod.limit_order_submit(
+        context, market=_market1.id, size=1, price=100, side="Sell", trader=traders[1], tforce="GTC"
+    )
+    WaitOrderFilled(order2ref, 20)
+
+    # Trading termination happens automatically at specified time, no need for oracle message
+    wait_for_market_terminated(_market1.id, time_delta + 10)
+
+    termination_ds_inactv, settlement_ds_inactv = networkMod.get_data_sources(_market1.id)
+    assert termination_ds_inactv["status"] == "STATUS_DEACTIVATED"
+
+    # Query via REST
+    # Data Source specification for termination
+    term_spec = data_sources.get_internal_time_data_source_spec(data_source_id=termination_ds_inactv["id"])
+    data_sources.assert_internal_data_source_time_term_spec_matches(spec_json=term_spec)
+
+    # Query via gRPC
+    # Get the data source specification using the market ID
+    termination_ds_inactv_grpc, settlement_ds_inactv_grpc = networkMod.get_data_sources(_market1.id)
+    assert termination_ds_inactv_grpc["status"] == "STATUS_DEACTIVATED"
+
+    # Data Source specification for termination
+    data_sources.assert_internal_data_source_time_term_spec_matches(
+        spec_json=termination_ds_inactv_grpc["data"]["internal"]["time"]
+    )
+
+    # Query via GraphQL
+    # Data Source specification for termination
+    data_sources.assert_internal_data_source_time_term_spec_matches_gql_result(ds_id=termination_ds_inactv["id"])
