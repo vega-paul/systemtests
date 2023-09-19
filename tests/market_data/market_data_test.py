@@ -358,6 +358,7 @@ def test_market_data_pegged_and_dynamic_orders(context, traders):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.market_data
 def test_mark_price_calculation(context, proposer, traders):
     """

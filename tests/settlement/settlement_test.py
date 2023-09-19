@@ -34,6 +34,7 @@ def asset(context):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.settlement
 def test_settlement_with_simple_oracle(context, proposer, asset, settlement_traders):
     """

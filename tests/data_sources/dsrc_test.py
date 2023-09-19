@@ -54,6 +54,7 @@ def o_traders(context):
 
 @pytest.mark.full
 @pytest.mark.oracles
+@pytest.mark.future
 @pytest.mark.parametrize(
     "oracle_set_cond, oracle_set_val, wrong_price, right_price",
     [
@@ -266,6 +267,7 @@ def test_common_roots_with_different_filters(
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_oracle_update(context, o_proposer, o_traders, oracle_asset):
     """
@@ -352,6 +354,7 @@ def test_oracle_update(context, o_proposer, o_traders, oracle_asset):
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_traders, oracle_asset):
     """0045-DSRC-009 - if a previous historic data point or data transaction would have matched a newly created data
@@ -436,9 +439,11 @@ def test_order_of_oracle_message_reception():
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
-def test_oracles_available_through_api(context, o_available_stakeholders, o_proposer, oracle_asset, o_traders):
-    """0045-DSRC-012 - Data sources are retrievable via API"""
+def test_external_oracles_available_through_api(context, o_available_stakeholders, o_proposer, oracle_asset, o_traders):
+    """0045-DSRC-012 - It's possible to query all active and deactivated data sources for a market via REST, gRPC and GraphQL"""
+
     proposer = o_proposer
     public_key = context["pubkeys"][proposer]
 
@@ -453,22 +458,86 @@ def test_oracles_available_through_api(context, o_available_stakeholders, o_prop
     _market1 = governMod.Market(context=context, proposer=proposer, assetId=oracle_asset, data_sources=data_sources)
     _market1.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, _market1.id)
-    termination_ds, settlement_ds = networkMod.get_data_sources(_market1.id)
-    assert termination_ds["status"] == "STATUS_ACTIVE"
-    assert settlement_ds["status"] == "STATUS_ACTIVE"
+    termination_ds_actv, settlement_ds_actv = networkMod.get_data_sources(_market1.id)
+    assert termination_ds_actv["status"] == "STATUS_ACTIVE"
+    assert settlement_ds_actv["status"] == "STATUS_ACTIVE"
+
+    # Query via REST
+    # Data Source specification for termination
+    term_spec = data_sources.get_external_data_source_spec(data_source_id=termination_ds_actv["id"])
+    data_sources.assert_external_data_source_term_spec_matches(spec_json=term_spec)
+
+    # Data Source specification for settlement
+    settl_spec = data_sources.get_external_data_source_spec(data_source_id=settlement_ds_actv["id"])
+    data_sources.assert_external_data_source_settle_spec_matches(spec_json=settl_spec)
+
+    # Query via gRPC
+    # Get the data source specification using the market ID
+    termination_ds_actv_grpc, settlement_ds_actv_grpc = networkMod.get_data_sources(_market1.id)
+    assert termination_ds_actv_grpc["status"] == "STATUS_ACTIVE"
+    assert settlement_ds_actv_grpc["status"] == "STATUS_ACTIVE"
+
+    # Data Source specification for termination
+    data_sources.assert_external_data_source_term_spec_matches(
+        spec_json=termination_ds_actv_grpc["data"]["external"]["oracle"]
+    )
+
+    # Data Source specification for settlement
+    data_sources.assert_external_data_source_settle_spec_matches(
+        spec_json=settlement_ds_actv_grpc["data"]["external"]["oracle"]
+    )
+
+    # Query via GraphQL
+    # Data Source specification for settlement and termination
+    data_sources.assert_external_data_source_settle_spec_matches_gql_result(ds_id=settlement_ds_actv["id"])
+    data_sources.assert_external_data_source_term_spec_matches_gql_result(ds_id=termination_ds_actv["id"])
 
     # terminate trading and recheck oracle status
     data_sources.send_message({data_sources.term_key_name: "True"})
     wait_for_market_terminated(_market1.id)
     marketsTrading.wait_for_oracle_spec_deactivation(_market1.id)
+
     # settle and check status again
     data_sources.send_message({data_sources.settle_key_name: "90"})
     wait_for_market_settled(_market1.id)
 
     marketsTrading.wait_for_oracle_spec_deactivation(_market1.id, including_settlement=True)
 
+    termination_ds_inactv, settlement_ds_inactv = networkMod.get_data_sources(_market1.id)
+    assert termination_ds_inactv["status"] == "STATUS_DEACTIVATED"
+    assert settlement_ds_inactv["status"] == "STATUS_DEACTIVATED"
+
+    # Query via REST
+    # Data Source specification for termination
+    term_spec = data_sources.get_external_data_source_spec(data_source_id=termination_ds_inactv["id"])
+    data_sources.assert_external_data_source_term_spec_matches(spec_json=term_spec)
+
+    # Data Source specification for settlement
+    settl_spec = data_sources.get_external_data_source_spec(data_source_id=settlement_ds_inactv["id"])
+    data_sources.assert_external_data_source_settle_spec_matches(spec_json=settl_spec)
+
+    # Query via gRPC
+    # Get the data source specification using the market ID
+    termination_ds_inactv_grpc, settlement_ds_inactv_grpc = networkMod.get_data_sources(_market1.id)
+    assert termination_ds_inactv_grpc["status"] == "STATUS_DEACTIVATED"
+    assert settlement_ds_inactv_grpc["status"] == "STATUS_DEACTIVATED"
+
+    # Data Source specification for termination
+    data_sources.assert_external_data_source_term_spec_matches(
+        spec_json=termination_ds_inactv_grpc["data"]["external"]["oracle"]
+    )
+    # Data Source specification for settlement
+    data_sources.assert_external_data_source_settle_spec_matches(
+        spec_json=settlement_ds_inactv_grpc["data"]["external"]["oracle"]
+    )
+    # Query via GraphQL
+    # Data Source specification for settlement and termination
+    data_sources.assert_external_data_source_settle_spec_matches_gql_result(ds_id=settlement_ds_inactv["id"])
+    data_sources.assert_external_data_source_term_spec_matches_gql_result(ds_id=termination_ds_inactv["id"])
+
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 @pytest.mark.parametrize(
     "trade_price, settlement_data, oracle_precision, decimals",
@@ -540,6 +609,7 @@ def test_oracle_decimals_conversion(
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_reject_data_source_without_active_references(context, o_proposer, oracle_asset, o_traders):
     """
@@ -593,6 +663,7 @@ def test_reject_data_source_without_active_references(context, o_proposer, oracl
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_proposer):
     """
@@ -675,6 +746,7 @@ def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_propos
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_oracle_spec_unregisters_after_trading_termination(context, o_proposer, o_traders):
     """
@@ -735,6 +807,7 @@ def test_oracle_spec_unregisters_after_trading_termination(context, o_proposer, 
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_termination_and_settlement_in_one_message(context, o_proposer, o_traders):
     """
@@ -778,6 +851,7 @@ def test_termination_and_settlement_in_one_message(context, o_proposer, o_trader
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_two_markets_with_same_datasource_with_different_termination_but_same_settlement(context, proposer, traders):
     """
@@ -849,6 +923,7 @@ def test_two_markets_with_same_datasource_with_different_termination_but_same_se
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_zero_balance_trader_can_terminate_and_settle_market(context, o_proposer):
     """0045-DSRC-018 - Data source transactions can be submitted by a party with zero balance in all assets"""
@@ -883,6 +958,7 @@ def test_zero_balance_trader_can_terminate_and_settle_market(context, o_proposer
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_zero_balance_trader_can_terminate_with_ext_source_using_key_for_internal_and_settle_market(
     context, o_proposer
@@ -966,6 +1042,7 @@ def test_zero_balance_trader_can_terminate_with_ext_source_using_key_for_interna
 
 
 @pytest.mark.full
+@pytest.mark.future
 @pytest.mark.oracles
 def test_terminating_multiple_time_based_markets(context, proposer, asset, traders):
     """

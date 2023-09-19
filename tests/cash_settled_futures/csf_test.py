@@ -178,6 +178,7 @@ def test_mark_to_market_settlement(market_oracle, csf_proposer, csf_traders, con
 
 @pytest.mark.full
 @pytest.mark.csf
+@pytest.mark.future
 @pytest.mark.parametrize("settlement_sent", ["before_termination", "after_termination"])
 def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_traders, settlement_sent):
     """
