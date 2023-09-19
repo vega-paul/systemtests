@@ -340,6 +340,11 @@ class LiquidityProvider:
     def amend_provision(
         self, commit_amount=None, fee=None, ref=None, error_msg=None, already_scaled=None, confirm=True
     ):
+        old_commit_amount = self.commit_amount
+        old_fee = self.fee
+        old_ref = self.ref
+        old_already_scaled = self.already_scaled
+
         if commit_amount is not None:
             self.commit_amount = str(commit_amount)
 
@@ -362,9 +367,16 @@ class LiquidityProvider:
         self.amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.sla_provider, req)
         logging.info(f"Amend liquidity provision response is: {self.cancel_prov_wallet_response=} ")
         wallet_response = walletsMod.verify_wallet_response(self._amend_prov_wallet_response, error_msg)
+
         if confirm:
             confirm_lp_state([wallet_response["txHash"], "STATUS_ACTIVE"])
             self.get_lps_by_market_trader(expected_commitment_amount=commit_amount)
+
+        if error_msg:  # revert attributes as error confirmed
+            self.commit_amount = old_commit_amount
+            self.fee = old_fee
+            self.ref = old_ref
+            self.already_scaled = old_already_scaled
 
     def cancel_market_lps(self):
         """
