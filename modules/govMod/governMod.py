@@ -101,7 +101,7 @@ def define_liquidity_monitoring_params(triggers: dict = None):
         target_stake_parameters=ts_params,
         triggering_ratio=str(triggers["triggering_ratio"]),
         auction_extension=int(triggers["auction_extension"]),
-        )
+    )
 
     return lmParams
 

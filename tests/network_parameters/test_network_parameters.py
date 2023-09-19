@@ -21,15 +21,12 @@ import logging
 
 @pytest.fixture(autouse=True, scope="module")
 def setup(context, proposer):
-
     batch_params = utils.BatchNPProposals()
     batch_params.add_param("spam.protection.max.votes", "1000")
     batch_params.add_param("spam.protection.proposal.min.tokens", "2")
     batch_params.add_param("spam.protection.max.proposals", "1000")
     batch_params.create_proposers()
     batch_params.submit()
-
-
 
 
 @pytest.mark.network_infra
@@ -1098,12 +1095,17 @@ def test_market_triggering_ratio_update_affects_auction_entry(context, proposer,
 
     _m1 = governMod.Market(context, proposer, triggering_ratio=-0.1)
     _m1.propose(proposer, wallet_exception_expected=True)
-    assert "proposal_submission.terms.change.new_market.changes.liquidity_monitoring_parameters.triggering_ratio (should be between 0 (inclusive) and 1 (inclusive))" in _m1.wallet_exception
+    assert (
+        "proposal_submission.terms.change.new_market.changes.liquidity_monitoring_parameters.triggering_ratio (should be between 0 (inclusive) and 1 (inclusive))"
+        in _m1.wallet_exception
+    )
 
     _m2 = governMod.Market(context, proposer, triggering_ratio=1.1)
     _m2.propose(proposer, wallet_exception_expected=True)
-    assert "proposal_submission.terms.change.new_market.changes.liquidity_monitoring_parameters.triggering_ratio (should be between 0 (inclusive) and 1 (inclusive))" in _m2.wallet_exception
-
+    assert (
+        "proposal_submission.terms.change.new_market.changes.liquidity_monitoring_parameters.triggering_ratio (should be between 0 (inclusive) and 1 (inclusive))"
+        in _m2.wallet_exception
+    )
 
     market = governMod.Market(context, proposer, triggering_ratio=0.01)
     market.propose(proposer)
