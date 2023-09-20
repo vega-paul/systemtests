@@ -151,7 +151,7 @@ def setup_referral_set():
     return referral_set
 
 
-@pytest.fixture()
+@pytest.fixture(scope="function")
 def setup_referral_set_with_team(setup_referral_set):
     referral_set: teamsMod.ReferralSet = setup_referral_set
 
@@ -183,7 +183,7 @@ def test_referee_submit_signed_referral_code_with_open_team(setup_referral_set_w
     referral_set: teamsMod.ReferralSet = setup_referral_set_with_team
 
     # Then create a referee
-    referee = marketsTrading.traders(settings.context, count=1, trader_type="referee", deposit=False)
+    referee = marketsTrading.traders(settings.context, count=1, trader_type="referee_with_open_team", deposit=False)
     referral_set.referee = referee[0]
 
     # referee will not exist yet
@@ -241,7 +241,7 @@ def test_referee_submit_signed_referral_code_with_closed_team(setup_referral_set
     referral_set.update_team()
 
     # Then create a referee
-    referee = marketsTrading.traders(settings.context, count=1, trader_type="referee", deposit=False)
+    referee = marketsTrading.traders(settings.context, count=1, trader_type="referee_with_closed_team", deposit=False)
     referral_set.referee = referee[0]
     referral_set.expected_error_message = '"couldn\'t join team: team ID \\"%s\\" is closed"' % team_id
     referral_set.apply_referral_code()
