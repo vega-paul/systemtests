@@ -1431,7 +1431,9 @@ def get_item(response, path):
 )
 @pytest.mark.market_updates
 @pytest.mark.full
-def test_margins_recalculated_if_risk_factors_updated(context, risk_param_name, datanode_risk_path, new_value):
+def test_margins_recalculated_if_risk_factors_updated(
+    context, proposer, risk_param_name, datanode_risk_path, new_value
+):
     """0010-MARG-001
     If risk factors have been updated, the margin levels for all market participants are recalculated.
     Verify that an enacted market change proposal that doubles the risk model
@@ -1446,8 +1448,6 @@ def test_margins_recalculated_if_risk_factors_updated(context, risk_param_name, 
     asset = context["AssetID"]
 
     # Get the Market
-    context["valid_proposer_traders"] = [x[0] for x in context["valid_proposer"]]
-    proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer)
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
@@ -1493,8 +1493,12 @@ def test_margins_recalculated_if_risk_factors_updated(context, risk_param_name, 
         initial_margin_account_trader2, tr2, type="Margin", asset=asset, market=market.id, wait=60
     )
     # ensure general account has been reduced
-    reduced_general_account_trader1 = accountsMod.get_balances([tr1], type="General", asset=asset)[0]
-    reduced_general_account_trader2 = accountsMod.get_balances([tr2], type="General", asset=asset)[0]
+    reduced_general_account_trader1 = accountsMod.wait_for_balances_less(
+        [tr1], [initial_general_account_trader1], type="General", asset=asset
+    )[0]
+    reduced_general_account_trader2 = accountsMod.wait_for_balances_less(
+        [tr2], [initial_general_account_trader2], type="General", asset=asset
+    )[0]
 
     logging.info(f"Margin balance for updated {updated_margin_account_trader1=}")
     logging.info(f"Margin balance for updated {updated_margin_account_trader2=}")

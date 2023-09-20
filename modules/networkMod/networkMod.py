@@ -1232,7 +1232,7 @@ def confirm_stake_linkings(
         nodes = network.Network.list_nodes("validator")
         start = time.time()
         data_node_time = datetime.fromtimestamp(get_vega_time() / 1000000000)
-        vega_node_time = datetime.strptime(nodes[0].statistics().vega_time[:-2], "%Y-%m-%dT%H:%M:%S.%f")
+        vega_node_time = utils.vega_time_to_timestamp(nodes[0].statistics().vega_time)
         lag = vega_node_time - data_node_time
         time_collecting = time.time() - start
         assert (
@@ -1983,12 +1983,11 @@ def undelegate_all_existing_parties(context, node_id=None):
         ]
         profiles = []
         for d in filtered_delegations:
-            if d["party"] not in operator_pks:
-                # here we need to use wallet commands to find the old
-                # wallet id (traderId) from the wallet list
-                trader = utils.inverse_trader_lookup(context, d["party"])
-                assert trader is not None
-                profiles.append({"node_id": d["nodeId"], "trader": trader, "amount": d["amount"]})
+            # here we need to use wallet commands to find the old
+            # wallet id (traderId) from the wallet list
+            trader = utils.inverse_trader_lookup(context, d["party"])
+            assert trader is not None
+            profiles.append({"node_id": d["nodeId"], "trader": trader, "amount": d["amount"]})
 
         if len(profiles):
             # only send trx if datanode has active epoch delegations
