@@ -1996,7 +1996,7 @@ class BatchNPProposals:
         self.param_set = []
         self.context = settings.context
 
-    def add_param(self, key, value, state, proposal_exception_expected=False):
+    def add_param(self, key, value, state="Enacted", proposal_exception_expected=False):
         self.param_set.append(
             {
                 "keyChange": key,

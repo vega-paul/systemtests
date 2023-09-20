@@ -21,12 +21,12 @@ import logging
 
 @pytest.fixture(autouse=True, scope="module")
 def setup(context, proposer):
-    proposal_dict = [
-        {"proposer": proposer, "keyChange": "spam.protection.max.votes", "valChange": 1000},
-        {"proposer": proposer, "keyChange": "spam.protection.proposal.min.tokens", "valChange": 1},
-        {"proposer": proposer, "keyChange": "spam.protection.max.proposals", "valChange": 1000},
-    ]
-    utils.submit_to_pool(context, governMod.param_change, proposal_dict)
+    batch_params = utils.BatchNPProposals()
+    batch_params.add_param("spam.protection.max.votes", "1000")
+    batch_params.add_param("spam.protection.proposal.min.tokens", "2")
+    batch_params.add_param("spam.protection.max.proposals", "1000")
+    batch_params.create_proposers()
+    batch_params.submit()
 
 
 @pytest.mark.network_infra
@@ -1091,26 +1091,30 @@ def test_market_triggering_ratio_update_affects_auction_entry(context, proposer,
     0035-LIQM-010
     When the market parameter triggeringRatio for an existing market is updated via governance, the next time conditions
     for entering auction are evaluated, the new triggering ratio is applied.
-
-    When proposing a new market if the triggering_ratio is not supplied then the current value
-    of market.liquidity.targetstake.triggering.ratio is used in its place. (0035-LIQM-011)
-
     """
 
-    # ensure when triggering_ratio not supplied the proposal picks up the NP
-    governMod.param_change(context, keyChange="market.liquidity.targetstake.triggering.ratio", valChange="0.01")
+    _m1 = governMod.Market(context, proposer, triggering_ratio=-0.1)
+    _m1.propose(proposer, wallet_exception_expected=True)
+    assert (
+        "proposal_submission.terms.change.new_market.changes.liquidity_monitoring_parameters.triggering_ratio (should be between 0 (inclusive) and 1 (inclusive))"
+        in _m1.wallet_exception
+    )
+
+    _m2 = governMod.Market(context, proposer, triggering_ratio=1.1)
+    _m2.propose(proposer, wallet_exception_expected=True)
+    assert (
+        "proposal_submission.terms.change.new_market.changes.liquidity_monitoring_parameters.triggering_ratio (should be between 0 (inclusive) and 1 (inclusive))"
+        in _m2.wallet_exception
+    )
+
+    market = governMod.Market(context, proposer, triggering_ratio=0.01)
+    market.propose(proposer)
+
     # setup a new market and retrieve a couple of context traders
     tr1, tr2 = traders[:2]
 
-    market = governMod.Market(context, proposer, triggering_ratio="")
-    market.propose(proposer)
     ordersMod.reset_market(context, market.id)
-    assert (
-        marketsTrading.get_market(market.id)["liquidityMonitoringParameters"]["triggeringRatio"] == "0.01"
-    ), f"Market proposal didnt take the market.liquidity.targetstake.triggering.ratio value"
 
-    # update network param to a safe value that will keep market continuous after trade
-    governMod.param_change(context, keyChange="market.liquidity.targetstake.triggering.ratio", valChange="0.2")
     # create some open interest to potentially trigger a liquidity auction
     order_profile_dict = [
         {"market": market.id, "size": 51_000, "price": 1000, "side": "Buy", "trader": tr1, "tforce": "GTC"},
