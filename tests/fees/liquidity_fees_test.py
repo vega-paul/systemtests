@@ -127,10 +127,10 @@ def wait_from_timestep(timestep_start, interval_to_wait):
 @pytest.mark.full
 def test_distribution_time_step_affects_liq_feetest_distribution_time_step_affects_liq_fee(context, proposer):
     """
-    0042-LIQF-034
-    If market.liquidity.providers.fee.distributionTimeStep > 0 and an LP submits a new liquidity commitment halfway
-    through the distribution s4p then they receive roughly 1/2 the fee income compared with the next epoch when they
-    maintain their commitment (and the traded value is the same in both epochs)
+    If market.liquidity.providersFeeCalculationTimeStep > 0 for a given market and an LP submits a new liquidity commitment
+    halfway through the time interval then they receive roughly 1/2 the fee income from that market compared with the next
+    time interval when they maintain their commitment (and the traded value is the same in both time intervals).
+    (0042-LIQF-034)
 
     """
     # create a new market
