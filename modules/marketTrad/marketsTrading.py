@@ -532,7 +532,7 @@ def get_market_depth(marketId, timeout=10, wait_for_last_trade=False):
     raise AssertionError(f"Unable to GetLatestMarketDepth in {timeout}s with {wait_for_last_trade=}")
 
 
-def wait_for_market_depth_price_levels(market_id, side:str, depth:int, wait=10):
+def wait_for_market_depth_price_levels(market_id, side: str, depth: int, wait=10):
     """
     Waits for market depth price levels to reach a required depth
     """
