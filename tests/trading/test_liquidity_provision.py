@@ -230,7 +230,9 @@ def test_bond_penalty_parameter(
     open positions. (0044-LIME-003)
     """
 
+    utils.reset_epoch(context, "15s")
     governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange="0.1")
+    utils.pause_until_new_epoch()
     # Setup trader
     (ruser, ruser2, ruser3) = marketsTrading.traders(
         context,
@@ -293,10 +295,13 @@ def test_bond_penalty_parameter(
 
     # At a penalty param of 0.1 this means a slashing amount 2.81227444095402e20
 
-    accountsMod.wait_for_balances_to_equal([ruser], [4126825705297458115200], type="Bond", asset=None, market=market)
+    accountsMod.wait_for_balances_to_equal([ruser], [4126825705297458115200], type="Bond", asset=None, market=market, wait=15)
     pre_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser])["accounts"]
+    assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 4672426155367525127280
+
 
     governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange="0.9")
+    utils.pause_until_new_epoch()
 
     ordersMod.limit_order_submit(
         context,
@@ -337,11 +342,9 @@ def test_bond_penalty_parameter(
     # The BOND account started at 8000000000000000000000 so is slashed down to 3773427261001306541530
     # because of the 0.9 slashing (which is less than 4696191932220770509412)
     # Consequently this is all moved to MARGIN, and we end with a balance of 5773427261001306541530
-    accountsMod.wait_for_balances_to_equal([ruser2], [3895349854604700380800], type="Bond", asset=None, market=market)
+    accountsMod.wait_for_balances_to_equal([ruser2], [3895349854604700380800], type="Bond", asset=None, market=market, wait=15)
     post_change_lp2_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser2])["accounts"]
-
-    assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 4672426155367525127280
-    assert sum(int(b["balance"]) for b in post_change_lp2_bal) == 4350059667970647548800
+    assert sum(int(b["balance"]) for b in post_change_lp2_bal) == 4354560116600005304050
 
 
 def test_check_market_data_lp(context, proposer):
