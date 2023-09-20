@@ -152,7 +152,7 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(context, traders, order_param):
     """
     governMod.market(context, create_new=True)
     marketId = context["MarketID"]
-    LiquidityProvider(marketId).submit_sla()
+
 
     # Now that we have a market in Continuous trading mode
     # Get market data and assert the data elements to satisfy acceptance criteria
