@@ -1020,7 +1020,6 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     parent = Market(context, proposer=proposer, closeTimeOffset=22, enactTimeOffset=23)
     parent.propose(proposer, state="Open")  # no LP orders will be submitted
 
-
     # Propose a child and attempt to enact it
     child1 = Market(
         context, proposer=proposer, parent_market_id=parent.id, insurance_pool_fraction=0.5, sla_submit=False
