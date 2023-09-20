@@ -129,7 +129,7 @@ def test_mark_to_market_settlement(market_oracle, csf_proposer, csf_traders, con
     liq_prov = LiquidityProvider(market_id=market_id)
     lps = liq_prov.get_lps_by_market()[0]
     sla_party = lps["node"]["partyId"]
-    liq_fees = json.loads(trade)["trade"]["sellerFee"]["liquidityFee"]
+    liq_fees = trade["sellerFee"]["liquidityFee"]
     wait_for_liquidity_fee_distribution(market_id, sla_party, csf_asset, liq_fees)
 
     # Check *some* margin has been taken
