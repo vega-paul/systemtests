@@ -472,6 +472,7 @@ def test_delegations_after_rotation(context):
 
     logging.info(f"delegating to another node with node_id {other_node['id']}")
     networkMod.submit_delegation_trx(context, other_node["id"], ruser, str(scaled_to_delegate), confirm_delegation=True)
+    networkMod.wait_for_delegation(context, other_node["id"], node_detail["pubKey"], str(scaled_to_delegate))
 
 
 @pytest.mark.network_infra
@@ -489,6 +490,9 @@ def test_rewards_after_rotation(context):
     original keys account or submit a transfer to move them to the new key's account i.e
     the old key is still functional as a non-validator vega key.
     """
+
+    # Start the test from a new epoch as this test is related to rewards
+    utils.pause_until_new_epoch()
 
     networkMod.all_nodes_undelegate()
     networkMod.undelegate_all_existing_parties(context)
