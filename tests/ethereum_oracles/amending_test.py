@@ -40,6 +40,13 @@ def test_ethereum_oracle_amending_datasources_to_pre_existing(proposer):
         data_sources=ds2,
     ).propose(proposer, state="Enacted")
 
+    oracleMod.wait_for_oracle_spec_state(
+        spec_id=spec1_ids.termination, expected_state=dspb.DataSourceSpec.STATUS_DEACTIVATED
+    )
+    oracleMod.wait_for_oracle_spec_state(
+        spec_id=spec1_ids.settlement, expected_state=dspb.DataSourceSpec.STATUS_DEACTIVATED
+    )
+
     # market 1 original data sources should now be deactivated
     assert_specs_with_ids_are(spec1_ids, dspb.DataSourceSpec.STATUS_DEACTIVATED)
 
