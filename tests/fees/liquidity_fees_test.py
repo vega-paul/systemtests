@@ -13,6 +13,7 @@ from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 
 import settings
+from modules.utils import utils
 
 
 @pytest.mark.full
@@ -125,12 +126,11 @@ def wait_from_timestep(timestep_start, interval_to_wait):
 @pytest.mark.full
 def test_distribution_time_step_affects_liq_feetest_distribution_time_step_affects_liq_fee(context, proposer):
     """
-    0042-LIQF-018
-    If market.liquidity.providers.fee.distributionTimeStep > 0 and an LP submits a new liquidity commitment halfway
-    through the distribution step then they receive roughly 1/2 the fee income compared with the next epoch when they
-    maintain their commitment (and the traded value is the same in both epochs)
+    If market.liquidity.providersFeeCalculationTimeStep > 0 for a given market and an LP submits a new liquidity commitment
+    halfway through the time interval then they receive roughly 1/2 the fee income from that market compared with the next
+    time interval when they maintain their commitment (and the traded value is the same in both time intervals).
+    (0042-LIQF-034)
 
-    --mirror copy of (0042-LIQF-034) with market.liquidity.providers.fee.calculationTimeStep
     """
     # create a new market
     market = governMod.Market(context, proposer)
@@ -142,18 +142,13 @@ def test_distribution_time_step_affects_liq_feetest_distribution_time_step_affec
         context,
         count=3,
         deposit=True,
-        update_balance=True,
         new_trader_set=True,
         trader_type="traders_and_LPs",
     )
     balance_lp1 = accountsMod.get_balances(traders=[lp1])[0]
-    # set the distribution time step
-    timestep = networkMod.get_network_param("market.liquidity.providers.fee.distributionTimeStep")
-    timestep_len = 60
-    logging.info(f"Changing timestep from {timestep} to {timestep_len}s")
-    governMod.param_change(
-        context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange=f"{timestep_len}s"
-    )
+    utils.reset_epoch(context, "60s")
+    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="30s")
+    timestep_len = 30
     timestep_start = time.time()
     # wait about half the step time and add some liquidity
     wait_from_timestep(timestep_start, timestep_len / 2 - 1)
@@ -199,12 +194,12 @@ def test_distribution_time_step_affects_liq_feetest_distribution_time_step_affec
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait until next timestep and check balances
     wait_from_timestep(timestep_start, timestep_len + 1)
-    balance_lp1_upd2 = accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=10)
+    balance_lp1_upd2 = accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=30)
     # place the same orders again to generate more LP fees
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait one more timestep and check balances
     wait_from_timestep(timestep_start, 2 * timestep_len + 1)
-    balance_lp1_upd3 = accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=10)
+    balance_lp1_upd3 = accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=30)
     # calculate differences and measure the proportion
     logging.info(
         f"BALANCE INITIAL{balance_lp1}"

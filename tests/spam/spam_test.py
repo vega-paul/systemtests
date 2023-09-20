@@ -6,6 +6,7 @@ from typing import Union
 
 import settings
 from modules.govMod import governMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.walletMod import walletsMod as Wallet
@@ -876,7 +877,7 @@ def test_spam_party_pre_block_banned_for_exceeding_max_votes_can_trade(context, 
     proposer = context["spam_np_proposer"][0]
 
     _market = governMod.propose_market_open_state(context, proposer, closeTimeOffset=35, enactTimeOffset=40)
-    _market_for_trade = governMod.propose_market_open_state(context, proposer, submit_liquidity=True)
+    _market_for_trade = governMod.propose_market_open_state(context, proposer)
 
     voter = governMod.Voter(context["spam_np_proposer"][0], context["spam_np_proposer"][1])
 
@@ -889,6 +890,7 @@ def test_spam_party_pre_block_banned_for_exceeding_max_votes_can_trade(context, 
     governMod.submit_vote_and_check_rejected(context, _market.id, voter)
 
     governMod.wait_for_proposal_state(_market_for_trade.id, state="STATE_ENACTED", wait=30)
+    LiquidityProvider(market_id=_market_for_trade.id).submit_sla()
 
     # Additional orders needed on top of the default ones from submit_price_orders_volume
     # in order to reach multiple orders with best bid price and best offer price
