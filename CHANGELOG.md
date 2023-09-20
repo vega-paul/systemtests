@@ -336,3 +336,5 @@
 - [279](https://github.com/vegaprotocol/OctoberACs/issues/279) - add test for `0044-LIME-083 0044-LIME-084 0044-LIME-085 0044-LIME-086`
 - [2674](https://github.com/vegaprotocol/system-tests/pull/2674) - add test for `0044-LIME-090`
 - [2671](https://github.com/vegaprotocol/system-tests/pull/2671) - add test `0044-LIME-089`
+- [2755](https://github.com/vegaprotocol/system-tests/issues/2755) - fix test `test_update_market_commitmentMinTimeFraction`
+
