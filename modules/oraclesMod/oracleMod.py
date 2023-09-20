@@ -21,6 +21,7 @@ from vega import (
     data_source_pb2 as data_source,
 )
 from vega.commands.v1 import data_pb2 as orcl
+from vega import data_source_pb2 as dspb
 from vega.data.v1 import spec_pb2 as spec
 import vega.commands.v1.transaction_pb2 as transaction_proto
 
@@ -877,3 +878,18 @@ def assert_chain_event_exists(validator_pub_key=None, initial_block_height=None)
         time.sleep(0.5)
 
     assert False, f"unable to find a chain event for {validator_pub_key} since {initial_block_height}"
+
+
+def wait_for_oracle_spec_state(spec_id=None, expected_state=dspb.DataSourceSpec.STATUS_ACTIVE, timeout=5):
+    now = time.time()
+    while time.time() < now + timeout:
+        resp = marketsTrading.get_oracle_spec(spec_id)
+        if resp.oracle_spec.external_data_source_spec.spec.status == expected_state:
+            return resp.oracle_spec.external_data_source_spec.spec.status
+        else:
+            logging.info(f"Still waiting for oracle spec to be updated to {expected_state}")
+            time.sleep(0.5)
+
+    assert (
+        False
+    ), f"Oracle spec has not been updated {expected_state=} vs {resp.oracle_spec.external_data_source_spec.spec.status}"
