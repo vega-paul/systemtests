@@ -1054,7 +1054,8 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
     """
 
     # to faster the reset_market process traders are created beforehand
-    marketsTrading.traders(context, trader_type="auction_volume_traders", count=2, asset_to_deposit=asset)
+    asset_name = next(key for key, value in settings.context.items() if value == asset)
+    marketsTrading.traders(context, trader_type="auction_volume_traders", count=2, asset_to_deposit=asset_name)
 
     time_interval = [int(time.time()) + 70, int(time.time()) + 75, int(time.time()) + 77]
     markets = []
