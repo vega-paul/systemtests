@@ -72,7 +72,7 @@ def test_change_min_lp_stake_quantum_multiple(market, proposer, traders):
     liq_prov2.new_provision()
 
     # expect provision to be rejected
-    liq_prov2.amend_provision(commit_amount=commitments[0], error_msg="commitment amount is too low")
+    liq_prov2.amend_provision(commit_amount=commitments[0], confirm=False, error_msg="commitment amount is too low")
 
     # increase quantum multiple
     new_min_lp_quantum_multiple = min_lp_quantum_multiple + 1
@@ -84,14 +84,13 @@ def test_change_min_lp_stake_quantum_multiple(market, proposer, traders):
 
     new_min_lp_stake = settlement_asset_quantum * new_min_lp_quantum_multiple
 
-    liq_prov1.wait_for_lp_state()
     liq_prov2.wait_for_lp_state()
 
     # assign and provide liquidity commitments for each: insufficient(old acceptable value) and bare minimum
     new_commitments = [new_min_lp_stake - 1, new_min_lp_stake]
 
-    liq_prov1.amend_provision(commit_amount=new_commitments[0], error_msg="commitment amount is too low")
-    liq_prov1.wait_for_lp_state()
+    liq_prov2.amend_provision(commit_amount=new_commitments[0], confirm=False, error_msg="commitment amount is too low")
+    liq_prov2.wait_for_lp_state()
 
     liq_prov2.amend_provision(commit_amount=new_commitments[1])
     liq_prov2.wait_for_lp_state()
