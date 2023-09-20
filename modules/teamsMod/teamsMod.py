@@ -132,8 +132,14 @@ class ReferralSet:
 
     def get_team_by_referrer(self):
         partyId = settings.context["pubkeys"][self.referer]
-        # request = trd_v2.ListTeamsRequest(party_id=partyId)
-        request = trd_v2.ListTeamsRequest()
+        return self._get_team_by_party(partyId)
+
+    def get_team_by_referee(self):
+        partyId = settings.context["pubkeys"][self.referee]
+        return self._get_team_by_party(partyId)
+
+    def _get_team_by_party(self, partyId):
+        request = trd_v2.ListTeamsRequest(party_id=partyId)
         try:
             response = apiMod.get_api().grpc_stub_trd_data_v2.ListTeams(request)
         except grpc.RpcError as e:
