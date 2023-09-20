@@ -882,12 +882,9 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
     assert start_epoch == networkMod.getEpochData().epoch.seq, f"Test pre-requisite, we should be in {start_epoch=}"
     # ledger event could have multiple entries
     # filter to a specific entry
-    bond_penalty_entry_start_epoch = utils.get_bond_penalty_ledger_entry_from_events(
-        market.id, lp.sla_provider, start_epoch
-    )
-    penalty_amount_start_epoch = int(bond_penalty_entry_start_epoch["entries"][0]["amount"])
+    bond_penalty_event_start_epoch = utils.get_bond_penalty_ledger_events(market.id, lp.sla_provider, start_epoch)
 
-    assert penalty_amount_start_epoch == 0, f"Bond penalty not expected {bond_penalty_entry_start_epoch=}"
+    assert len(bond_penalty_event_start_epoch) == 0, f"Bond penalty not expected {bond_penalty_event_start_epoch=}"
 
     # Test2 Next epoch bond penalty applies
     # lp orders to meet sla
@@ -913,8 +910,14 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
     assert current_epoch == networkMod.getEpochData().epoch.seq, f"Test pre-requisite, we should be in {current_epoch=}"
     # ledger event could have multiple entries
     # filter to a specific entry
-    bond_penalty_entry_current_epoch = utils.get_bond_penalty_ledger_entry_from_events(
-        market.id, lp.sla_provider, current_epoch
+    bond_penalty_event_current_epoch = utils.get_bond_penalty_ledger_events(market.id, lp.sla_provider, current_epoch)
+    bond_penalty_entry_current_epoch = utils.get_entry_from_ledger_event(
+        bond_penalty_event_current_epoch,
+        market.id,
+        lp.sla_provider,
+        txferTypeDict.get("SLABondPenalty")["Name"],
+        accTypeDict.get("Bond")["Name"],
+        accTypeDict.get("Insurance")["Name"],
     )
     penalty_amount_current_epoch = int(bond_penalty_entry_current_epoch["entries"][0]["amount"])
 
