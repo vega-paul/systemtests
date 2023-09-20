@@ -139,15 +139,16 @@ def setup_referral_set():
     referer_min_stake = 10000000000000000000
     governMod.param_change(context, keyChange="referralProgram.minStakedVegaTokens", valChange=referer_min_stake)
 
+    referrer = team_name = f"referrer_{utils.stringRand(10)}"
     # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
-    stake_holder_profiles = [("referrer", 1, referer_min_stake)]
+    stake_holder_profiles = [(referrer, 1, referer_min_stake)]
 
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context["referrer"] = [x[0] for x in context["referrer"]]
+    context[referrer] = [x[0] for x in context[referrer]]
 
     # New referrer and referee
     # Should be able to create a referral code and the referee should be able to apply the created referral code
-    referral_set = teamsMod.ReferralSet(referer=context["referrer"][0])
+    referral_set = teamsMod.ReferralSet(referer=context[referrer][0])
     return referral_set
 
 
