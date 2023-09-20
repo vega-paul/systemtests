@@ -335,4 +335,5 @@
 - [2704](https://github.com/vegaprotocol/system-tests/pull/2704) - Add test for perpetual markets - `0053-PERP-023`
 - [279](https://github.com/vegaprotocol/OctoberACs/issues/279) - add test for `0044-LIME-083 0044-LIME-084 0044-LIME-085 0044-LIME-086`
 - [2674](https://github.com/vegaprotocol/system-tests/pull/2674) - add test for `0044-LIME-090`
+- [2739](https://github.com/vegaprotocol/system-tests/pull/2739) - add test for `0083-RFPR-025`
 
