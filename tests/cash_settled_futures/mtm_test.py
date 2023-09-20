@@ -6,6 +6,7 @@ import pytest
 from google.protobuf.json_format import MessageToJson
 
 from modules.govMod import governMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
@@ -178,7 +179,9 @@ def test_mtm_behavior(context, proposer):
         key_name=settle_key_name,
     )
 
-    market = governMod.market(context, create_new=True, continuous=False, data_sources=data_sources)
+    m = governMod.Market(context, proposer, data_sources=data_sources)
+    m.propose(proposer)
+    market = m.id
     marketsTrading.market_check(marketId=market, reqd_state="TRADING_MODE_OPENING_AUCTION")
     mdata0 = marketsTrading.get_market_data(market)
 

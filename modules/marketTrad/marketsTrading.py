@@ -1812,7 +1812,7 @@ def check_price_mon_bounds_state(market_id, has_bounds=False, timeout=10):
     raise AssertionError(f"Expecting priceMonitoringBounds {has_bounds} for {market_id} {md=}")
 
 
-def check_market_response_elements(market_data=None):
+def check_market_response_elements(market_data=None, els=True):
     """
     Assert all the data elements for market returned by the API
     """
@@ -1840,9 +1840,10 @@ def check_market_response_elements(market_data=None):
     assert "targetStake" in market_data
     assert "suppliedStake" in market_data
     assert "liquidityProviderFeeShare" in market_data
-    assert "party" in market_data["liquidityProviderFeeShare"][0]
-    assert "equityLikeShare" in market_data["liquidityProviderFeeShare"][0]
-    assert "averageEntryValuation" in market_data["liquidityProviderFeeShare"][0]
+    if els:
+        assert "party" in market_data["liquidityProviderFeeShare"][0]
+        assert "equityLikeShare" in market_data["liquidityProviderFeeShare"][0]
+        assert "averageEntryValuation" in market_data["liquidityProviderFeeShare"][0]
     assert "priceMonitoringBounds" in market_data
 
 
