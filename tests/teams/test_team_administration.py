@@ -157,13 +157,11 @@ def test_reject_referral_code_for_party_referrer(context):
     referral_set.create_referral_code()
     # referral_set.expected_error_message = "get error message"
     referrer_partyId = context["pubkeys"][referral_set.referer]
-    referee_partyId = context["pubkeys"][referral_set.referee]
-    logging.info(f"Referrer party id f{referrer_partyId=}")
-    logging.info(f"Referrer party id f{referee_partyId=}")
-    # test should fail
-    referral_set.apply_referral_code()
-    tx_result = utils.get_transaction_result_by_hash(referral_set.wallet_response["txHash"].lower())
-    tx_failed = utils.find_failed_transaction_by_hash(referral_set.wallet_response["txHash"].lower())
 
-    # expecting failed txhash
-    assert tx_failed, f"did not find a failed tx {tx_failed=}, did it pass? {tx_result=}"
+    referral_set.expected_error_message = (
+        'could not apply the referral code: party \\"%s\\" is already a referrer' % referrer_partyId
+    )
+    referral_set.apply_referral_code()
+
+    tx_failed = utils.find_failed_transaction_by_hash(referral_set.wallet_response["txHash"].lower())
+    assert referral_set.expected_error_message in tx_failed
