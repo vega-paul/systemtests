@@ -494,8 +494,8 @@ def test_gov_suspend_market_with_shared_eth_oracles(proposer):
     be ACTIVE as Market2 is still using them. (0028-GOVE-152)
     """
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec(eth_call_trigger_every=5)
-    data_sources.ethereum_settle_spec(filter_value="100")
+    data_sources.ethereum_term_spec(eth_call_trigger_every=5, eth_block_trigger_time_increment=1)
+    data_sources.ethereum_settle_spec(filter_value="100", eth_block_trigger_time_increment=1)
 
     _market1 = governMod.Market(settings.context, proposer, data_sources=data_sources)
     _market1.propose(proposer)
