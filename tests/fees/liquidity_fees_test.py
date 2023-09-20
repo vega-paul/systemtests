@@ -148,9 +148,7 @@ def test_distribution_time_step_affects_liq_feetest_distribution_time_step_affec
     )
     balance_lp1 = accountsMod.get_balances(traders=[lp1])[0]
     utils.reset_epoch(context, "60s")
-    governMod.param_change(
-        context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="30s"
-    )
+    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="30s")
     timestep_len = 30
     timestep_start = time.time()
     # wait about half the step time and add some liquidity

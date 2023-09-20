@@ -293,7 +293,7 @@ class LiquidityProvider:
         # do we have an existing LP(s) for this market
         market_lps = self.get_lps_by_market(expected_count=None, live=False)
 
-        if market_lps is None:
+        if len(market_lps) == 0:
             logging.info(f"No LP exists for market - no provider to top-up")
             return
 
