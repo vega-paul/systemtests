@@ -209,7 +209,7 @@ def test_restored_pending_market_can_leave_pending(
     # Now restart
     network.Network.restart_network_from_checkpoint()
     # submit default liquidity and pricing orders to move market to continuous
-    LiquidityProvider(market_id=market.id, sla_provider=market.liquidity_provider.sla_provider).submit_sla()
+    market.liquidity_provider.submit_sla()
     # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
     order_profile_dict = [
         {
@@ -1226,12 +1226,12 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
     )
 
     pre_cp_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
-    pre_cp_market_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
+    pre_cp_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
     prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
 
     network.Network.restart_network_from_checkpoint()
 
-    expected_general_balances = [a + b for a, b in zip(pre_cp_general_balances, pre_cp_market_balances)]
+    expected_general_balances = [a + b for a, b in zip(pre_cp_general_balances, pre_cp_margin_balances)]
     accountsMod.check_account_balances(traders[:4], expected_general_balances, wait=10, asset=asset)
     with pytest.raises(AssertionError, match="Failed to retrieve markets"):
         marketsTrading.get_market(marketId=market.id)

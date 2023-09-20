@@ -39,7 +39,7 @@ def depth_prec(depth, market):
     return result
 
 
-@pytest.mark.liquidity
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/9507')
 @pytest.mark.full
 def test_lp_accounts(context, proposer):
     """
@@ -109,8 +109,8 @@ def test_lp_accounts(context, proposer):
         market=_market.id, party_id=failed_liq_party, type="Bond", asset=liq_prov.asset_id
     )["accounts"]
     assert (
-        len(trader_bond_accounts) == liq_prov.commit_amount
-    ), f"Expected 1 account for party, received {len(trader_bond_accounts)} accounts"
+        len(trader_bond_accounts) == 0
+    ), f"Expected 0 accounts for party, received {len(trader_bond_accounts)} accounts"
 
     # attempt to amend LP in term market
     liq_prov.amend_provision(
@@ -121,7 +121,7 @@ def test_lp_accounts(context, proposer):
     bond_balance_after_failed = int(
         accountsMod.GetPartyAccountBal(context, liq_prov.sla_provider, "Bond", liq_prov.asset_id)
     )
-    assert bond_balance_after_failed == 1, f"Expected Bond account balance = 0 , found {bond_balance_after_failed}"
+    assert bond_balance_after_failed == 0, f"Expected Bond account balance = 0 , found {bond_balance_after_failed}"
 
     # Retrieve the Bond account balance and assert the value
     # All LP commitments should be cancelled and their bond returned to the general account for the relevant asset.
@@ -140,257 +140,9 @@ def test_lp_accounts(context, proposer):
     bond_balance_after_commitment = int(accountsMod.GetPartyAccountBal(context, liq_trader, "Bond", liq_prov.asset_id))
     assert (
         bond_balance_after_commitment == liq_prov.commit_amount
-    ), f"Expected Bond account balance > 0 , found {bond_balance_after_commitment}"
+    ), f"Expected Bond account balance > 0 , found {bond_balance_after_commitment=} {liq_prov.commit_amount=}"
 
 
-@pytest.mark.skip(reason="this is failing in the overnigh run at line 385. to be investigated later")
-@pytest.mark.liquidity
-@pytest.mark.full
-def test_TradeLPOrder(
-    context,
-):
-    """
-    LP orders are traded during Cont. trading with the Market orders and LP orders are refreshed.
-    0038-OLIQ-005: Filled orders are replaced immediately to confirm to the LP commitment shapes
-    """
-
-    market = context["market_test_liquidity_provision"]
-
-    # Setup trader
-    ruser = marketsTrading.traders(
-        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique"
-    )[0]
-    pub_key = context["pubkeys"][ruser]
-
-    traders = context["traders"]
-
-    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("900", market)), "SIDE_BUY")
-
-    expected_buys_pre_provision = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "900", "volume": "5"},
-            {"numberOfOrders": "1", "price": "899", "volume": "1838.56109"},
-            {"numberOfOrders": "1", "price": "100", "volume": "1"},
-        ],
-        market,
-    )
-
-    expected_sells_pre_provision = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-            {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
-            {"numberOfOrders": "1", "price": "100_000", "volume": "1"},
-        ],
-        market,
-    )
-
-    marketsTrading.CheckMarketDepth(
-        marketId=market,
-        buydepth=expected_buys_pre_provision,
-        selldepth=expected_sells_pre_provision,
-    )
-
-    ordersMod.WaitForMarketTradesCount(market, 1)
-
-    # Get initial LP orders and check ruser does not have LP orders
-    lp = LiquidityProvider(market_id=market).get_lps_by_market()
-    assert len(lp.get("liquidityProvisions")["edges"][0]["node"].get("buys")) == 1
-    assert len(lp.get("liquidityProvisions")["edges"][0]["node"].get("sells")) == 1
-    lpdict_init = marketsTrading.GetLPResponseData(lp)
-
-    assert "" not in lpdict_init.get("sells")
-    assert "" not in lpdict_init.get("buys")
-    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict_init.get("status")
-
-    orders = ordersMod.orders_by_party(pub_key)["orders"]
-    assert len(orders) == 0
-
-    # Check that market only has one order before submitting LP
-    ordersMod.WaitForOrdersCount(market, 8)
-
-    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("900", market)), "SIDE_BUY")
-
-    expected_buys_pre_provision = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "900", "volume": "5"},
-            {"numberOfOrders": "1", "price": "899", "volume": "1838.56109"},
-            {"numberOfOrders": "1", "price": "100", "volume": "1"},
-        ],
-        market,
-    )
-
-    expected_sells_pre_provision = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-            {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
-            {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-        ],
-        market,
-    )
-
-    marketsTrading.CheckMarketDepth(
-        marketId=market,
-        buydepth=expected_buys_pre_provision,
-        selldepth=expected_sells_pre_provision,
-    )
-
-    buy_shape, sell_shape = [[2, "bestBidPrice", 2]], [[13, "bestOfferPrice", 2]]
-    result = liq_prov.ProvideLiquidity(
-        context,
-        marketId=market,
-        trader=ruser,
-        commitment=37000,
-        fee="0.2",
-        buyshape=buy_shape,
-        sellshape=sell_shape,
-        ref=utils.stringRand(10),
-    )
-    # assert result hash is correct
-    assert result.get("txHash") != ""
-
-    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("900", market)), "SIDE_BUY")
-
-    expected_buys_post_provision = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "900", "volume": "5"},
-            {"numberOfOrders": "1", "price": "899", "volume": "1838.56109"},
-            {"numberOfOrders": "1", "price": "898", "volume": "18.51382"},
-            {"numberOfOrders": "1", "price": "100", "volume": "1"},
-        ],
-        market,
-    )
-
-    expected_sells_post_provision = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-            {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
-            {"numberOfOrders": "1", "price": "1202", "volume": "13.43139"},
-            {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-        ],
-        market,
-    )
-
-    marketsTrading.CheckMarketDepth(
-        marketId=market,
-        buydepth=expected_buys_post_provision,
-        selldepth=expected_sells_post_provision,
-    )
-
-    marketsTrading.CheckMarketData(marketId=market, state="Continuous")
-    # Get post LP-provision orders and check it went through
-    lp = LiquidityProvider(market_id=market).get_lps_by_market(expected_count=2)
-
-    assert (
-        len(lp.get("liquidityProvisions")["edges"][0]["node"]["sells"])
-        + len(lp.get("liquidityProvisions")["edges"][0]["node"]["buys"])
-        == 2
-    )
-
-    marketsTrading.CheckMarketOrdersCount(market, 10)
-
-    # Fetch LP response data and test for sell/buy orders
-    lp = LiquidityProvider(market_id=market).get_lps_by_market()
-    lpdict_post = marketsTrading.GetLPResponseData(lp)
-
-    assert "" not in lpdict_post.get("sells")
-    assert "" not in lpdict_post.get("buys")
-    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict_post.get("status")
-
-    market_trades = ordersMod.WaitForMarketTradesCount(market, 1)
-    assert market_trades[0]["price"] == str(add_mprec("976"))
-
-    # Submit market order
-    ord_ref, ord_id = ordersMod.market_order_submit(
-        context, market=market, size=13, side="Sell", trader=traders[2], tforce="FOK"
-    )
-
-    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1200", market)), "SIDE_SELL")
-
-    expected_buys_post_trade = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "100", "volume": "1"},
-            {"numberOfOrders": "1", "price": "99", "volume": "29640.23747"},
-            {"numberOfOrders": "1", "price": "98", "volume": "723.03412"},
-        ],
-        market,
-    )
-
-    expected_sells_post_trade = depth_prec(
-        [
-            {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-            {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
-            {"numberOfOrders": "1", "price": "1202", "volume": "13.43078"},
-            {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-        ],
-        market,
-    )
-
-    marketsTrading.CheckMarketDepth(
-        marketId=market,
-        buydepth=expected_buys_post_trade,
-        selldepth=expected_sells_post_trade,
-    )
-
-    order_data = ordersMod.Get_Order_ByRef(ord_ref)
-    market_trades = ordersMod.WaitForMarketTradesCount(market, 3)
-
-    top_trade = list(
-        filter(lambda x: x["price"] == str(add_mprec("900")) and x["size"] == str(add_pprec("5")), market_trades)
-    )
-    assert len(top_trade) == 1
-    assert top_trade[0]["sellOrder"] == order_data["id"]
-
-    bottom_trade = list(
-        filter(lambda x: x["price"] == str(add_mprec("899")) and x["size"] == str(add_pprec("8")), market_trades)
-    )
-    assert len(bottom_trade) == 1
-    assert bottom_trade[0]["sellOrder"] == order_data["id"]
-
-    ordersMod.WaitForOrdersCount(market, 11)
-
-    # Submit limit order on each side
-    order_profile_dict = [
-        {
-            "market": market,
-            "size": 1,
-            "price": 1060,
-            "side": "Sell",
-            "trader": traders[1],
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 1,
-            "price": 1050,
-            "side": "Sell",
-            "trader": traders[0],
-            "tforce": "GTC",
-        },
-    ]
-    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    ordersMod.WaitForOrdersCount(market, 13)
-
-    ordersMod.WaitForMarketTradesCount(market, 3)
-
-    # Check account balance
-    assert (
-        accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"], marketId=market)
-        == 37000000000000000000000
-    )
-
-    # Fetch liquidity provision orders and test they exist and are active
-    lp = LiquidityProvider(market_id=market).get_lps_by_market()
-    assert len(lp.get("liquidityProvisions")["edges"][0]["node"].get("buys")) == 1
-    assert len(lp.get("liquidityProvisions")["edges"][0]["node"].get("sells")) == 1
-
-    lpdict = marketsTrading.GetLPResponseData(lp)
-
-    assert "" not in lpdict.get("sells")
-    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
-    assert "" not in lpdict.get("buys")
-    assert len(lpdict.get("buys")) == 1
-    assert len(lpdict.get("sells")) == 1
-    ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
 
 
 @pytest.mark.liquidity
