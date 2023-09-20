@@ -785,17 +785,21 @@ def test_GFACancelledExitAuction(
         ("GTT", 300),
     ],
 )
-def test_self_trade_uncrosses_auction(context, tif, timeout, market, traders, marketId):
+def test_self_trade_uncrosses_auction(context, tif, timeout, traders, proposer):
     """
     It is possible to self trade to uncross an auction. (0068-MATC-038)
     """
     tr1, tr2 = traders[-2:]
-    ordersMod.reset_market(context, market=marketId, state_reqd="TRADING_MODE_MONITORING_AUCTION")
+
+    market = governMod.Market(context, proposer)
+    market.propose(proposer)
+
+    marketsTrading.market_check(market.id, "TRADING_MODE_OPENING_AUCTION")
 
     # these two will self trade for trader tr1 and uncross the market
     ref1, id1 = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=market.id,
         size=10,
         price=1050,
         side="Buy",
@@ -806,7 +810,7 @@ def test_self_trade_uncrosses_auction(context, tif, timeout, market, traders, ma
 
     ref2, id2 = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=market.id,
         size=10,
         price=950,
         side="Sell",
@@ -815,18 +819,10 @@ def test_self_trade_uncrosses_auction(context, tif, timeout, market, traders, ma
         expireInSecs=timeout,
     )
 
-    order_profile_dict = [
-        # these will stay on the order book so the market doesn't go into auction again
-        {"market": marketId, "size": 10, "price": 111, "side": "Buy", "trader": tr1, "tforce": "GTC"},
-        {"market": marketId, "size": 10, "price": 100_111, "side": "Sell", "trader": tr2, "tforce": "GTC"},
-        {"market": marketId, "size": 5, "price": 911, "side": "Buy", "trader": tr1, "tforce": "GTC"},
-        {"market": marketId, "size": 5, "price": 1211, "side": "Sell", "trader": tr2, "tforce": "GTC"},
-    ]
-    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # market should uncross and go continuous at this point
     ordersMod.wait_for_order_status(order_ref=ref1, status="STATUS_FILLED")
     ordersMod.wait_for_order_status(order_ref=ref2, status="STATUS_FILLED")
-    marketsTrading.market_check(marketId)
+    marketsTrading.market_check(market.id)
 
 
 @pytest.mark.pegged

@@ -1,5 +1,6 @@
 import inspect
 import sys
+from google.protobuf.json_format import MessageToDict
 
 
 # Thead pool processes will also need to rewrite their assertions. Main process won't need to do it twice. Thead pool
@@ -1226,6 +1227,75 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
         logging.info(f"param_key param set empty - nothing to reset")
 
 
+def get_bond_penalty_ledger_entry_from_events(market_id, lp_trader, current_epoch_no):
+    """
+    Bond penalty tx for the current epoch is emitted after the end block of the current epoch
+    but before start block of next epoch
+    """
+    # get start block of current epoch
+    start_block_for_epoch = networkMod.getEpochData(id=current_epoch_no).epoch.timestamps.first_block
+    # roll to next epoch so that bond penalty event is emitted
+    pause_until_new_epoch()
+
+    search_list = [
+        market_id,
+        txferTypeDict["SLABondPenalty"]["Name"],
+        settings.get_context()["pubkeys"][lp_trader],
+        accTypeDict["Bond"]["Name"],
+        accTypeDict["Insurance"]["Name"],
+    ]
+    # get all bond penalty events in ledger
+    bond_penalty_ledger = scan_events(
+        busEventTypeDict.get("Txfer")["Name"],
+        search_list=search_list,
+        tmout=time.time() + 5,
+    )
+
+    filter_ledger_by_epoch = []
+    for entry in bond_penalty_ledger:
+        entry_block = int(json.loads(entry)["id"].split("-")[0])
+        # only interested in the event for current epoch
+        if entry_block > start_block_for_epoch:
+            filter_ledger_by_epoch.append(entry)
+
+    return get_entry_from_ledger_event(
+        filter_ledger_by_epoch,
+        market_id,
+        lp_trader,
+        txferTypeDict.get("SLABondPenalty")["Name"],
+        accTypeDict.get("Bond")["Name"],
+        accTypeDict.get("Insurance")["Name"],
+    )
+
+
+def get_entry_from_ledger_event(events, market, trader, transfer_type, from_account_type, to_account_type):
+    """
+    From a single ledger event, retrieve a specific entry, using all the criteria above
+    """
+    found_entry = []
+
+    for event in events:
+        json_event = json.loads(event)
+        for entries in json_event["ledgerMovements"]["ledgerMovements"]:
+            entries_from_account_type = entries["entries"][0]["fromAccount"]["type"]
+            entries_from_market = entries["entries"][0]["fromAccount"]["marketId"]
+            entries_from_owner = entries["entries"][0]["fromAccount"]["owner"]
+            entries_to_account_type = entries["entries"][0]["toAccount"]["type"]
+            entries_type = entries["entries"][0]["type"]
+            if (
+                entries_from_account_type == from_account_type
+                and entries_to_account_type == to_account_type
+                and entries_from_market == market
+                and entries_type == transfer_type
+                and entries_from_owner == settings.get_context()["pubkeys"][trader]
+            ):
+                found_entry.append(entries)
+
+    # should never have a duplicate entry
+    assert len(found_entry) == 1, f"Found duplicate entries in ledger envent {found_entry=}"
+    return found_entry[0]
+
+
 def formatNumber(num):
     if num % 1 == 0:
         return int(num)
@@ -1926,7 +1996,7 @@ class BatchNPProposals:
         self.param_set = []
         self.context = settings.context
 
-    def add_param(self, key, value, state, proposal_exception_expected=False):
+    def add_param(self, key, value, state="Enacted", proposal_exception_expected=False):
         self.param_set.append(
             {
                 "keyChange": key,
