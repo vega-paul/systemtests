@@ -372,17 +372,20 @@ def test_ethereum_oracles_enabled_setting_on_off(proposer, asset):
 @pytest.mark.full
 @pytest.mark.future
 @pytest.mark.ethereum_oracles
-def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(proposer, asset):
+def test_ethereum_oracle_multiple_chain_event_for_multiple_data_sources(proposer, asset):
     """
     Create a market to use an ethereum oracle for termination configured such that - it expects a boolean value True for termination and the contract supplying
     the termination value is polled every 5 seconds. Set the contract to return False for termination. The market is not terminated. The data source is still ACTIVE
     and no BUS_EVENT_TYPE_ORACLE_DATA events for that ethereum oracle spec are emitted. Then set the contract to return True for termination. The market is terminated
     and an event for BUS_EVENT_TYPE_ORACLE_DATA for the ethereum oracle data spec is received and the ethereum oracle is set to DEACTIVATED. (0082-ETHD-022)
 
-    Only one oracle data event is emitted for data that matches multiple data sources - Create 2 markets with ethereum oracle settlement specs that use the same settlement key such that
+    One oracle data event is emitted for data that matches each data source - Create 2 markets with ethereum oracle settlement specs that use the same settlement key such that
     - the first settlement spec expects settlement data to be greater than 100 and the second expects greater than 200. Now send it a settlement data of 300.
-    One single event BUS_EVENT_TYPE_ORACLE_DATA for the settlement data is emitted with both matching ethereum oracle data sources listed within the event.
+    One single event BUS_EVENT_TYPE_ORACLE_DATA for the settlement data is emitted for each matching ethereum oracle data sources
+    i.e. in this case, two oracle data events will be emitted - one for each settlement data source.
     Both markets are settled and both the data sources are DEACTIVATED. (0082-ETHD-023)
+
+    This test might need changes when this feature is implemented - https://github.com/vegaprotocol/vega/issues/9508
     """
 
     data_sources = oracleMod.DataSource()
@@ -468,25 +471,26 @@ def test_ethereum_oracle_single_chain_event_for_multiple_matching_data_sources(p
     marketsTrading.wait_for_oracle_spec_deactivation(_market1.id, including_settlement=True)
     marketsTrading.wait_for_oracle_spec_deactivation(_market2.id, including_settlement=True)
 
-    # Also ensure that only one oracle data event is sent that contains both settlement data sources
-    search_list = [data_sources.settle_key_name, settlement_ds_1["id"], settlement_ds_2["id"]]
+    # Also ensure that one oracle data event is sent for each settlement data sources
+    search_list = [settlement_ds_1["id"]]
     oracle_data_event_1 = oracleMod.assert_oracle_data_events(
         market_id=_market1.id,
         search_list=search_list,
         data_source_spec_id=settlement_ds_1["id"],
         count=1,
-        matched_spec_id_count=2,
+        matched_spec_id_count=1,
     )
 
+    search_list = [settlement_ds_2["id"]]
     oracle_data_event_2 = oracleMod.assert_oracle_data_events(
         market_id=_market1.id,
         search_list=search_list,
         data_source_spec_id=settlement_ds_2["id"],
         count=1,
-        matched_spec_id_count=2,
+        matched_spec_id_count=1,
     )
 
-    assert oracle_data_event_1 == oracle_data_event_2
+    assert oracle_data_event_1 != oracle_data_event_2
 
 
 @pytest.mark.full
