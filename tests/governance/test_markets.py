@@ -1018,7 +1018,7 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     """
     # Make a parent which will still be "proposed" when the new market leaves opening auction
     parent = Market(context, proposer=proposer, closeTimeOffset=22, enactTimeOffset=23)
-    parent.propose(proposer, state="Open")
+    parent.propose(proposer, state="Open")  # no LP orders will be submitted
 
     # Propose a child and attempt to enact it
     child1 = Market(
@@ -1054,12 +1054,12 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     )
     marketsTrading.wait_for_market_state(market_id=parent.id, expected_state="STATE_PENDING")
 
-    liq_prov = LiquidityProvider(market_id=child2.id)
-    liq_prov.submit_sla()
+    LiquidityProvider(market_id=child2.id).submit_sla()
 
     marketsTrading.wait_for_market_state(market_id=child2.id, expected_state="STATE_PENDING")
-    ordersMod.reset_market(context, market=parent.id)
+    LiquidityProvider(market_id=parent.id).submit_sla()
 
+    ordersMod.reset_market(context, market=parent.id)
     ordersMod.reset_market(context, market=child2.id)
 
 
