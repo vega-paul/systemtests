@@ -1017,7 +1017,7 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     0081-SUCM-008 - Successor markets cannot be enacted if the parent market is still in the "proposed" state. There is no virtual stake to copy over and no insurance pool balance to transfer
     """
     # Make a parent which will still be "proposed" when the new market leaves opening auction
-    parent = Market(context, proposer=proposer, closeTimeOffset=32, enactTimeOffset=33)
+    parent = Market(context, proposer=proposer, closeTimeOffset=22, enactTimeOffset=23)
     parent.propose(proposer, state="Open")
 
     # Propose a child and attempt to enact it
