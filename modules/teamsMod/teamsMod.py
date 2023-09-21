@@ -108,6 +108,25 @@ class ReferralSet:
         self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referee, request)
         walletsMod.verify_wallet_response(wallet_response=self.wallet_response, error_msg=self.expected_error_message)
 
+    def check_referee_by_referrer(self, expected_referees_partyId: list, count=1):
+        all_referee_by_referrer = self.get_referees_by_referrer()
+        assert len(all_referee_by_referrer["edges"]) == count, f"expected {count} referee, {all_referee_by_referrer=}"
+
+        actual_referees = []
+        for referee in all_referee_by_referrer["edges"]:
+            assert (
+                self.referral_set_id == referee["node"]["referralSetId"]
+            ), f"referee not added to the correct referer set id {all_referee_by_referrer=}"
+            actual_referees.append(referee["node"]["referee"])
+
+        actual_referees.sort()
+        expected_referees_partyId.sort()
+        assert (
+            expected_referees_partyId == actual_referees
+        ), f"referees do not match expected - {expected_referees_partyId} actual - {actual_referees}"
+
+        return all_referee_by_referrer
+
     def get_referees_by_referrer(self):
         partyId = settings.context["pubkeys"][self.referer]
         request = trd_v2.ListReferralSetRefereesRequest(referrer=partyId)
@@ -126,6 +145,14 @@ class ReferralSet:
     def get_referral_set_by_referrer(self):
         partyId = settings.context["pubkeys"][self.referer]
         request = trd_v2.ListReferralSetsRequest(referrer=partyId)
+        return self._list_referral_set(request)
+
+    def get_referral_set_by_referee(self):
+        partyId = settings.context["pubkeys"][self.referee]
+        request = trd_v2.ListReferralSetsRequest(referee=partyId)
+        return self._list_referral_set(request)
+
+    def _list_referral_set(self, request):
         try:
             response = apiMod.get_api().grpc_stub_trd_data_v2.ListReferralSets(request)
         except grpc.RpcError as e:
