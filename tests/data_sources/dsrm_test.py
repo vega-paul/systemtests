@@ -235,7 +235,10 @@ def test_oracle_messages_signed_with_wrong_key_are_rejected(context, proposer, t
     data_sources.send_message(
         pubkey=utils.trader_lookup(traders[1]),
         message={data_sources.term_key_name: "True"},
-        error="no one listens to the public keys that signed this oracle data",
+        error=[
+            "no one listens to the public keys that signed this oracle data",
+            "the network could not process the transaction: there are no subscribes to the oracle data",
+        ],
     )
     # make sure market is still active
     wait_for_market_state(_market.id, "STATE_ACTIVE")
