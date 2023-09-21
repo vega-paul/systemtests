@@ -145,7 +145,7 @@ def test_reject_referral_code_for_party_referrer(context):
         keyChange="referralProgram.minStakedVegaTokens",
         valChange=referer_min_stake,
     )
-    referrer = f"referrer_"+utils.stringRand(10)
+    referrer = f"referrer_" + utils.stringRand(10)
     # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
     stake_holder_profiles = [(referrer, 1, referer_min_stake)]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
