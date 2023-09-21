@@ -165,6 +165,7 @@ class JSONHandlingProtobufGenerator(protofuzz.ProtobufGenerator):
 
 
 @pytest.mark.fuzz
+@pytest.mark.full
 @pytest.mark.parametrize("command, command_type, num_combos", COMMAND_AND_TYPES)
 def test_fuzz_command(context, command, command_type, num_combos, market, traders):
     """ """
