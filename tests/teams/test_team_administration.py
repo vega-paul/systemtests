@@ -366,7 +366,7 @@ def test_referee_in_referral_set_apply_referral_code(
     referral_set2.apply_referral_code()
     failed_tx = utils.find_failed_transaction_by_hash(referral_set1.wallet_response["txHash"])
     logging.info(f"Failed tx is - {failed_tx}")
-    # assert len(failed_tx) > 0
+    assert len(failed_tx) > 0
 
     referral_set2_details = referral_set2.get_referral_set_by_referee()
     assert (
