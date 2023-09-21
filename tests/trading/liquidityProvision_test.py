@@ -236,4 +236,3 @@ def test_open_auction_liquidity_provider_decrease_commitment(test_auction_market
     # excess funds from bond account are transferred to general account
     # given that the general account has retained its balance after epoch we can assume no fees have been taken
     accountsMod.wait_for_balances_to_equal([lp_trader], [(lp_general_acct_balance[0] + delta)], "General", asset_id)
-

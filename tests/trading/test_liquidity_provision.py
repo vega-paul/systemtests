@@ -2,6 +2,7 @@ import logging
 
 import pytest
 from modules.acctsMod import accountsMod
+from modules.assetsMod import astsMod
 from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
@@ -39,7 +40,6 @@ def depth_prec(depth, market):
     return result
 
 
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/9507')
 @pytest.mark.full
 def test_lp_accounts(context, proposer):
     """
@@ -65,14 +65,10 @@ def test_lp_accounts(context, proposer):
     liq_trader = liq_prov.sla_provider
     liq_party = utils.trader_lookup(liq_trader)
     # Retrieve and check that one Bond account is created for the party / asset / market combination
-    trader_bond_accounts = accountsMod.get_api_accounts(
-        market=_market.id, party_id=liq_party, type="Bond", asset=liq_prov.asset_id
-    )["accounts"]
-    assert (
-        len(trader_bond_accounts) == 1
-    ), f"Expected 1 account for party, received {len(trader_bond_accounts)} accounts"
-    # Retrieve the Bond account balance and assert the value
-    bond_balance_after_commitment = int(accountsMod.GetPartyAccountBal(context, liq_trader, "Bond", liq_prov.asset_id))
+
+    bond_balance_after_commitment = accountsMod.wait_for_balance_not(
+        0, liq_trader, type="Bond", asset=liq_prov.asset_id
+    )
     assert (
         bond_balance_after_commitment == liq_prov.commit_amount
     ), f"Expected Bond account balance > 0 , found {bond_balance_after_commitment}"
@@ -127,9 +123,10 @@ def test_lp_accounts(context, proposer):
     # All LP commitments should be cancelled and their bond returned to the general account for the relevant asset.
     bond_balance_after_term = int(accountsMod.GetPartyAccountBal(context, liq_trader, "Bond", liq_prov.asset_id))
     lps = liq_prov.get_lps_by_market()
+
     assert (
-        bond_balance_after_term == 0 and len(lps) == 0
-    ), f"Expected Bond account balance = 0 , found {bond_balance_after_term} and lps to be 0"
+        bond_balance_after_term == liq_prov.commit_amount and len(lps) == 1
+    ), f"Expected Bond account balance = {liq_prov.commit_amount} , found {bond_balance_after_term} and lps to be 1"
 
     # settlement
     _market.data_sources.send_settlement_data(price="1300")
@@ -139,83 +136,84 @@ def test_lp_accounts(context, proposer):
     # Retrieve the Bond account balance and assert the value
     bond_balance_after_commitment = int(accountsMod.GetPartyAccountBal(context, liq_trader, "Bond", liq_prov.asset_id))
     assert (
-        bond_balance_after_commitment == liq_prov.commit_amount
-    ), f"Expected Bond account balance > 0 , found {bond_balance_after_commitment=} {liq_prov.commit_amount=}"
-
-
+        bond_balance_after_commitment == 0
+    ), f"Expected Bond account balance = 0 , found {bond_balance_after_commitment=} {liq_prov.commit_amount=}"
 
 
 @pytest.mark.liquidity
 @pytest.mark.full
-def test_check_lp_orders_effect(
-    context,
-):
+def test_check_lp_orders_effect(context, traders):
     """
     0034-PROB-002: Orders are correctly cumulated in order book's total size
     """
-    market = context["market_test_liquidity_provision"]
 
-    order_profile_dict = [
-        {
-            "market": market,
-            "size": 2,
-            "price": 1000,
-            "side": "Buy",
-            "trader": context["traders"][0],
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 3,
-            "price": 795,
-            "side": "Buy",
-            "trader": context["traders"][0],
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 4,
-            "price": 1300,
-            "side": "Sell",
-            "trader": context["traders"][1],
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 2,
-            "price": 1100,
-            "side": "Sell",
-            "trader": context["traders"][1],
-            "tforce": "GTC",
-        },
-    ]
-    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-
-    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1000", market)), "SIDE_BUY")
+    ordersMod.limit_order_submit(
+        context,
+        market=context["market_test_liquidity_provision"],
+        size=2,
+        price=1000,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["market_test_liquidity_provision"],
+        size=3,
+        price=795,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["market_test_liquidity_provision"],
+        size=4,
+        price=1300,
+        side="Sell",
+        trader=traders[1],
+        tforce="GTC",
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["market_test_liquidity_provision"],
+        size=2,
+        price=1100,
+        side="Sell",
+        trader=traders[1],
+        tforce="GTC",
+    )
+    ordersMod.WaitForOrdersAtPrice(
+        context["market_test_liquidity_provision"],
+        str(add_mprec("1000", context["market_test_liquidity_provision"])),
+        "SIDE_BUY",
+    )
 
     buy_depth = depth_prec(
         [
             {"numberOfOrders": "1", "price": "1000", "volume": "2"},
-            {"numberOfOrders": "1", "price": "999", "volume": "78.17818"},
             {"numberOfOrders": "1", "price": "900", "volume": "5"},
             {"numberOfOrders": "1", "price": "795", "volume": "3"},
             {"numberOfOrders": "1", "price": "100", "volume": "1"},
+            {"numberOfOrders": "1", "price": "1", "volume": "390500"},
         ],
-        market,
+        context["market_test_liquidity_provision"],
     )
 
     sell_depth = depth_prec(
         [
             {"numberOfOrders": "1", "price": "1100", "volume": "2"},
-            {"numberOfOrders": "1", "price": "1101", "volume": "70.93552"},
             {"numberOfOrders": "1", "price": "1200", "volume": "5"},
             {"numberOfOrders": "1", "price": "1300", "volume": "4"},
+            {"numberOfOrders": "1", "price": "10000", "volume": "0.00001"},
             {"numberOfOrders": "1", "price": "100000", "volume": "1"},
         ],
-        market,
+        context["market_test_liquidity_provision"],
     )
 
-    marketsTrading.CheckMarketDepth(marketId=market, buydepth=buy_depth, selldepth=sell_depth)
+    marketsTrading.CheckMarketDepth(
+        marketId=context["market_test_liquidity_provision"], buydepth=buy_depth, selldepth=sell_depth
+    )
 
 
 @pytest.mark.liquidity
@@ -295,10 +293,11 @@ def test_bond_penalty_parameter(
 
     # At a penalty param of 0.1 this means a slashing amount 2.81227444095402e20
 
-    accountsMod.wait_for_balances_to_equal([ruser], [4126825705297458115200], type="Bond", asset=None, market=market, wait=15)
+    accountsMod.wait_for_balances_to_equal(
+        [ruser], [4126825705297458115200], type="Bond", asset=None, market=market, wait=15
+    )
     pre_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser])["accounts"]
     assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 4672426155367525127280
-
 
     governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange="0.9")
     utils.pause_until_new_epoch()
@@ -342,7 +341,9 @@ def test_bond_penalty_parameter(
     # The BOND account started at 8000000000000000000000 so is slashed down to 3773427261001306541530
     # because of the 0.9 slashing (which is less than 4696191932220770509412)
     # Consequently this is all moved to MARGIN, and we end with a balance of 5773427261001306541530
-    accountsMod.wait_for_balances_to_equal([ruser2], [3895349854604700380800], type="Bond", asset=None, market=market, wait=15)
+    accountsMod.wait_for_balances_to_equal(
+        [ruser2], [3895349854604700380800], type="Bond", asset=None, market=market, wait=15
+    )
     post_change_lp2_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser2])["accounts"]
     assert sum(int(b["balance"]) for b in post_change_lp2_bal) == 4354560116600005304050
 

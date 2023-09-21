@@ -66,6 +66,7 @@ class LiquidityProvider:
         else:
             self.raw_commit_amount = commit_amount
             self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.raw_commit_amount)
+            self.already_scaled = True
 
         # Keep assert commented until we migrate existing tests to use new SLA
 
@@ -361,6 +362,7 @@ class LiquidityProvider:
 
         if not self.already_scaled:
             self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.commit_amount)
+            self.already_scaled = True
 
         request_template = cmd.LiquidityProvisionAmendment()
         request = self._build_request(request_template)
@@ -375,7 +377,7 @@ class LiquidityProvider:
 
         if confirm:
             confirm_lp_state([wallet_response["txHash"], "STATUS_ACTIVE"])
-            self.get_lps_by_market_trader(expected_commitment_amount=commit_amount)
+            self.get_lps_by_market_trader(expected_commitment_amount=self.commit_amount)
 
         if error_msg:  # revert attributes as error confirmed
             self.commit_amount = old_commit_amount
