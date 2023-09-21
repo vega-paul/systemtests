@@ -63,8 +63,8 @@ class ReferralSet:
 
         if self.is_team:
             create_team_event = utils.scan_events(
-            settings.busEventTypeDict.get("TeamCreated")["Name"],
-            tx_hash=self.wallet_response["txHash"],
+                settings.busEventTypeDict.get("TeamCreated")["Name"],
+                tx_hash=self.wallet_response["txHash"],
             )
             logging.info(f"Team creation even - {create_team_event}")
 
