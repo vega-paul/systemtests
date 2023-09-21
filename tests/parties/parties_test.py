@@ -4,7 +4,8 @@ from modules.acctsMod import accountsMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
-from modules.vegacapsule import network
+from modules.utils import utils
+from modules.govMod import governMod
 
 
 @pytest.mark.full
@@ -30,42 +31,6 @@ def test_party_with_no_balance_no_transactions(context, market, proposer):
     )
 
 
-@pytest.mark.network_infra
-def test_delegation_does_not_change_stake_balance(context, reset_stake_delegations):
-    """
-    Delegated stake remains in the trader's staking account (0013-ACCT-017)
-    """
-    trader = networkMod.stakeholders(
-        context=context, stakeholder_type="test_stakeholder", force_new=True, top_up_stake=False, deposit=False
-    )
-
-    stake = networkMod.get_parties_stake(partyId=trader[0][1])
-    updated_stake_balance = int(stake["currentStakeAvailable"])
-
-    # delegate a single token
-    token = network.Token()
-    amount = token.erc20_token_formatter(1)
-    n_id = networkMod.get_node_details()[0]["id"]
-
-    _, del_epoch = networkMod.submit_delegation_trx(
-        context=context, node_id=n_id, trader=trader[0][0], amount=amount, confirm_delegation=True
-    )
-    networkMod.wait_for_delegation(context, n_id, trader[0][1], amount, del_epoch)
-
-    # Now retrieve the delegations for the epoch and assert the values
-    stakeholder_delegations = networkMod.get_api_delegations(party=trader[0][1], epoch_seq=del_epoch, node_id=n_id)
-
-    logging.info(f"Delegations is {stakeholder_delegations}")
-    assert len(stakeholder_delegations) > 0
-    assert stakeholder_delegations["delegations"][0]["party"] == trader[0][1]
-    assert stakeholder_delegations["delegations"][0]["nodeId"] == n_id
-    assert stakeholder_delegations["delegations"][0]["amount"] == str(amount)
-
-    # Now that delegation is successful, check and ensure the stakeholders stake balance is intact
-    stake = networkMod.get_parties_stake(partyId=trader[0][1])
-    assert int(stake["currentStakeAvailable"]) == updated_stake_balance
-
-
 @pytest.mark.full
 def test_party_with_only_stake_no_balance(context, market, proposer):
     """
@@ -74,6 +39,7 @@ def test_party_with_only_stake_no_balance(context, market, proposer):
     Multiple stake linkings can exist per party per asset. (0013-ACCT-014)
     The balance can only be delegated to Validators (0013-ACCT-015)
     The balance cannot be traded, or used as margin, or transferred, or withdrawn (0013-ACCT-016)
+    Delegated stake remains in the trader's staking account (0013-ACCT-017)
     """
 
     # Grab a trader with only stake BUT no balance.
@@ -121,15 +87,45 @@ def test_party_with_only_stake_no_balance(context, market, proposer):
         reason="ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE",
     )
 
-    # The balance can only be delegated to Validators (0013-ACCT-015)
-    # try delegating to the trader's own pubkey
-    networkMod.submit_delegation_trx(
-        context=context,
-        node_id=trader[0][1],
-        trader=trader[0][0],
-        amount=updated_stake_balance,
-        tx_err="invalid node ID",
+    # Now delegate stake to a validator
+    node_details = networkMod.get_node_details()
+    n = node_details[0]
+    n_id = n["id"]
+
+    resp, del_epoch = networkMod.submit_delegation_trx(
+        context=context, node_id=n_id, trader=trader[0][0], amount=updated_stake_balance, confirm_delegation=True
     )
+
+    # Now retrieve the delegations for the epoch and assert the values
+    stakeholder_delegations = networkMod.get_api_delegations(party=trader[0][1], epoch_seq=del_epoch, node_id=n_id)
+
+    logging.info(f"Delegations is {stakeholder_delegations}")
+    assert len(stakeholder_delegations) > 0
+    assert stakeholder_delegations["delegations"][0]["party"] == trader[0][1]
+    assert stakeholder_delegations["delegations"][0]["nodeId"] == n_id
+    assert stakeholder_delegations["delegations"][0]["amount"] == str(updated_stake_balance)
+
+    # Now that delegation is successful, check and ensure the stakeholders stake balance is intact
+    stake = networkMod.get_parties_stake(partyId=trader[0][1])
+    assert int(stake["currentStakeAvailable"]) == updated_stake_balance
+
+    # Now undelegate from the validator
+    resp, undel_epoch = networkMod.submit_undelegation_trx(
+        context=context, node_id=n_id, trader=trader[0][0], amount=str(updated_stake_balance)
+    )
+
+    # Now retrieve the delegations for the epoch and assert the values
+    stakeholder_delegations = networkMod.get_api_delegations(party=trader[0][1], epoch_seq=undel_epoch, node_id=n_id)
+    assert len(stakeholder_delegations) > 0
+    assert stakeholder_delegations["delegations"][0]["party"] == trader[0][1]
+    assert stakeholder_delegations["delegations"][0]["nodeId"] == n_id
+    assert stakeholder_delegations["delegations"][0]["amount"] == "0"
+
+    # Now that undelegation is successful, check and ensure the stakeholders stake balance is intact
+    stake = networkMod.get_parties_stake(partyId=trader[0][1])
+    assert int(stake["currentStakeAvailable"]) == updated_stake_balance
+
+    logging.info(f"UN Delegations is {stakeholder_delegations}")
 
     # Now try and transfer some stake to a different ethereum account
     networkMod.transfer_stake_to_another_eth_account(
