@@ -761,7 +761,6 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     assert md_child3_els == md_child1_equity_like_share
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.network_infra
@@ -818,7 +817,9 @@ def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, 
 
     # Now check data node APIs.
     # Not restored until opening auction finishes. https://github.com/vegaprotocol/vega/issues/8912
+    LiquidityProvider(market_id=parent1.id).submit_sla()
     ordersMod.reset_market(context, parent1.id)
+    LiquidityProvider(market_id=child1.id).submit_sla()
     ordersMod.reset_market(context, child1.id)
     assert marketsTrading.get_market(child1.id)["parentMarketId"] == parent1.id
     assert marketsTrading.get_market(parent1.id)["successorMarketId"] == child1.id

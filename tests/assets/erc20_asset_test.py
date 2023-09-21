@@ -153,7 +153,6 @@ def test_propose_new_erc20_after_first_rejected(proposer):
     identical_asset.list_asset()
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.full
 @pytest.mark.erc20
 def test_trade_with_erc20_asset_in_market(context, traders, proposer):
@@ -186,7 +185,9 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
         {"pubKey": proposer_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": proposer_deposit},
     ]
     astsMod.deposit_assets_by_profile(deposit_profile)
-    market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id)
+    market = governMod.Market(
+        context, proposer=proposer, assetId=erc20_asset.vega_asset_id, sla_provider=proposer
+    )  # reuse proposer to avoid 2nd deposit
     market.propose(proposer, state="Enacted")
     # Put in enough orders to cause the market to leave opening auction and produce one trade.
     balances = accountsMod.get_balances(traders[0:2], asset=erc20_asset.vega_asset_id, market=market.id)

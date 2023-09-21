@@ -1,11 +1,16 @@
 import logging
 import json
 
+import grpc
+from modules import exceptionHandler
+from modules.apiMod import apiMod
+
 import settings
 from modules.walletMod import walletsMod, utils as walletUtils
 from vega.commands.v1 import commands_pb2 as cmd
 from modules.utils import utils
 from google.protobuf.json_format import MessageToDict
+from data_node.api.v2 import trading_data_pb2 as trd_v2
 
 
 class ReferralSet:
@@ -42,10 +47,10 @@ class ReferralSet:
         submission = cmd.CreateReferralSet()
         submission.is_team = self.is_team
         if self.is_team:
-            submission.name = self.team_name
-            submission.team_url = self.team_url
-            submission.avatar_url = self.team_avatar_url
-            submission.closed = self.team_is_closed
+            submission.team.name = self.team_name
+            submission.team.team_url = self.team_url
+            submission.team.avatar_url = self.team_avatar_url
+            submission.team.closed = self.team_is_closed
 
         request = {"create_referral_set": MessageToDict(submission, including_default_value_fields=True)}
         self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referer, request)
@@ -55,6 +60,14 @@ class ReferralSet:
             settings.busEventTypeDict.get("CreateReferralSet")["Name"],
             tx_hash=self.wallet_response["txHash"],
         )
+
+        if self.is_team:
+            create_team_event = utils.scan_events(
+                settings.busEventTypeDict.get("TeamCreated")["Name"],
+                tx_hash=self.wallet_response["txHash"],
+            )
+            logging.info(f"Team creation even - {create_team_event}")
+
         logging.info(f"Referral code creation event - {create_referral_code_event}")
         self.referral_set_id = walletUtils.deterministic_id(self.wallet_response)
 
@@ -94,3 +107,55 @@ class ReferralSet:
         request = {"apply_referral_code": MessageToDict(submission, including_default_value_fields=True)}
         self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referee, request)
         walletsMod.verify_wallet_response(wallet_response=self.wallet_response, error_msg=self.expected_error_message)
+
+    def get_referees_by_referrer(self):
+        partyId = settings.context["pubkeys"][self.referer]
+        request = trd_v2.ListReferralSetRefereesRequest(referrer=partyId)
+        try:
+            response = apiMod.get_api().grpc_stub_trd_data_v2.ListReferralSetReferees(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+
+        return MessageToDict(response)["referralSetReferees"]
+
+    def get_referral_set_by_referrer(self):
+        partyId = settings.context["pubkeys"][self.referer]
+        request = trd_v2.ListReferralSetsRequest(referrer=partyId)
+        try:
+            response = apiMod.get_api().grpc_stub_trd_data_v2.ListReferralSets(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+
+        return MessageToDict(response)["referralSets"]
+
+    def get_team_by_referrer(self):
+        partyId = settings.context["pubkeys"][self.referer]
+        return self._get_team_by_party(partyId)
+
+    def get_team_by_referee(self):
+        partyId = settings.context["pubkeys"][self.referee]
+        return self._get_team_by_party(partyId)
+
+    def _get_team_by_party(self, partyId):
+        request = trd_v2.ListTeamsRequest(party_id=partyId)
+        try:
+            response = apiMod.get_api().grpc_stub_trd_data_v2.ListTeams(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+
+        return MessageToDict(response)["teams"]
