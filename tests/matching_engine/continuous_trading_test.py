@@ -2,6 +2,7 @@ import logging
 
 import pytest
 from modules.lpMod.liqProvMod import LiquidityProvider
+from modules.networkMod import networkMod
 
 
 import settings
@@ -1453,13 +1454,18 @@ def test_lp_supplied_after_orders(market_future, traders):
     )
 
     utils.pause_until_new_epoch()
-    lp1_fee_share_no_provision = lp1.get_lp_market_fee_share()
-    assert len(lp1_fee_share_no_provision["liquidityProviders"]["edges"]) == 0
+    current_epoch = networkMod.getEpochData().epoch.seq
+    no_ledger_event_current_epoch = utils.get_bond_penalty_ledger_events(
+        market_future.id, lp1.sla_provider, current_epoch
+    )
+    assert (
+        len(no_ledger_event_current_epoch) == 0
+    ), f"LP has no commitment, but got a bond penalty {no_ledger_event_current_epoch=}"
 
     # in continuous trading, LP provision is active, end of epoch
     lp1.new_provision()
     lp1.wait_for_lp_state()
 
-    lp1_fee_share = lp1.get_lp_market_fee_share()
-    lp1_average_score = lp1_fee_share["liquidityProviders"]["edges"][0]["node"]["feeShare"]["averageScore"]
-    assert int(lp1_average_score) == 1
+    next_epoch = networkMod.getEpochData().epoch.seq
+    no_ledger_event_next_epoch = utils.get_bond_penalty_ledger_events(market_future.id, lp1.sla_provider, next_epoch)
+    assert len(no_ledger_event_next_epoch) == 0, f"did not expect a bond penalty {no_ledger_event_next_epoch=}"

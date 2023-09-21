@@ -13,6 +13,7 @@ from modules.teamsMod import teamsMod
 from modules.networkMod import networkMod
 from modules.govMod import governMod
 from modules.utils import utils
+import settings
 
 
 @pytest.mark.full
@@ -129,3 +130,121 @@ def test_update_referral_set(context):
     referral_set.referer = referees[0]
     referral_set.expected_error_message = "only the referrer can update the team properties"
     referral_set.update_team()
+
+
+@pytest.fixture()
+def setup_referral_set():
+    context = settings.get_context()
+    # First set the network param to 10 tokens
+    referer_min_stake = 10000000000000000000
+    governMod.param_change(context, keyChange="referralProgram.minStakedVegaTokens", valChange=referer_min_stake)
+
+    referrer = f"referrer_{utils.stringRand(10)}"
+    # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
+    stake_holder_profiles = [(referrer, 1, referer_min_stake)]
+
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
+    context[referrer] = [x[0] for x in context[referrer]]
+
+    # New referrer and referee
+    # Should be able to create a referral code and the referee should be able to apply the created referral code
+    referral_set = teamsMod.ReferralSet(referer=context[referrer][0])
+    return referral_set
+
+
+@pytest.fixture(scope="function")
+def setup_referral_set_with_team(setup_referral_set):
+    referral_set: teamsMod.ReferralSet = setup_referral_set
+
+    # Create team
+    team_name = f"team_{utils.stringRand(10)}"
+    referral_set.team_name = team_name
+    referral_set.team_url = "http://new-team.io"
+    referral_set.team_avatar_url = "http://created-new.io/avatar.png"
+    referral_set.is_team = True
+
+    referral_set.create_referral_code()
+    # team created
+    team_by_referrer = referral_set.get_team_by_referrer()
+    assert len(team_by_referrer["edges"]) == 1
+
+    return referral_set
+
+
+@pytest.mark.full
+@pytest.mark.teams
+def test_referee_submit_signed_referral_code_with_open_team(setup_referral_set_with_team):
+    """
+    0083-RFPR-025
+    If a party is not currently a referee, if they submit a signed ApplyReferralCode transaction then:
+        1 the party will be added to the associated referral set.
+        2 the party will be added to the associated team (if one exists and the team is not closed).
+    This test is for first and second part (open team only)
+    """
+    referral_set: teamsMod.ReferralSet = setup_referral_set_with_team
+
+    # Then create a referee
+    referee_type = f"referee_with_open_team_" + utils.stringRand(10)
+    referee = marketsTrading.traders(settings.context, count=1, trader_type=referee_type, deposit=False)
+    referral_set.referee = referee[0]
+
+    # referee will not exist yet
+    referee_does_not_exist = referral_set.get_referees_by_referrer()
+    assert "edges" not in referee_does_not_exist, f"referee not expected, {referee_does_not_exist=}"
+    # referee not in team yet
+    team_by_referree_does_not_exist = referral_set.get_team_by_referee()
+    assert (
+        "edges" not in team_by_referree_does_not_exist
+    ), f"Referee in a team not expected, {team_by_referree_does_not_exist=}"
+
+    # referee applies referral code
+    epoch = networkMod.getEpochData().epoch.seq
+    referral_set.apply_referral_code()
+
+    # referee is now part of the referral set
+    all_referee_by_referrer = referral_set.get_referees_by_referrer()
+    assert len(all_referee_by_referrer["edges"]) == 1, f"expected one referee, {all_referee_by_referrer=}"
+    assert (
+        referral_set.referral_set_id == all_referee_by_referrer["edges"][0]["node"]["referralSetId"]
+    ), f"referee not added to the correct referer set id {all_referee_by_referrer=}"
+    assert int(epoch) >= int(
+        all_referee_by_referrer["edges"][0]["node"]["atEpoch"]
+    ), f"referee not added in this test {all_referee_by_referrer=}"
+
+    # referee added to the referrer's team
+    team_by_referree = referral_set.get_team_by_referee()
+    assert len(team_by_referree["edges"]) == 1
+    referrer_party_id = settings.context["pubkeys"][referral_set.referer]
+    assert (
+        referrer_party_id == team_by_referree["edges"][0]["node"]["referrer"]
+    ), f"referee added to wrong referrer team {team_by_referree=}"
+    assert (
+        referral_set.team_name == team_by_referree["edges"][0]["node"]["name"]
+    ), f"referee added to wrong team {team_by_referree=}"
+
+
+@pytest.mark.full
+@pytest.mark.teams
+def test_referee_submit_signed_referral_code_with_closed_team(setup_referral_set_with_team):
+    """
+    0083-RFPR-025
+    If a party is not currently a referee, if they submit a signed ApplyReferralCode transaction then:
+        1 the party will be added to the associated referral set.
+        2 the party will be added to the associated team (if one exists and the team is not closed).
+    This test is for second part closed team only
+    """
+    referral_set: teamsMod.ReferralSet = setup_referral_set_with_team
+
+    team_by_referrer = referral_set.get_team_by_referrer()
+    team_id = team_by_referrer["edges"][0]["node"]["teamId"]
+
+    # close the team
+    referral_set.team_is_closed = True
+    referral_set.update_team()
+
+    # Then create a referee
+    referee_type = f"referee_with_closed_team_" + utils.stringRand(10)
+    referee = marketsTrading.traders(settings.context, count=1, trader_type=referee_type, deposit=False)
+    referral_set.referee = referee[0]
+    referral_set.expected_error_message = '"couldn\'t join team: team ID \\"%s\\" is closed"' % team_id
+    referral_set.apply_referral_code()

@@ -95,7 +95,7 @@ class Stream:
         return api.grpc_stub_trd_data_v2.ObserveRewardsResponse(request, timeout=timeout)
 
     @staticmethod
-    def liquidity_provisions(market_id=None, party_id=None, timeout=10):
+    def liquidity_provisions(market_id=None, party_id=None, timeout=20):
         request = trd_v2.ObserveLiquidityProvisionsRequest(market_id=market_id, party_id=party_id)
         return api.grpc_stub_trd_data_v2.ObserveLiquidityProvisions(request, timeout=timeout)
 
