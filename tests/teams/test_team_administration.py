@@ -145,15 +145,15 @@ def test_reject_referral_code_for_party_referrer(context):
         keyChange="referralProgram.minStakedVegaTokens",
         valChange=referer_min_stake,
     )
-
+    referrer = f"referrer_"+utils.stringRand(10)
     # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
-    stake_holder_profiles = [("referer", 1, referer_min_stake)]
+    stake_holder_profiles = [(referrer, 1, referer_min_stake)]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context["referer"] = [x[0] for x in context["referer"]]
+    context[referrer] = [x[0] for x in context[referrer]]
 
     # New referrer and referee
     # Should be able to create a referral code and the referee should be able to apply the created referral code
-    referral_set = teamsMod.ReferralSet(referer=context["referer"][0], referee=context["referer"][0])
+    referral_set = teamsMod.ReferralSet(referer=context[referrer][0], referee=context[referrer][0])
     referral_set.create_referral_code()
     # referral_set.expected_error_message = "get error message"
     referrer_partyId = context["pubkeys"][referral_set.referer]
