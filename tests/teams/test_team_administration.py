@@ -244,7 +244,7 @@ def test_referee_submit_signed_referral_code_with_closed_team(setup_referral_set
 
     # Then create a referee
     referee_type = f"referee_with_closed_team_"+utils.stringRand(10)
-    referee = marketsTrading.traders(settings.context, count=1, trader_type="referee_with_closed_team", deposit=False)
+    referee = marketsTrading.traders(settings.context, count=1, trader_type=referee_type, deposit=False)
     referral_set.referee = referee[0]
     referral_set.expected_error_message = '"couldn\'t join team: team ID \\"%s\\" is closed"' % team_id
     referral_set.apply_referral_code()
