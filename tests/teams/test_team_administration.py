@@ -411,3 +411,8 @@ def check_referee_in_team(referral_set: teamsMod.ReferralSet):
     assert (
         referral_set.team_name == team_by_referree["edges"][0]["node"]["name"]
     ), f"referee added to wrong team {team_by_referree=}"
+
+
+def test_create_new_referral_program(context, proposer):
+    proposal_state_update = governMod.CreateReferralProgram()
+    proposal_state_update.propose(proposer)
