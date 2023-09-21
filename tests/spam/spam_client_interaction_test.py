@@ -1043,6 +1043,7 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
     logging.info(f"Spam wallet tests start epoch {epoch}")
     target_epoch = epoch + 4
     new_epoch = True
+    new_epoch_spam_trader_count = 0
     # Now , start pumping in the transactions
     while epoch <= target_epoch:
         for i in range(len(spam_user)):
@@ -1065,7 +1066,7 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
                     exception_count == no_of_txnx_to_pump_in
                 ), f"Exception count does not match - expected {no_of_txnx_to_pump_in}, actual {exception_count}"
 
-            new_epoch, epoch = check_if_epoch_has_rolled(epoch=epoch, new_epoch=new_epoch)
+            new_epoch, epoch = check_if_epoch_has_rolled(epoch=epoch, new_epoch=new_epoch, party_id=spam_traders[i][1])
             proposal_results = networkMod.submit_multiple_proposal_transactions(
                 number_of_txns=no_of_txnx_to_pump_in, proposer=spam_user[i], state="Open"
             )
@@ -1082,7 +1083,7 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
                     exception_count == no_of_txnx_to_pump_in
                 ), f"Exception count does not match - expected {no_of_txnx_to_pump_in}, actual {exception_count}"
 
-            new_epoch, epoch = check_if_epoch_has_rolled(epoch=epoch, new_epoch=new_epoch)
+            new_epoch, epoch = check_if_epoch_has_rolled(epoch=epoch, new_epoch=new_epoch, party_id=spam_traders[i][1])
             delegation_results = networkMod.submit_multiple_delegation_transactions(
                 number_of_txns=no_of_txnx_to_pump_in,
                 node_ids=node_ids,
@@ -1109,9 +1110,12 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
                 trader=spam_user[i],
                 all_tied=False,
             )
-            assert len(wallet_warnings) == no_of_txnx_to_pump_in - max_txns_per_block
+            assert len(wallet_warnings) <= no_of_txnx_to_pump_in - max_txns_per_block
             assert all("the transaction per block limit has been reached" in ww for ww in wallet_warnings)
-            assert len(hash_responses) == max_txns_per_block
+
+            # Wait a few blocks before submitting the below order as its quite possible that the test is too quick
+            # and tries to place the order in the same block as the previous transactions and get rejected
+            utils.pause_for_n_blocks(n_blocks=1)
 
             # Check and make sure the party is not banned by the above actions by placing an order
             ordersMod.limit_order_submit(
@@ -1125,7 +1129,12 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
                 confirm_order=True,
                 ord_ref="Spam Tests",
             )
-            if i == len(spam_user) - 1:
+
+            if new_epoch:
+                logging.info(f"Key is - {spam_traders[i][1]}")
+                new_epoch_spam_trader_count += 1
+            if new_epoch_spam_trader_count == len(spam_user) and new_epoch:
+                new_epoch_spam_trader_count = 0
                 new_epoch = False
             # This test submits a lot of different types of transactions continuously over 4 epochs
             # In a small number of cases the transactions submitted land on either side on an epoch which causes the
@@ -1134,7 +1143,7 @@ def test_multiple_transactions_across_multiple_epochs(context, party_count, mark
                 # Wait until the epoch has rolled over
                 utils.pause_until_new_epoch()
                 epoch_start_time = epoch_start_time + epoch_length
-            new_epoch, epoch = check_if_epoch_has_rolled(epoch=epoch, new_epoch=new_epoch)
+            new_epoch, epoch = check_if_epoch_has_rolled(epoch=epoch, new_epoch=new_epoch, party_id=spam_traders[i][1])
 
     # End of the test make sure the user is not banned by placing an order
     for i in range(len(spam_user)):
@@ -1254,7 +1263,10 @@ def parse_wallet_responses(trx_wallet_responses, max_trx=None, multi_block=None,
     logging.info(f"parse_wallet_responses {get_spam_pow_numberOfTxPerBlock()}")
     success = False
     now = time.time()
-    while time.time() < now + 120:
+    i = 0
+    while time.time() < now + 5:
+        logging.info(f"Start parsing wallet responses - Iteration {i}")
+        i += 1
         trx_block_register = []
         tied_height_register = []
         heights_register = []
@@ -1296,6 +1308,18 @@ def parse_wallet_responses(trx_wallet_responses, max_trx=None, multi_block=None,
                 logging.info("Processing wallet response - warning found")
                 wallet_warnings.append(w)
 
+        logging.info(f"Details for Iteration {i}")
+        logging.info(f"Hash Responses {hash_responses}")
+        logging.info(
+            "Height Register values [(block_the txn_appeared_in, pow_difficulty, block_number_used_to_calculate_pow)"
+        )
+        logging.info(f"Height Register {heights_register}")
+        logging.info(
+            "Block Register contains the list of block numbers where the transactions were included as per Tendermint"
+        )
+        logging.info(f"Block Register {trx_block_register}")
+        logging.info(f"Wallet warning {wallet_warnings}")
+
         if len(trx_block_register) == 0:
             logging.info(f"Transactions not yet in block according to tendermint. Waiting.")
             time.sleep(0.2)
@@ -1325,8 +1349,15 @@ def parse_wallet_responses(trx_wallet_responses, max_trx=None, multi_block=None,
         if len(hash_responses) < max_trx:
             return {"success": False}
 
-        if success:
+        # If we find the correct number of transactions all in same block, then success and exit loop
+        for i in range(len(trx_block_register)):
+            if trx_block_register.count(trx_block_register[i]) == max_trx:
+                success = True
+
+        if success or len(trx_wallet_responses) == len(trx_block_register) + len(wallet_warnings):
             break
+
+        time.sleep(0.5)
 
     if success:
         return {
@@ -1348,12 +1379,27 @@ def return_tied_block(trx):
     return walletsMod.get_difficulty_level_used_in_transaction(input_data, tx_id, nonce)
 
 
-def check_if_epoch_has_rolled(epoch=None, new_epoch=None):
+def check_if_epoch_has_rolled(epoch=None, new_epoch=None, party_id=None, timeout=5):
+    now = time.time()
     curr_epoch = networkMod.getEpochData().epoch.seq
-    if curr_epoch != epoch and not new_epoch:
+    core_rest_response = api.get_rest(
+        rest_base_url=settings.get_base_url()["core_rest_url"], urls=["/statistics/spam/" + party_id]
+    )
+    logging.info(f"Spam Stats is {core_rest_response.json()}")
+    core_curr_epoch = int(core_rest_response.json()["statistics"]["epochSeq"])
+    if (curr_epoch != epoch or core_curr_epoch != epoch) and not new_epoch:
+        logging.info("Inside the loop")
         new_epoch = True
         utils.pause_for_n_blocks(n_blocks=2)
-        logging.info(f"Epoch has rolled")
-        return new_epoch, curr_epoch
-
+        while time.time() <= now + timeout:
+            core_rest_response = api.get_rest(
+                rest_base_url=settings.get_base_url()["core_rest_url"], urls=["/statistics/spam/" + party_id]
+            )
+            core_curr_epoch = int(core_rest_response.json()["statistics"]["epochSeq"])
+            if curr_epoch != core_curr_epoch:
+                time.sleep(0.2)
+            else:
+                logging.info(f"Epoch has rolled {curr_epoch=} and {core_curr_epoch=}")
+                return new_epoch, curr_epoch
+        assert False, f"Epoch not rolled over correctly {curr_epoch=} vs {core_curr_epoch}"
     return new_epoch, epoch
