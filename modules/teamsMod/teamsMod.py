@@ -60,6 +60,14 @@ class ReferralSet:
             settings.busEventTypeDict.get("CreateReferralSet")["Name"],
             tx_hash=self.wallet_response["txHash"],
         )
+
+        if self.is_team:
+            create_team_event = utils.scan_events(
+            settings.busEventTypeDict.get("TeamCreated")["Name"],
+            tx_hash=self.wallet_response["txHash"],
+            )
+            logging.info(f"Team creation even - {create_team_event}")
+
         logging.info(f"Referral code creation event - {create_referral_code_event}")
         self.referral_set_id = walletUtils.deterministic_id(self.wallet_response)
 
