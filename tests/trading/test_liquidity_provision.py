@@ -236,7 +236,7 @@ def test_bond_penalty_parameter(
         context,
         count=3,
         deposit=True,
-        deposit_amount=5500,
+        deposit_amount=5400,
         update_balance=True,
         new_trader_set=True,
         trader_type="unique",
@@ -260,7 +260,7 @@ def test_bond_penalty_parameter(
         context,
         market=context["market_test_liquidity_provision"],
         size=3,
-        price=1199,
+        price=1099,
         side="Sell",
         trader=ruser3,
         tforce="GTC",
@@ -270,7 +270,7 @@ def test_bond_penalty_parameter(
         context,
         market=context["market_test_liquidity_provision"],
         size=3,
-        price=1199,
+        price=1099,
         side="Buy",
         trader=ruser,
         tforce="GTC",
@@ -294,10 +294,10 @@ def test_bond_penalty_parameter(
     # At a penalty param of 0.1 this means a slashing amount 2.81227444095402e20
 
     accountsMod.wait_for_balances_to_equal(
-        [ruser], [4126825705297458115200], type="Bond", asset=None, market=market, wait=15
+        [ruser], [4381475705297458115200], type="Bond", asset=liq_prov.asset_id, market=market, wait=15
     )
     pre_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser])["accounts"]
-    assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 4672426155367525127280
+    assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 4922585518663405283200
 
     governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange="0.9")
     utils.pause_until_new_epoch()
@@ -342,10 +342,10 @@ def test_bond_penalty_parameter(
     # because of the 0.9 slashing (which is less than 4696191932220770509412)
     # Consequently this is all moved to MARGIN, and we end with a balance of 5773427261001306541530
     accountsMod.wait_for_balances_to_equal(
-        [ruser2], [3895349854604700380800], type="Bond", asset=None, market=market, wait=15
+        [ruser2], [3705349854604700380800], type="Bond", asset=None, market=market, wait=15
     )
     post_change_lp2_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser2])["accounts"]
-    assert sum(int(b["balance"]) for b in post_change_lp2_bal) == 4354560116600005304050
+    assert sum(int(b["balance"]) for b in post_change_lp2_bal) == 4160059667970647548800
 
 
 def test_check_market_data_lp(context, proposer):
