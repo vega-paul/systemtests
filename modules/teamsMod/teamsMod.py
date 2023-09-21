@@ -1,5 +1,6 @@
 import logging
 import json
+import time
 
 import grpc
 from modules import exceptionHandler
@@ -152,18 +153,25 @@ class ReferralSet:
         request = trd_v2.ListReferralSetsRequest(referee=partyId)
         return self._list_referral_set(request)
 
-    def _list_referral_set(self, request):
-        try:
-            response = apiMod.get_api().grpc_stub_trd_data_v2.ListReferralSets(request)
-        except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.INTERNAL:
-                exceptionHandler.get_status_metadata(e)
-            else:
+    def _list_referral_set(self, request, wait=5):
+        timeout = time.time() + wait
+        while time.time() < timeout:
+            try:
+                response = apiMod.get_api().grpc_stub_trd_data_v2.ListReferralSets(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
                 raise e
-        except Exception as e:
-            raise e
+            response_dict = MessageToDict(response)
+            logging.info(f"get_referees_in_team {response_dict}")
+            if "edges" in response_dict:
+                break
+            time.sleep(0.2)
 
-        return MessageToDict(response)["referralSets"]
+        return response_dict["referralSets"]
 
     def get_team_by_referrer(self):
         partyId = settings.context["pubkeys"][self.referer]
@@ -186,3 +194,25 @@ class ReferralSet:
             raise e
 
         return MessageToDict(response)["teams"]
+
+    @staticmethod
+    def get_referees_in_team(team_id, wait=5):
+        request = trd_v2.ListTeamRefereesRequest(team_id=team_id)
+        timeout = time.time() + wait
+        while time.time() < timeout:
+            try:
+                response = apiMod.get_api().grpc_stub_trd_data_v2.ListTeamReferees(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+            response_dict = MessageToDict(response)
+            logging.info(f"get_referees_in_team {response_dict}")
+            if "edges" in response_dict:
+                break
+            time.sleep(0.2)
+
+        return response_dict["teamReferees"]
