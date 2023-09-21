@@ -2250,8 +2250,8 @@ def wait_for_successor_window_passed(market_id):
 def wait_for_equity_like_share(market_id, value, timeout=5):
     now = time.time()
     while time.time() < now + timeout:
-        found_value = int(get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
-        if found_value == int(value):
+        found_value = float(get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
+        if found_value == float(value):
             logging.info(f"Hooray")
             return found_value
         time.sleep(0.2)

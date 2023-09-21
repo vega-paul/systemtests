@@ -301,8 +301,8 @@ class LiquidityProvider:
             lp_trader = self._get_recent_lp_trader(market_lps)
             networkMod.top_up_asset_balance([lp_trader], asset=asset_name)
 
-    def new_provision(self, error_msg=None, confirm=True):
-        if self.sla_provider is None:
+    def new_provision(self, error_msg=None, confirm=True, create_new_provider=False):
+        if self.sla_provider is None or create_new_provider:
             asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
             self.sla_provider = marketsTrading.traders(
                 settings.context,
@@ -340,6 +340,9 @@ class LiquidityProvider:
     def amend_provision(
         self, commit_amount=None, fee=None, ref=None, error_msg=None, already_scaled=None, confirm=True
     ):
+        if already_scaled is not None:
+            self.already_scaled = already_scaled
+
         old_commit_amount = self.commit_amount
         old_fee = self.fee
         old_ref = self.ref
@@ -347,15 +350,14 @@ class LiquidityProvider:
 
         if commit_amount is not None:
             self.commit_amount = str(commit_amount)
+            if not self.already_scaled:
+                self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, amount=self.commit_amount)
 
         if fee is not None:
             self.fee = str(fee)
 
         if ref is not None:
             self.ref = ref
-
-        if already_scaled is not None:
-            self.already_scaled = already_scaled
 
         request_template = cmd.LiquidityProvisionAmendment()
         request = self._build_request(request_template)
@@ -365,12 +367,12 @@ class LiquidityProvider:
 
         req = {"liquidityProvisionAmendment": MessageToDict(request, including_default_value_fields=True)}
         self.amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.sla_provider, req)
-        logging.info(f"Amend liquidity provision response is: {self.cancel_prov_wallet_response=} ")
+        logging.info(f"Amend liquidity provision response is: {self.amend_prov_wallet_response=} ")
         wallet_response = walletsMod.verify_wallet_response(self._amend_prov_wallet_response, error_msg)
 
         if confirm:
             confirm_lp_state([wallet_response["txHash"], "STATUS_ACTIVE"])
-            self.get_lps_by_market_trader(expected_commitment_amount=commit_amount)
+            self.get_lps_by_market_trader(expected_commitment_amount=self.commit_amount)
 
         if error_msg:  # revert attributes as error confirmed
             self.commit_amount = old_commit_amount
