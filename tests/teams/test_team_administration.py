@@ -17,6 +17,7 @@ import settings
 
 referer_min_stake = 10000000000000000000
 
+
 @pytest.fixture()
 def setup_referral_set():
     context = settings.get_context()
@@ -73,6 +74,7 @@ def setup_referral_set1():
     # New referrer and referee
     # Should be able to create a referral code and the referee should be able to apply the created referral code
     referral_set = teamsMod.ReferralSet(referer=context[referrer][0])
+    referral_set.create_referral_code()
     return referral_set
 
 
@@ -93,6 +95,7 @@ def setup_referral_set2():
     # New referrer and referee
     # Should be able to create a referral code and the referee should be able to apply the created referral code
     referral_set = teamsMod.ReferralSet(referer=context[referrer][0])
+    referral_set.create_referral_code()
     return referral_set
 
 
@@ -110,8 +113,6 @@ def setup_referrer_below_min_stake():
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
     context[referrer] = [x[0] for x in context[referrer]]
     return referrer
-
-
 
 
 @pytest.mark.full
@@ -230,11 +231,6 @@ def test_update_referral_set(context):
     referral_set.update_team()
 
 
-
-
-
-
-
 @pytest.mark.full
 @pytest.mark.teams
 def test_referee_submit_signed_referral_code_with_open_team(setup_referral_set_with_team, referees_no_deposit):
@@ -273,18 +269,6 @@ def test_referee_submit_signed_referral_code_with_open_team(setup_referral_set_w
     check_referee_in_team(referral_set)
 
 
-def check_referee_in_team(referral_set: teamsMod.ReferralSet):
-    team_by_referree = referral_set.get_team_by_referee()
-    assert len(team_by_referree["edges"]) == 1
-    referrer_party_id = settings.context["pubkeys"][referral_set.referer]
-    assert (
-        referrer_party_id == team_by_referree["edges"][0]["node"]["referrer"]
-    ), f"referee added to wrong referrer team {team_by_referree=}"
-    assert (
-        referral_set.team_name == team_by_referree["edges"][0]["node"]["name"]
-    ), f"referee added to wrong team {team_by_referree=}"
-
-
 @pytest.mark.full
 @pytest.mark.teams
 def test_referee_submit_signed_referral_code_with_closed_team(setup_referral_set_with_team, referees_no_deposit):
@@ -312,7 +296,9 @@ def test_referee_submit_signed_referral_code_with_closed_team(setup_referral_set
 
 @pytest.mark.full
 @pytest.mark.teams
-def test_referee_in_referral_set_apply_referral_code(setup_referral_set, referees_no_deposit):
+def test_referee_in_referral_set_apply_referral_code(
+    setup_referral_set1, setup_referral_set2, setup_referral_set_with_team, referees_no_deposit
+):
     """
     0083-RFPR-026
     If a party is currently a referee (and the referrer is meeting the staking requirement),
@@ -323,62 +309,64 @@ def test_referee_in_referral_set_apply_referral_code(setup_referral_set, referee
     global referer_min_stake
     referee1 = referees_no_deposit[0]
 
-    # create referee in referral set
-    referral_set: teamsMod.ReferralSet = setup_referral_set
-    referral_set.create_referral_code()
-    referral_set.referee = referee1
-    referral_set.apply_referral_code()
+    # create 3 referral set objects with same referee
+    # but dont apply referral code just yet
+    referral_set1: teamsMod.ReferralSet = setup_referral_set1
+    referral_set1.referee = referee1
 
-    referral_set_details = referral_set.get_referral_set_by_referee() 
-    # referee is still in the referral_set
-    assert referral_set_details["edges"][0]["node"]["id"] == referral_set.referral_set_id
-    
+    referral_set2: teamsMod.ReferralSet = setup_referral_set2
+    referral_set2.referee = referee1
 
-    #  create a new referral set
-    referrer = f"referrer_{utils.stringRand(10)}"
-    # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
-    stake_holder_profiles = [(referrer, 1, referer_min_stake)]
+    referral_set_with_team: teamsMod.ReferralSet = setup_referral_set_with_team
+    referral_set_with_team.referee = referee1
 
-    networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)
-    settings.context[referrer] = [x[0] for x in settings.context[referrer]]
-    new_referral_set = teamsMod.ReferralSet(referer=settings.context[referrer][0], referee=referee1)
-    new_referral_set.create_referral_code()
+    # referee1 applies code for referral_set1
+    referral_set1.apply_referral_code()
+    referral_set1_details = referral_set1.get_referral_set_by_referee()
+    assert referral_set1_details["edges"][0]["node"]["id"] == referral_set1.referral_set_id
 
-    # referee1 tries to apply referral code for new referral set
+    # referee1 tries to apply referral code from referral_set2
     # should we expect an error from transaction result / wallet?
-    new_referral_set.apply_referral_code()
-    failed_tx = utils.find_failed_transaction_by_hash(referral_set.wallet_response["txHash"])
+    referral_set2.apply_referral_code()
+    failed_tx = utils.find_failed_transaction_by_hash(referral_set1.wallet_response["txHash"])
     logging.info(f"Failed tx is - {failed_tx}")
     # assert len(failed_tx) > 0
 
-    new_referral_set_details = referral_set.get_referral_set_by_referee() 
-    assert len(new_referral_set_details["edges"]) == 1 , f"there should be only one referral set for a referee {new_referral_set_details}"
-    assert new_referral_set_details["edges"][0]["node"]["id"] == referral_set.referral_set_id
-    assert new_referral_set_details["edges"][0]["node"]["id"] != new_referral_set.referral_set_id
+    referral_set2_details = referral_set2.get_referral_set_by_referee()
+    assert (
+        len(referral_set2_details["edges"]) == 1
+    ), f"there should be only one referral set for a referee {referral_set2_details}"
+    assert referral_set2_details["edges"][0]["node"]["id"] == referral_set1.referral_set_id
+    assert referral_set2_details["edges"][0]["node"]["id"] != referral_set2.referral_set_id
 
     # Create team
-    team_id = create_team(new_referral_set)
+    # check team created
+    team_by_referrer = referral_set_with_team.get_team_by_referrer()
+    assert len(team_by_referrer["edges"]) == 1
+    team_id = team_by_referrer["edges"][0]["node"]["teamId"]
 
     # referee1 should still be part of the team but not the new referral set
-    new_referral_set.apply_referral_code()
+    referral_set_with_team.apply_referral_code()
     referee1_partyId = settings.context["pubkeys"][referee1]
-    referees_in_team = teamsMod.ReferralSet.get_referees_in_team(team_id) 
+    referees_in_team = teamsMod.ReferralSet.get_referees_in_team(team_id)
     assert len(referees_in_team["edges"]) == 1, f"only added one referee {referee1} - {referees_in_team}"
-    assert referee1_partyId == referees_in_team["edges"][0]["node"]["referee"], f"not the referee we should expect - {referee1} for this team {referees_in_team}"
+    assert (
+        referee1_partyId == referees_in_team["edges"][0]["node"]["referee"]
+    ), f"not the referee we should expect - {referee1} for this team {referees_in_team}"
 
-    # add referee2 to referral set
+    # add referee2 to referral_set1
     referee2 = referees_no_deposit[1]
-    referral_set.referee = referee2
-    referral_set.apply_referral_code()
+    referral_set1.referee = referee2
+    referral_set1.apply_referral_code()
 
-    # update new referral set team to closed
-    new_referral_set.team_is_closed = True
-    new_referral_set.update_team()
+    # update referral_set_with_team set team to closed
+    referral_set_with_team.team_is_closed = True
+    referral_set_with_team.update_team()
 
-    # referee2 apply referral code to new referral set
-    new_referral_set.referee = referee2
-    new_referral_set.expected_error_message = '"couldn\'t join team: team ID \\"%s\\" is closed"' % team_id
-    new_referral_set.apply_referral_code()
+    # referee2 apply referral code to referral_set_with_team
+    referral_set_with_team.referee = referee2
+    referral_set_with_team.expected_error_message = '"couldn\'t join team: team ID \\"%s\\" is closed"' % team_id
+    referral_set_with_team.apply_referral_code()
 
 
 def create_team(referral_set, event="TeamCreated"):
@@ -394,3 +382,15 @@ def create_team(referral_set, event="TeamCreated"):
     assert len(team_by_referrer["edges"]) == 1
     team_id = team_by_referrer["edges"][0]["node"]["teamId"]
     return team_id
+
+
+def check_referee_in_team(referral_set: teamsMod.ReferralSet):
+    team_by_referree = referral_set.get_team_by_referee()
+    assert len(team_by_referree["edges"]) == 1
+    referrer_party_id = settings.context["pubkeys"][referral_set.referer]
+    assert (
+        referrer_party_id == team_by_referree["edges"][0]["node"]["referrer"]
+    ), f"referee added to wrong referrer team {team_by_referree=}"
+    assert (
+        referral_set.team_name == team_by_referree["edges"][0]["node"]["name"]
+    ), f"referee added to wrong team {team_by_referree=}"
