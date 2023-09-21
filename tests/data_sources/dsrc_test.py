@@ -1057,7 +1057,7 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
     asset_name = next(key for key, value in settings.context.items() if value == asset)
     marketsTrading.traders(context, trader_type="auction_volume_traders", count=2, asset_to_deposit=asset_name)
 
-    time_interval = [int(time.time()) + 75, int(time.time()) + 80, int(time.time()) + 82]
+    time_interval = [int(time.time()) + 75, int(time.time()) + 80, int(time.time()) + 95]
     markets = []
 
     data_source = oracleMod.DataSource()
