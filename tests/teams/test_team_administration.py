@@ -248,3 +248,39 @@ def test_referee_submit_signed_referral_code_with_closed_team(setup_referral_set
     referral_set.referee = referee[0]
     referral_set.expected_error_message = '"couldn\'t join team: team ID \\"%s\\" is closed"' % team_id
     referral_set.apply_referral_code()
+
+
+@pytest.mark.full
+@pytest.mark.teams
+def test_reject_referral_code_for_party_referrer(context):
+    """
+    0083-RFPR-029
+    An ApplyReferralCode transaction should be rejected if the party is a referrer
+    """
+    # First set the network param to 10 tokens
+    referer_min_stake = 10000000000000000000
+    governMod.param_change(
+        context,
+        keyChange="referralProgram.minStakedVegaTokens",
+        valChange=referer_min_stake,
+    )
+    referrer = f"referrer_" + utils.stringRand(10)
+    # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
+    stake_holder_profiles = [(referrer, 1, referer_min_stake)]
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
+    context[referrer] = [x[0] for x in context[referrer]]
+
+    # New referrer and referee
+    # Should be able to create a referral code and the referee should be able to apply the created referral code
+    referral_set = teamsMod.ReferralSet(referer=context[referrer][0], referee=context[referrer][0])
+    referral_set.create_referral_code()
+    # referral_set.expected_error_message = "get error message"
+    referrer_partyId = context["pubkeys"][referral_set.referer]
+
+    referral_set.expected_error_message = (
+        'could not apply the referral code: party \\"%s\\" is already a referrer' % referrer_partyId
+    )
+    referral_set.apply_referral_code()
+
+    tx_failed = utils.find_failed_transaction_by_hash(referral_set.wallet_response["txHash"].lower())
+    assert referral_set.expected_error_message in tx_failed
