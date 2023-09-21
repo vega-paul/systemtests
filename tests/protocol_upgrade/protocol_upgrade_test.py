@@ -2604,3 +2604,62 @@ def test_perp_markets_during_protocol_upgrade(context, proposer, traders, trader
     # Now attempt some more orders.
     new_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     ordersMod.wait_for_order_status(order_ref=new_orders[1][0], status="STATUS_FILLED")
+
+
+@pytest.mark.network_infra
+@pytest.mark.market_states
+@pytest.mark.parametrize(
+    "final_state",
+    [
+        ("Resume", "STATE_ACTIVE", "TRADING_MODE_CONTINUOUS"),
+        ("Terminate", "STATE_CLOSED", "TRADING_MODE_NO_TRADING"),
+    ],
+)
+def test_market_governance_protocol_upgrade(context, proposer, final_state):
+    """
+    0028-GOVE-150
+    Markets which have been suspended via a governance proposal can be resumed after a protocol upgrade restarts the network.
+
+    0028-GOVE-151
+    Markets which have been suspended via a governance proposal can be terminated after a protocol upgrade restarts the network.
+    """
+    tag = FUTURE_VERSION_TAG
+
+    market = governMod.Market(context=context, proposer=proposer)
+    market.propose(proposer, state="Enacted")
+    ordersMod.reset_market(context, market.id)
+
+    # now suspend it via governance
+    proposal = governMod.UpdateMarketStateProposal(market.id, update_type="Suspend", submit_price=False)
+    proposal.propose(proposer, state="Enacted")
+    marketsTrading.wait_for_market_state(market.id, "STATE_SUSPENDED_VIA_GOVERNANCE")
+    marketsTrading.market_check(market.id, "TRADING_MODE_SUSPENDED_VIA_GOVERNANCE")
+
+    # do a protocol upgrade
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+    nodes = network.Network.list_nodes(mode="validator")
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    utils.wait_for_block_height(upgrade_block_height + 1)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    # check its still suspended
+    marketsTrading.wait_for_market_state(market.id, "STATE_SUSPENDED_VIA_GOVERNANCE")
+    marketsTrading.market_check(market.id, "TRADING_MODE_SUSPENDED_VIA_GOVERNANCE")
+
+    # kick it into its final state
+    logging.info(f"proposing final states: {final_state}")
+    proposal_state_update = governMod.UpdateMarketStateProposal(market.id, update_type=final_state[0])
+    proposal_state_update.propose(proposer)
+
+    marketsTrading.wait_for_market_state(market.id, expected_state=final_state[1])
+    marketsTrading.market_check(market.id, final_state[2])

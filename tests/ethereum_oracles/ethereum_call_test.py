@@ -148,6 +148,13 @@ def test_ethererum_oracle_amendment(proposer):
     )
     update_proposal.propose(proposer, state="Enacted")
 
+    oracleMod.wait_for_oracle_spec_state(
+        spec_id=termination_ds["id"], expected_state=dspb.DataSourceSpec.STATUS_DEACTIVATED
+    )
+    oracleMod.wait_for_oracle_spec_state(
+        spec_id=settlement_ds["id"], expected_state=dspb.DataSourceSpec.STATUS_DEACTIVATED
+    )
+
     # re-fetch the old oracle specs, they should no longer be active
     old_termination_spec = marketsTrading.get_oracle_spec(
         termination_ds["id"]

@@ -1227,7 +1227,7 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
         logging.info(f"param_key param set empty - nothing to reset")
 
 
-def get_bond_penalty_ledger_entry_from_events(market_id, lp_trader, current_epoch_no):
+def get_bond_penalty_ledger_events(market_id, lp_trader, current_epoch_no):
     """
     Bond penalty tx for the current epoch is emitted after the end block of the current epoch
     but before start block of next epoch
@@ -1258,14 +1258,7 @@ def get_bond_penalty_ledger_entry_from_events(market_id, lp_trader, current_epoc
         if entry_block > start_block_for_epoch:
             filter_ledger_by_epoch.append(entry)
 
-    return get_entry_from_ledger_event(
-        filter_ledger_by_epoch,
-        market_id,
-        lp_trader,
-        txferTypeDict.get("SLABondPenalty")["Name"],
-        accTypeDict.get("Bond")["Name"],
-        accTypeDict.get("Insurance")["Name"],
-    )
+    return filter_ledger_by_epoch
 
 
 def get_entry_from_ledger_event(events, market, trader, transfer_type, from_account_type, to_account_type):
