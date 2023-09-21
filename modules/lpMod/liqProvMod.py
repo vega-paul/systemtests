@@ -51,6 +51,8 @@ class LiquidityProvider:
         self._context = get_context()
         self._cancel_prov_wallet_response = None
 
+        assert self.market_id is not None and type(self.market_id) == str, f"No market ID supplied"
+
         if asset_id is None:
             self.asset_id = marketsTrading.get_product(self.market_id)["settlementAsset"]
         else:
@@ -64,9 +66,10 @@ class LiquidityProvider:
         else:
             self.raw_commit_amount = commit_amount
             self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.raw_commit_amount)
+            self.already_scaled = True
 
         # Keep assert commented until we migrate existing tests to use new SLA
-        # assert self.marketId is not None
+
         # assert self.trader is not None
         # assert self.commit_amount is not None
         # assert self.fee is not None
@@ -357,6 +360,10 @@ class LiquidityProvider:
         if already_scaled is not None:
             self.already_scaled = already_scaled
 
+        if not self.already_scaled:
+            self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.commit_amount)
+            self.already_scaled = True
+
         request_template = cmd.LiquidityProvisionAmendment()
         request = self._build_request(request_template)
         logging.info(
@@ -370,7 +377,7 @@ class LiquidityProvider:
 
         if confirm:
             confirm_lp_state([wallet_response["txHash"], "STATUS_ACTIVE"])
-            self.get_lps_by_market_trader(expected_commitment_amount=commit_amount)
+            self.get_lps_by_market_trader(expected_commitment_amount=self.commit_amount)
 
         if error_msg:  # revert attributes as error confirmed
             self.commit_amount = old_commit_amount
@@ -806,6 +813,41 @@ def wait_for_liquidity_fee_distribution(market_id, sla_party, asset_id, fee):
     )
     assert len(confirmed_lfee_dist) > 0, f"Cannot confirm liquidity fee distribution to sla_party"
     logging.info(f"Confirmed liquidity fee {fee} distributed to LP {sla_party} {market_id=} {asset_id=}")
+
+
+def wait_for_ledger_movement(type, market_id, party, asset_id, amount, wait=30):
+    """
+    Scans events for the ledger record which shows a token movement of liquidity fees
+    in the market settlement asset from the trade aggressor to the LP party
+    """
+
+    assert wait > 10, f"Wait time too small"
+    found = False
+    now = time.time()
+    while not found and now + wait > time.time():
+        confirmed_lfee_dist = utils.scan_events(
+            settings.busEventTypeDict.get("Txfer")["Name"],
+            search_list=[market_id, party, asset_id, amount],
+        )
+        found = False
+        for e in confirmed_lfee_dist:
+            e_json = json.loads(e)
+            entries = e_json["ledgerMovements"]["ledgerMovements"][0]["entries"]
+            for entry in entries:
+                try:
+                    if entry["toAccount"]["assetId"] == asset_id:
+                        if entry["toAccount"]["owner"] == party:
+                            if entry["toAccount"]["marketId"] == market_id:
+                                if entry["amount"] == str(amount):
+                                    if entry["type"] == type:
+                                        found = True
+                                        break
+                except KeyError as err:
+                    logging.info(f"Found invalid account entry {entry=}")
+                    continue
+        if found:
+            break
+    assert found, f"Cannot find ledger movement for {type=} {market_id=} {party=} {asset_id=} {amount=}"
 
 
 def get_fees_from_trade(trade: dict):

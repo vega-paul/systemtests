@@ -339,3 +339,4 @@
 - [2755](https://github.com/vegaprotocol/system-tests/issues/2755) - fix test `test_update_market_commitmentMinTimeFraction`
 - [2758](https://github.com/vegaprotocol/system-tests/pull/2758) - fix test `test_lp_supplied_after_orders`
 
+

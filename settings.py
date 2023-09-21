@@ -1320,19 +1320,6 @@ def get_restored_datanode_url(datanode_index=None, service_type="graphql"):
     return restored_datanode_url
 
 
-def example_liqprov():
-    return {
-        "provider": "2DBFA8E113",
-        "commitment": 12345,
-        "fee": "0.3",
-        "buy_shape": [
-            {"proportion": 3, "reference": "midPrice", "offset": 10},
-            {"proportion": 4, "reference": "bestBidPrice", "offset": 11},
-        ],
-        "sell_shape": [{"proportion": 12, "reference": "bestOfferPrice", "offset": 5}],
-    }
-
-
 off_book_status = [
     "STATUS_FILLED",
     "STATUS_CANCELLED",
