@@ -906,7 +906,7 @@ def test_expired_settled_market_not_saved_in_checkpoint(context, proposer, trade
     0081-SUCM-030 - A market which has been settled, and beyond the successor expiry window, is not retained in a checkpoint, and cannot be used by a successor market after restart
     """
     # Ensure the time window allows time to do checkpoint restart.
-    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="s")
+    governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="2s")
 
     parent = Market(context, proposer=proposer)
     parent.propose(proposer)
