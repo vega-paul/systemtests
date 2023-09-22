@@ -177,6 +177,10 @@ async def test_order_amend_visible_via_api_and_stream(context, size_delta):
         trader=traders[0],
         tforce="GTC",
     )
+
+    marketsTrading.wait_for_market_depth_price_levels(market_id, "buy", depth=4)
+    marketsTrading.wait_for_market_depth_price_levels(market_id, "sell", depth=3)
+
     depth = marketsTrading.get_market_depth(market_id)
     buy_depth = len(depth["buy"])
     sell_depth = len(depth["sell"])

@@ -1782,9 +1782,12 @@ def EstimateOrderFees(order):
     return to_json(estimate_fee(request))
 
 
-def EstimateOrderMargins(order):
-    request = api.trd_v2.EstimateMarginRequest(order=order)
-    return to_json(estimate_margin(request))
+def EstimateOrderMargins(market_id, party_id, side, type, size, price):
+    request = api.trd_v2.EstimateMarginRequest(
+        market_id=market_id, party_id=party_id, side=side, type=type, size=size, price=price
+    )
+    response = api.grpc_stub_trd_data_v2.EstimateMargin(request)
+    return to_json(response)
 
 
 def CheckOrdersAfterAuctionEnd(marketId):

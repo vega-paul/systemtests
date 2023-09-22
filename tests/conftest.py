@@ -661,5 +661,4 @@ def reset_stake_delegations(context):
     networkMod.undelegate_all_existing_parties(context)
     networkMod.all_nodes_undelegate()
     networkMod.all_nodes_remove_self_stake()
-    networkMod.all_nodes_self_delegate(context)
     governMod.param_change(settings.context, keyChange="spam.protection.max.delegations", valChange=3)

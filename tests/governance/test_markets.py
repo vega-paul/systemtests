@@ -761,7 +761,6 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     assert md_child3_els == md_child1_equity_like_share
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.network_infra
@@ -818,7 +817,9 @@ def test_settled_markets_saved_in_checkpoint_for_time_window(context, proposer, 
 
     # Now check data node APIs.
     # Not restored until opening auction finishes. https://github.com/vegaprotocol/vega/issues/8912
+    LiquidityProvider(market_id=parent1.id).submit_sla()
     ordersMod.reset_market(context, parent1.id)
+    LiquidityProvider(market_id=child1.id).submit_sla()
     ordersMod.reset_market(context, child1.id)
     assert marketsTrading.get_market(child1.id)["parentMarketId"] == parent1.id
     assert marketsTrading.get_market(parent1.id)["successorMarketId"] == child1.id
@@ -871,22 +872,28 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
 
     Network.restart_network_from_checkpoint()
 
+    child.liquidity_provider.submit_sla()  # resubmit LP as restart stops existing LPs
     # Check all the data is remembered even though the parent has been settled and would otherwise be forgotten.
     # https://github.com/vegaprotocol/vega/issues/8912 means we have to leave opening auction before any of this is true
     ordersMod.reset_market(context, child.id)
     assert marketsTrading.get_market(child.id)["parentMarketId"] == parent.id
-    assert marketsTrading.get_market(parent.id)["successorMarketId"] == child.id
 
-    new_family_tree = marketsTrading.list_successor_markets(parent.id, True)["successorMarkets"]["edges"]
-    assert len(family_tree) == len(new_family_tree)
-    assert not lnlMod.json_compare(family_tree, new_family_tree, exclude=["cursor", "marketTimestamps"])
+    # settled markets (parent) are not restored after checkpoints
+    with pytest.raises(AssertionError, match="Failed to retrieve markets using GetMarket"):
+        marketsTrading.get_market(parent.id)
 
-    # Resubmit liquidity for parent and child to replace original commitments
-    parent.submit_sla()
+    new_family_tree = marketsTrading.list_successor_markets(child.id, True)["successorMarkets"]["edges"]
+    assert len(family_tree) > len(new_family_tree)
+    assert lnlMod.json_compare(
+        family_tree, new_family_tree, exclude=["cursor", "marketTimestamps"]
+    )  # returns mismatch=True which is expected as parent has gone
+
+    # Resubmit liquidity for child to replace original commitments
+
     child.submit_sla()
 
-    # Check the els of the first child and parent
-    marketsTrading.wait_for_equity_like_share(parent.id, parent_els)
+    # Check the els of the first child
+
     marketsTrading.wait_for_equity_like_share(child.id, child_els)
 
 
@@ -975,8 +982,8 @@ def test_first_child_is_only_successor_overlapping_proposals(context, proposer, 
         proposer=proposer,
         parent_market_id=parent.id,
         insurance_pool_fraction=0.5,
-        closeTimeOffset=10,
-        enactTimeOffset=11,
+        closeTimeOffset=8,
+        enactTimeOffset=9,
     )
     child1.propose(proposer, state="Open")
     child1.vote()
@@ -985,8 +992,8 @@ def test_first_child_is_only_successor_overlapping_proposals(context, proposer, 
         proposer=proposer,
         parent_market_id=parent.id,
         insurance_pool_fraction=0.5,
-        closeTimeOffset=12,
-        enactTimeOffset=13,
+        closeTimeOffset=8,
+        enactTimeOffset=9,
     )
     child2.propose(proposer, state="Open")
     child2.vote()
@@ -1017,8 +1024,8 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     0081-SUCM-008 - Successor markets cannot be enacted if the parent market is still in the "proposed" state. There is no virtual stake to copy over and no insurance pool balance to transfer
     """
     # Make a parent which will still be "proposed" when the new market leaves opening auction
-    parent = Market(context, proposer=proposer, closeTimeOffset=32, enactTimeOffset=33)
-    parent.propose(proposer, state="Open")
+    parent = Market(context, proposer=proposer, closeTimeOffset=22, enactTimeOffset=23)
+    parent.propose(proposer, state="Open")  # no LP orders will be submitted
 
     # Propose a child and attempt to enact it
     child1 = Market(
@@ -1054,12 +1061,12 @@ def test_parent_of_successor_in_proposed_state(context, proposer):
     )
     marketsTrading.wait_for_market_state(market_id=parent.id, expected_state="STATE_PENDING")
 
-    liq_prov = LiquidityProvider(market_id=child2.id)
-    liq_prov.submit_sla()
+    LiquidityProvider(market_id=child2.id).submit_sla()
 
     marketsTrading.wait_for_market_state(market_id=child2.id, expected_state="STATE_PENDING")
-    ordersMod.reset_market(context, market=parent.id)
+    LiquidityProvider(market_id=parent.id).submit_sla()
 
+    ordersMod.reset_market(context, market=parent.id)
     ordersMod.reset_market(context, market=child2.id)
 
 

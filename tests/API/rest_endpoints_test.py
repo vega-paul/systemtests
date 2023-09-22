@@ -326,6 +326,9 @@ def test_removed_bundles_endpoint(context):
 @pytest.mark.full
 @pytest.mark.rest
 def test_liquidity_provisions_endpoint(context):
+    """
+    Through the LiquidityProvisions API, I can list all active liquidity providers for a market (0044-LIME-001)
+    """
     markets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListMarkets"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[markets_url])
     markets = response.json().get("markets").get("edges")

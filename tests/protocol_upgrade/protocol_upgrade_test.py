@@ -9,7 +9,6 @@ import subprocess
 import time
 
 import pytest
-from modules.marketMod.marketMod import FuturesMarket
 
 import settings
 from modules.acctsMod import accountsMod
@@ -1484,7 +1483,6 @@ def test_pending_and_active_assets_available_after_upgrade(context, traders, pro
     erc20_asset_2.list_asset()
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2541")
 @pytest.mark.network_infra
 def test_proposals_can_span_upgrade(context, proposer, traders, order_profile_dict):
     """
@@ -1547,6 +1545,7 @@ def test_proposals_can_span_upgrade(context, proposer, traders, order_profile_di
     governMod.check_network_param("market.fee.factors.infrastructureFee", "0.75")
 
     # Trade on the market to prove it's all fine.
+    m_prop.liquidity_provider.submit_sla()
     ordersMod.reset_market(context, m_prop.id)
     new_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
@@ -1563,7 +1562,7 @@ def test_proposals_can_span_upgrade(context, proposer, traders, order_profile_di
         {"pubKey": proposer_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": proposer_deposit},
     ]
     astsMod.deposit_assets_by_profile(deposit_profile)
-    market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id)
+    market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id, sla_provider=proposer)
     market.propose(proposer, state="Enacted")
     # Put in enough orders to cause the market to leave opening auction and produce one trade.
     balances = accountsMod.get_balances(traders[0:2], asset=erc20_asset.vega_asset_id, market=market.id)
@@ -2412,23 +2411,18 @@ def test_successor_markets_protocol_upgrade(context, proposer, new_node_generato
 
 @pytest.mark.liquidity_provider
 @pytest.mark.network_infra
-def test_liquidity_providers_accounts_during_protocol_upgrade(context):
+def test_liquidity_providers_accounts_during_protocol_upgrade(context, traders, market):
     """
     After a protocol upgrade each market's aggregate LP fee accounts and their balances are retained (0044-LIME-033)
     """
-    _proposal = governMod.market(context, create_new=True, return_proposal_object=True)
-    _market = FuturesMarket(_proposal)
-    traders = marketsTrading.traders(context, count=3, new_trader_set=True)
+    _market = market
 
-    lp1_trader = traders[0]
+    lp1_trader = settings.context[settings.sla_party][0]
     trader1 = traders[1]
     trader2 = traders[2]
     logging.info(f"{lp1_trader=} {trader1=} {trader2=}")
 
     asset = _market.proposal.assetId
-    lp = LiquidityProvider(market_id=_market.id, asset_id=asset, sla_provider=lp1_trader, commit_amount=200)
-    lp.submit_sla()
-    lp.wait_for_lp_state()
 
     market_id = _market.id
     logging.info(f"market is: {market_id=}")
@@ -2443,17 +2437,18 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(context):
 
     # create trades to generate fee
     cross_orders_dict = [
-        {"market": _market.id, "size": 1, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
-        {"market": _market.id, "size": 1, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 951, "side": "Sell", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 951, "side": "Buy", "trader": trader2, "tforce": "GTC"},
     ]
     cross_orders_submitted = ordersMod.submit_limit_orders_to_pool(cross_orders_dict)
     for order in cross_orders_submitted:
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
     # get account balances before PUP
-    pre_pup_lp1_fees_paid_acct_balances = accountsMod.wait_for_balances_greater(
-        [lp1_trader], [0], type="Aggregate_LPFees", asset=asset, market=_market.id
+    pre_pup_lp1_fees_paid_acct_balances = accountsMod.get_balances(
+        [lp1_trader], "Aggregate_LPFees", asset=asset, market=market_id
     )
+    assert pre_pup_lp1_fees_paid_acct_balances[0] > 0
 
     # Ask VC to prep the directories for upgrade
     tag = FUTURE_VERSION_TAG
@@ -2480,7 +2475,7 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(context):
 
     # get account balances after PUP
     post_pup_lp1_fees_paid_acct_balances = accountsMod.get_balances(
-        [lp1_trader], "Aggregate_LPFees", asset=asset, market=_market.id
+        [lp1_trader], "Aggregate_LPFees", asset=asset, market=market_id
     )
     current_epoch = networkMod.getEpochData().epoch.seq
     assert start_epoch == current_epoch
@@ -2609,3 +2604,62 @@ def test_perp_markets_during_protocol_upgrade(context, proposer, traders, trader
     # Now attempt some more orders.
     new_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     ordersMod.wait_for_order_status(order_ref=new_orders[1][0], status="STATUS_FILLED")
+
+
+@pytest.mark.network_infra
+@pytest.mark.market_states
+@pytest.mark.parametrize(
+    "final_state",
+    [
+        ("Resume", "STATE_ACTIVE", "TRADING_MODE_CONTINUOUS"),
+        ("Terminate", "STATE_CLOSED", "TRADING_MODE_NO_TRADING"),
+    ],
+)
+def test_market_governance_protocol_upgrade(context, proposer, final_state):
+    """
+    0028-GOVE-150
+    Markets which have been suspended via a governance proposal can be resumed after a protocol upgrade restarts the network.
+
+    0028-GOVE-151
+    Markets which have been suspended via a governance proposal can be terminated after a protocol upgrade restarts the network.
+    """
+    tag = FUTURE_VERSION_TAG
+
+    market = governMod.Market(context=context, proposer=proposer)
+    market.propose(proposer, state="Enacted")
+    ordersMod.reset_market(context, market.id)
+
+    # now suspend it via governance
+    proposal = governMod.UpdateMarketStateProposal(market.id, update_type="Suspend", submit_price=False)
+    proposal.propose(proposer, state="Enacted")
+    marketsTrading.wait_for_market_state(market.id, "STATE_SUSPENDED_VIA_GOVERNANCE")
+    marketsTrading.market_check(market.id, "TRADING_MODE_SUSPENDED_VIA_GOVERNANCE")
+
+    # do a protocol upgrade
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+    nodes = network.Network.list_nodes(mode="validator")
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    utils.wait_for_block_height(upgrade_block_height + 1)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    # check its still suspended
+    marketsTrading.wait_for_market_state(market.id, "STATE_SUSPENDED_VIA_GOVERNANCE")
+    marketsTrading.market_check(market.id, "TRADING_MODE_SUSPENDED_VIA_GOVERNANCE")
+
+    # kick it into its final state
+    logging.info(f"proposing final states: {final_state}")
+    proposal_state_update = governMod.UpdateMarketStateProposal(market.id, update_type=final_state[0])
+    proposal_state_update.propose(proposer)
+
+    marketsTrading.wait_for_market_state(market.id, expected_state=final_state[1])
+    marketsTrading.market_check(market.id, final_state[2])
