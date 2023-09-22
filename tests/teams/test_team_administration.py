@@ -98,6 +98,8 @@ def test_create_new_referral_program(context, proposer):
     proposal_state_update = governMod.CreateReferralProgram()
     proposal_state_update.propose(proposer)
     time.sleep(10)
+    curr_referral_program = teamsMod.get_current_referral_program()
+    logging.info(f"Curr referral program {curr_referral_program}")
 
 
 @pytest.mark.full
