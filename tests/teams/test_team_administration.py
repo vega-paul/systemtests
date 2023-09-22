@@ -729,7 +729,8 @@ def test_reject_referral_code_for_party_referrer(context, setup_referral_set):
 @pytest.mark.parametrize(
     "referrer_has_min_stake",
     [
-        True,
+        ("setup_referral_set1", True),
+        ("setup_referral_set_referrer_below_min_stake", False),
     ],
 )
 def test_referee_in_referral_set_apply_referral_code(
@@ -770,6 +771,7 @@ def test_referee_in_referral_set_apply_referral_code(
     referral_set2.apply_referral_code()
     failed_tx = utils.find_failed_transaction_by_hash(referral_set1.wallet_response["txHash"])
 
+    time.sleep(5)
     referral_set2_details = referral_set2.get_referral_set_by_referee()
     assert (
         len(referral_set2_details["edges"]) == 1
