@@ -1699,7 +1699,10 @@ def test_perpetual_market_in_checkpoint(context, proposer, traders, asset):
     perp_config = governMod.PerpConfig(
         margin_funding_factor="0.1", interest_rate="0", clamp_lower_bound="-0.8", clamp_upper_bound="0.7"
     )
-    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, market_config=perp_config)
+    data_sources = oracleMod.DataSource.default_perpetual()
+    market = governMod.Market(
+        context=context, product="Perpetual", proposer=proposer, market_config=perp_config, data_sources=data_sources
+    )
     market.propose(proposer, state="Enacted")
     market.data_sources.eth_send_settlement_data(price=950)
 

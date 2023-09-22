@@ -1832,7 +1832,8 @@ def test_eth_oracle_terminate_during_protocol_upgrade(context):
     assert settlement_ds["status"] == "STATUS_ACTIVE"
 
     # Create a perpetual market such that at least one settlement happens during the protocol upgrade
-    perp_market = governMod.Market(context=context, product="Perpetual", proposer=proposer)
+    data_sources = oracleMod.DataSource.default_perpetual()
+    perp_market = governMod.Market(context=context, product="Perpetual", proposer=proposer, data_sources=data_sources)
     perp_market.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, perp_market.id)
 
@@ -2499,7 +2500,8 @@ def test_perp_markets_during_protocol_upgrade(context, proposer, traders, trader
     perp_config = governMod.PerpConfig(
         margin_funding_factor="0.1", interest_rate="0", clamp_lower_bound="-0.8", clamp_upper_bound="0.7"
     )
-    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, market_config=perp_config)
+    data_sources = oracleMod.DataSource.default_perpetual()
+    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, market_config=perp_config, data_sources=data_sources)
     market.propose(proposer, state="Enacted")
 
     # Get proposer's balance. After the orders below, it will have some delayed LP fee payments. We'll have to

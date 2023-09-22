@@ -113,6 +113,18 @@ class DataSource:
         data_sources.ethereum_settle_spec(
             settlement_number_decimal_places=0,
         )
+        data_sources.eth_send_settlement_data(price=1000)
+        return data_sources
+
+    @classmethod
+    def noop_perpetual(cls):
+        """ "
+        Data sources for a perpetual market that will not causing any funding payments.
+        """
+        data_sources = cls()
+        public_key = "bbbf50bdf026e40e3663cbe9e9df25b0dae9f43b2ef000ccb3b3c63c8d3a9280"
+        data_sources.internal_time_trigger_spec(initial=5000000000)
+        data_sources.external_settle_spec(public_key=public_key)
         return data_sources
 
     def build_eth_call_settle_data_source_spec(self, fltrs):

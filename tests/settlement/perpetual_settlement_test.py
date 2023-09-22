@@ -53,6 +53,7 @@ def test_perpetual_market_funding_payments(
         price_monitoring_triggers={"horizon": 1, "probability": "0.99", "auctionExtension": 10},
         reset=True,
         return_proposal_object=True,
+        data_sources=oracleMod.DataSource.default_perpetual(),
     )
 
     # check we are continuous and that we've started a funding period
@@ -142,7 +143,8 @@ def test_no_periodic_settlement_in_opening_auction(context, proposer):
     0053-PERP-018
     No data relating to funding payment is available until the perpetual futures market leaves the opening auction.
     """
-    market = governMod.Market(context=context, product="Perpetual", proposer=proposer)
+    data_sources = oracleMod.DataSource.default_perpetual()
+    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, data_sources=data_sources)
     market.propose(proposer, state="Enacted")
 
     # get the settlement period
@@ -193,7 +195,8 @@ def test_update_perp_market(context, proposer, traders):
     0053-PERP-003
     Any of the data sources used by the product can be changed via governance.
     """
-    market = governMod.Market(context=context, product="Perpetual", proposer=proposer)
+    data_sources = oracleMod.DataSource.default_perpetual()
+    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, data_sources=data_sources)
     market.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, market.id)
 

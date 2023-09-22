@@ -60,6 +60,7 @@ from settings import (
     proposalErrDict,
     USE_CACHE,
     PROPOSAL_BASE_TIME,
+    DEFAULT_PRODUCT,
 )
 
 api = get_api()
@@ -658,7 +659,7 @@ class UpdateMarket(Proposal):
         rmod_tau=None,
         price_mon_triggers: dict | list = None,
         liq_mon_triggers: dict = None,
-        product="Future",
+        product=DEFAULT_PRODUCT,
         ins_quote="USD",
         time_window=None,  # core default
         scaling_factor=None,  # core default
@@ -824,7 +825,7 @@ class UpdateMarket(Proposal):
         # else create default specs as per Market proposal
         if data_sources is None:
             if product == "Perpetual":
-                data_sources = oracleMod.DataSource().default_perpetual()
+                data_sources = oracleMod.DataSource().noop_perpetual()
             elif product == "Future":
                 public_key = context["pubkeys"][proposer]
                 data_sources = oracleMod.DataSource()
@@ -1517,7 +1518,7 @@ class Market(Proposal):
         liq_mon_triggers=None,
         maturity=None,
         liqProv=None,
-        product="Future",
+        product=DEFAULT_PRODUCT,
         dec=5,
         pos_dec=5,
         ins_code="CRYPTO:VEGA CORE SYS TEST",
@@ -1662,9 +1663,7 @@ class Market(Proposal):
             self.data_sources = data_sources
         else:
             if self.product == "Perpetual":
-                self.data_sources = oracleMod.DataSource().default_perpetual()
-                # and a default price for the data source
-                self.data_sources.eth_send_settlement_data(price=1000)
+                self.data_sources = oracleMod.DataSource().noop_perpetual()
             else:
                 public_key = self.context["pubkeys"][self.proposer]
                 self.data_sources = oracleMod.DataSource()
@@ -3153,7 +3152,7 @@ def market(
     proposal_exception_expected=None,
     data_sources=None,
     return_proposal_object=False,
-    product="Future",
+    product=DEFAULT_PRODUCT,
 ):
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"

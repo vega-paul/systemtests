@@ -412,6 +412,12 @@ def enact_net_param_overrides():
         govMod.governMod.param_change(get_context(), keyChange=key, valChange=val, reset_param=False)
 
 
+@pytest.fixture(autouse=True)
+def skip_by_product(request):
+    if request.node.get_closest_marker("future") and DEFAULT_PRODUCT != "Future":
+        pytest.skip("skipping Future only test as running in perps mode")
+
+
 @pytest.fixture(scope="session", autouse=True)
 def set_up(request, channel_setup, context):
     st = f"Setup Session {request.node.name}"

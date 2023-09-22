@@ -18,6 +18,7 @@ from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
 from modules.acctsMod import accountsMod
+from modules.oraclesMod import oracleMod
 
 api = apiMod.get_api()
 
@@ -325,7 +326,10 @@ def test_market_perpetual_termination(
     perp_config = governMod.PerpConfig(
         margin_funding_factor="0.1", interest_rate="0.5", clamp_lower_bound="-0.8", clamp_upper_bound="0.7"
     )
-    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, market_config=perp_config)
+    data_sources = oracleMod.DataSource.default_perpetual()
+    market = governMod.Market(
+        context=context, product="Perpetual", proposer=proposer, market_config=perp_config, data_sources=data_sources
+    )
     market.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, market.id)
 
@@ -393,7 +397,10 @@ def test_perpetual_markets_in_net_history(context, proposer, traders, clean_up_r
     perp_config = governMod.PerpConfig(
         margin_funding_factor="0.1", interest_rate="0.5", clamp_lower_bound="-0.8", clamp_upper_bound="0.7"
     )
-    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, market_config=perp_config)
+    data_sources = oracleMod.DataSource.default_perpetual()
+    market = governMod.Market(
+        context=context, product="Perpetual", proposer=proposer, market_config=perp_config, data_sources=data_sources
+    )
     market.propose(proposer, state="Enacted")
 
     # Submit some orders to the market so that it is continuous
