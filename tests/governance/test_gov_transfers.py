@@ -850,19 +850,44 @@ def test_governance_transfer_recurring_negative(proposer, treasury_funding, gene
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfer_confirm_recurring_amounts(proposer, treasury_funding, general_funding):
+@pytest.mark.parametrize(
+    "treasury_account_type",
+    [
+        "Network_Treasury",
+        "Global_Insurance",
+        "Reward",
+    ],
+)
+def test_governance_transfer_confirm_recurring_amounts(
+    proposer, treasury_funding, general_funding, treasury_account_type
+):
     """
     For a recurring proposal, the proposal is only active from defined start epoch and optional end epoch, the
     transfer will be executed every epoch while the proposal is active. (0028-GOVE-104)
 
     No fees are incurred by the transfer and therefore the number of tokens deducted from the source account
     should always equal the tokens added to the destination account (0028-GOVE-101)
+
+    If a governance proposal for a single periodic transfer from a network treasury account to some other account
+    is enacted then the transfers run as individual transfers as specified by the schedule / amounts until
+    the schedule ends. (0055-TREA-011)
     """
+
+    # can only top up the non-rewards treasury accounts by governance transfer
+    if treasury_account_type != "Reward":
+        _transfer = GovernanceTransfer(
+            source_type="Reward",
+            asset_id=settings.context["gov_transfer_asset"],
+            amount=10,
+            destination_type=treasury_account_type,
+        )
+        _transfer.propose(proposer)
+        _transfer.confirm_transfer_persisted()
 
     _transfer = GovernanceTransfer(
         transfer_type="All_Or_Nothing",
         amount=0.5,
-        source_type="Reward",
+        source_type=treasury_account_type,
         destination_type="General",
         destination=general_funding,
         asset_id=settings.context["gov_transfer_asset"],
@@ -888,7 +913,7 @@ def test_governance_transfer_confirm_recurring_amounts(proposer, treasury_fundin
     _transfer = GovernanceTransfer(
         transfer_type="All_Or_Nothing",
         fraction_of_balance=1,
-        source_type="Reward",
+        source_type=treasury_account_type,
         destination_type="General",
         destination=general_funding,
         asset_id=settings.context["gov_transfer_asset"],
