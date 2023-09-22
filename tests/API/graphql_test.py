@@ -8,6 +8,7 @@ from modules.apiMod import apiMod
 
 from gql import Client, gql
 from gql.transport.aiohttp import AIOHTTPTransport
+import settings
 
 parties_query = "query Parties {partiesConnection {edges {node {id}}}}"
 parties_accounts_query = (
@@ -182,6 +183,7 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
             logging.info(f" Query NOt RUN = {query}")
 
         if "..." in query:
+            settings.context["graphql_fragments"] = []
             query = apiMod.append_graphql_fragment_with_query(query=query)
 
         if run_query:

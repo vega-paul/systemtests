@@ -20,6 +20,7 @@ import gql.transport.exceptions as gqlExceptions
 
 from modules.utils import utils
 from copy import deepcopy
+import settings
 
 api = None
 
@@ -341,6 +342,7 @@ def get_graphql_queries_from_file():
 
 
 def get_graphql_query_by_name(query_name=None):
+    settings.context["graphql_fragments"] = []
     graphql_queries = get_graphql_queries_from_file()
     for query in graphql_queries:
         if query_name in query:
@@ -360,7 +362,7 @@ def get_graphql_fragment(fragment_name=None):
     fragment = ""
     all_queries = get_graphql_queries_from_file()
     for query in all_queries:
-        if " " + fragment_name + " " in query:
+        if " " + fragment_name + " on " in query:
             fragment = query
             break
 
@@ -374,16 +376,15 @@ def get_graphql_fragment(fragment_name=None):
 
 def append_graphql_fragment_with_query(query=None):
     fragment_name = ""
-    fragment_list = []
     fragment = query.split("...")
     for fragment_count in range(query.count("...")):
         if fragment[fragment_count + 1][0] != " ":
             fragment_name = fragment[fragment_count + 1].split(" ")[0]
 
-        if fragment_name != "" and fragment_name not in fragment_list:
+        if fragment_name != "" and fragment_name not in settings.context["graphql_fragments"]:
             fragment_query = get_graphql_fragment(fragment_name=fragment_name)
             query = fragment_query + " " + query
-            fragment_list.append(fragment_name)
+            settings.context["graphql_fragments"].append(fragment_name)
             fragment_name = ""
 
     return query

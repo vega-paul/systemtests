@@ -3227,7 +3227,6 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
     transfer.transfer_cancel()
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.full
 @pytest.mark.graphql_frontend_queries
 @pytest.mark.dehistory
