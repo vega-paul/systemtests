@@ -1544,8 +1544,9 @@ def test_proposals_can_span_upgrade(context, proposer, traders, order_profile_di
     # Confirm net param value.
     governMod.check_network_param("market.fee.factors.infrastructureFee", "0.75")
 
-    # Trade on the market to prove it's all fine.
-    m_prop.liquidity_provider.submit_sla()
+    # Trade on the market to prove it's all fine - open state no LP yet
+    LiquidityProvider(market_id=m_prop.id).submit_sla()
+
     ordersMod.reset_market(context, m_prop.id)
     new_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
