@@ -88,6 +88,18 @@ def test_create_new_update_referral_program(context, proposer):
     teamsMod.assert_current_referral_program_details(update_referral_program=update_referral_program)
 
 
+def test_create_new_referral_program(context, proposer):
+    proposal_state_update = governMod.CreateReferralProgram()
+    proposal_state_update.propose(proposer)
+    time.sleep(10)
+
+
+def test_create_new_referral_program(context, proposer):
+    proposal_state_update = governMod.CreateReferralProgram()
+    proposal_state_update.propose(proposer)
+    time.sleep(10)
+
+
 @pytest.mark.full
 @pytest.mark.teams
 def test_create_referral_set_without_team(context):
