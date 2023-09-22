@@ -142,7 +142,7 @@ class ReferralSet:
                     raise e
             except Exception as e:
                 raise e
-            
+
             response_dict = MessageToDict(response)
             logging.info(f"get_referees_in_team {response_dict}")
             if "edges" in response_dict:
@@ -191,7 +191,7 @@ class ReferralSet:
 
     def _get_team_by_party(self, partyId, wait=5):
         request = trd_v2.ListTeamsRequest(party_id=partyId)
-        timeout = time.time() + wait 
+        timeout = time.time() + wait
         while time.time() < timeout:
             try:
                 response = apiMod.get_api().grpc_stub_trd_data_v2.ListTeams(request)
