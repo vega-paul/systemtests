@@ -303,6 +303,10 @@ def test_referee_submit_signed_referral_code_with_closed_team(setup_referral_set
         1 the party will be added to the associated referral set.
         2 the party will be added to the associated team (if one exists and the team is not closed).
     This test is for second part closed team only
+
+    0083-RFPR-030
+    An ApplyReferralCode transaction should be rejected if the id in the ApplyReferralCode transaction
+    is for a referral set which is designated as a team and has set the team to be closed.
     """
     referral_set: teamsMod.ReferralSet = setup_referral_set_with_team
 
