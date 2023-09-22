@@ -340,4 +340,5 @@
 - [2758](https://github.com/vegaprotocol/system-tests/pull/2758) - fix test `test_lp_supplied_after_orders`
 - [2739](https://github.com/vegaprotocol/system-tests/pull/2739) - add test for `0083-RFPR-025`
 - [2746](https://github.com/vegaprotocol/system-tests/pull/2746) - add test for `0083-RFPR-029`
+- [121](https://github.com/vegaprotocol/OctoberACs/issues/121) - add to test `0083-RFPR-030`
 
