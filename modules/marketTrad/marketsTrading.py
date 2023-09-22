@@ -1567,7 +1567,21 @@ def wait_for_market_details_update(market_id, param, exp_value, timeout=10):
     ), f"Unable to match market param '{path_value=} with expected value {exp_value}"
 
 
-def wait_for_market_data_update(market_id, param, exp_value: str, timeout=10):
+def wait_for_market_data_triggers_update(market_id, exp_dict_values: dict, timeout=10):
+    """
+    Wait for price monitoring bound triggers (list) to update on market data
+    """
+    now = time.time()
+    while now + timeout > time.time():
+        market_triggers = get_market(market_id)["priceMonitoringSettings"]["parameters"]["triggers"]
+        for trigger in market_triggers:
+            if trigger == exp_dict_values:
+                return
+        time.sleep(0.2)
+    assert market_triggers == exp_dict_values, f"Triggers not updated"
+
+
+def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
     market_data = get_market_data(market_id)
     logging.info(f"Market with id: {market_id} and data: {market_data}")
     logging.info(f"Market param {param} is currently: {market_data[param]}")
