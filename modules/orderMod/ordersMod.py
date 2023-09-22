@@ -162,7 +162,7 @@ def trace_missing_order(ord_ref, pubkey, txHash):
         logging.info(
             "Nope! For additional info, just dumping all orders by this party, in case that sheds any light..."
         )
-        logging.info(f"This party has the following orders: {orders_by_party(pubkey)}")
+        logging.info(f"This party has the following orders: {get_orders_by_party(pubkey)}")
         logging.info(f"Checking the original transaction hash in tendermint to see if it knows about it...")
         tendermint.transaction_verify(txHash)
         raise
@@ -701,7 +701,7 @@ def cancel_traders_orders(context, traders, timeout=10):
     ord_cnt = 0
     active_order_statuses = ["STATUS_ACTIVE", "STATUS_PARKED"]
     for t in traders:
-        orders = orders_by_party(context["pubkeys"][t])["orders"]
+        orders = get_orders_by_party(context["pubkeys"][t])["orders"]
         logging.info(f"Found these orders to cancel for trader {t} {orders}")
         if len(orders) == 0:
             logging.info(f"No orders found for trader {t}")
@@ -721,7 +721,7 @@ def cancel_traders_orders(context, traders, timeout=10):
     orders = []
     while time.time() - now <= timeout:
         for t in traders:
-            orders.extend(orders_by_party(context["pubkeys"][t])["orders"])
+            orders.extend(get_orders_by_party(context["pubkeys"][t])["orders"])
         orders = [o for o in orders if o["status"] in active_order_statuses]
         if len(orders) == 0:
             break
@@ -1919,7 +1919,7 @@ def submit_price_orders_volume(
         marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
 
 
-def orders_by_party(pubkey, expected=False, wait=5):
+def get_orders_by_party(pubkey, expected=False, wait=5):
     if pubkey is None:
         request = api.trd_v2.ListOrdersRequest()
     else:
@@ -2171,7 +2171,7 @@ def WaitForOrdersCountByParty(party, count, timeout=10):
     start = time.time()
 
     while time.time() <= start + timeout:
-        orders = orders_by_party(party)["orders"]
+        orders = get_orders_by_party(party)["orders"]
         if len(orders) != count:
             logging.info(f"No valid orders count found for party {party}...")
             continue

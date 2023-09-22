@@ -3585,7 +3585,7 @@ def test_RepriceParkedPeggedOrder(
     # allEvents = marketsTrading.EBusGetAllEvents(ebus)
     # print(allEvents)
     time.sleep(15)
-    jsons = ordersMod.orders_by_party(context, traders[-1])
+    jsons = ordersMod.get_orders_by_party(context, traders[-1])
     if not jsons["orders"]:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons["orders"])):

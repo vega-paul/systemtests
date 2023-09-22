@@ -1967,12 +1967,12 @@ def test_OpenAuction_CancelAllOrders(context):
     assert marketsTrading.EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
     allEvents = marketsTrading.EBusGetAllEvents(ebus)
     marketsTrading.CalcAssertTargetStakeForMarket(validate=True, market_events=allEvents, marketId=marketId)
-    jsons = ordersMod.orders_by_party(context, ruser)
+    jsons = ordersMod.get_orders_by_party(context, ruser)
     if not jsons["orders"]:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons["orders"])):
         assert jsons["orders"][i]["status"] == conftest.statusDict.get("Cancelled")["Name"]
-    jsons = ordersMod.orders_by_party(context, ruser_1)
+    jsons = ordersMod.get_orders_by_party(context, ruser_1)
     if not jsons["orders"]:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons["orders"])):
@@ -2407,7 +2407,7 @@ def test_NoFundsPeggedOrdersAuction(context):
     )
     time.sleep(3)
     for user in users:
-        jsons = ordersMod.orders_by_party(context, user)
+        jsons = ordersMod.get_orders_by_party(context, user)
         if not jsons["orders"]:
             assert False, "Expected orders but got none"
         for i in range(0, len(jsons["orders"])):

@@ -218,6 +218,116 @@ def test_check_lp_orders_effect(context, traders):
 
 @pytest.mark.liquidity
 @pytest.mark.full
+def test_bond_penalty_parameter_hope(
+    context,
+):
+    """
+    Changing the market.liquidity.bondPenaltyParameter changes the amount by which a
+    liquidity provider is slashed if they are unable to cover margin (0044-LIME-003)
+    """
+    # Setup trader
+    (ruser, ruser2, ruser3) = marketsTrading.traders(
+        context,
+        count=3,
+        deposit=True,
+        deposit_amount=10000,
+        update_balance=True,
+        new_trader_set=True,
+        trader_type="unique",
+    )
+    pub_key = context["pubkeys"][ruser]
+
+    market = context["market_test_liquidity_provision"]
+
+    orders = ordersMod.get_orders_by_party(pub_key)["orders"]
+    assert len(orders) == 0
+    #
+    # # Check that market only has one order before submitting LP
+    # ordersMod.WaitForOrdersCount(market, 8)
+    #
+    # buy_shape = [
+    #     [1, "bestBidPrice", 10],
+    #     [1, "bestBidPrice", 15],
+    # ]
+    # sell_shape = [
+    #     [1, "bestOfferPrice", 10],
+    #     [1, "bestOfferPrice", 15],
+    # ]
+
+    ############################################################################
+    #                      First with default penalty                          #
+    ############################################################################
+
+    LiquidityProvider(market_id=market, commit_amount=8000, fee=0.1, sla_provider=ruser).submit_sla()
+    utils.pause_until_new_epoch()
+    # ordersMod.ProvideLiquidity(
+    #     context,
+    #     marketId=market,
+    #     trader=ruser,
+    #     commitment=8000,
+    #     fee="0.1",
+    #     buyshape=buy_shape,
+    #     sellshape=sell_shape,
+    #     ref=utils.stringRand(10),
+    # )
+    # ordersMod.CheckLPOrderbookOrdersOnStream(
+    #     market, trader=context["pubkeys"][ruser], only_first=False, expected_events=4
+    # )
+
+    LiquidityProvider(market_id=market, commit_amount=8000, fee=0.1, sla_provider=ruser2).submit_sla()
+
+    # ordersMod.ProvideLiquidity(
+    #     context,
+    #     marketId=market,
+    #     trader=ruser2,
+    #     commitment=8000,
+    #     fee="0.1",
+    #     buyshape=buy_shape,
+    #     sellshape=sell_shape,
+    #     ref=utils.stringRand(10),
+    # )
+    # ordersMod.CheckLPOrderbookOrdersOnStream(
+    #     market, trader=context["pubkeys"][ruser2], only_first=False, expected_events=4
+    # )
+
+    ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=100,
+        price=950,
+        side="Buy",
+        trader=ruser,
+        tforce="GTC",
+    )
+
+    # wait for general to empty to confirm slashing
+
+    accountsMod.wait_for_balances_to_equal([ruser], [0], type="General")
+    pre_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser])["accounts"]
+
+    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange="0.9")
+    utils.pause_until_new_epoch()
+
+    ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=100,
+        price=950,
+        side="Buy",
+        trader=ruser2,
+        tforce="GTC",
+    )
+
+    # wait for general to empty to confirm slashing
+    accountsMod.wait_for_balances_to_equal([ruser2], [0], type="General")
+    post_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser2])["accounts"]
+
+    assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 9583615586326160505600
+    assert sum(int(b["balance"]) for b in post_change_lp1_bal) == 6252540276935444550400
+
+
+@pytest.mark.liquidity
+@pytest.mark.full
 def test_bond_penalty_parameter(
     context,
 ):
