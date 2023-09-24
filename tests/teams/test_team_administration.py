@@ -58,86 +58,28 @@ def setup_referral_set_with_team(setup_referral_set):
 
 
 @pytest.fixture()
-def setup_referral_set1():
+def setup_two_referral_set():
     context = settings.get_context()
     # First set the network param to 10 tokens
     global referer_min_stake
     governMod.param_change(context, keyChange="referralProgram.minStakedVegaTokens", valChange=referer_min_stake)
 
+    stakeholder_count = 2
     referrer = f"referrer_{utils.stringRand(10)}"
     # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
-    stake_holder_profiles = [(referrer, 1, referer_min_stake)]
-
+    stake_holder_profiles = [(referrer, stakeholder_count, referer_min_stake)]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
     context[referrer] = [x[0] for x in context[referrer]]
 
-    # New referrer
-    # Should be able to create a referral code
-    referral_set = teamsMod.ReferralSet(referer=context[referrer][0])
-    referral_set.create_referral_code()
-    return referral_set
+    referral_set_list = []
+    for i in range(stakeholder_count):
+        # New referrer
+        # Should be able to create a referral code
+        referral_set = teamsMod.ReferralSet(referer=context[referrer][i])
+        referral_set.create_referral_code()
+        referral_set_list.append(referral_set)
 
-
-@pytest.fixture()
-def setup_referral_set2():
-    context = settings.get_context()
-    # First set the network param to 10 tokens
-    global referer_min_stake
-    governMod.param_change(context, keyChange="referralProgram.minStakedVegaTokens", valChange=referer_min_stake)
-
-    referrer = f"referrer_{utils.stringRand(10)}"
-    # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
-    stake_holder_profiles = [(referrer, 1, referer_min_stake)]
-
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context[referrer] = [x[0] for x in context[referrer]]
-
-    # New referrer
-    # Should be able to create a referral code
-    referral_set = teamsMod.ReferralSet(referer=context[referrer][0])
-    referral_set.create_referral_code()
-    return referral_set
-
-
-@pytest.fixture()
-def setup_referral_set2():
-    context = settings.get_context()
-    # First set the network param to 10 tokens
-    global referer_min_stake
-    governMod.param_change(context, keyChange="referralProgram.minStakedVegaTokens", valChange=referer_min_stake)
-
-    referrer = f"referrer_{utils.stringRand(10)}"
-    # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
-    stake_holder_profiles = [(referrer, 1, referer_min_stake)]
-
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context[referrer] = [x[0] for x in context[referrer]]
-
-    # New referrer
-    # Should be able to create a referral code
-    referral_set = teamsMod.ReferralSet(referer=context[referrer][0])
-    referral_set.create_referral_code()
-    return referral_set
-
-
-@pytest.fixture(scope="function")
-def setup_referral_set_referrer_below_min_stake():
-    global referer_min_stake
-    context = settings.get_context()
-
-    governMod.param_change(context, keyChange="referralProgram.minStakedVegaTokens", valChange=referer_min_stake)
-
-    # Then create referrer stakeholder with tokens below min
-    referrer = f"referrer_{utils.stringRand(10)}"
-    stake_holder_profiles = [(referrer, 1, referer_min_stake - (1 * (10**18)))]
-
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context[referrer] = [x[0] for x in context[referrer]]
-    #  New referrer
-    # Should be able to create a referral code
-    referral_set = teamsMod.ReferralSet(referer=context[referrer][0])
-    referral_set.create_referral_code()
-    return referral_set
+    return referral_set_list
 
 
 @pytest.mark.full
@@ -325,31 +267,18 @@ def test_referee_submit_signed_referral_code_with_closed_team(setup_referral_set
 
 @pytest.mark.full
 @pytest.mark.teams
-def test_reject_referral_code_for_party_referrer(context):
+def test_reject_referral_code_for_party_referrer(context, setup_referral_set):
     """
     0083-RFPR-029
     An ApplyReferralCode transaction should be rejected if the party is a referrer
     """
-    # First set the network param to 10 tokens
-    referer_min_stake = 10000000000000000000
-    governMod.param_change(
-        context,
-        keyChange="referralProgram.minStakedVegaTokens",
-        valChange=referer_min_stake,
-    )
-    referrer = f"referrer_" + utils.stringRand(10)
-    # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
-    stake_holder_profiles = [(referrer, 1, referer_min_stake)]
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context[referrer] = [x[0] for x in context[referrer]]
-
-    # New referrer and referee
-    # Should be able to create a referral code and the referee should be able to apply the created referral code
-    referral_set = teamsMod.ReferralSet(referer=context[referrer][0], referee=context[referrer][0])
+    referral_set: teamsMod.ReferralSet = setup_referral_set
     referral_set.create_referral_code()
-    # referral_set.expected_error_message = "get error message"
-    referrer_partyId = context["pubkeys"][referral_set.referer]
 
+    # set referrer as the referee
+    referral_set.referee = referral_set.referer
+
+    referrer_partyId = context["pubkeys"][referral_set.referer]
     referral_set.expected_error_message = (
         'could not apply the referral code: party \\"%s\\" is already a referrer' % referrer_partyId
     )
@@ -362,19 +291,16 @@ def test_reject_referral_code_for_party_referrer(context):
 @pytest.mark.full
 @pytest.mark.teams
 @pytest.mark.parametrize(
-    "referral_set_min_stake, referrer_has_min_stake",
+    "referrer_has_min_stake",
     [
-        ("setup_referral_set1", True),
-        # ("setup_referral_set_referrer_below_min_stake", False),
+        True,
     ],
 )
 def test_referee_in_referral_set_apply_referral_code(
-    referral_set_min_stake,
     referrer_has_min_stake,
-    setup_referral_set2,
+    setup_two_referral_set,
     setup_referral_set_with_team,
     referees_no_deposit,
-    request,
 ):
     """
     0083-RFPR-026
@@ -388,11 +314,11 @@ def test_referee_in_referral_set_apply_referral_code(
 
     # create 3 referral set objects with same referee
     # but dont apply referral code just yet
-    referral_set1: teamsMod.ReferralSet = request.getfixturevalue(referral_set_min_stake)
+    referral_set1: teamsMod.ReferralSet = setup_two_referral_set[0]
     referral_set1.referee = referee1
     referral_set1_has_min_stake = referrer_has_min_stake
 
-    referral_set2: teamsMod.ReferralSet = setup_referral_set2
+    referral_set2: teamsMod.ReferralSet = setup_two_referral_set[1]
     referral_set2.referee = referee1
 
     referral_set_with_team: teamsMod.ReferralSet = setup_referral_set_with_team
