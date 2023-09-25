@@ -250,7 +250,11 @@ def get_current_referral_program(expected_id=None, max_wait=10):
                         return response_dict
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
-                exceptionHandler.get_status_metadata(e)
+                # if there are no active referral programs or
+                # if the request is made before the referral program
+                # is known to datanode this error is thrown
+                # retry the request
+                continue
             else:
                 raise e
         except Exception as e:
