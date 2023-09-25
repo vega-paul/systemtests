@@ -31,6 +31,45 @@ def test_propose_state_change_no_price(market, proposer):
     marketsTrading.wait_for_market_state(market, expected_state="STATE_ACTIVE")
 
 
+def test_suspended_market_no_trades(context, market, proposer):
+    """
+    0028-GOVE-116
+    A market suspended by the governance vote does not allow trade generation or margin account balance reduction
+    """
+
+    # suspend the market
+    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Suspend", submit_price=False)
+    proposal_state_update.propose(proposer)
+    marketsTrading.wait_for_market_state(market, "STATE_SUSPENDED_VIA_GOVERNANCE")
+    marketsTrading.market_check(market, "TRADING_MODE_SUSPENDED_VIA_GOVERNANCE")
+
+    # place an order, check for non-zero margin balance
+    traders = marketsTrading.traders(context, count=2, new_trader_set=True)
+    order_ref1, order_id1 = ordersMod.limit_order_submit(
+        context, market=market, size=20, price=960, side="Buy", trader=traders[0], tforce="GTC"
+    )
+    margin_balance = accountsMod.wait_for_balance_not(0, traders[0], type="Margin", market=market)
+
+    # amend order to reduce the size, check no margin is released
+    ordersMod.amend_order(context, market, traders[0], order_id1, sizeDelta=-10)
+    accountsMod.wait_for_balances_to_equal([traders[0]], [margin_balance], type="Margin", market=market)
+
+    # now place a matching order but check it doesn't trade
+    order_ref2, order_id2 = ordersMod.limit_order_submit(
+        context, market=market, size=10, price=960, side="Sell", trader=traders[1], tforce="GTC"
+    )
+    marketsTrading.get_trade_for_orders([(order_ref1, order_id1), (order_ref2, order_id2)], expected_orders=False)
+
+    # now resume the market
+    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Resume", submit_price=False)
+    proposal_state_update.propose(proposer)
+    marketsTrading.wait_for_market_state(market, expected_state="STATE_ACTIVE", wait_timeout=10)
+    marketsTrading.market_check(market, "TRADING_MODE_CONTINUOUS")
+
+    # and check that the orders are uncrossed
+    marketsTrading.wait_for_trade(marketId=market, ord1=order_id1, ord2=order_id2)
+
+
 @pytest.mark.parametrize(
     "market_type",
     ["market"],
