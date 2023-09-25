@@ -82,18 +82,6 @@ def setup_two_referral_set():
     return referral_set_list
 
 
-def test_create_new_update_referral_program(context, proposer):
-    update_referral_program = governMod.CreateReferralProgram()
-    update_referral_program.propose(proposer)
-    teamsMod.assert_current_referral_program_details(update_referral_program=update_referral_program)
-
-
-def test_create_new_referral_program(context, proposer):
-    proposal_state_update = governMod.CreateReferralProgram()
-    proposal_state_update.propose(proposer)
-    time.sleep(10)
-
-
 referral_program_benefit_tiers_three = [
     {
         "minimum_running_notional_taker_volume": "10000",
@@ -150,12 +138,10 @@ def referral_program(proposer):
     return referral_program_proposal
 
 
-def test_create_new_referral_program(context, proposer):
-    proposal_state_update = governMod.CreateReferralProgram()
-    proposal_state_update.propose(proposer)
-    time.sleep(10)
-    curr_referral_program = teamsMod.get_current_referral_program()
-    logging.info(f"Curr referral program {curr_referral_program}")
+def test_create_new_update_referral_program(context, proposer):
+    update_referral_program = governMod.CreateReferralProgram()
+    update_referral_program.propose(proposer)
+    teamsMod.assert_current_referral_program_details(update_referral_program=update_referral_program)
 
 
 @pytest.mark.full
@@ -481,11 +467,6 @@ def check_referee_in_team(referral_set: teamsMod.ReferralSet):
     assert (
         referral_set.team_name == team_by_referree["edges"][0]["node"]["name"]
     ), f"referee added to wrong team {team_by_referree=}"
-
-
-def test_create_new_referral_program(context, proposer):
-    proposal_state_update = governMod.CreateReferralProgram()
-    proposal_state_update.propose(proposer)
 
 
 @pytest.mark.full
