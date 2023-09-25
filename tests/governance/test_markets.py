@@ -985,8 +985,8 @@ def test_first_child_is_only_successor_overlapping_proposals(context, proposer, 
         proposer=proposer,
         parent_market_id=parent.id,
         insurance_pool_fraction=0.5,
-        closeTimeOffset=10,
-        enactTimeOffset=11,
+        closeTimeOffset=8,
+        enactTimeOffset=9,
     )
     child1.propose(proposer, state="Open")
     child1.vote()
@@ -995,8 +995,8 @@ def test_first_child_is_only_successor_overlapping_proposals(context, proposer, 
         proposer=proposer,
         parent_market_id=parent.id,
         insurance_pool_fraction=0.5,
-        closeTimeOffset=12,
-        enactTimeOffset=13,
+        closeTimeOffset=8,
+        enactTimeOffset=9,
     )
     child2.propose(proposer, state="Open")
     child2.vote()
