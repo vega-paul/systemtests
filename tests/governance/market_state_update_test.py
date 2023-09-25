@@ -13,6 +13,7 @@ from modules.spotMod import spotMod
 from modules.utils import utils
 from modules.oraclesMod import oracleMod
 from modules.networkMod import networkMod
+from modules.lpMod.liqProvMod import LiquidityProvider
 
 pytestmark = [pytest.mark.full, pytest.mark.market_states]
 
@@ -692,3 +693,43 @@ def test_close_market_in_open_auction(proposer, opening_auction_future_market, t
 
     # ensure GFAs do not trade
     marketsTrading.GetTradesForMarket(market_id, expected_count=0)
+
+
+def test_els_required_to_propose(context, market, proposer):
+    """
+    0028-GOVE-117
+    Verify that a party with 0 balance of the governance token, but with sufficient ELS
+    can submit a market change proposal successfully.
+    """
+
+    # make an LP who will not have enough VEGA tokens to vote but will have enough ELS
+    stake_holder_profiles = [("below_min_update_market", 1, governMod.minimum_proposer_stake("UpdateMarket") - 1)]
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, deposit=False)
+
+    els_proposer = context["below_min_update_market"][0][0]
+    els_proposer_pk = context["below_min_update_market"][0][1]
+    astsMod.deposit_asset(context, trader_id=els_proposer, asset_id=context["AssetID"], amount=500000)
+
+    liq_prov = LiquidityProvider(
+        market_id=market,
+        asset_id=context["AssetID"],
+        sla_provider=els_proposer,
+        commit_amount=200000,
+        fee=0.01,
+    )
+    liq_prov.new_provision()
+    liq_prov.wait_for_lp_state(state_reqd="STATUS_ACTIVE")
+    assert float(marketsTrading.get_party_els(market, els_proposer_pk)) < 1.0
+
+    # set the network parameter such that the els_proposer has insufficient ELS and goverance tokens to propose
+    governMod.param_change(context, "governance.proposal.updateMarket.minProposerEquityLikeShare", "1")
+    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Terminate", submit_price=1000)
+    proposal_state_update.propose(els_proposer, state="Rejected", proposal_exception_expected=True)
+    assert proposal_state_update.rejection_reason == "PROPOSAL_ERROR_INSUFFICIENT_TOKENS"
+
+    # now lets relax the ELS requirement and propose again, it should now work
+    governMod.param_change(context, "governance.proposal.updateMarket.minProposerEquityLikeShare", "0.1")
+    assert float(marketsTrading.get_party_els(market, els_proposer_pk)) > 0.1
+    proposal_state_update = governMod.UpdateMarketStateProposal(market, update_type="Terminate", submit_price=1000)
+    proposal_state_update.propose(els_proposer, voter_profile=[proposer], vote_profile=["Y"])
+    marketsTrading.wait_for_market_state(market, expected_state="STATE_CLOSED")
