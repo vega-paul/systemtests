@@ -1155,6 +1155,10 @@ class GovernanceTransfer(Proposal):
     def get_source_account_balance(self, expected_value=None):
         if self.source_type == "Reward":
             bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id, expected_value=expected_value))
+        elif self.source_type == "Network_Treasury":
+            bal = int(rewardMod.get_api_asset_network_treasury(asset_id=self.asset_id))
+        elif self.source_type == "Global_Insurance":
+            bal = int(rewardMod.get_api_asset_global_insurance_pool(asset_id=self.asset_id))
         elif self.source_type == "Insurance":
             bal = int(
                 accountsMod.get_market_accounts(market_id=self.source, acct_type="Insurance", asset_id=self.asset_id)[
@@ -1169,6 +1173,10 @@ class GovernanceTransfer(Proposal):
     def get_destination_account_balance(self):
         if self.destination_type == "Reward":
             bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id))
+        elif self.destination_type == "Network_Treasury":
+            bal = int(rewardMod.get_api_asset_network_treasury(asset_id=self.asset_id))
+        elif self.destination_type == "Global_Insurance":
+            bal = int(rewardMod.get_api_asset_global_insurance_pool(asset_id=self.asset_id))
         elif self.destination_type == "Insurance":
             bal = int(
                 accountsMod.get_market_accounts(
