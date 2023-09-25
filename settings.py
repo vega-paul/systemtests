@@ -1392,3 +1392,40 @@ bindings_url = f"https://raw.github.com/vegaprotocol/vega/develop/protos/sources
 # unscaled SLA defaults for orders/LP
 sla_default_commitment = 390500
 sla_party = "sla_party"
+
+
+referral_program_default_benefit_tiers = [
+    {
+        "minimum_running_notional_taker_volume": "10000",
+        "minimum_epochs": "1",
+        "referral_reward_factor": "0.001",
+        "referral_discount_factor": "0.001",
+    },
+    {
+        "minimum_running_notional_taker_volume": "20000",
+        "minimum_epochs": "7",
+        "referral_reward_factor": "0.005",
+        "referral_discount_factor": "0.005",
+    },
+    {
+        "minimum_running_notional_taker_volume": "30000",
+        "minimum_epochs": "31",
+        "referral_reward_factor": "0.01",
+        "referral_discount_factor": "0.01",
+    },
+]
+
+referral_program_default_staking_tiers = [
+    {
+        "minimum_staked_tokens": "100",
+        "referral_reward_multiplier": "1",
+    },
+    {
+        "minimum_staked_tokens": "1000",
+        "referral_reward_multiplier": "2",
+    },
+    {
+        "minimum_staked_tokens": "1000",
+        "referral_reward_multiplier": "2",
+    },
+]
