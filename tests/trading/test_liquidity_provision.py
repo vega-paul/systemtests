@@ -227,7 +227,7 @@ def test_bond_penalty_parameter_hope(
     liquidity provider is slashed if they are unable to cover margin (0044-LIME-003)
     """
     # Setup trader
-    (ruser, ruser2, ruser3) = marketsTrading.traders(
+    (ruser, ruser2) = marketsTrading.traders(
         context,
         count=3,
         deposit=True,
