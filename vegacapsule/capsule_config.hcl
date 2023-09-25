@@ -528,11 +528,11 @@ EOT
 	Level = "Info"
 
 [Metrics]
-  Level = "Info"
-  Timeout = "5s"
-  Port = 2{{ printf "%02d" (add .NodeNumber 10) }}2
-  Path = "/metrics"
-  Enabled = true
+	Level = "Info"
+	Timeout = "5s"
+	Port = 2{{ printf "%02d" (add .NodeNumber 10) }}2
+	Path = "/metrics"
+	Enabled = true
 
 
 [Governance]
