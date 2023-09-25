@@ -768,25 +768,50 @@ def get_api_rewards(partyId=None, asset_id=None):
     return {"rewards": rewards}
 
 
-def get_api_asset_reward_pool(asset_id=None, expected_value=None, wait=10) -> int:
+def get_api_asset_treasury_account_balance(account_type, asset_id=None, expected_value=None, wait=10) -> int:
     """Returns reward account balance for specified asset.
     If asset not specified, returns the balance for ERC20 Vega governance asset"""
+    assert account_type in {"Reward", "Global_Insurance", "Network_Treasury"}
     now = time.time()
     while time.time() <= now + wait:
         if asset_id is None:
             # Assume caller wants the Vega reward pool if unspecified
             asset_id = networkMod.return_VEGA_asset_details()[1]
-        accounts = accountsMod.list_accounts(asset_id=asset_id, account_type="Reward")
+        accounts = accountsMod.list_accounts(asset_id=asset_id, account_type=account_type)
         assert len(accounts) == 1
         reward_balance = accounts[0].balance
-        logging.info(f"Asset Id: {asset_id=} Reward account: {accounts=} Reward balance: {reward_balance=}")
+        logging.info(f"Asset Id: {asset_id=} account: {accounts=} balance: {reward_balance=}")
         if expected_value is None or expected_value == int(reward_balance):
+            logging.info(f"return: {reward_balance}")
             return int(reward_balance)
         else:
             time.sleep(0.2)
             continue
-    raise AssertionError(
-        f"Did not find expected value for Reward Pool balance: {expected_value} instead found {reward_balance}"
+    raise AssertionError(f"Did not find expected value for balance: {expected_value} instead found {reward_balance}")
+
+
+def get_api_asset_reward_pool(asset_id=None, expected_value=None, wait=10) -> int:
+    """
+    Returns global reward account balance for specified asset.
+    """
+    return get_api_asset_treasury_account_balance("Reward", asset_id=asset_id, expected_value=expected_value, wait=wait)
+
+
+def get_api_asset_global_insurance_pool(asset_id=None, expected_value=None, wait=10) -> int:
+    """
+    Return the global insurance account balance for specified asset.
+    """
+    return get_api_asset_treasury_account_balance(
+        "Global_Insurance", asset_id=asset_id, expected_value=expected_value, wait=wait
+    )
+
+
+def get_api_asset_network_treasury(asset_id=None, expected_value=None, wait=10) -> int:
+    """
+    Return the network treasury account balance for specified asset.
+    """
+    return get_api_asset_treasury_account_balance(
+        "Network_Treasury", asset_id=asset_id, expected_value=expected_value, wait=wait
     )
 
 
