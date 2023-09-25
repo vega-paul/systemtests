@@ -1657,7 +1657,7 @@ def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=Fa
         time.sleep(0.2)
         c += 1
         if c % 5 == 0:
-            logging.info(f"State is currently: {state} {market_id}")
+            logging.info(f"State is not {expected_state} currently {state} {market_id}")
     assert state == expected_state
 
 

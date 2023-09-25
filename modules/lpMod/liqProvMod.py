@@ -1,5 +1,7 @@
 import json
 import logging
+import multiprocessing
+import threading
 import time
 import uuid
 from google.protobuf.json_format import MessageToDict
@@ -495,27 +497,49 @@ class LiquidityProvider:
             buy_price = marketsTrading.apply_market_precision(self.market_id, price=buy_price)
             sell_price = marketsTrading.apply_market_precision(self.market_id, price=sell_price)
 
-        order_profile_dict = [
-            {
-                "market": self.market_id,
-                "size": total_order_size,
-                "price": buy_price,
-                "side": "Buy",
-                "trader": self.sla_provider,
-                "tforce": "GTC",
-                "already_scaled": True,
-            },
-            {
-                "market": self.market_id,
-                "size": 1,
-                "price": sell_price,
-                "side": "Sell",
-                "trader": self.sla_provider,
-                "tforce": "GTC",
-                "already_scaled": True,
-            },
-        ]
-        utils.submit_to_pool(self._context, ordersMod.limit_order_submit, order_profile_dict)
+        if not multiprocessing.current_process().daemon:
+            order_profile_dict = [
+                {
+                    "market": self.market_id,
+                    "size": total_order_size,
+                    "price": buy_price,
+                    "side": "Buy",
+                    "trader": self.sla_provider,
+                    "tforce": "GTC",
+                    "already_scaled": True,
+                },
+                {
+                    "market": self.market_id,
+                    "size": 1,
+                    "price": sell_price,
+                    "side": "Sell",
+                    "trader": self.sla_provider,
+                    "tforce": "GTC",
+                    "already_scaled": True,
+                },
+            ]
+            utils.submit_to_pool(self._context, ordersMod.limit_order_submit, order_profile_dict)
+        else:
+            ordersMod.limit_order_submit(
+                self._context,
+                size=total_order_size,
+                price=buy_price,
+                market=self.market_id,
+                side="Buy",
+                trader=self.sla_provider,
+                tforce="GTC",
+                already_scaled=True,
+            )
+            ordersMod.limit_order_submit(
+                self._context,
+                size=1,
+                price=sell_price,
+                market=self.market_id,
+                side="Sell",
+                trader=self.sla_provider,
+                tforce="GTC",
+                already_scaled=True,
+            )
 
     #  -------------------------- OLD LP ------------------------------
     #  This can all be removed and replaced with the above methods

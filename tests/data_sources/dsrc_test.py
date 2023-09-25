@@ -1046,53 +1046,99 @@ def test_zero_balance_trader_can_terminate_with_ext_source_using_key_for_interna
 @pytest.mark.oracles
 def test_terminating_multiple_time_based_markets(context, proposer, asset, traders):
     """
-    # 0048-DSRI-014
-    Multiple markets with time based termination are terminated at different times and settled successfully
-    Submit Market1, Market2, Market3 with time interval of 40,80,120 seconds
-    Test Expects the Market to show the status STATE_TRADING_TERMINATED and active markets in STATE_ACTIVE
-    Note: When test fails locally then try to increase time interval
+    Time based termination across multiple markets (0048-DSRI-014)
+    setup 3 markets, all with time based termination with identical signer details, two with the same time, one with a later time
+    wait to all of them to terminate successfully
+    assert they all settle successfully
     """
 
     # to faster the reset_market process traders are created beforehand
     asset_name = next(key for key, value in settings.context.items() if value == asset)
     marketsTrading.traders(context, trader_type="auction_volume_traders", count=2, asset_to_deposit=asset_name)
 
-    time_interval = [int(time.time()) + 75, int(time.time()) + 80, int(time.time()) + 95]
-    markets = []
-
-    data_source = oracleMod.DataSource()
+    term_traders = traders[:3]
+    term_keys = []
     data_sources = []
-    for m in range(3):
-        logging.info(f"Proposing market {m}")
-        settl_key_name = "oracle.test.settlement" + utils.stringRand(5)
-        pubkey = utils.trader_lookup(traders[m])
-        data_source = oracleMod.DataSource().external_term_spec(public_key=pubkey, filter_value=str(time_interval[m]))
-        data_source.external_settle_spec(
-            key_name=settl_key_name,
-            public_key=pubkey,
+    for t in term_traders:
+        term_keys.append(utils.trader_lookup(t))
+
+    def set_data_sources(index, term_value):
+        ds = oracleMod.DataSource()
+        ds.external_settle_spec(key_name="oracle_test_settlement" + utils.stringRand(5), public_key=term_keys[index])
+        ds.external_term_spec(public_key=term_keys[index], filter_value=str(int(time.time() + term_value)))
+        data_sources.append(ds)
+        return ds
+
+    market_profile = [
+        {
+            "proposer": proposer,
+            "state": "Enacted",
+            "data_sources": set_data_sources(0, 45),
+            "enactTimeOffset": settings.PROPOSAL_BASE_TIME + 1,
+            "submit_only": False,
+            "sla_submit": True,
+            "return_market_id": True,
+            "sla_provider": proposer,
+        },
+        {
+            "proposer": proposer,
+            "state": "Enacted",
+            "data_sources": set_data_sources(0, 45),
+            "enactTimeOffset": settings.PROPOSAL_BASE_TIME + 1,
+            "submit_only": False,
+            "sla_submit": True,
+            "return_market_id": True,
+            "sla_provider": proposer,
+        },
+        {
+            "proposer": proposer,
+            "state": "Enacted",
+            "data_sources": set_data_sources(0, 55),
+            "enactTimeOffset": settings.PROPOSAL_BASE_TIME + 1,
+            "submit_only": False,
+            "sla_submit": True,
+            "return_market_id": True,
+            "sla_provider": proposer,
+        },
+    ]
+
+    batch = utils.BatchProposals(type="Market", func=governMod.just_propose_market)
+    for m in market_profile:
+        batch.add_market(
+            proposer=m["proposer"],
+            state=m["state"],
+            data_sources=m["data_sources"],
+            enactTimeOffset=m["enactTimeOffset"],
+            submit_only=m["submit_only"],
+            return_market_id=m["return_market_id"],
+            sla_provider=m["sla_provider"],
+            sla_submit=m["sla_submit"],
         )
-        logging.info(f"{settl_key_name}")
-        data_sources.append(data_source)
-        m = governMod.Market(context, proposer=proposer, data_sources=data_source)
-        m.propose(proposer)
-        ordersMod.reset_market(context, m.id)
-        markets.append(m)
+    batch.create_proposers()
+    batch.submit()
 
-    marketsTrading.wait_for_market_state(markets[0].id, "STATE_ACTIVE")
+    markets = [market for market in batch.results]
+    assert len(markets) == 3, f"Not all proposal responses were returned {markets}"
 
-    wait_for_market_terminated(markets[0].id, timeout=70)
-    marketsTrading.wait_for_market_state(markets[1].id, "STATE_ACTIVE")
-    marketsTrading.wait_for_market_state(markets[2].id, "STATE_ACTIVE")
+    reset_profile = [{"market": market} for market in markets]
+    pool = utils.return_pool(workers=3)
+    resets = utils.submit_to_pool(context, ordersMod.reset_market, reset_profile, pool=pool)
+    assert len(resets) == 3, f"Not all reset responses were returned {resets}"
 
-    wait_for_market_terminated(markets[1].id, timeout=70)
-    marketsTrading.wait_for_market_state(markets[2].id, "STATE_ACTIVE")
+    marketsTrading.wait_for_market_state(markets[0], "STATE_ACTIVE")
+    marketsTrading.wait_for_market_state(markets[1], "STATE_ACTIVE")
+    marketsTrading.wait_for_market_state(markets[2], "STATE_ACTIVE")
 
-    wait_for_market_terminated(markets[2].id, timeout=70)
+    wait_for_market_terminated(markets[0], timeout=20)
+    wait_for_market_terminated(markets[1], timeout=5)
+    marketsTrading.wait_for_market_state(markets[2], "STATE_ACTIVE")
+
+    wait_for_market_terminated(markets[2], timeout=20)
 
     # now settle all markets
     data_sources[0].send_settlement_data(500),
     data_sources[1].send_settlement_data(500)
     data_sources[2].send_settlement_data(500)
-    marketsTrading.wait_for_market_settled(markets[0].id)
-    marketsTrading.wait_for_market_settled(markets[1].id)
-    marketsTrading.wait_for_market_settled(markets[2].id)
+    marketsTrading.wait_for_market_settled(markets[0])
+    marketsTrading.wait_for_market_settled(markets[1])
+    marketsTrading.wait_for_market_settled(markets[2])
