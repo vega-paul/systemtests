@@ -919,7 +919,7 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
         accTypeDict.get("Bond")["Name"],
         accTypeDict.get("Insurance")["Name"],
     )
-    penalty_amount_current_epoch = int(bond_penalty_entry_current_epoch["entries"][0]["amount"])
+    penalty_amount_current_epoch = int(bond_penalty_entry_current_epoch["amount"])
 
     assert penalty_amount_current_epoch > 0, f"Bond penalty for LP party expected {bond_penalty_entry_current_epoch=}"
 
