@@ -235,19 +235,19 @@ class ReferralSet:
 
 
 def get_current_referral_program(expected_id=None, max_wait=10):
+    request = trd_v2.GetCurrentReferralProgramRequest()
     start = time.time()
     while time.time() - start <= max_wait:
-        request = trd_v2.GetCurrentReferralProgramRequest()
         try:
             response = apiMod.get_api().grpc_stub_trd_data_v2.GetCurrentReferralProgram(request)
-            if expected_id is not None:
-                referral_program_id = MessageToDict(response)["currentReferralProgram"]["id"]
-                if referral_program_id == expected_id:
-                    return MessageToDict(response)
+            response_dict = MessageToDict(response)
+            if "currentReferralProgram" in response_dict:
+                if expected_id is None:
+                    return response_dict
                 else:
-                    time.sleep(0.2)
-            else:
-                return MessageToDict(response)
+                    referral_program_id = response_dict["currentReferralProgram"]["id"]
+                    if referral_program_id == expected_id:
+                        return response_dict
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
                 exceptionHandler.get_status_metadata(e)
@@ -255,6 +255,7 @@ def get_current_referral_program(expected_id=None, max_wait=10):
                 raise e
         except Exception as e:
             raise e
+        time.sleep(0.2)
 
     assert False, f"Referral program id not found, expected {expected_id} , retrieved {referral_program_id}"
 
