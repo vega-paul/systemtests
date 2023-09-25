@@ -1,4 +1,5 @@
 import logging
+import time
 
 import pytest
 from modules.acctsMod import accountsMod
@@ -241,54 +242,16 @@ def test_bond_penalty_parameter_hope(
 
     orders = ordersMod.get_orders_by_party(pub_key)["orders"]
     assert len(orders) == 0
-    #
-    # # Check that market only has one order before submitting LP
-    # ordersMod.WaitForOrdersCount(market, 8)
-    #
-    # buy_shape = [
-    #     [1, "bestBidPrice", 10],
-    #     [1, "bestBidPrice", 15],
-    # ]
-    # sell_shape = [
-    #     [1, "bestOfferPrice", 10],
-    #     [1, "bestOfferPrice", 15],
-    # ]
 
     ############################################################################
     #                      First with default penalty                          #
     ############################################################################
 
-    LiquidityProvider(market_id=market, commit_amount=8000, fee=0.1, sla_provider=ruser).submit_sla()
+    lp1 = LiquidityProvider(market_id=market, commit_amount=8000, fee=0.1, sla_provider=ruser)
+    lp1.submit_sla()
     utils.pause_until_new_epoch()
-    # ordersMod.ProvideLiquidity(
-    #     context,
-    #     marketId=market,
-    #     trader=ruser,
-    #     commitment=8000,
-    #     fee="0.1",
-    #     buyshape=buy_shape,
-    #     sellshape=sell_shape,
-    #     ref=utils.stringRand(10),
-    # )
-    # ordersMod.CheckLPOrderbookOrdersOnStream(
-    #     market, trader=context["pubkeys"][ruser], only_first=False, expected_events=4
-    # )
 
     LiquidityProvider(market_id=market, commit_amount=8000, fee=0.1, sla_provider=ruser2).submit_sla()
-
-    # ordersMod.ProvideLiquidity(
-    #     context,
-    #     marketId=market,
-    #     trader=ruser2,
-    #     commitment=8000,
-    #     fee="0.1",
-    #     buyshape=buy_shape,
-    #     sellshape=sell_shape,
-    #     ref=utils.stringRand(10),
-    # )
-    # ordersMod.CheckLPOrderbookOrdersOnStream(
-    #     market, trader=context["pubkeys"][ruser2], only_first=False, expected_events=4
-    # )
 
     ordersMod.limit_order_submit(
         context,
@@ -320,10 +283,54 @@ def test_bond_penalty_parameter_hope(
 
     # wait for general to empty to confirm slashing
     accountsMod.wait_for_balances_to_equal([ruser2], [0], type="General")
-    post_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser2])["accounts"]
 
-    assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 9583615586326160505600
-    assert sum(int(b["balance"]) for b in post_change_lp1_bal) == 6252540276935444550400
+    search_list = [
+        market,
+        settings.txferTypeDict["MarginLow"]["Name"],
+        settings.get_context()["pubkeys"][lp1.sla_provider],
+        settings.accTypeDict["Bond"]["Name"],
+        settings.accTypeDict["Margin"]["Name"],
+    ]
+    # get margin events in ledger
+    margin_ledger = utils.scan_events(
+        settings.busEventTypeDict.get("Txfer")["Name"],
+        search_list=search_list,
+        tmout=time.time() + 5,
+    )
+    assert len(margin_ledger) == 1
+    margin_low_entry = utils.get_entry_from_ledger_event(
+        margin_ledger,
+        market,
+        lp1.sla_provider,
+        settings.txferTypeDict["MarginLow"]["Name"],
+        settings.accTypeDict["Bond"]["Name"],
+        settings.accTypeDict["Margin"]["Name"],
+    )
+    shortfall = int(margin_low_entry["amount"])
+    assert shortfall > 0, f"margin shortfall must be more than 0, {margin_low_entry}"
+
+    bond_penalty = int(shortfall * 0.9)
+    error_tolerance = 0.00000000001
+    expected_bond_penalty_min_range = int(bond_penalty * (1 - error_tolerance))
+    expected_bond_penalty_max_range = int(bond_penalty * (1 + error_tolerance))
+
+    lp1_bond_slash_ledger_event = utils.get_bond_slashing_ledger_events(market, lp1.sla_provider)
+    assert (
+        len(lp1_bond_slash_ledger_event) == 1
+    ), f"expecting one bond slashing event for {lp1.sla_provider}, {lp1_bond_slash_ledger_event}"
+    logging.info(f"ledger event for bond slashing - {lp1_bond_slash_ledger_event}")
+    bond_slashing_entry = utils.get_entry_from_ledger_event(
+        lp1_bond_slash_ledger_event,
+        market,
+        lp1.sla_provider,
+        settings.txferTypeDict["BondSlashing"]["Name"],
+        settings.accTypeDict["Bond"]["Name"],
+        settings.accTypeDict["Insurance"]["Name"],
+    )
+    bond_slash_amount = int(bond_slashing_entry["amount"])
+    assert (
+        expected_bond_penalty_min_range <= bond_slash_amount <= expected_bond_penalty_max_range
+    ), f"bond penalty not within tolerable range, {expected_bond_penalty_min_range=} {expected_bond_penalty_max_range=} {bond_slashing_entry=}"
 
 
 @pytest.mark.liquidity
