@@ -304,8 +304,8 @@ class LiquidityProvider:
             lp_trader = self._get_recent_lp_trader(market_lps)
             networkMod.top_up_asset_balance([lp_trader], asset=asset_name)
 
-    def new_provision(self, error_msg=None, confirm=True, create_new_provider=False):
-        if self.sla_provider is None or create_new_provider:
+    def new_provision(self, error_msg=None, confirm=True):
+        if self.sla_provider is None:
             asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
             self.sla_provider = marketsTrading.traders(
                 settings.context,
