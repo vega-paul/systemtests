@@ -119,7 +119,7 @@ def referral_program_benefit_tiers_two_assertion():
 
 
 @pytest.fixture()
-def referral_program(proposer, referral_program_benefit_tiers_three):
+def referral_program(proposer):
     # update net params
     batch = utils.BatchNPProposals()
     batch.add_param("referralProgram.maxReferralTiers", "3", state="Enacted", proposal_exception_expected=False)
@@ -135,7 +135,7 @@ def referral_program(proposer, referral_program_benefit_tiers_three):
     # create a program with default values
     end_time_offset = 70
     referral_program_proposal = governMod.CreateReferralProgram(
-        benefit_tiers=referral_program_benefit_tiers_three, program_end_time_offset=end_time_offset
+        benefit_tiers=settings.referral_program_default_benefit_tiers, program_end_time_offset=end_time_offset
     )
 
     expected_end_time = time.time() + settings.PROPOSAL_BASE_TIME + end_time_offset
