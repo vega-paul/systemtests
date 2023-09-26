@@ -101,6 +101,20 @@ def referral_program_benefit_tiers_two():
 
 
 @pytest.fixture(scope="module")
+def referral_program_staking_tiers_two():
+    return [
+        {
+            "minimum_staked_tokens": "100",
+            "referral_reward_multiplier": "1",
+        },
+        {
+            "minimum_staked_tokens": "1000",
+            "referral_reward_multiplier": "2",
+        },
+    ]
+
+
+@pytest.fixture(scope="module")
 def referral_program_benefit_tiers_two_assertion():
     return [
         {
@@ -488,12 +502,11 @@ def check_referee_in_team(referral_set: teamsMod.ReferralSet):
 @pytest.mark.parametrize(
     "net_param, param_value, error_details",
     [
-        # uncomment when fixed https://github.com/vegaprotocol/vega/issues/9564
-        # (
-        #     "referralProgram.maxReferralTiers",
-        #     2,
-        #     'the number of tiers in the proposal is higher than the maximum allowed by the network parameter "referralProgram.maxReferralTiers": maximum is 2, but got 3',
-        # ),
+        (
+            "referralProgram.maxReferralTiers",
+            2,
+            'the number of tiers in the proposal is higher than the maximum allowed by the network parameter "referralProgram.maxReferralTiers": maximum is 2, but got 3',
+        ),
         (
             "referralProgram.maxReferralRewardFactor",
             0.002,
@@ -514,6 +527,7 @@ def test_update_netparam_with_active_program(
     error_details,
     referral_program_benefit_tiers_two,
     referral_program_benefit_tiers_two_assertion,
+    referral_program_staking_tiers_two,
 ):
     """
     Updating any of the following network parameters whilst there is an active referral program will not modify or cancel the active program in any way.
@@ -553,7 +567,9 @@ def test_update_netparam_with_active_program(
     )
 
     # check new program proposal with values in range of net param is enacted
-    benefits_tier_proposal_success = governMod.CreateReferralProgram(benefit_tiers=referral_program_benefit_tiers_two)
+    benefits_tier_proposal_success = governMod.CreateReferralProgram(
+        benefit_tiers=referral_program_benefit_tiers_two, staking_tiers=referral_program_staking_tiers_two
+    )
     benefits_tier_proposal_success.propose(proposer)
     enactment_time = benefits_tier_proposal_success.enactment_time
     # nano seconds to seconds
