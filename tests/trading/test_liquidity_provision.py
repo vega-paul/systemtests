@@ -226,9 +226,13 @@ def test_bond_penalty_parameter_hope(
     Changing the market.liquidity.bondPenaltyParameter changes the amount by which a
     liquidity provider is slashed if they are unable to cover margin (0044-LIME-003)
     """
-    bond_penalty_param = networkMod.get_network_param("market.liquidity.bondPenaltyParameter").network_parameter.value
+    default_bond_penalty_param = networkMod.get_network_param(
+        "market.liquidity.bondPenaltyParameter"
+    ).network_parameter.value
     updated_bond_penalty_param = 0.9
-    assert float(bond_penalty_param) < updated_bond_penalty_param, f"Test pre-requisite, network param market.liquidity.bondPenaltyParameter must be < {updated_bond_penalty_param}"
+    assert (
+        float(default_bond_penalty_param) < updated_bond_penalty_param
+    ), f"Test pre-requisite, network param market.liquidity.bondPenaltyParameter must be < {updated_bond_penalty_param}"
 
     # Setup trader
     (ruser, ruser2) = marketsTrading.traders(
@@ -265,10 +269,63 @@ def test_bond_penalty_parameter_hope(
     # wait for general to empty to confirm slashing
     accountsMod.wait_for_balances_to_equal([ruser], [0], type="General")
 
+    # searching for the event where bond is used to cover margin
+    # this will trigger bond penalty
+    search_list = [
+        market,
+        settings.txferTypeDict["MarginLow"]["Name"],
+        settings.get_context()["pubkeys"][lp1.sla_provider],
+        settings.accTypeDict["Bond"]["Name"],
+        settings.accTypeDict["Margin"]["Name"],
+    ]
+    # get margin events in ledger
+    lp1_margin_ledger = utils.scan_events(
+        settings.busEventTypeDict.get("Txfer")["Name"],
+        search_list=search_list,
+        tmout=time.time() + 5,
+    )
+    assert len(lp1_margin_ledger) == 1
+    lp1_margin_low_entry = utils.get_entry_from_ledger_event(
+        lp1_margin_ledger,
+        market,
+        lp1.sla_provider,
+        settings.txferTypeDict["MarginLow"]["Name"],
+        settings.accTypeDict["Bond"]["Name"],
+        settings.accTypeDict["Margin"]["Name"],
+    )
+    lp1_shortfall = int(lp1_margin_low_entry["amount"])
+    assert lp1_shortfall > 0, f"margin shortfall must be more than 0, {lp1_margin_low_entry}"
 
+    lp1_bond_penalty = int(lp1_shortfall * float(default_bond_penalty_param))
+    error_tolerance = 0.000000000000001
+    lp1_expected_bond_penalty_min_range = int(lp1_bond_penalty * (1 - error_tolerance))
+    lp1_expected_bond_penalty_max_range = int(lp1_bond_penalty * (1 + error_tolerance))
 
+    lp1_bond_slash_ledger_event = utils.get_bond_slashing_ledger_events(market, lp1.sla_provider)
+    assert (
+        len(lp1_bond_slash_ledger_event) == 1
+    ), f"expecting one bond slashing event for {lp1.sla_provider}, {lp1_bond_slash_ledger_event}"
+    logging.info(f"ledger event for bond slashing - {lp1_bond_slash_ledger_event}")
+    lp1_bond_slashing_entry = utils.get_entry_from_ledger_event(
+        lp1_bond_slash_ledger_event,
+        market,
+        lp1.sla_provider,
+        settings.txferTypeDict["BondSlashing"]["Name"],
+        settings.accTypeDict["Bond"]["Name"],
+        settings.accTypeDict["Insurance"]["Name"],
+    )
+    lp1_bond_slash_amount = int(lp1_bond_slashing_entry["amount"])
+    assert (
+        lp1_expected_bond_penalty_min_range <= lp1_bond_slash_amount <= lp1_expected_bond_penalty_max_range
+    ), f"bond penalty not within tolerable range, {lp1_expected_bond_penalty_min_range=} {lp1_expected_bond_penalty_max_range=} {lp1_bond_slashing_entry=}"
 
-    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange=str(updated_bond_penalty_param))
+    ############################################################################
+    #                      Now with updated penalty                            #
+    ############################################################################
+
+    governMod.param_change(
+        context, keyChange="market.liquidity.bondPenaltyParameter", valChange=str(updated_bond_penalty_param)
+    )
     utils.pause_until_new_epoch()
 
     ordersMod.limit_order_submit(
