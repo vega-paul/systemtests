@@ -1261,7 +1261,25 @@ def get_bond_penalty_ledger_events(market_id, lp_trader, current_epoch_no):
     return filter_ledger_by_epoch
 
 
-def get_entry_from_ledger_event(events, market, trader, transfer_type, from_account_type, to_account_type):
+def get_bond_slashing_ledger_events(market_id, lp_trader):
+    search_list = [
+        market_id,
+        txferTypeDict["BondSlashing"]["Name"],
+        settings.get_context()["pubkeys"][lp_trader],
+        accTypeDict["Bond"]["Name"],
+        accTypeDict["Insurance"]["Name"],
+    ]
+    # get all bond penalty events in ledger
+    bond_penalty_ledger = scan_events(
+        busEventTypeDict.get("Txfer")["Name"],
+        search_list=search_list,
+        tmout=time.time() + 5,
+    )
+
+    return bond_penalty_ledger
+
+
+def get_entry_from_ledger_event(events, from_market, from_trader, transfer_type, from_account_type, to_account_type):
     """
     From a single ledger event, retrieve a specific entry, using all the criteria above
     """
@@ -1270,19 +1288,23 @@ def get_entry_from_ledger_event(events, market, trader, transfer_type, from_acco
     for event in events:
         json_event = json.loads(event)
         for entries in json_event["ledgerMovements"]["ledgerMovements"]:
-            entries_from_account_type = entries["entries"][0]["fromAccount"]["type"]
-            entries_from_market = entries["entries"][0]["fromAccount"]["marketId"]
-            entries_from_owner = entries["entries"][0]["fromAccount"]["owner"]
-            entries_to_account_type = entries["entries"][0]["toAccount"]["type"]
-            entries_type = entries["entries"][0]["type"]
-            if (
-                entries_from_account_type == from_account_type
-                and entries_to_account_type == to_account_type
-                and entries_from_market == market
-                and entries_type == transfer_type
-                and entries_from_owner == settings.get_context()["pubkeys"][trader]
-            ):
-                found_entry.append(entries)
+            for entry in entries["entries"]:
+                entry_from_account_type = entry["fromAccount"]["type"]
+                if "marketId" in entry["fromAccount"]:
+                    entry_from_market = entry["fromAccount"]["marketId"]
+                else:
+                    continue
+                entry_from_owner = entry["fromAccount"]["owner"]
+                entry_to_account_type = entry["toAccount"]["type"]
+                entry_type = entry["type"]
+                if (
+                    entry_from_account_type == from_account_type
+                    and entry_to_account_type == to_account_type
+                    and entry_from_market == from_market
+                    and entry_type == transfer_type
+                    and entry_from_owner == settings.get_context()["pubkeys"][from_trader]
+                ):
+                    found_entry.append(entry)
 
     # should never have a duplicate entry
     assert len(found_entry) == 1, f"Found duplicate entries in ledger envent {found_entry=}"

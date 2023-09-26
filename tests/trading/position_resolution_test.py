@@ -369,7 +369,7 @@ def get_orders_for_party(pubKey=None, expectedNoOfOrders=None):
     now = time.time()
     party_orders = "?"
     while time.time() <= now + 10:
-        party_orders = ordersMod.orders_by_party(pubKey)
+        party_orders = ordersMod.get_orders_by_party(pubKey)
         if expectedNoOfOrders is not None and (party_orders["orders"]) != expectedNoOfOrders:
             time.sleep(0.2)
             continue

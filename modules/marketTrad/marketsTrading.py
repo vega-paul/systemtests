@@ -1578,7 +1578,9 @@ def wait_for_market_data_triggers_update(market_id, exp_dict_values: dict, timeo
             if trigger == exp_dict_values:
                 return
         time.sleep(0.2)
-    assert market_triggers == exp_dict_values, f"Triggers not updated"
+    assert (
+        market_triggers == exp_dict_values
+    ), f"For market {market_id} triggers not updated expected - {exp_dict_values}"
 
 
 def wait_for_market_data_update(market_id, param, exp_value, timeout=10):

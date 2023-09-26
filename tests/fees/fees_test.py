@@ -181,9 +181,9 @@ def test_fee_collection(
         context, market=market.id, size=1, price=950, side="Buy", trader=context["fees_trader_50000"][0], tforce="GTC"
     )
 
-    trader0_orders = ordersMod.orders_by_party(pubkey=context["pubkeys"][context["fees_trader_50000"][0]])["orders"]
+    trader0_orders = ordersMod.get_orders_by_party(pubkey=context["pubkeys"][context["fees_trader_50000"][0]])["orders"]
     logging.info(f"{len(trader0_orders)} order by trader 0 ({context['fees_trader_50000'][0]}): {trader0_orders}")
-    trader1_orders = ordersMod.orders_by_party(pubkey=context["pubkeys"][context["fees_trader_40000"][0]])["orders"]
+    trader1_orders = ordersMod.get_orders_by_party(pubkey=context["pubkeys"][context["fees_trader_40000"][0]])["orders"]
     logging.info(
         f"{len(trader1_orders)} order by trader 1 ({context['fees_trader_40000'][0]}) orders: {trader1_orders}"
     )
@@ -214,9 +214,9 @@ def test_fee_collection(
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
     marketsTrading.CheckFeesForTrade(context, order_id=order_data["id"])
 
-    trader0_orders = ordersMod.orders_by_party(pubkey=context["pubkeys"][context["fees_trader_50000"][0]])
+    trader0_orders = ordersMod.get_orders_by_party(pubkey=context["pubkeys"][context["fees_trader_50000"][0]])
     logging.info(f"{len(trader0_orders)} order by trader 0 ({context['fees_trader_50000'][0]}): {trader0_orders}")
-    trader1_orders = ordersMod.orders_by_party(pubkey=context["pubkeys"][context["fees_trader_40000"][0]])
+    trader1_orders = ordersMod.get_orders_by_party(pubkey=context["pubkeys"][context["fees_trader_40000"][0]])
     logging.info(
         f"{len(trader1_orders)} order by trader 1 ({context['fees_trader_40000'][0]}) orders: {trader1_orders}"
     )
@@ -660,9 +660,9 @@ def test_price_cont_trad_taker_insufficient_balance(context, market):
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
     logging.info(f"Order id for insufficient funds 1: {order_data['id']}")
 
-    trader0_orders = ordersMod.orders_by_party(pubkey=context["pubkeys"][context["fees_trader_50000"][0]])["orders"]
+    trader0_orders = ordersMod.get_orders_by_party(pubkey=context["pubkeys"][context["fees_trader_50000"][0]])["orders"]
     logging.info(f"{len(trader0_orders)} order by trader 0 ({context['fees_trader_50000'][0]}): {trader0_orders}")
-    trader3_orders = ordersMod.orders_by_party(pubkey=context["pubkeys"][context["fees_trader_1"][0]])["orders"]
+    trader3_orders = ordersMod.get_orders_by_party(pubkey=context["pubkeys"][context["fees_trader_1"][0]])["orders"]
     logging.info(f"{len(trader3_orders)} order by trader 3 ({context['fees_trader_1'][0]}) orders: {trader3_orders}")
 
     t0_bg = accountsMod.GetPartyAccountBal(
@@ -691,9 +691,9 @@ def test_price_cont_trad_taker_insufficient_balance(context, market):
     logging.info(f"Order id for insufficient funds 2: {order_data['id']}")
     marketsTrading.CheckFeesForTrade(context, order_id=order_data["id"])
 
-    trader0_orders = ordersMod.orders_by_party(pubkey=context["pubkeys"][context["fees_trader_50000"][0]])
+    trader0_orders = ordersMod.get_orders_by_party(pubkey=context["pubkeys"][context["fees_trader_50000"][0]])
     logging.info(f"{len(trader0_orders)} order by trader 0 ({context['fees_trader_50000'][0]}): {trader0_orders}")
-    trader3_orders = ordersMod.orders_by_party(pubkey=context["pubkeys"][context["fees_trader_1"][0]])
+    trader3_orders = ordersMod.get_orders_by_party(pubkey=context["pubkeys"][context["fees_trader_1"][0]])
     logging.info(f"{len(trader3_orders)} order by trader 3 ({context['fees_trader_1'][0]}) orders: {trader3_orders}")
 
     market_trades = marketsTrading.GetTradesForMarket(marketId=market)
@@ -761,9 +761,9 @@ def test_change_network_params(context, order_param, market):
 
     logging.info(f"Fees Network Update - 1. order id Sell: {order_data['id']}")
 
-    trader0_orders = ordersMod.orders_by_party(pubkey=context["pubkeys"][context["fees_trader_50000"][0]])["orders"]
+    trader0_orders = ordersMod.get_orders_by_party(pubkey=context["pubkeys"][context["fees_trader_50000"][0]])["orders"]
     logging.info(f"{len(trader0_orders)} order by trader 0 ({context['fees_trader_50000'][0]}): {trader0_orders}")
-    trader1_orders = ordersMod.orders_by_party(pubkey=context["pubkeys"][context["fees_trader_40000"][0]])["orders"]
+    trader1_orders = ordersMod.get_orders_by_party(pubkey=context["pubkeys"][context["fees_trader_40000"][0]])["orders"]
     logging.info(
         f"{len(trader1_orders)} order by trader 1 ({context['fees_trader_40000'][0]}) orders: {trader1_orders}"
     )
