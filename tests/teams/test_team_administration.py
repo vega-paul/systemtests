@@ -574,7 +574,7 @@ def test_update_netparam_with_active_program(proposer, referral_program, net_par
 
     assert (
         error_details == benefits_tier_proposal_reject.error_details
-    ), f"actual wallet response is {benefits_tier_proposal_reject.wallet_response}"
+    ), f"actual proposal response is {benefits_tier_proposal_reject.error_details}"
     assert benefits_tier_proposal_reject.rejection_reason == "PROPOSAL_ERROR_INVALID_REFERRAL_PROGRAM"
 
     # check new program proposal with values in range of net param is enacted
