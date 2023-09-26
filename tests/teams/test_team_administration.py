@@ -555,6 +555,13 @@ def test_update_netparam_with_active_program(
     # check new program proposal with values in range of net param is enacted
     benefits_tier_proposal_success = governMod.CreateReferralProgram(benefit_tiers=referral_program_benefit_tiers_two)
     benefits_tier_proposal_success.propose(proposer)
+    enactment_time = benefits_tier_proposal_success.enactment_time
+    # nano seconds to seconds
+    wait_time = (time.time() - (enactment_time/1000000000)) 
+
+    # wait for proposal enact time
+    if wait_time > 0:
+        time.sleep(wait_time)
 
     new_referral_program_details = teamsMod.get_current_referral_program()
     assert len(new_referral_program_details) == 1, f"no referral programs {new_referral_program_details}"
