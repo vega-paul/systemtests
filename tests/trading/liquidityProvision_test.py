@@ -34,8 +34,8 @@ def test_party_cancels_commitments_in_open_auction(proposer):
     liquidity_provision1.cancel_provision()
 
     # no fees incurred due to cancel
-    post_cancel_lp_bond_acct_balance = accountsMod.get_balances(
-        [sla_trader], "Bond", asset=liquidity_provision1.asset_id, market=liquidity_provision1.market_id
+    post_cancel_lp_bond_acct_balance = accountsMod.wait_for_balances_to_equal(
+        [sla_trader], [0], type="Bond", asset=liquidity_provision1.asset_id, market=liquidity_provision1.market_id
     )[0]
     assert post_cancel_lp_bond_acct_balance == 0
     post_lp_gen_acct_balance = accountsMod.get_balances(

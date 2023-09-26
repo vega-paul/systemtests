@@ -1567,7 +1567,23 @@ def wait_for_market_details_update(market_id, param, exp_value, timeout=10):
     ), f"Unable to match market param '{path_value=} with expected value {exp_value}"
 
 
-def wait_for_market_data_update(market_id, param, exp_value: str, timeout=10):
+def wait_for_market_data_triggers_update(market_id, exp_dict_values: dict, timeout=10):
+    """
+    Wait for price monitoring bound triggers (list) to update on market data
+    """
+    now = time.time()
+    while now + timeout > time.time():
+        market_triggers = get_market(market_id)["priceMonitoringSettings"]["parameters"]["triggers"]
+        for trigger in market_triggers:
+            if trigger == exp_dict_values:
+                return
+        time.sleep(0.2)
+    assert (
+        market_triggers == exp_dict_values
+    ), f"For market {market_id} triggers not updated expected - {exp_dict_values}"
+
+
+def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
     market_data = get_market_data(market_id)
     logging.info(f"Market with id: {market_id} and data: {market_data}")
     logging.info(f"Market param {param} is currently: {market_data[param]}")
@@ -1643,7 +1659,7 @@ def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=Fa
         time.sleep(0.2)
         c += 1
         if c % 5 == 0:
-            logging.info(f"State is currently: {state} {market_id}")
+            logging.info(f"State is not {expected_state} currently {state} {market_id}")
     assert state == expected_state
 
 
@@ -2250,8 +2266,8 @@ def wait_for_successor_window_passed(market_id):
 def wait_for_equity_like_share(market_id, value, timeout=5):
     now = time.time()
     while time.time() < now + timeout:
-        found_value = int(get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
-        if found_value == int(value):
+        found_value = float(get_market_data(market_id)["liquidityProviderFeeShare"][0]["equityLikeShare"])
+        if found_value == float(value):
             logging.info(f"Hooray")
             return found_value
         time.sleep(0.2)

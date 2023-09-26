@@ -21,10 +21,10 @@ import logging
 
 @pytest.fixture(autouse=True, scope="module")
 def setup(context, proposer):
-    batch_params = utils.BatchNPProposals()
-    batch_params.add_param("spam.protection.max.votes", "1000")
-    batch_params.add_param("spam.protection.proposal.min.tokens", "2")
-    batch_params.add_param("spam.protection.max.proposals", "1000")
+    batch_params = utils.BatchProposals()
+    batch_params.add_np("spam.protection.max.votes", "1000")
+    batch_params.add_np("spam.protection.proposal.min.tokens", "2")
+    batch_params.add_np("spam.protection.max.proposals", "1000")
     batch_params.create_proposers()
     batch_params.submit()
 
@@ -704,7 +704,7 @@ def test_network_parameters_parameter_data_types(context):
         },
     ]
 
-    batch = utils.BatchNPProposals()
+    batch = utils.BatchProposals()
     for param in params:
         new_value = None
         if param.get("new_lower_value") is not None:
@@ -712,7 +712,7 @@ def test_network_parameters_parameter_data_types(context):
         if param.get("new_upper_value") is not None:
             new_value = param.get("new_upper_value")
         assert new_value is not None
-        batch.add_param(param["param_string"], new_value, state="Rejected", proposal_exception_expected=True)
+        batch.add_np(param["param_string"], new_value, state="Rejected", proposal_exception_expected=True)
 
     batch.create_proposers()
     batch.submit()
@@ -1060,7 +1060,7 @@ def test_network_parameters_parameter_ranges(context):
         },
     ]
 
-    batch = utils.BatchNPProposals()
+    batch = utils.BatchProposals()
     for param in params:
         new_value = None
         if param.get("new_lower_value") is not None:
@@ -1068,7 +1068,7 @@ def test_network_parameters_parameter_ranges(context):
         if param.get("new_upper_value") is not None:
             new_value = param.get("new_upper_value")
         assert new_value is not None
-        batch.add_param(param["param_string"], new_value, state="Rejected", proposal_exception_expected=True)
+        batch.add_np(param["param_string"], new_value, state="Rejected", proposal_exception_expected=True)
 
     batch.create_proposers()
     batch.submit()
