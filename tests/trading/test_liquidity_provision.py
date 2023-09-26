@@ -240,7 +240,7 @@ def test_bond_penalty_parameter_hope(
 
     market = context["market_test_liquidity_provision"]
 
-    orders = ordersMod.get_orders_by_party(pub_key)["orders"]
+    orders = ordersMod.orders_by_party(pub_key)["orders"]
     assert len(orders) == 0
 
     ############################################################################
@@ -251,7 +251,8 @@ def test_bond_penalty_parameter_hope(
     lp1.submit_sla()
     utils.pause_until_new_epoch()
 
-    LiquidityProvider(market_id=market, commit_amount=8000, fee=0.1, sla_provider=ruser2).submit_sla()
+    lp2 = LiquidityProvider(market_id=market, commit_amount=8000, fee=0.1, sla_provider=ruser2)
+    lp2.submit_sla()
 
     ordersMod.limit_order_submit(
         context,
@@ -287,7 +288,7 @@ def test_bond_penalty_parameter_hope(
     search_list = [
         market,
         settings.txferTypeDict["MarginLow"]["Name"],
-        settings.get_context()["pubkeys"][lp1.sla_provider],
+        settings.get_context()["pubkeys"][lp2.sla_provider],
         settings.accTypeDict["Bond"]["Name"],
         settings.accTypeDict["Margin"]["Name"],
     ]
@@ -301,7 +302,7 @@ def test_bond_penalty_parameter_hope(
     margin_low_entry = utils.get_entry_from_ledger_event(
         margin_ledger,
         market,
-        lp1.sla_provider,
+        lp2.sla_provider,
         settings.txferTypeDict["MarginLow"]["Name"],
         settings.accTypeDict["Bond"]["Name"],
         settings.accTypeDict["Margin"]["Name"],
@@ -310,19 +311,19 @@ def test_bond_penalty_parameter_hope(
     assert shortfall > 0, f"margin shortfall must be more than 0, {margin_low_entry}"
 
     bond_penalty = int(shortfall * 0.9)
-    error_tolerance = 0.00000000001
+    error_tolerance = 0.000000000000001
     expected_bond_penalty_min_range = int(bond_penalty * (1 - error_tolerance))
     expected_bond_penalty_max_range = int(bond_penalty * (1 + error_tolerance))
 
-    lp1_bond_slash_ledger_event = utils.get_bond_slashing_ledger_events(market, lp1.sla_provider)
+    lp2_bond_slash_ledger_event = utils.get_bond_slashing_ledger_events(market, lp2.sla_provider)
     assert (
-        len(lp1_bond_slash_ledger_event) == 1
-    ), f"expecting one bond slashing event for {lp1.sla_provider}, {lp1_bond_slash_ledger_event}"
-    logging.info(f"ledger event for bond slashing - {lp1_bond_slash_ledger_event}")
+        len(lp2_bond_slash_ledger_event) == 1
+    ), f"expecting one bond slashing event for {lp2.sla_provider}, {lp2_bond_slash_ledger_event}"
+    logging.info(f"ledger event for bond slashing - {lp2_bond_slash_ledger_event}")
     bond_slashing_entry = utils.get_entry_from_ledger_event(
-        lp1_bond_slash_ledger_event,
+        lp2_bond_slash_ledger_event,
         market,
-        lp1.sla_provider,
+        lp2.sla_provider,
         settings.txferTypeDict["BondSlashing"]["Name"],
         settings.accTypeDict["Bond"]["Name"],
         settings.accTypeDict["Insurance"]["Name"],
