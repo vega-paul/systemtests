@@ -83,54 +83,6 @@ def setup_two_referral_set():
 
 
 @pytest.fixture(scope="module")
-def referral_program_benefit_tiers_three():
-    return [
-        {
-            "minimum_running_notional_taker_volume": "10000",
-            "minimum_epochs": "1",
-            "referral_reward_factor": "0.001",
-            "referral_discount_factor": "0.002",
-        },
-        {
-            "minimum_running_notional_taker_volume": "20000",
-            "minimum_epochs": "5",
-            "referral_reward_factor": "0.002",
-            "referral_discount_factor": "0.003",
-        },
-        {
-            "minimum_running_notional_taker_volume": "30000",
-            "minimum_epochs": "17",
-            "referral_reward_factor": "0.003",
-            "referral_discount_factor": "0.004",
-        },
-    ]
-
-
-@pytest.fixture(scope="module")
-def referral_program_benefit_tiers_three_assertion():
-    return [
-        {
-            "minimumRunningNotionalTakerVolume": "10000",
-            "minimumEpochs": "1",
-            "referralRewardFactor": "0.001",
-            "referralDiscountFactor": "0.002",
-        },
-        {
-            "minimumRunningNotionalTakerVolume": "20000",
-            "minimumEpochs": "5",
-            "referralRewardFactor": "0.002",
-            "referralDiscountFactor": "0.003",
-        },
-        {
-            "minimumRunningNotionalTakerVolume": "30000",
-            "minimumEpochs": "17",
-            "referralRewardFactor": "0.003",
-            "referralDiscountFactor": "0.004",
-        },
-    ]
-
-
-@pytest.fixture(scope="module")
 def referral_program_benefit_tiers_two():
     return [
         {
@@ -560,8 +512,6 @@ def test_update_netparam_with_active_program(
     net_param,
     param_value,
     error_details,
-    referral_program_benefit_tiers_three,
-    referral_program_benefit_tiers_three_assertion,
     referral_program_benefit_tiers_two,
     referral_program_benefit_tiers_two_assertion,
 ):
@@ -572,7 +522,6 @@ def test_update_netparam_with_active_program(
         - referralProgram.maxReferralRewardFactor (0083-RFPR-042)
         - referralProgram.maxReferralDiscountFactor (0083-RFPR-043)
     """
-
     # update  net param
     governMod.param_change(settings.context, net_param, param_value)
 
@@ -581,11 +530,13 @@ def test_update_netparam_with_active_program(
     assert len(referral_program_details) == 1, f"no referral programs {referral_program_details}"
     assert (
         referral_program_details["currentReferralProgram"]["benefitTiers"]
-        == referral_program_benefit_tiers_three_assertion
+        == settings.referral_program_default_benefit_tiers_assertion
     )
 
     # propose new program proposal with value above net param boundary is rejected
-    benefits_tier_proposal_reject = governMod.CreateReferralProgram(benefit_tiers=referral_program_benefit_tiers_three)
+    benefits_tier_proposal_reject = governMod.CreateReferralProgram(
+        benefit_tiers=settings.referral_program_default_benefit_tiers
+    )
     benefits_tier_proposal_reject.propose(proposer, proposal_exception_expected=True)
 
     assert (
@@ -598,7 +549,7 @@ def test_update_netparam_with_active_program(
     assert len(referral_program_details) == 1, f"no referral programs {referral_program_details}"
     assert (
         referral_program_details["currentReferralProgram"]["benefitTiers"]
-        == referral_program_benefit_tiers_three_assertion
+        == settings.referral_program_default_benefit_tiers_assertion
     )
 
     # check new program proposal with values in range of net param is enacted
