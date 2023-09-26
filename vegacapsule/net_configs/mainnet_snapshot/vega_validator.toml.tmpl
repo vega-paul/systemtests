@@ -38,6 +38,12 @@
 [Snapshot]
   Level = "Debug"
 
+[Metrics]
+  Level = "Info"
+  Timeout = "5s"
+  Port = 2{{ printf "%02d" (add .NodeNumber 10) }}2
+  Enabled = true
+
 # [Broker]
 # 	Level = "Info"
 # 	[Broker.Socket]
