@@ -505,7 +505,7 @@ def check_referee_in_team(referral_set: teamsMod.ReferralSet):
         (
             "referralProgram.maxReferralTiers",
             2,
-            'the number of tiers in the proposal is higher than the maximum allowed by the network parameter "referralProgram.maxReferralTiers": maximum is 2, but got 3',
+            'the number of benefit tiers in the proposal is higher than the maximum allowed by the network parameter "referralProgram.maxReferralTiers": maximum is 2, but got 3',
         ),
         (
             "referralProgram.maxReferralRewardFactor",
@@ -557,6 +557,19 @@ def test_update_netparam_with_active_program(
         error_details == benefits_tier_proposal_reject.error_details
     ), f"actual proposal response is {benefits_tier_proposal_reject.error_details}"
     assert benefits_tier_proposal_reject.rejection_reason == "PROPOSAL_ERROR_INVALID_REFERRAL_PROGRAM"
+
+    if net_param == "referralProgram.maxReferralTiers":
+        logging.info("Check staking tier")
+        staking_error_details = 'the number of staking tiers in the proposal is higher than the maximum allowed by the network parameter "referralProgram.maxReferralTiers": maximum is 2, but got 3'
+        # propose new program proposal with value above net param boundary is rejected
+        # expect default staking tier to be 3 tier
+        staking_tier_proposal_reject = governMod.CreateReferralProgram(benefit_tiers=referral_program_benefit_tiers_two)
+        staking_tier_proposal_reject.propose(proposer, proposal_exception_expected=True)
+
+        assert (
+            staking_error_details == staking_tier_proposal_reject.error_details
+        ), f"actual proposal response is {staking_tier_proposal_reject.error_details}"
+        assert staking_tier_proposal_reject.rejection_reason == "PROPOSAL_ERROR_INVALID_REFERRAL_PROGRAM"
 
     # check existing program is still active
     referral_program_details = teamsMod.get_current_referral_program()
