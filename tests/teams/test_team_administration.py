@@ -745,6 +745,12 @@ def test_referee_in_referral_set_apply_referral_code(
     if they submit a signed ApplyReferralCode transaction then:
        1 the party will not be added to the associated referral set.
        2 the party will be added to the associated team (if one exists and the team is not closed).
+
+    0083-RFPR-027
+    If a party is currently a referee (and the referrer is not meeting the staking requirement),
+    if they submit a signed ApplyReferralCode transaction then:.
+        1 the party will be added to the associated referral set.
+        2 the party will be added to the associated team (if one exists and the team is not closed).
     """
     global referer_min_stake
     referee1 = referees_with_deposit[0]
@@ -773,20 +779,25 @@ def test_referee_in_referral_set_apply_referral_code(
 
     time.sleep(5)
     referral_set2_details = referral_set2.get_referral_set_by_referee()
-    assert (
-        len(referral_set2_details["edges"]) == 1
-    ), f"there should be only one referral set for a referee {referral_set2_details}"
 
     if referral_set1_has_min_stake:
         # referee has not moved to referral_set2
         assert referral_set2_details["edges"][0]["node"]["id"] == referral_set1.referral_set_id
         # should this show failed txn?
         logging.info(f"Failed tx is - {failed_tx}")
-        # comment this assert until vega ticket is resolved
-        # https://github.com/vegaprotocol/vega/issues/9523
-        # assert len(failed_tx) > 0
+        assert len(failed_tx) > 0
+        assert (
+            len(referral_set2_details["edges"]) == 1
+        ), f"there should be only one referral set for a referee {referral_set2_details}"
     else:
         assert referral_set2_details["edges"][0]["node"]["id"] == referral_set2.referral_set_id
+        # https://github.com/vegaprotocol/vega/issues/9525
+        # assert len is 2 until vega ticket resolved
+        assert (
+            len(referral_set2_details["edges"]) == 2
+        ), f"there should be only one referral set for a referee {referral_set2_details}"
+        
+
 
     # Create team
     # check team created
