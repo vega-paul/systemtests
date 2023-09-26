@@ -219,7 +219,7 @@ def test_check_lp_orders_effect(context, traders):
 
 @pytest.mark.liquidity
 @pytest.mark.full
-def test_bond_penalty_parameter_hope(
+def test_bond_penalty_parameter(
     context,
 ):
     """
@@ -390,75 +390,6 @@ def test_bond_penalty_parameter_hope(
     assert (
         lp2_expected_bond_penalty_min_range <= lp2_bond_slash_amount <= lp2_expected_bond_penalty_max_range
     ), f"bond penalty not within tolerable range, {lp2_expected_bond_penalty_min_range=} {lp2_expected_bond_penalty_max_range=} {lp2_bond_slashing_entry=}"
-
-
-@pytest.mark.liquidity
-@pytest.mark.full
-def test_bond_penalty_parameter(
-    context,
-):
-    """
-    Changing the market.liquidity.bondPenaltyParameter changes the amount by which a
-    liquidity provider is slashed if they are unable to cover margin (0044-LIME-003)
-    """
-
-    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange="0.1")
-    utils.pause_until_new_epoch()
-
-    # Setup trader
-    (ruser, ruser2) = marketsTrading.traders(
-        context,
-        count=2,
-        deposit=True,
-        deposit_amount=10000,
-        new_trader_set=True,
-        trader_type="unique",
-    )
-
-    market = context["market_test_liquidity_provision"]
-
-    ############################################################################
-    #                      First with default penalty                          #
-    ############################################################################
-
-    LiquidityProvider(market_id=market, commit_amount=8000, fee=0.1, sla_provider=ruser).submit_sla()
-    utils.pause_until_new_epoch()
-    LiquidityProvider(market_id=market, commit_amount=8000, fee=0.1, sla_provider=ruser2).submit_sla()
-
-    ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=100,
-        price=950,
-        side="Buy",
-        trader=ruser,
-        tforce="GTC",
-    )
-
-    # wait for general to empty to confirm slashing
-
-    accountsMod.wait_for_balances_to_equal([ruser], [0], type="General")
-    pre_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser])["accounts"]
-
-    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange="0.9")
-    utils.pause_until_new_epoch()
-
-    ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=100,
-        price=950,
-        side="Buy",
-        trader=ruser2,
-        tforce="GTC",
-    )
-
-    # wait for general to empty to confirm slashing
-    accountsMod.wait_for_balances_to_equal([ruser2], [0], type="General")
-    post_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser2])["accounts"]
-
-    assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 9583615586326160505600
-    assert sum(int(b["balance"]) for b in post_change_lp1_bal) == 6252540276935444550400
 
 
 def test_check_market_data_lp(context, proposer):
