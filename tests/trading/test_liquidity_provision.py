@@ -226,22 +226,20 @@ def test_bond_penalty_parameter_hope(
     Changing the market.liquidity.bondPenaltyParameter changes the amount by which a
     liquidity provider is slashed if they are unable to cover margin (0044-LIME-003)
     """
+    bond_penalty_param = networkMod.get_network_param("market.liquidity.bondPenaltyParameter").network_parameter.value
+    updated_bond_penalty_param = 0.9
+    assert float(bond_penalty_param) < updated_bond_penalty_param, f"Test pre-requisite, network param market.liquidity.bondPenaltyParameter must be < {updated_bond_penalty_param}"
+
     # Setup trader
-    (ruser, ruser2, ruser3) = marketsTrading.traders(
+    (ruser, ruser2) = marketsTrading.traders(
         context,
-        count=3,
+        count=2,
         deposit=True,
         deposit_amount=10000,
-        update_balance=True,
         new_trader_set=True,
         trader_type="unique",
     )
-    pub_key = context["pubkeys"][ruser]
-
     market = context["market_test_liquidity_provision"]
-
-    orders = ordersMod.orders_by_party(pub_key)["orders"]
-    assert len(orders) == 0
 
     ############################################################################
     #                      First with default penalty                          #
@@ -265,11 +263,12 @@ def test_bond_penalty_parameter_hope(
     )
 
     # wait for general to empty to confirm slashing
-
     accountsMod.wait_for_balances_to_equal([ruser], [0], type="General")
-    pre_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser])["accounts"]
 
-    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange="0.9")
+
+
+
+    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange=str(updated_bond_penalty_param))
     utils.pause_until_new_epoch()
 
     ordersMod.limit_order_submit(
@@ -285,6 +284,8 @@ def test_bond_penalty_parameter_hope(
     # wait for general to empty to confirm slashing
     accountsMod.wait_for_balances_to_equal([ruser2], [0], type="General")
 
+    # searching for the event where bond is used to cover margin
+    # this will trigger bond penalty
     search_list = [
         market,
         settings.txferTypeDict["MarginLow"]["Name"],
@@ -307,20 +308,20 @@ def test_bond_penalty_parameter_hope(
         settings.accTypeDict["Bond"]["Name"],
         settings.accTypeDict["Margin"]["Name"],
     )
-    shortfall = int(margin_low_entry["amount"])
-    assert shortfall > 0, f"margin shortfall must be more than 0, {margin_low_entry}"
+    lp2_shortfall = int(margin_low_entry["amount"])
+    assert lp2_shortfall > 0, f"margin shortfall must be more than 0, {margin_low_entry}"
 
-    bond_penalty = int(shortfall * 0.9)
+    lp2_bond_penalty = int(lp2_shortfall * updated_bond_penalty_param)
     error_tolerance = 0.000000000000001
-    expected_bond_penalty_min_range = int(bond_penalty * (1 - error_tolerance))
-    expected_bond_penalty_max_range = int(bond_penalty * (1 + error_tolerance))
+    lp2_expected_bond_penalty_min_range = int(lp2_bond_penalty * (1 - error_tolerance))
+    lp2_expected_bond_penalty_max_range = int(lp2_bond_penalty * (1 + error_tolerance))
 
     lp2_bond_slash_ledger_event = utils.get_bond_slashing_ledger_events(market, lp2.sla_provider)
     assert (
         len(lp2_bond_slash_ledger_event) == 1
     ), f"expecting one bond slashing event for {lp2.sla_provider}, {lp2_bond_slash_ledger_event}"
     logging.info(f"ledger event for bond slashing - {lp2_bond_slash_ledger_event}")
-    bond_slashing_entry = utils.get_entry_from_ledger_event(
+    lp2_bond_slashing_entry = utils.get_entry_from_ledger_event(
         lp2_bond_slash_ledger_event,
         market,
         lp2.sla_provider,
@@ -328,10 +329,10 @@ def test_bond_penalty_parameter_hope(
         settings.accTypeDict["Bond"]["Name"],
         settings.accTypeDict["Insurance"]["Name"],
     )
-    bond_slash_amount = int(bond_slashing_entry["amount"])
+    lp2_bond_slash_amount = int(lp2_bond_slashing_entry["amount"])
     assert (
-        expected_bond_penalty_min_range <= bond_slash_amount <= expected_bond_penalty_max_range
-    ), f"bond penalty not within tolerable range, {expected_bond_penalty_min_range=} {expected_bond_penalty_max_range=} {bond_slashing_entry=}"
+        lp2_expected_bond_penalty_min_range <= lp2_bond_slash_amount <= lp2_expected_bond_penalty_max_range
+    ), f"bond penalty not within tolerable range, {lp2_expected_bond_penalty_min_range=} {lp2_expected_bond_penalty_max_range=} {lp2_bond_slashing_entry=}"
 
 
 @pytest.mark.liquidity
