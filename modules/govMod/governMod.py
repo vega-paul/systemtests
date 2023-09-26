@@ -3092,16 +3092,37 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, reset
     return proposal
 
 
-def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=PROPOSAL_BASE_TIME, **kwargs):
-    _market = Market(context, proposer=proposer, enactTimeOffset=enactTimeOffset)
+def just_propose_market(
+    context,
+    proposer,
+    state,
+    ref=None,
+    enactTimeOffset=PROPOSAL_BASE_TIME,
+    data_sources=None,
+    submit_only=True,
+    sla_submit=False,
+    sla_provider=None,
+    return_market_id=False,
+    **kwargs,
+):
+    _market = Market(
+        context,
+        proposer=proposer,
+        enactTimeOffset=enactTimeOffset,
+        data_sources=data_sources,
+        sla_submit=sla_submit,
+        sla_provider=sla_provider,
+    )
     _market.spam_expected = kwargs.get("proposal_exception_expected", False) == "Spam"
     _market.propose(
         proposer=proposer,
         state=state,
         ref=ref,
-        submit_only=True,
+        submit_only=submit_only,
         **kwargs,
     )
+    if return_market_id:
+        return _market.id
     return _market.wallet_response
 
 

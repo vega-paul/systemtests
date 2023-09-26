@@ -228,7 +228,6 @@ def test_bond_penalty_parameter(
     open positions. (0044-LIME-003)
     """
 
-    utils.reset_epoch(context, "15s")
     governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange="0.1")
     utils.pause_until_new_epoch()
     # Setup trader
@@ -236,7 +235,7 @@ def test_bond_penalty_parameter(
         context,
         count=3,
         deposit=True,
-        deposit_amount=5500,
+        deposit_amount=100000,
         update_balance=True,
         new_trader_set=True,
         trader_type="unique",
@@ -247,20 +246,20 @@ def test_bond_penalty_parameter(
     #                      First with default penalty                          #
     ############################################################################
     liq_prov = LiquidityProvider(
-        market_id=market, commit_amount=5000, fee=0.1, ref=utils.stringRand(10), sla_provider=ruser
+        market_id=market, commit_amount=1000, fee=0.1, ref=utils.stringRand(10), sla_provider=ruser
     )
     liq_prov.submit_sla()
 
     liq_prov2 = LiquidityProvider(
-        market_id=market, commit_amount=5000, fee=0.1, ref=utils.stringRand(10), sla_provider=ruser2
+        market_id=market, commit_amount=1000, fee=0.1, ref=utils.stringRand(10), sla_provider=ruser2
     )
     liq_prov2.submit_sla()
 
     ordersMod.limit_order_submit(
         context,
         market=context["market_test_liquidity_provision"],
-        size=3,
-        price=1199,
+        size=1,
+        price=40000,
         side="Sell",
         trader=ruser3,
         tforce="GTC",
@@ -269,8 +268,8 @@ def test_bond_penalty_parameter(
     ordersMod.limit_order_submit(
         context,
         market=context["market_test_liquidity_provision"],
-        size=3,
-        price=1199,
+        size=1,
+        price=40000,
         side="Buy",
         trader=ruser,
         tforce="GTC",
@@ -279,8 +278,8 @@ def test_bond_penalty_parameter(
     ordersMod.limit_order_submit(
         context,
         market=context["market_test_liquidity_provision"],
-        size=3,
-        price=3000,
+        size=1,
+        price=40000,
         side="Buy",
         trader=ruser,
         tforce="GTC",

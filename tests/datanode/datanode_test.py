@@ -199,7 +199,7 @@ def test_datanode_fetch_invalid_history_segments_into_datanode(context):
     assert hist_seg_to_fetch_from in history_fetched
 
     # Stop and remove node
-    Network.remove_node(new_datanode)
+    Network.remove_node(new_datanode, NETWORK_HOME_PATH)
 
 
 @pytest.mark.full

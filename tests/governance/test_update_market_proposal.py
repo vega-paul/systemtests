@@ -807,11 +807,11 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
     If the LP has fraction_of_time_on_book = 0.3 at the end of the next epoch at the end of the next epoch,
     the LP will have their bond slashed.
     """
-    batch = utils.BatchNPProposals()
-    batch.add_param(
+    batch = utils.BatchProposals()
+    batch.add_np(
         "market.liquidity.sla.nonPerformanceBondPenaltyMax", "0.6", state="Enacted", proposal_exception_expected=False
     )
-    batch.add_param(
+    batch.add_np(
         "market.liquidity.sla.nonPerformanceBondPenaltySlope", "0.7", state="Enacted", proposal_exception_expected=False
     )
     batch.create_proposers(2)
