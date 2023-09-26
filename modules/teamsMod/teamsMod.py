@@ -232,3 +232,79 @@ class ReferralSet:
             time.sleep(0.2)
 
         return response_dict["teamReferees"]
+
+
+def get_current_referral_program(expected_id=None, max_wait=10):
+    request = trd_v2.GetCurrentReferralProgramRequest()
+    start = time.time()
+    while time.time() - start <= max_wait:
+        try:
+            response = apiMod.get_api().grpc_stub_trd_data_v2.GetCurrentReferralProgram(request)
+            response_dict = MessageToDict(response)
+            if "currentReferralProgram" in response_dict:
+                if expected_id is None:
+                    return response_dict
+                else:
+                    referral_program_id = response_dict["currentReferralProgram"]["id"]
+                    if referral_program_id == expected_id:
+                        return response_dict
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                # if there are no active referral programs or
+                # if the request is made before the referral program
+                # is known to datanode this error is thrown
+                # retry the request
+                continue
+            else:
+                raise e
+        except Exception as e:
+            raise e
+        time.sleep(0.2)
+
+    assert False, f"Referral program id not found, expected {expected_id} , retrieved {referral_program_id}"
+
+
+def assert_current_referral_program_details(update_referral_program=None):
+    curr_referral_program = get_current_referral_program(update_referral_program.id)
+    assert len(curr_referral_program["currentReferralProgram"]["benefitTiers"]) == len(
+        update_referral_program.benefit_tiers
+    )
+    for i in range(len(curr_referral_program["currentReferralProgram"]["benefitTiers"])):
+        assert (
+            curr_referral_program["currentReferralProgram"]["benefitTiers"][i]["minimumRunningNotionalTakerVolume"]
+            == update_referral_program.benefit_tiers[i]["minimum_running_notional_taker_volume"]
+        )
+        assert (
+            curr_referral_program["currentReferralProgram"]["benefitTiers"][i]["minimumEpochs"]
+            == update_referral_program.benefit_tiers[i]["minimum_epochs"]
+        )
+        assert (
+            curr_referral_program["currentReferralProgram"]["benefitTiers"][i]["referralRewardFactor"]
+            == update_referral_program.benefit_tiers[i]["referral_reward_factor"]
+        )
+        assert (
+            curr_referral_program["currentReferralProgram"]["benefitTiers"][i]["referralDiscountFactor"]
+            == update_referral_program.benefit_tiers[i]["referral_discount_factor"]
+        )
+
+    assert len(curr_referral_program["currentReferralProgram"]["stakingTiers"]) == len(
+        update_referral_program.staking_tiers
+    )
+
+    for i in range(len(curr_referral_program["currentReferralProgram"]["stakingTiers"])):
+        assert (
+            curr_referral_program["currentReferralProgram"]["stakingTiers"][i]["minimumStakedTokens"]
+            == update_referral_program.staking_tiers[i]["minimum_staked_tokens"]
+        )
+        assert (
+            curr_referral_program["currentReferralProgram"]["stakingTiers"][i]["referralRewardMultiplier"]
+            == update_referral_program.staking_tiers[i]["referral_reward_multiplier"]
+        )
+
+    assert curr_referral_program["currentReferralProgram"]["id"] == update_referral_program.id
+    assert curr_referral_program["currentReferralProgram"]["windowLength"] == str(
+        update_referral_program.program_window_length
+    )
+    assert curr_referral_program["currentReferralProgram"]["endOfProgramTimestamp"] == str(
+        update_referral_program.program_end_timestamp
+    )

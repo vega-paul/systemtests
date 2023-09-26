@@ -213,7 +213,20 @@ EOT
         "limits.markets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
         "limits.markets.proposeSpotEnabled": "1",
         "ethereum.oracles.enabled": "1",
-        "limits.markets.proposePerpetualEnabled": "1"
+        "limits.markets.proposePerpetualEnabled": "1",
+        "governance.proposal.referralProgram.maxClose": "8760h0m0s",
+        "governance.proposal.referralProgram.maxEnact": "8760h0m0s",
+        "governance.proposal.referralProgram.minClose": "1s",
+        "governance.proposal.referralProgram.minEnact": "1s",
+        "governance.proposal.referralProgram.minVoterBalance": "1",
+        "governance.proposal.referralProgram.requiredMajority": "0.66",
+        "governance.proposal.referralProgram.requiredParticipation": "0.00000015",
+        "referralProgram.maxPartyNotionalVolumeByQuantumPerEpoch": "1000000",
+        "referralProgram.maxReferralDiscountFactor": "1",
+        "referralProgram.maxReferralRewardFactor": "1",
+        "referralProgram.maxReferralRewardProportion": "0.5",
+        "referralProgram.maxReferralTiers": "10",
+        "referralProgram.minStakedVegaTokens": "1000000000000000000"
 	  },
 	  "network_limits": {
 		"propose_asset_enabled": true,
@@ -302,6 +315,10 @@ EOT
 
 [Metrics]
     Level = "Info"
+    Timeout = "5s"
+    Port = 2{{ printf "%02d" (add .NodeNumber 10) }}2
+    Path = "/metrics"
+    Enabled = true
 
 [Governance]
     Level = "Info"
@@ -529,6 +546,11 @@ EOT
 
 [Metrics]
 	Level = "Info"
+	Timeout = "5s"
+	Port = 2{{ printf "%02d" (add .NodeNumber 10) }}2
+	Path = "/metrics"
+	Enabled = true
+
 
 [Governance]
 	Level = "Info"
