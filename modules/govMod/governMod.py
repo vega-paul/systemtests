@@ -1896,6 +1896,122 @@ class BaseAssetProposal(Proposal):
         return sub
 
 
+class UpdateVolumeDiscountProgram(Proposal):
+    _needs_validation_timestamp = False
+
+    def __init__(
+        self,
+        context,
+        end_of_program_timestamp,
+        window_length,
+        benefit_tiers,
+        closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        validTimeOffSec=PROPOSAL_BASE_TIME,
+    ):
+        super().__init__()
+        self.context = context
+        self.closeTimeOffset = closeTimeOffSec
+        self.enactTimeOffset = enactTimeOffSec
+        self.valTimeOffset = validTimeOffSec
+
+        # int
+        self.end_of_program_timestamp = end_of_program_timestamp
+        # int
+        self.window_length = window_length
+        # [(minimum_running_notional_taker_volume:string, volume_discount_factor:string)]
+        self.benefit_tiers = benefit_tiers
+
+    def generate_submission(self):
+        benefit_tiers = [
+            vega.VolumeBenefitTier(
+                minimum_running_notional_taker_volume=benefit_tier[0], volume_discount_factor=benefit_tier[1]
+            )
+            for benefit_tier in self.benefit_tiers
+        ]
+
+        sub = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + self.closeTimeOffset,
+                enactment_timestamp=calendar.timegm(time.gmtime()) + self.enactTimeOffset,
+                update_volume_discount_program=gov.UpdateVolumeDiscountProgram(
+                    changes=vega.VolumeDiscountProgram(
+                        end_of_program_timestamp=self.end_of_program_timestamp,
+                        window_length=self.window_length,
+                        benefit_tiers=benefit_tiers,
+                    )
+                ),
+            ),
+            rationale=gov.ProposalRationale(
+                title=f"Update volume discount program",
+                description="Update volume discount program",
+            ),
+        )
+        return sub
+
+
+class BaseAssetProposal(Proposal):
+    def __init__(
+        self,
+        context,
+        closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        validTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        name="test_asset",
+        sym="TAS",
+        ref=None,
+        decimals=18,
+        maxDeposit=100000000,
+        quantum=None,
+    ):
+        super().__init__()
+        self.context = context
+        self.closeTimeOffset = closeTimeOffSec
+        self.enactTimeOffset = enactTimeOffSec
+        self.valTimeOffset = validTimeOffSec
+        self.name = name
+        self.sym = sym
+        self.decimals = decimals
+        if quantum is None:
+            self.quantum = astsMod.scale_to_asset_decimal_places(override_asset_precision=decimals, amount=1)
+        else:
+            self.quantum = quantum
+        # max deposit/mintable tokens base value is 1000 with no asset precision
+        # increase this according to required asset precision
+        self.maxDeposit = ("%.{0}f".format(self.decimals) % maxDeposit).replace(".", "")
+        if ref is None:
+            self.ref = utils.stringRand(10)
+        else:
+            self.ref = ref
+
+    @property
+    def builtin_asset(self):
+        raise NotImplementedError("Must implement this function in subclass")
+
+    def generate_submission(self):
+        sub = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + self.closeTimeOffset,
+                enactment_timestamp=calendar.timegm(time.gmtime()) + self.enactTimeOffset,
+                validation_timestamp=calendar.timegm(time.gmtime()) + self.valTimeOffset,
+                new_asset=gov.NewAsset(
+                    changes=assets.AssetDetails(
+                        name=self.name,
+                        symbol=self.sym,
+                        decimals=self.decimals,
+                        quantum=str(self.quantum),
+                    )
+                ),
+            ),
+            rationale=gov.ProposalRationale(
+                title=f"Asset Proposal: {self.name}",
+                description="New asset",
+            ),
+        )
+        sub.reference = self.ref
+        return sub
+
+
 class BuiltinAssetProposal(BaseAssetProposal):
     """
     Class which assists with the creation of a built-in asset in vega.
@@ -3072,6 +3188,8 @@ def token_threshold(type="NetworkParam"):
         rp = Decimal(get_context()[network_params]["governance.proposal.asset.requiredParticipation"])
     if type == "NewFreeFormProposal":
         rp = Decimal(get_context()[network_params]["governance.proposal.freeform.requiredParticipation"])
+    if type == "UpdateVolumeDiscountProgram":
+        rp = Decimal(get_context()[network_params]["governance.proposal.VolumeDiscountProgram.requiredParticipation"])
     threshold = total_supply * rp
     return int(threshold)
 
