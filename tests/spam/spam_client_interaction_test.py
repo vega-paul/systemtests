@@ -126,7 +126,7 @@ def test_spam_pow_wallet_submits_excess_with_higher_pow_difficulty():
     assert len(hash_responses) == to_send
     logging.info(f"{height_register=} {base_pow_diff=}")
 
-    # Ensure a max of max_trxs * set_spam_pow_difficulty are returned - the rest will be >set_spam_pow_difficulty
+    # we can get up to 3(max_trxs) txns with diff 4(set_spam_pow_difficulty) - the rest will be >set_spam_pow_difficulty
     no_of_eq_pow_diffs = [x[1] for x in height_register].count(base_pow_diff)
     assert no_of_eq_pow_diffs <= max_trxs
     no_of_gt_pow_diffs = len([x[1] for x in height_register if x[1] > base_pow_diff])
