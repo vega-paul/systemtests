@@ -365,7 +365,6 @@ class LiquidityProvider:
         if ref is not None:
             self.ref = ref
 
-
         request_template = cmd.LiquidityProvisionAmendment()
         request = self._build_request(request_template)
         logging.info(

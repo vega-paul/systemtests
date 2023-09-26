@@ -114,26 +114,26 @@ def test_spam_pow_wallet_submits_excess_with_higher_pow_difficulty():
     set_spam_pow_difficulty(4)
     base_pow_diff = get_spam_pow_difficulty()
     set_spam_pow_increase_difficulty(1)
-    np_block_height = set_spam_pow_numberofTxPerBlock(2)
+    np_block_height = set_spam_pow_numberofTxPerBlock(3)
 
-    to_send = 4
-    max_trxs = 2
+    to_send = 6
+    max_trxs = 3
 
     height_register, hash_responses, wallet_warnings, _ = submit_trxs(
         number_trxs_to_send=to_send, max_trx=max_trxs, async_trx=False, np_block=np_block_height
     )
     assert len(wallet_warnings) == 0
     assert len(hash_responses) == to_send
-    max_trx_set = height_register[:max_trxs]
-    excess_trxs = height_register[max_trxs:]
-    logging.info(f"{max_trx_set=}")
-    logging.info(f"{excess_trxs=}")
-    assert all(
-        x[1] >= base_pow_diff for x in max_trx_set
-    ), f"Found trx pow difficulty < base_difficulty in 1st batch {max_trx_set}"
-    assert all(
-        x[1] >= base_pow_diff + 1 for x in excess_trxs
-    ), f"Found trx pow difficulty < base_difficulty+1 in excess {excess_trxs}"
+    logging.info(f"{height_register=} {base_pow_diff=}")
+
+    # Ensure a max of max_trxs * set_spam_pow_difficulty are returned - the rest will be >set_spam_pow_difficulty
+    no_of_eq_pow_diffs = [x[1] for x in height_register].count(base_pow_diff)
+    assert no_of_eq_pow_diffs <= max_trxs
+    no_of_gt_pow_diffs = len([x[1] for x in height_register if x[1] > base_pow_diff])
+    assert to_send - no_of_eq_pow_diffs == no_of_gt_pow_diffs
+
+    # Ensure all diffs across the responses are >= set_spam_pow_difficulty
+    assert all(x[1] >= base_pow_diff for x in height_register), f"Found trx pow difficulty < base_difficulty"
 
 
 @pytest.mark.full
