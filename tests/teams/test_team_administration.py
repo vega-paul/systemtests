@@ -152,12 +152,6 @@ referral_program_benefit_tiers_two_assertion = [
         "referralRewardFactor": "0.002",
         "referralDiscountFactor": "0.003",
     },
-    {
-        "minimumRunningNotionalTakerVolume": "30000",
-        "minimumEpochs": "17",
-        "referralRewardFactor": "0.003",
-        "referralDiscountFactor": "0.004",
-    },
 ]
 
 
