@@ -557,7 +557,7 @@ def test_update_netparam_with_active_program(
     benefits_tier_proposal_success.propose(proposer)
     enactment_time = benefits_tier_proposal_success.enactment_time
     # nano seconds to seconds
-    wait_time = time.time() - (enactment_time / 1000000000)
+    wait_time = time.time() - (enactment_time / 1000000000) + 1
 
     # wait for proposal enact time
     if wait_time > 0:
