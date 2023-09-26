@@ -13,6 +13,7 @@ from modules.marketTrad import marketsTrading
 from modules.rewardMod import rewardMod
 from modules.transferMod import transferMod
 from modules.govMod import governMod
+from modules.teamsMod import teamsMod
 from modules.utils import utils
 from settings import *
 from modules.orderMod.ordersMod import limit_order_submit
@@ -3317,6 +3318,15 @@ def test_graphql_queries(context, proposer):
         reduce_only=True,
     )
     context["stop_order_id"] = stop_ord_id[0]
+
+    # Create a new referral program
+    update_referral_program = governMod.CreateReferralProgram()
+    update_referral_program.propose(proposer)
+    context["referral_program_id"] = update_referral_program.id
+
+    referral_set = teamsMod.ReferralSet(referer=proposer, referee=context["stop_order_trader"][0])
+    referral_set.create_referral_code()
+    context["referral_code"] = referral_set.referral_set_id
 
     input_params = apiMod.get_graphlql_input_parameters(context=context)
 

@@ -11,6 +11,7 @@ from modules.networkMod.networkMod import HistorySegments
 from modules.rewardMod import rewardMod
 from modules.govMod import governMod
 from modules.oraclesMod import oracleMod
+from modules.teamsMod import teamsMod
 from modules.vegacapsule import network
 from modules.vegacapsule.network import Network
 from modules.assetsMod import astsMod
@@ -301,6 +302,15 @@ def test_datanode_restore_from_dehistory(context, market, proposer):
         reduce_only=True,
     )
     context["stop_order_id"] = stop_ord_id[0]
+
+    # Create a new referral program
+    update_referral_program = governMod.CreateReferralProgram()
+    update_referral_program.propose(proposer)
+    context["referral_program_id"] = update_referral_program.id
+
+    referral_set = teamsMod.ReferralSet(referer=proposer, referee=context["traders"][0])
+    referral_set.create_referral_code()
+    context["referral_code"] = referral_set.referral_set_id
 
     input_params = apiMod.get_graphlql_input_parameters(context=context)
 
