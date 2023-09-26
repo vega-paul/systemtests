@@ -870,6 +870,7 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
     marketsTrading.wait_for_successor_window_passed(parent.id)
 
     # Store data from before checkpoint to check it is retained
+    parent_els = marketsTrading.wait_for_equity_like_share_greater(parent.id, 0)
     child_els = marketsTrading.wait_for_equity_like_share_greater(child.id, 0)
     family_tree = marketsTrading.list_successor_markets(parent.id, True)["successorMarkets"]["edges"]
 
@@ -893,11 +894,13 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
 
     # Amend liquidity for child to replace original commitment and fee
     child.liquidity_provider.amend_provision(
-        commit_amount=settings.sla_default_commitment + 100, fee=float(child.liquidity_provider.fee) + 0.01,
-        already_scaled=False
+        commit_amount=settings.sla_default_commitment + 100,
+        fee=float(child.liquidity_provider.fee) + 0.01,
+        already_scaled=False,
     )
 
-    # Check the els of the first child
+    # Check the els of the first child and parent
+    marketsTrading.wait_for_equity_like_share(parent.id, parent_els)
     marketsTrading.wait_for_equity_like_share(child.id, child_els)
 
 
