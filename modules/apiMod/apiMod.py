@@ -407,6 +407,7 @@ def get_graphlql_input_parameters(context=None):
         "orders": [{"side": "SIDE_BUY", "price": "100100000", "isMarketOrder": False, "remaining": "500000"}],
         "collateralAvailable": "12340000000000000000",
         "stopOrderId": context["stop_order_id"],
+        "code": context["referral_code"],
     }
 
     input_params = get_graphql_input_param_values(param_dict=input_params)

@@ -786,10 +786,11 @@ def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestam
                 proposal_exception_expected=True,
             )
 
-            assert "PROPOSAL_ERROR_NODE_VALIDATION_FAILED" in erc20_asset.current_proposal.rejection_reason
+            if getattr(erc20_asset.current_proposal, "rejection_reason"):
+                assert "PROPOSAL_ERROR_NODE_VALIDATION_FAILED" in erc20_asset.current_proposal.rejection_reason
+                case_achieved = True
+                break
 
-            case_achieved = True
-            break
         except AssertionError as e:
             if "Proposal end state STATE_DECLINED is not the required state" in str(e):
                 # This is fine. It means that vega was fast. Let's try again

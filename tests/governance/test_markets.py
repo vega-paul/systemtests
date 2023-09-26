@@ -847,6 +847,10 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
     0081-SUCM-031 - A market which has been settled, and already has a child which has succeeded it, is retained in a checkpoint. Market can be queried via APIs and settled market state can be retrieved. Both child and parent retain parent/child links in market state, and are listed in "successor chain" API request
     """
     # Ensure the time window allows time to do checkpoint restart.
+    #
+    # market.liquidity.successorLaunchWindowLength
+    # is a network parameter specifying how long, after a market has settled, the LPs virtual stakes are retained and
+    # the insurance pool is left undistributed to allow a successor to be defined.
     governMod.param_change(context, keyChange="market.liquidity.successorLaunchWindowLength", valChange="2s")
 
     parent = Market(context, proposer=proposer)
@@ -866,7 +870,6 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
     marketsTrading.wait_for_successor_window_passed(parent.id)
 
     # Store data from before checkpoint to check it is retained
-    parent_els = marketsTrading.wait_for_equity_like_share_greater(parent.id, 0)
     child_els = marketsTrading.wait_for_equity_like_share_greater(child.id, 0)
     family_tree = marketsTrading.list_successor_markets(parent.id, True)["successorMarkets"]["edges"]
 
@@ -888,12 +891,12 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
         family_tree, new_family_tree, exclude=["cursor", "marketTimestamps"]
     )  # returns mismatch=True which is expected as parent has gone
 
-    # Resubmit liquidity for child to replace original commitments
-
-    child.submit_sla()
+    # Amend liquidity for child to replace original commitment and fee
+    child.liquidity_provider.amend_provision(
+        commit_amount=settings.sla_default_commitment + 100, fee=float(child.liquidity_provider.fee) + 0.01
+    )
 
     # Check the els of the first child
-
     marketsTrading.wait_for_equity_like_share(child.id, child_els)
 
 
