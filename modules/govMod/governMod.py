@@ -3524,3 +3524,60 @@ class UpdateMarketStateProposal(Proposal):
                 )
             sub.terms.update_market_state.changes.price = str(self.settle_price)
         return sub
+
+
+class CreateReferralProgram(Proposal):
+
+    """
+    To create a Referral Program
+    """
+
+    _needs_validation_timestamp = False
+
+    def __init__(
+        self,
+        closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        enactTimeOffSec=PROPOSAL_BASE_TIME + 2,
+        benefit_tiers=settings.referral_program_default_benefit_tiers,
+        staking_tiers=settings.referral_program_default_staking_tiers,
+        program_end_time_offset=100000,
+        program_window_length=5,
+        **kwargs,
+    ):
+        super().__init__()
+        self.context = settings.context
+        self.closeTimeOffset = closeTimeOffSec
+        self.enactTimeOffset = enactTimeOffSec
+        self.benefit_tiers = benefit_tiers
+        self.staking_tiers = staking_tiers
+        self.program_end_time_offset = program_end_time_offset
+        self.program_window_length = program_window_length
+
+    def generate_submission(self):
+        curr_time = calendar.timegm(time.gmtime())
+        self.program_end_timestamp = curr_time + self.program_end_time_offset
+        subm = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=curr_time + self.closeTimeOffset,
+                enactment_timestamp=curr_time + self.enactTimeOffset,
+                update_referral_program=gov.UpdateReferralProgram(
+                    changes=vega.ReferralProgram(
+                        end_of_program_timestamp=curr_time + self.program_end_time_offset,
+                        window_length=self.program_window_length,
+                        benefit_tiers=self.benefit_tiers,
+                        staking_tiers=self.staking_tiers,
+                    )
+                ),
+            ),
+            rationale=gov.ProposalRationale(
+                title=f"Update Referral Program",
+                description="Proposal to update the referral program",
+            ),
+        )
+
+        req = {
+            "proposalSubmission": MessageToDict(subm, including_default_value_fields=True),
+        }
+        logging.info(f"Generated submission is {req}")
+
+        return subm

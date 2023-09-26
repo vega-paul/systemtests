@@ -82,6 +82,12 @@ def setup_two_referral_set():
     return referral_set_list
 
 
+def test_create_new_update_referral_program(context, proposer):
+    update_referral_program = governMod.CreateReferralProgram()
+    update_referral_program.propose(proposer)
+    teamsMod.assert_current_referral_program_details(update_referral_program=update_referral_program)
+
+
 @pytest.mark.full
 @pytest.mark.teams
 def test_create_referral_set_without_team(context):
