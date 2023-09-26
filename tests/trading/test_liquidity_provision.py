@@ -226,9 +226,13 @@ def test_bond_penalty_parameter(
     Changing the market.liquidity.bondPenaltyParameter changes the amount by which a
     liquidity provider is slashed if they are unable to cover margin (0044-LIME-003)
     """
-
-    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange="0.1")
-    utils.pause_until_new_epoch()
+    default_bond_penalty_param = networkMod.get_network_param(
+        "market.liquidity.bondPenaltyParameter"
+    ).network_parameter.value
+    updated_bond_penalty_param = 0.9
+    assert (
+        float(default_bond_penalty_param) < updated_bond_penalty_param
+    ), f"Test pre-requisite, network param market.liquidity.bondPenaltyParameter must be < {updated_bond_penalty_param}"
 
     # Setup trader
     (ruser, ruser2) = marketsTrading.traders(
@@ -239,16 +243,18 @@ def test_bond_penalty_parameter(
         new_trader_set=True,
         trader_type="unique",
     )
-
     market = context["market_test_liquidity_provision"]
 
     ############################################################################
     #                      First with default penalty                          #
     ############################################################################
 
-    LiquidityProvider(market_id=market, commit_amount=8000, fee=0.1, sla_provider=ruser).submit_sla()
+    lp1 = LiquidityProvider(market_id=market, commit_amount=8000, fee=0.1, sla_provider=ruser)
+    lp1.submit_sla()
     utils.pause_until_new_epoch()
-    LiquidityProvider(market_id=market, commit_amount=8000, fee=0.1, sla_provider=ruser2).submit_sla()
+
+    lp2 = LiquidityProvider(market_id=market, commit_amount=8000, fee=0.1, sla_provider=ruser2)
+    lp2.submit_sla()
 
     ordersMod.limit_order_submit(
         context,
@@ -261,11 +267,65 @@ def test_bond_penalty_parameter(
     )
 
     # wait for general to empty to confirm slashing
-
     accountsMod.wait_for_balances_to_equal([ruser], [0], type="General")
-    pre_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser])["accounts"]
 
-    governMod.param_change(context, keyChange="market.liquidity.bondPenaltyParameter", valChange="0.9")
+    # searching for the event where bond is used to cover margin
+    # this will trigger bond penalty
+    search_list = [
+        market,
+        settings.txferTypeDict["MarginLow"]["Name"],
+        settings.get_context()["pubkeys"][lp1.sla_provider],
+        settings.accTypeDict["Bond"]["Name"],
+        settings.accTypeDict["Margin"]["Name"],
+    ]
+    # get margin events in ledger
+    lp1_margin_ledger = utils.scan_events(
+        settings.busEventTypeDict.get("Txfer")["Name"],
+        search_list=search_list,
+        tmout=time.time() + 5,
+    )
+    assert len(lp1_margin_ledger) == 1
+    lp1_margin_low_entry = utils.get_entry_from_ledger_event(
+        lp1_margin_ledger,
+        market,
+        lp1.sla_provider,
+        settings.txferTypeDict["MarginLow"]["Name"],
+        settings.accTypeDict["Bond"]["Name"],
+        settings.accTypeDict["Margin"]["Name"],
+    )
+    lp1_shortfall = int(lp1_margin_low_entry["amount"])
+    assert lp1_shortfall > 0, f"margin shortfall must be more than 0, {lp1_margin_low_entry}"
+
+    lp1_bond_penalty = int(lp1_shortfall * float(default_bond_penalty_param))
+    error_tolerance = 0.000000000000001
+    lp1_expected_bond_penalty_min_range = int(lp1_bond_penalty * (1 - error_tolerance))
+    lp1_expected_bond_penalty_max_range = int(lp1_bond_penalty * (1 + error_tolerance))
+
+    lp1_bond_slash_ledger_event = utils.get_bond_slashing_ledger_events(market, lp1.sla_provider)
+    assert (
+        len(lp1_bond_slash_ledger_event) == 1
+    ), f"expecting one bond slashing event for {lp1.sla_provider}, {lp1_bond_slash_ledger_event}"
+    logging.info(f"ledger event for bond slashing - {lp1_bond_slash_ledger_event}")
+    lp1_bond_slashing_entry = utils.get_entry_from_ledger_event(
+        lp1_bond_slash_ledger_event,
+        market,
+        lp1.sla_provider,
+        settings.txferTypeDict["BondSlashing"]["Name"],
+        settings.accTypeDict["Bond"]["Name"],
+        settings.accTypeDict["Insurance"]["Name"],
+    )
+    lp1_bond_slash_amount = int(lp1_bond_slashing_entry["amount"])
+    assert (
+        lp1_expected_bond_penalty_min_range <= lp1_bond_slash_amount <= lp1_expected_bond_penalty_max_range
+    ), f"bond penalty not within tolerable range, {lp1_expected_bond_penalty_min_range=} {lp1_expected_bond_penalty_max_range=} {lp1_bond_slashing_entry=}"
+
+    ############################################################################
+    #                      Now with updated penalty                            #
+    ############################################################################
+
+    governMod.param_change(
+        context, keyChange="market.liquidity.bondPenaltyParameter", valChange=str(updated_bond_penalty_param)
+    )
     utils.pause_until_new_epoch()
 
     ordersMod.limit_order_submit(
@@ -280,10 +340,56 @@ def test_bond_penalty_parameter(
 
     # wait for general to empty to confirm slashing
     accountsMod.wait_for_balances_to_equal([ruser2], [0], type="General")
-    post_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser2])["accounts"]
 
-    assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 9583615586326160505600
-    assert sum(int(b["balance"]) for b in post_change_lp1_bal) == 6252540276935444550400
+    # searching for the event where bond is used to cover margin
+    # this will trigger bond penalty
+    search_list = [
+        market,
+        settings.txferTypeDict["MarginLow"]["Name"],
+        settings.get_context()["pubkeys"][lp2.sla_provider],
+        settings.accTypeDict["Bond"]["Name"],
+        settings.accTypeDict["Margin"]["Name"],
+    ]
+    # get margin events in ledger
+    margin_ledger = utils.scan_events(
+        settings.busEventTypeDict.get("Txfer")["Name"],
+        search_list=search_list,
+        tmout=time.time() + 5,
+    )
+    assert len(margin_ledger) == 1
+    margin_low_entry = utils.get_entry_from_ledger_event(
+        margin_ledger,
+        market,
+        lp2.sla_provider,
+        settings.txferTypeDict["MarginLow"]["Name"],
+        settings.accTypeDict["Bond"]["Name"],
+        settings.accTypeDict["Margin"]["Name"],
+    )
+    lp2_shortfall = int(margin_low_entry["amount"])
+    assert lp2_shortfall > 0, f"margin shortfall must be more than 0, {margin_low_entry}"
+
+    lp2_bond_penalty = int(lp2_shortfall * updated_bond_penalty_param)
+    error_tolerance = 0.000000000000001
+    lp2_expected_bond_penalty_min_range = int(lp2_bond_penalty * (1 - error_tolerance))
+    lp2_expected_bond_penalty_max_range = int(lp2_bond_penalty * (1 + error_tolerance))
+
+    lp2_bond_slash_ledger_event = utils.get_bond_slashing_ledger_events(market, lp2.sla_provider)
+    assert (
+        len(lp2_bond_slash_ledger_event) == 1
+    ), f"expecting one bond slashing event for {lp2.sla_provider}, {lp2_bond_slash_ledger_event}"
+    logging.info(f"ledger event for bond slashing - {lp2_bond_slash_ledger_event}")
+    lp2_bond_slashing_entry = utils.get_entry_from_ledger_event(
+        lp2_bond_slash_ledger_event,
+        market,
+        lp2.sla_provider,
+        settings.txferTypeDict["BondSlashing"]["Name"],
+        settings.accTypeDict["Bond"]["Name"],
+        settings.accTypeDict["Insurance"]["Name"],
+    )
+    lp2_bond_slash_amount = int(lp2_bond_slashing_entry["amount"])
+    assert (
+        lp2_expected_bond_penalty_min_range <= lp2_bond_slash_amount <= lp2_expected_bond_penalty_max_range
+    ), f"bond penalty not within tolerable range, {lp2_expected_bond_penalty_min_range=} {lp2_expected_bond_penalty_max_range=} {lp2_bond_slashing_entry=}"
 
 
 def test_check_market_data_lp(context, proposer):
