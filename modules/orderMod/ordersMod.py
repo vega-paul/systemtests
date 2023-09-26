@@ -1,5 +1,6 @@
 import json
 import logging
+import multiprocessing
 import time
 from typing import List, Optional
 import uuid
@@ -1902,6 +1903,7 @@ def submit_price_orders_volume(
     # check LP state
 
     logging.info(f"Lets now create orders to price price and liquidity {marketId}")
+    passive_id, aggressive_id = None, None
     order_profile_dict = [
         {"market": marketId, "size": 5, "price": 1001, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
         {"market": marketId, "size": 5, "price": 951, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
@@ -1910,11 +1912,27 @@ def submit_price_orders_volume(
         {"market": marketId, "size": 1, "price": bestBid, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
         {"market": marketId, "size": 1, "price": bestAsk, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
     ]
-    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
-
+    if not multiprocessing.current_process().daemon:
+        order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+        passive_id = order_list[0][1]
+        aggressive_id = order_list[1][1]
+    else:
+        for idx, ord in enumerate(order_profile_dict):
+            ref, id = limit_order_submit(
+                context,
+                size=ord["size"],
+                price=ord["price"],
+                market=ord["market"],
+                side=ord["side"],
+                trader=ord["trader"],
+                tforce=ord["tforce"],
+            )
+            if idx == 0:
+                passive_id = id
+            if idx == 1:
+                aggressive_id = id
     # one pair of orders should have matched so we wait for that
-    passive_id = order_list[0][1]
-    aggressive_id = order_list[1][1]
+
     if not skip_wait_for_trade:
         marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
 
