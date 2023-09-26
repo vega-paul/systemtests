@@ -285,6 +285,7 @@ def test_bond_penalty_parameter(
     assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 9583615586326160505600
     assert sum(int(b["balance"]) for b in post_change_lp1_bal) == 6252540276935444550400
 
+
 def test_check_market_data_lp(context, proposer):
     """
     check ability to replace existing LP in different market states
