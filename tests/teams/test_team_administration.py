@@ -577,6 +577,14 @@ def test_update_netparam_with_active_program(proposer, referral_program, net_par
     ), f"actual proposal response is {benefits_tier_proposal_reject.error_details}"
     assert benefits_tier_proposal_reject.rejection_reason == "PROPOSAL_ERROR_INVALID_REFERRAL_PROGRAM"
 
+    # check existing program is still active
+    referral_program_details = teamsMod.get_current_referral_program()
+    assert len(referral_program_details) == 1, f"no referral programs {referral_program_details}"
+    assert (
+        referral_program_details["currentReferralProgram"]["benefitTiers"]
+        == referral_program_benefit_tiers_three_assertion
+    )
+
     # check new program proposal with values in range of net param is enacted
     benefits_tier_proposal_success = governMod.CreateReferralProgram(benefit_tiers=referral_program_benefit_tiers_two)
     benefits_tier_proposal_success.propose(proposer)
