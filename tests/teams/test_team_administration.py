@@ -526,7 +526,7 @@ def test_update_netparam_with_active_program(
     governMod.param_change(settings.context, net_param, param_value)
 
     # check existing program is still active
-    referral_program_details = teamsMod.get_current_referral_program()
+    referral_program_details = teamsMod.get_current_referral_program(referral_program.id)
     assert len(referral_program_details) == 1, f"no referral programs {referral_program_details}"
     assert (
         referral_program_details["currentReferralProgram"]["benefitTiers"]
@@ -563,7 +563,7 @@ def test_update_netparam_with_active_program(
     if wait_time > 0:
         time.sleep(wait_time)
 
-    new_referral_program_details = teamsMod.get_current_referral_program()
+    new_referral_program_details = teamsMod.get_current_referral_program(benefits_tier_proposal_success.id)
     assert len(new_referral_program_details) == 1, f"no referral programs {new_referral_program_details}"
     assert (
         new_referral_program_details["currentReferralProgram"]["benefitTiers"]
