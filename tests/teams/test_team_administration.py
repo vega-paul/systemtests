@@ -727,14 +727,14 @@ def test_reject_referral_code_for_party_referrer(context, setup_referral_set):
 @pytest.mark.full
 @pytest.mark.teams
 @pytest.mark.parametrize(
-    "referrer_has_min_stake",
+    "referral_set1_has_min_stake",
     [
-        ("setup_referral_set1", True),
-        ("setup_referral_set_referrer_below_min_stake", False),
+        True,
+        False,
     ],
 )
 def test_referee_in_referral_set_apply_referral_code(
-    referrer_has_min_stake,
+    referral_set1_has_min_stake,
     setup_two_referral_set,
     setup_referral_set_with_team,
     referees_with_deposit,
@@ -759,7 +759,10 @@ def test_referee_in_referral_set_apply_referral_code(
     # but dont apply referral code just yet
     referral_set1: teamsMod.ReferralSet = setup_two_referral_set[0]
     referral_set1.referee = referee1
-    referral_set1_has_min_stake = referrer_has_min_stake
+
+    if not referral_set1_has_min_stake:
+        partyId = settings.context["pubkeys"][referral_set1.referer]
+        networkMod.remove_stake_from_bridge(settings.context, partyId)
 
     referral_set2: teamsMod.ReferralSet = setup_two_referral_set[1]
     referral_set2.referee = referee1
