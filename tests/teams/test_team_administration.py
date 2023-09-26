@@ -82,81 +82,92 @@ def setup_two_referral_set():
     return referral_set_list
 
 
-referral_program_benefit_tiers_three = [
-    {
-        "minimum_running_notional_taker_volume": "10000",
-        "minimum_epochs": "1",
-        "referral_reward_factor": "0.001",
-        "referral_discount_factor": "0.002",
-    },
-    {
-        "minimum_running_notional_taker_volume": "20000",
-        "minimum_epochs": "5",
-        "referral_reward_factor": "0.002",
-        "referral_discount_factor": "0.003",
-    },
-    {
-        "minimum_running_notional_taker_volume": "30000",
-        "minimum_epochs": "17",
-        "referral_reward_factor": "0.003",
-        "referral_discount_factor": "0.004",
-    },
-]
+@pytest.fixture(scope="module")
+def referral_program_benefit_tiers_three():
+    return [
+        {
+            "minimum_running_notional_taker_volume": "10000",
+            "minimum_epochs": "1",
+            "referral_reward_factor": "0.001",
+            "referral_discount_factor": "0.002",
+        },
+        {
+            "minimum_running_notional_taker_volume": "20000",
+            "minimum_epochs": "5",
+            "referral_reward_factor": "0.002",
+            "referral_discount_factor": "0.003",
+        },
+        {
+            "minimum_running_notional_taker_volume": "30000",
+            "minimum_epochs": "17",
+            "referral_reward_factor": "0.003",
+            "referral_discount_factor": "0.004",
+        },
+    ]
 
-referral_program_benefit_tiers_three_assertion = [
-    {
-        "minimumRunningNotionalTakerVolume": "10000",
-        "minimumEpochs": "1",
-        "referralRewardFactor": "0.001",
-        "referralDiscountFactor": "0.002",
-    },
-    {
-        "minimumRunningNotionalTakerVolume": "20000",
-        "minimumEpochs": "5",
-        "referralRewardFactor": "0.002",
-        "referralDiscountFactor": "0.003",
-    },
-    {
-        "minimumRunningNotionalTakerVolume": "30000",
-        "minimumEpochs": "17",
-        "referralRewardFactor": "0.003",
-        "referralDiscountFactor": "0.004",
-    },
-]
 
-referral_program_benefit_tiers_two = [
-    {
-        "minimum_running_notional_taker_volume": "10000",
-        "minimum_epochs": "1",
-        "referral_reward_factor": "0.001",
-        "referral_discount_factor": "0.002",
-    },
-    {
-        "minimum_running_notional_taker_volume": "20000",
-        "minimum_epochs": "5",
-        "referral_reward_factor": "0.002",
-        "referral_discount_factor": "0.003",
-    },
-]
+@pytest.fixture(scope="module")
+def referral_program_benefit_tiers_three_assertion():
+    return [
+        {
+            "minimumRunningNotionalTakerVolume": "10000",
+            "minimumEpochs": "1",
+            "referralRewardFactor": "0.001",
+            "referralDiscountFactor": "0.002",
+        },
+        {
+            "minimumRunningNotionalTakerVolume": "20000",
+            "minimumEpochs": "5",
+            "referralRewardFactor": "0.002",
+            "referralDiscountFactor": "0.003",
+        },
+        {
+            "minimumRunningNotionalTakerVolume": "30000",
+            "minimumEpochs": "17",
+            "referralRewardFactor": "0.003",
+            "referralDiscountFactor": "0.004",
+        },
+    ]
 
-referral_program_benefit_tiers_two_assertion = [
-    {
-        "minimumRunningNotionalTakerVolume": "10000",
-        "minimumEpochs": "1",
-        "referralRewardFactor": "0.001",
-        "referralDiscountFactor": "0.002",
-    },
-    {
-        "minimumRunningNotionalTakerVolume": "20000",
-        "minimumEpochs": "5",
-        "referralRewardFactor": "0.002",
-        "referralDiscountFactor": "0.003",
-    },
-]
+
+@pytest.fixture(scope="module")
+def referral_program_benefit_tiers_two():
+    return [
+        {
+            "minimum_running_notional_taker_volume": "10000",
+            "minimum_epochs": "1",
+            "referral_reward_factor": "0.001",
+            "referral_discount_factor": "0.002",
+        },
+        {
+            "minimum_running_notional_taker_volume": "20000",
+            "minimum_epochs": "5",
+            "referral_reward_factor": "0.002",
+            "referral_discount_factor": "0.003",
+        },
+    ]
+
+
+@pytest.fixture(scope="module")
+def referral_program_benefit_tiers_two_assertion():
+    return [
+        {
+            "minimumRunningNotionalTakerVolume": "10000",
+            "minimumEpochs": "1",
+            "referralRewardFactor": "0.001",
+            "referralDiscountFactor": "0.002",
+        },
+        {
+            "minimumRunningNotionalTakerVolume": "20000",
+            "minimumEpochs": "5",
+            "referralRewardFactor": "0.002",
+            "referralDiscountFactor": "0.003",
+        },
+    ]
 
 
 @pytest.fixture()
-def referral_program(proposer):
+def referral_program(proposer, referral_program_benefit_tiers_three):
     # update net params
     batch = utils.BatchNPProposals()
     batch.add_param("referralProgram.maxReferralTiers", "3", state="Enacted", proposal_exception_expected=False)
@@ -543,7 +554,17 @@ def check_referee_in_team(referral_set: teamsMod.ReferralSet):
         ),
     ],
 )
-def test_update_netparam_with_active_program(proposer, referral_program, net_param, param_value, error_details):
+def test_update_netparam_with_active_program(
+    proposer,
+    referral_program,
+    net_param,
+    param_value,
+    error_details,
+    referral_program_benefit_tiers_three,
+    referral_program_benefit_tiers_three_assertion,
+    referral_program_benefit_tiers_two,
+    referral_program_benefit_tiers_two_assertion,
+):
     """
     Updating any of the following network parameters whilst there is an active referral program will not modify or cancel the active program in any way.
     The updated parameters will however be used to validate future referral program proposals.
