@@ -3,6 +3,8 @@ import time
 
 import pytest
 from decimal import Decimal
+
+from modules.marketTrad.marketsTrading import wait_for_trade
 from modules.orderMod import ordersMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
@@ -428,8 +430,8 @@ def test_auction_extends_if_trades_during_it_are_priced_outside_monitoring_bound
     # update market and replace previous trigger with trigger3
     updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers3)
     updated_market.propose(proposer)
-    market_triggers = marketsTrading.get_market(_market.id)["priceMonitoringSettings"]["parameters"]["triggers"]
-    assert market_triggers == triggers3_converted
+
+    marketsTrading.wait_for_market_data_triggers_update(_market.id, exp_dict_values=triggers3_converted[0])
 
     # When market is in price monitoring auction, change of `priceMonitoringParameters` does not affect the previously calculated auction end time, 0032-PRIM-013
     marketsTrading.wait_for_market_state(_market.id, "STATE_SUSPENDED")

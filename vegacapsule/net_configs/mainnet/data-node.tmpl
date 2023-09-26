@@ -13,7 +13,7 @@
 # grpc: 6300 + $nodeIndex
 # gql: 6600 + $nodeIndex
 # rest: 7300 + $nodeIndex
-# metrics: 2100 + $nodeIndex
+# metrics: 2 . (10 + $nodeIndex) . 3
 # pprof: 7600 + $nodeIndex
 # swarm port: 8000 + $nodeIndex
 # ipfs webui port: 8300 + $nodeIndex
@@ -64,8 +64,9 @@ AutoInitialiseFromNetworkHistory = false
 [Metrics]
   Level = "Info"
   Timeout = "5s"
-  Port = {{ add .NodeNumber 2100 }}
-  Enabled = false
+  Port = 2{{ printf "%02d" (add .NodeNumber 10) }}3
+  Enabled = true
+
 [Broker]
   Level = "Info"
   UseEventFile = false

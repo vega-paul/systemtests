@@ -1986,12 +1986,14 @@ def check_for_slow_block_times(st_block=None):
         )
 
 
-class BatchNPProposals:
-    def __init__(self):
+class BatchProposals:
+    def __init__(self, type="NetworkParam", func=governMod.just_propose_param):
         self.param_set = []
         self.context = settings.context
+        self.type = type
+        self.func = func
 
-    def add_param(self, key, value, state="Enacted", proposal_exception_expected=False):
+    def add_np(self, key, value, state="Enacted", proposal_exception_expected=False):
         self.param_set.append(
             {
                 "keyChange": key,
@@ -2004,12 +2006,28 @@ class BatchNPProposals:
             }
         )
 
+    def add_market(
+        self, proposer, state, data_sources, enactTimeOffset, submit_only, sla_submit, sla_provider, return_market_id
+    ):
+        self.param_set.append(
+            {
+                "proposer": proposer,
+                "state": state,
+                "data_sources": data_sources,
+                "enactTimeOffset": enactTimeOffset,
+                "submit_only": submit_only,
+                "return_market_id": return_market_id,
+                "sla_submit": sla_submit,
+                "sla_provider": sla_provider,
+            },
+        )
+
     def set_spam(self):
         governMod.param_change(settings.context, "spam.protection.max.proposals", str(len(self.param_set)))
 
     def create_proposers(self, count=10):
         self.set_spam()
-        stakeholder_profile = ("batch_proposer", count, int(networkMod.token_threshold(type="NetworkParam")))
+        stakeholder_profile = ("batch_proposer", count, int(networkMod.token_threshold(type=self.type)))
         self.batch_proposers = [
             p[0] for p in networkMod.stakeholders(settings.context, stakeholder_type=stakeholder_profile)
         ]
@@ -2027,4 +2045,4 @@ class BatchNPProposals:
                 proposer_seq += 1
                 proposer_params.append(param_dict)
 
-            self.results = submit_to_pool(self.context, governMod.just_propose_param, profile_dict=proposer_params)
+            self.results = submit_to_pool(self.context, self.func, profile_dict=proposer_params)
