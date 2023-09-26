@@ -893,7 +893,8 @@ def test_settled_succeeded_parent_remembered(context, proposer, traders):
 
     # Amend liquidity for child to replace original commitment and fee
     child.liquidity_provider.amend_provision(
-        commit_amount=settings.sla_default_commitment + 100, fee=float(child.liquidity_provider.fee) + 0.01
+        commit_amount=settings.sla_default_commitment + 100, fee=float(child.liquidity_provider.fee) + 0.01,
+        already_scaled=False
     )
 
     # Check the els of the first child
