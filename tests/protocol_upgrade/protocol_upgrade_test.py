@@ -22,7 +22,7 @@ from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.rewardMod import rewardMod
-from modules.utils import utils
+from modules.utils import utils, tendermint
 from modules.vegacapsule import network
 from modules.vegacapsule.network import VCConfig
 from modules.walletMod import walletsMod
@@ -368,11 +368,20 @@ def check_proposal_rejected(block_height, tag, approvers=None):
 
     approvers:       (optional), if provided, will assert that these approver pubkeys are in the rejected event.
     """
-    #
+    # since we reset the network between tests, there is a chance that the upgrade block height will be the same as a previous tests
+    # same as a previous tests and so we need to be sure we do not pick up events from old upgrade.
+    # To distinguish we quickly grab the block-hash of the upgrade block from tendermint and use that in the scanning because this
+    # should be the block-hash for when the rejection happened.
+
+    details = tendermint.block_details(block_height)
+    logging.info(f"found block details for height {block_height}: {details}")
+    block_hash = details["block_id"]["hash"]
+
     events = utils.scan_events(
         "BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL",
         search_list=[
             f'upgradeBlockHeight":"{block_height}","vegaReleaseTag":"{tag}"',
+            f'"block":"{block_hash}"',
             "PROTOCOL_UPGRADE_PROPOSAL_STATUS_REJECTED",
         ],
     )
@@ -619,7 +628,8 @@ def test_only_last_vote_counted(context, require_five_nodes):
     check_proposal_rejected(upgrade_block_height, tag, approvers=[n.get_vega_pub_key() for n in nodes[2:]])
     check_proposal_rejected(upgrade_block_height + 1, tag, approvers=[n.get_vega_pub_key() for n in nodes[:2]])
 
-    # Now do it the other way around and check the upgrade succeeds
+    # Now do it the other way around and check the upgrade succeeds, send it two votes for a block
+    # we expect to be rejected
     upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
     profile = [
         {
@@ -630,10 +640,10 @@ def test_only_last_vote_counted(context, require_five_nodes):
         for node in nodes[:2]
     ]
     networkMod.submit_upgrade_proposal_for_nodes(profile=profile)
-    # Initially set up all nodes to propose the upgrade.
+    # now send in votes for a different block that will override the first
     results = networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
-    # Check first proposal rejected
-    check_proposal_rejected(upgrade_block_height + 1, tag, approvers=[])
+    # check first proposal rejected
+    check_proposal_in_datanode(upgrade_block_height + 1, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_REJECTED", approvers=[])
     for i in range(2):
         # The tx associated with the new proposal is the one that removes it, but there will be two upgrade proposals
         # matching that tx, since it removes from the old and creates the new
