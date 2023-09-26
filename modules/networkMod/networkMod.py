@@ -759,7 +759,6 @@ def get_api_delegations(party=None, epoch_seq=None, node_id=None, fetch_all_page
     return {"delegations": result}
 
 
-
 def get_api_core_snapshots():
     try:
         request = api.trd_v2.ListCoreSnapshotsRequest()
