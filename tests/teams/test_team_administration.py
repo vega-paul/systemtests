@@ -557,10 +557,10 @@ def test_update_netparam_with_active_program(proposer, referral_program, net_par
         - referralProgram.maxReferralDiscountFactor (0083-RFPR-043)
     """
 
-    # update referral program params below new setting and see that it fails
-    # governMod.param_change(settings.context, "referralProgram.maxReferralTiers", 2)
+    # update  net param
     governMod.param_change(settings.context, net_param, param_value)
 
+    # check existing program is still active
     referral_program_details = teamsMod.get_current_referral_program()
     assert len(referral_program_details) == 1, f"no referral programs {referral_program_details}"
     assert (
@@ -568,15 +568,16 @@ def test_update_netparam_with_active_program(proposer, referral_program, net_par
         == referral_program_benefit_tiers_three_assertion
     )
 
+    # propose new program proposal with value above net param boundary is rejected
     benefits_tier_proposal_reject = governMod.CreateReferralProgram(benefit_tiers=referral_program_benefit_tiers_three)
     benefits_tier_proposal_reject.propose(proposer, proposal_exception_expected=True)
 
-    # error_details = 'the number of tiers in the proposal is higher than the maximum allowed by the network parameter "referralProgram.maxReferralTiers": maximum is 2, but got 3'
     assert (
         error_details == benefits_tier_proposal_reject.error_details
     ), f"actual wallet response is {benefits_tier_proposal_reject.wallet_response}"
     assert benefits_tier_proposal_reject.rejection_reason == "PROPOSAL_ERROR_INVALID_REFERRAL_PROGRAM"
 
+    # check new program proposal with values in range of net param is enacted
     benefits_tier_proposal_reject = governMod.CreateReferralProgram(benefit_tiers=referral_program_benefit_tiers_two)
     benefits_tier_proposal_reject.propose(proposer)
 
