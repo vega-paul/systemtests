@@ -86,13 +86,13 @@ def setup_two_referral_set():
 def referral_program_benefit_tiers_two():
     return [
         {
-            "minimum_running_notional_taker_volume": "10000",
+            "minimum_running_notional_taker_volume": "11000",
             "minimum_epochs": "1",
             "referral_reward_factor": "0.001",
             "referral_discount_factor": "0.002",
         },
         {
-            "minimum_running_notional_taker_volume": "20000",
+            "minimum_running_notional_taker_volume": "22000",
             "minimum_epochs": "5",
             "referral_reward_factor": "0.002",
             "referral_discount_factor": "0.003",
@@ -104,13 +104,13 @@ def referral_program_benefit_tiers_two():
 def referral_program_benefit_tiers_two_assertion():
     return [
         {
-            "minimumRunningNotionalTakerVolume": "10000",
+            "minimumRunningNotionalTakerVolume": "11000",
             "minimumEpochs": "1",
             "referralRewardFactor": "0.001",
             "referralDiscountFactor": "0.002",
         },
         {
-            "minimumRunningNotionalTakerVolume": "20000",
+            "minimumRunningNotionalTakerVolume": "22000",
             "minimumEpochs": "5",
             "referralRewardFactor": "0.002",
             "referralDiscountFactor": "0.003",
@@ -556,9 +556,9 @@ def test_update_netparam_with_active_program(
     benefits_tier_proposal_success = governMod.CreateReferralProgram(benefit_tiers=referral_program_benefit_tiers_two)
     benefits_tier_proposal_success.propose(proposer)
 
-    referral_program_details = teamsMod.get_current_referral_program()
-    assert len(referral_program_details) == 1, f"no referral programs {referral_program_details}"
+    new_referral_program_details = teamsMod.get_current_referral_program()
+    assert len(new_referral_program_details) == 1, f"no referral programs {new_referral_program_details}"
     assert (
-        referral_program_details["currentReferralProgram"]["benefitTiers"]
+        new_referral_program_details["currentReferralProgram"]["benefitTiers"]
         == referral_program_benefit_tiers_two_assertion
     )
