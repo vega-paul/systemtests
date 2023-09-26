@@ -121,9 +121,12 @@ def deposit_internal_asset(
     add_precision=True,
 ):
     pre_balance = accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id)
+
     if add_precision:
-        expected_final_bal = scale_to_asset_decimal_places(asset=asset_id, amount=amount) + pre_balance
+        scaled_amount = scale_to_asset_decimal_places(asset=asset_id, amount=amount)
+        expected_final_bal = scaled_amount + pre_balance
     else:
+        scaled_amount = amount
         expected_final_bal = amount
     logging.info(f"Party {pubKey} asset balance {pre_balance} amount={amount} expected final bal={expected_final_bal}")
     if t_dict:
@@ -140,14 +143,90 @@ def deposit_internal_asset(
                 trader_id = utils.inverse_trader_lookup(context, pubkey=pubKey)
             while accBal != expected_final_bal and now + 60 > time.time():
                 accBal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id))
-            assert (
-                accBal == expected_final_bal
-            ), f"Unable to verify deposit of {amount}, {accBal=} != {expected_final_bal=} {pubKey=}"
+
+            if accBal != expected_final_bal:
+                # if pre/post balance dont match check the ledger entries to
+                # to confirm the pre/post balance
+                logging.info(f"Checking ledger entries for pre/post balance of General account")
+                check_general_account_balance_from_ledger(context, trader_id, accBal, scaled_amount)
             logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
             return f"Deposit asset: {asset_id} failed {response.text}"
 
     return pubKey, asset_id, amount
+
+
+def check_general_account_balance_from_ledger(context, trader_id, new_balance: int, scaled_top_up):
+    pre_top_up_balance = None
+    track_balances = False
+    evt_type = busEventTypeDict.get("Txfer")["Name"]
+    general_account_type = accTypeDict.get("General")["Name"]
+    external_account_type = accTypeDict.get("External")["Name"]
+
+    party_id = context["pubkeys"][trader_id]
+    ledger_events = utils.scan_events(evt_type, search_list=[party_id, general_account_type])
+    # useful for debugging
+    logging.info(f"All ledger events retrieved for party {party_id=}: {ledger_events=}")
+    # start from the latest entry
+    found_previous_balance = False
+    for event in ledger_events[::-1]:
+        json_event = json.loads(event)
+
+        for row in json_event["ledgerMovements"]["ledgerMovements"]:
+            if (
+                row["entries"][0]["fromAccount"]["type"] == external_account_type
+                and int(row["entries"][0]["toAccountBalance"]) == new_balance
+            ):
+                if new_balance == scaled_top_up:
+                    # assume previous balance is 0
+                    logging.info(f"Previous balance for {party_id=} is 0")
+                    pre_top_up_balance = 0
+                    found_previous_balance = True
+                    break
+
+                # work backwards to get the pre-topup general account balance
+                logging.info(
+                    f"Found ledger for topped up general account balance {new_balance=} {party_id=},looking for the previous balance"
+                )
+                track_balances = True
+                continue
+
+            if track_balances:
+                if (
+                    "owner" in row["entries"][0]["fromAccount"]
+                    and row["entries"][0]["fromAccount"]["type"] == general_account_type
+                    and row["entries"][0]["fromAccount"]["owner"] == party_id
+                ):
+                    pre_top_up_balance = int(row["entries"][0]["fromAccountBalance"])
+                    logging.info(
+                        f"Found previous general account balance post deduction {pre_top_up_balance=} {party_id=}"
+                    )
+                    found_previous_balance = True
+                    # dont break the inner loop, there could be more rows to parse in this event
+
+                elif (
+                    "owner" in row["entries"][0]["toAccount"]
+                    and row["entries"][0]["toAccount"]["type"] == general_account_type
+                    and row["entries"][0]["toAccount"]["owner"] == party_id
+                ):
+                    pre_top_up_balance = int(row["entries"][0]["toAccountBalance"])
+                    logging.info(
+                        f"Found previous general account balance post reward {pre_top_up_balance=} {party_id=}"
+                    )
+                    found_previous_balance = True
+                    # dont break the inner loop, there could be more rows to parse in this event
+
+        if found_previous_balance:
+            break
+
+    assert (
+        pre_top_up_balance is not None
+    ), f"From Ledger entries for {party_id=} did not find the general account balance before top up"
+    expected_final_bal = pre_top_up_balance + scaled_top_up
+    assert (
+        new_balance == expected_final_bal
+    ), f"Unable to verify deposit of {scaled_top_up}, {new_balance=} != {expected_final_bal=} {party_id=}"
+    logging.info(f"Deposit confirmed for {party_id=} - balance now {expected_final_bal}")
 
 
 def deposit_erc20_asset(trader_id=None, pubKey=None, asset_id=None, amount=None, add_precision=True, eth_index=0):
