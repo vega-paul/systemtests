@@ -276,8 +276,7 @@ def test_List_Votes(context, traders, proposer, voter):
     core_rest_votes = core_rest_response.json()["votes"]
     # get vote where value is "VALUE_YES", there should be only 1
     core_rest_votes_yes = list(filter(lambda vote: vote["value"] == "VALUE_YES", core_rest_votes))
-    if len(core_rest_votes_yes) == 0:
-        print()
+    logging.info(f"{core_rest_votes_yes=}")
     assert len(core_rest_votes_yes) == 1
 
     # core grpc
