@@ -114,6 +114,7 @@ def test_update_volume_discount_proposal_validation(context, proposer):
 
 @pytest.mark.full
 @pytest.mark.teams
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9460")
 def test_active_update_volume_discounts_not_affected_byt_net_params_changes(context, proposer):
     """
     Updating any of the following network parameters whilst there is an active volume discount
