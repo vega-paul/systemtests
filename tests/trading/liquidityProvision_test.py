@@ -24,9 +24,7 @@ def test_party_cancels_commitments_in_open_auction(proposer):
     _market = governMod.Market(settings.context, proposer, sla_submit=False)
     _market.propose(proposer)
 
-    liquidity_provision1 = LiquidityProvider(
-        market_id=_market.id, fee=0.3, commit_amount=1
-    )
+    liquidity_provision1 = LiquidityProvider(market_id=_market.id, fee=0.3, commit_amount=1)
     liquidity_provision1.new_provision()
     sla_trader = liquidity_provision1.sla_provider
     lp_gen_acct_balance = accountsMod.get_balances(
@@ -54,9 +52,7 @@ def test_party_cancels_commitments_in_open_auction(proposer):
     )[0]
     assert post_lp_gen_acct_balance == lp_gen_acct_balance
 
-    liquidity_provision2 = LiquidityProvider(
-        market_id=_market.id, fee=0.3, commit_amount=2
-    )
+    liquidity_provision2 = LiquidityProvider(market_id=_market.id, fee=0.3, commit_amount=2)
     liquidity_provision2.new_provision()
 
     liquidity_provision3 = LiquidityProvider(
@@ -115,9 +111,7 @@ def test_max_fee_factor(traders):
         valChange="0.9",
     )
     liq_prov.amend_provision(fee=0.91, error_msg="invalid liquidity provision fee")
-    liq_prov.amend_provision(
-        fee=0.2, commit_amount=settings.sla_default_commitment + 1, already_scaled=False
-    )
+    liq_prov.amend_provision(fee=0.2, commit_amount=settings.sla_default_commitment + 1, already_scaled=False)
     # fill the old order and check the liquidity fee uses the amended max
 
     oref2, oid2 = ordersMod.limit_order_submit(
@@ -178,9 +172,7 @@ def test_max_fee_factor(traders):
         ("opening_auction_future_market", "traders"),
     ],
 )
-def test_open_auction_liquidity_provider_increase_commitment(
-    test_auction_market, all_traders, request
-):
+def test_open_auction_liquidity_provider_increase_commitment(test_auction_market, all_traders, request):
     """
     For a market that is in opening auction and LP has committed liquidity:
       - LP can increase their commitment and it will take effect immediately (0044-LIME-050)
@@ -199,12 +191,8 @@ def test_open_auction_liquidity_provider_increase_commitment(
     asset_id = _market.proposal.assetId
 
     lp_data = lp.get_lps_by_market_trader()
-    lp_bond_acct_balance = accountsMod.get_balances(
-        [lp_trader], "Bond", asset=asset_id, market=_market.id
-    )
-    lp_general_acct_balance = accountsMod.get_balances(
-        [lp_trader], "General", asset=asset_id
-    )
+    lp_bond_acct_balance = accountsMod.get_balances([lp_trader], "Bond", asset=asset_id, market=_market.id)
+    lp_general_acct_balance = accountsMod.get_balances([lp_trader], "General", asset=asset_id)
 
     assert len(lp_data) > 0, "pre test condition, expected lp commitment"
     default_lp_commitment = lp_data[0]["node"]["commitmentAmount"]
@@ -214,9 +202,7 @@ def test_open_auction_liquidity_provider_increase_commitment(
     lp.amend_provision(commit_amount=increase_commitment, fee=0.15, already_scaled=True)
 
     increased_commitment_lp_data = lp.get_lps_by_market_trader()
-    actual_commitment_amount = increased_commitment_lp_data[0]["node"][
-        "commitmentAmount"
-    ]
+    actual_commitment_amount = increased_commitment_lp_data[0]["node"]["commitmentAmount"]
     assert increase_commitment == Decimal(actual_commitment_amount)
 
     # bond account will match the new commitment
@@ -229,9 +215,7 @@ def test_open_auction_liquidity_provider_increase_commitment(
     )
     # excess funds from bond account are transferred to general account
     # given that the general account has retained its balance after epoch we can assume no fees have been taken
-    accountsMod.wait_for_balances_to_equal(
-        [lp_trader], [(lp_general_acct_balance[0] - delta)], "General", asset_id
-    )
+    accountsMod.wait_for_balances_to_equal([lp_trader], [(lp_general_acct_balance[0] - delta)], "General", asset_id)
 
 
 @pytest.mark.full
@@ -242,9 +226,7 @@ def test_open_auction_liquidity_provider_increase_commitment(
         ("opening_auction_future_market", "traders"),
     ],
 )
-def test_open_auction_liquidity_provider_decrease_commitment(
-    test_auction_market, all_traders, request
-):
+def test_open_auction_liquidity_provider_decrease_commitment(test_auction_market, all_traders, request):
     """
     For a market that is in opening auction and LP has committed liquidity:
       - LP can decrease their commitment and it will take affect immediately
@@ -265,12 +247,8 @@ def test_open_auction_liquidity_provider_decrease_commitment(
     asset_id = _market.proposal.assetId
 
     lp_data = lp.get_lps_by_market_trader()
-    lp_bond_acct_balance = accountsMod.get_balances(
-        [lp_trader], "Bond", asset=asset_id, market=_market.id
-    )
-    lp_general_acct_balance = accountsMod.get_balances(
-        [lp_trader], "General", asset=asset_id
-    )
+    lp_bond_acct_balance = accountsMod.get_balances([lp_trader], "Bond", asset=asset_id, market=_market.id)
+    lp_general_acct_balance = accountsMod.get_balances([lp_trader], "General", asset=asset_id)
 
     assert len(lp_data) > 0, "pre test condition, expect lp commitment"
     default_lp_commitment = Decimal(lp_data[0]["node"]["commitmentAmount"])
@@ -280,9 +258,7 @@ def test_open_auction_liquidity_provider_decrease_commitment(
     lp.amend_provision(commit_amount=decrease_commitment, fee=0.15, already_scaled=True)
 
     decreased_commitment_lp_data = lp.get_lps_by_market_trader()
-    actual_commitment_amount = decreased_commitment_lp_data[0]["node"][
-        "commitmentAmount"
-    ]
+    actual_commitment_amount = decreased_commitment_lp_data[0]["node"]["commitmentAmount"]
 
     assert Decimal(decrease_commitment) == Decimal(actual_commitment_amount)
 
@@ -296,6 +272,4 @@ def test_open_auction_liquidity_provider_decrease_commitment(
     )
     # excess funds from bond account are transferred to general account
     # given that the general account has retained its balance after epoch we can assume no fees have been taken
-    accountsMod.wait_for_balances_to_equal(
-        [lp_trader], [(lp_general_acct_balance[0] + delta)], "General", asset_id
-    )
+    accountsMod.wait_for_balances_to_equal([lp_trader], [(lp_general_acct_balance[0] + delta)], "General", asset_id)
