@@ -357,19 +357,13 @@ class LiquidityProvider:
             self.commit_amount = str(commit_amount)
             if not self.already_scaled:
                 self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, amount=self.commit_amount)
+                self.already_scaled = True
 
         if fee is not None:
             self.fee = str(fee)
 
         if ref is not None:
             self.ref = ref
-
-        if already_scaled is not None:
-            self.already_scaled = already_scaled
-
-        if not self.already_scaled:
-            self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.commit_amount)
-            self.already_scaled = True
 
         request_template = cmd.LiquidityProvisionAmendment()
         request = self._build_request(request_template)

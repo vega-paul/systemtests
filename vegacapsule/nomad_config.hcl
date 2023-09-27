@@ -20,3 +20,10 @@ client {
 	cpu_total_compute = 30000
 	memory_total_mb = 35000
 }
+
+telemetry {
+  disable_hostname = true
+  prometheus_metrics = true
+  publish_allocation_metrics = true
+  publish_node_metrics = false
+}

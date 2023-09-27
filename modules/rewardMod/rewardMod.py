@@ -714,34 +714,36 @@ def fund_global_reward_account(context, token_amount=None, asset_id=None, from_a
     transfer_amount = wanted_amount - current_balance
     logging.info(f"Transferring {transfer_amount} into global account, current balance is {current_balance}")
     assert (
-        transfer_amount > 0
+        transfer_amount >= 0
     ), f"cannot set global reward account to {wanted_amount}, as current balance is {current_balance} "
 
-    # All set - perform the transfer
-    transfers = Transfers(
-        transfer_submitter=transfer_from_account,
-        transfer_to_account=transfer_to_account,
-        transfer_asset=treasury_asset_id,
-        transfer_to_account_type="Reward",
-        transfer_amount=str(transfer_amount),
-    )
+    # sometimes transfer_amount is 0 when current_balance == wanted_amount, no need to transfer
+    if transfer_amount > 0:
+        # All set - perform the transfer
+        transfers = Transfers(
+            transfer_submitter=transfer_from_account,
+            transfer_to_account=transfer_to_account,
+            transfer_asset=treasury_asset_id,
+            transfer_to_account_type="Reward",
+            transfer_amount=str(transfer_amount),
+        )
 
-    transfer_response = transfers.transfer_oneoff()
-    assert "txHash" in transfer_response
+        transfer_response = transfers.transfer_oneoff()
+        assert "txHash" in transfer_response
 
-    # Check for Balances after Transfer
-    now = time.time()
-    while now + timeout > time.time():
-        balance = get_api_asset_reward_pool(asset_id=treasury_asset_id)
-        if balance >= wanted_amount:
-            break
-        time.sleep(0.2)
+        # Check for Balances after Transfer
+        now = time.time()
+        while now + timeout > time.time():
+            balance = get_api_asset_reward_pool(asset_id=treasury_asset_id)
+            if balance >= wanted_amount:
+                break
+            time.sleep(0.2)
 
-    if not abs(balance - wanted_amount) < 5:
-        tx_error = utils.find_failed_transaction_by_hash(transfers.txHash)
-        assert (
-            False
-        ), f"Balance mismatch in transfer to account - expected {wanted_amount} found {balance}, tx-error: {tx_error}"
+        if not abs(balance - wanted_amount) < 5:
+            tx_error = utils.find_failed_transaction_by_hash(transfers.txHash)
+            assert (
+                False
+            ), f"Balance mismatch in transfer to account - expected {wanted_amount} found {balance}, tx-error: {tx_error}"
 
     context["global_reward_account"] = balance
     logging.info(f"Global reward balance {balance}")
