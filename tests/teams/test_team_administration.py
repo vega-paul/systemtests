@@ -135,7 +135,7 @@ def referral_program_benefit_tiers_two_assertion():
 @pytest.fixture()
 def referral_program(proposer):
     # update net params
-    batch = utils.BatchNPProposals()
+    batch = utils.BatchProposals()
     batch.add_param("referralProgram.maxReferralTiers", "3", state="Enacted", proposal_exception_expected=False)
     batch.add_param(
         "referralProgram.maxReferralRewardFactor", "0.005", state="Enacted", proposal_exception_expected=False
