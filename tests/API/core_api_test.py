@@ -132,8 +132,9 @@ def test_List_Governance_Proposals(context, traders, proposer):
 
     for id in proposal_ids:
         # id matches only one proposal where proposal.proposal.id == id
+
         proposal = list(filter(lambda proposal: proposal["node"]["proposal"]["id"] == id, proposals))
-        assert len(proposal) == 1
+        assert len(proposal) == 1, f"Failed to find proposal ID in proposals (via REST) {proposals=} {id=}"
 
         # id matches only one proposal from grpc_response where proposal.proposal.id == id
         grpc_proposal = list(
