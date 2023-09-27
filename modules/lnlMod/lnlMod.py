@@ -460,7 +460,7 @@ def json_compare(json1, json2, exclude=None, mismatch=False, moved_keys=None):
                     mismatch = True
                 else:
                     logging.info("OK Compare--->%s key values %s %s match" % (key, json1[key], json2[key]))
-        elif instance(moved_keys, dict) and key in moved_keys.keys():
+        elif isinstance(moved_keys, dict) and key in moved_keys.keys():
             sub_json2 = json2
             for subkey in moved_keys[key]:
                 if type(sub_json2) != list or type(sub_json2) != dict:
