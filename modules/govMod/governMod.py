@@ -3103,6 +3103,7 @@ def just_propose_market(
     sla_submit=False,
     sla_provider=None,
     return_market_id=False,
+    reset=False,
     **kwargs,
 ):
     _market = Market(
@@ -3121,6 +3122,9 @@ def just_propose_market(
         submit_only=submit_only,
         **kwargs,
     )
+    if reset:
+        ordersMod.reset_market(context, _market.id)
+
     if return_market_id:
         return _market.id
     return _market.wallet_response

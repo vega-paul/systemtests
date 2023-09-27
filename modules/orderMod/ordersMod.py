@@ -61,7 +61,6 @@ def limit_order_submit(
 ):
     # check and convert price and size in case set to exponential
     pubkey = context["pubkeys"][trader]
-    ord_id = None
     if ord_ref is None:
         ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
     else:
