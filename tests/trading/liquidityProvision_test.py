@@ -28,27 +28,18 @@ def test_party_cancels_commitments_in_open_auction(proposer):
     liquidity_provision1.new_provision()
     sla_trader = liquidity_provision1.sla_provider
     lp_gen_acct_balance = accountsMod.get_balances(
-        [sla_trader],
-        "General",
-        asset=liquidity_provision1.asset_id,
-        market=liquidity_provision1.market_id,
+        [sla_trader], "General", asset=liquidity_provision1.asset_id, market=liquidity_provision1.market_id
     )[0]
 
     liquidity_provision1.cancel_provision()
 
     # no fees incurred due to cancel
-    post_cancel_lp_bond_acct_balance = accountsMod.get_balances(
-        [sla_trader],
-        "Bond",
-        asset=liquidity_provision1.asset_id,
-        market=liquidity_provision1.market_id,
+    post_cancel_lp_bond_acct_balance = accountsMod.wait_for_balances_to_equal(
+        [sla_trader], [0], type="Bond", asset=liquidity_provision1.asset_id, market=liquidity_provision1.market_id
     )[0]
     assert post_cancel_lp_bond_acct_balance == 0
     post_lp_gen_acct_balance = accountsMod.get_balances(
-        [sla_trader],
-        "General",
-        asset=liquidity_provision1.asset_id,
-        market=liquidity_provision1.market_id,
+        [sla_trader], "General", asset=liquidity_provision1.asset_id, market=liquidity_provision1.market_id
     )[0]
     assert post_lp_gen_acct_balance == lp_gen_acct_balance
 
@@ -56,10 +47,7 @@ def test_party_cancels_commitments_in_open_auction(proposer):
     liquidity_provision2.new_provision()
 
     liquidity_provision3 = LiquidityProvider(
-        market_id=_market.id,
-        fee=0.3,
-        sla_provider=liquidity_provision2.sla_provider,
-        commit_amount=3,
+        market_id=_market.id, fee=0.3, sla_provider=liquidity_provision2.sla_provider, commit_amount=3
     )
     liquidity_provision3.new_provision(error_msg="liquidity provision already exists")
 
@@ -75,10 +63,7 @@ def test_max_fee_factor(traders):
     Test that amendments are not effected until new epoch starts
     """
     ruser = marketsTrading.traders(
-        settings.context,
-        new_trader_set=True,
-        trader_type="test_max_fee_factor",
-        deposit_amount=400000,
+        settings.context, new_trader_set=True, trader_type="test_max_fee_factor", deposit_amount=400000
     )[0]
 
     governMod.market(settings.context, prefix="MarketSLA", reset=True, create_new=True)
@@ -97,18 +82,10 @@ def test_max_fee_factor(traders):
     utils.reset_epoch(settings.context, "30s")
 
     oref1, oid1 = ordersMod.limit_order_submit(
-        settings.context,
-        market=market,
-        size=1,
-        price=1000,
-        side="Sell",
-        trader=ruser,
-        tforce="GTC",
+        settings.context, market=market, size=1, price=1000, side="Sell", trader=ruser, tforce="GTC"
     )
     governMod.param_change(
-        settings.context,
-        keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
-        valChange="0.9",
+        settings.context, keyChange="market.liquidity.maximumLiquidityFeeFactorLevel", valChange="0.9"
     )
     liq_prov.amend_provision(fee=0.91, error_msg="invalid liquidity provision fee")
     liq_prov.amend_provision(fee=0.2, commit_amount=settings.sla_default_commitment + 1, already_scaled=False)
@@ -131,13 +108,7 @@ def test_max_fee_factor(traders):
     utils.pause_until_new_epoch()  # when the commit/fee amendment takes affect
 
     oref1, oid1 = ordersMod.limit_order_submit(
-        settings.context,
-        market=market,
-        size=1,
-        price=1000,
-        side="Sell",
-        trader=ruser,
-        tforce="GTC",
+        settings.context, market=market, size=1, price=1000, side="Sell", trader=ruser, tforce="GTC"
     )
     oref2, oid2 = ordersMod.limit_order_submit(
         settings.context,
@@ -207,11 +178,7 @@ def test_open_auction_liquidity_provider_increase_commitment(test_auction_market
 
     # bond account will match the new commitment
     accountsMod.wait_for_balances_to_equal(
-        [lp_trader],
-        [(lp_bond_acct_balance[0] + delta)],
-        "Bond",
-        asset_id,
-        market=_market.id,
+        [lp_trader], [(lp_bond_acct_balance[0] + delta)], "Bond", asset_id, market=_market.id
     )
     # excess funds from bond account are transferred to general account
     # given that the general account has retained its balance after epoch we can assume no fees have been taken
@@ -264,11 +231,7 @@ def test_open_auction_liquidity_provider_decrease_commitment(test_auction_market
 
     # bond account will match the new commitment
     accountsMod.wait_for_balances_to_equal(
-        [lp_trader],
-        [(lp_bond_acct_balance[0] - delta)],
-        "Bond",
-        asset_id,
-        market=_market.id,
+        [lp_trader], [(lp_bond_acct_balance[0] - delta)], "Bond", asset_id, market=_market.id
     )
     # excess funds from bond account are transferred to general account
     # given that the general account has retained its balance after epoch we can assume no fees have been taken

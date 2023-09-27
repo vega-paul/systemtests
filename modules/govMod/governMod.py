@@ -92,8 +92,7 @@ def define_liquidity_monitoring_params(triggers: dict = None):
     """Trigger dictionary or list of trigger dictionaries containing: timeWindow, scalingFactor, triggeringRatio"""
     if all(x in triggers for x in ["time_window", "scaling_factor"]):
         ts_params = mrkt.TargetStakeParameters(
-            time_window=int(triggers["time_window"]),
-            scaling_factor=int(triggers["scaling_factor"]),
+            time_window=int(triggers["time_window"]), scaling_factor=int(triggers["scaling_factor"])
         )
     else:
         ts_params = mrkt.TargetStakeParameters()
@@ -639,8 +638,7 @@ class NetworkParam(Proposal):
                 ),
             ),
             rationale=gov.ProposalRationale(
-                title=f"Network Param Update: {self.keyChange}",
-                description="Update network parameter",
+                title=f"Network Param Update: {self.keyChange}", description="Update network parameter"
             ),
         )
 
@@ -832,8 +830,7 @@ class UpdateMarket(Proposal):
                 data_sources = oracleMod.DataSource()
                 data_sources.external_term_spec(public_key=public_key)
                 data_sources.external_settle_spec(
-                    public_key=public_key,
-                    settlement_number_decimal_places=self.curr_market_details["decimalPlaces"],
+                    public_key=public_key, settlement_number_decimal_places=self.curr_market_details["decimalPlaces"]
                 )
             else:
                 assert False, f"unexpected product: {product}"
@@ -1109,8 +1106,7 @@ class GovernanceTransfer(Proposal):
         submission = cmd.ProposalSubmission(
             terms=terms,
             rationale=gov.ProposalRationale(
-                title=f"Governance Cancel Transfer",
-                description="Submit Governance Cancel Transfer",
+                title=f"Governance Cancel Transfer", description="Submit Governance Cancel Transfer"
             ),
         )
         return submission
@@ -1144,8 +1140,7 @@ class GovernanceTransfer(Proposal):
         submission = cmd.ProposalSubmission(
             terms=terms,
             rationale=gov.ProposalRationale(
-                title=f"Governance Transfer: {self.transfer_type}",
-                description="Submit Governance Transfer",
+                title=f"Governance Transfer: {self.transfer_type}", description="Submit Governance Transfer"
             ),
         )
         submission.reference = self.ref
@@ -1185,9 +1180,7 @@ class GovernanceTransfer(Proposal):
         elif self.destination_type == "Insurance":
             bal = int(
                 accountsMod.get_market_accounts(
-                    market_id=self.destination,
-                    acct_type="Insurance",
-                    asset_id=self.asset_id,
+                    market_id=self.destination, acct_type="Insurance", asset_id=self.asset_id
                 )["balance"]
             )
         elif self.destination_type == "General":
@@ -1768,10 +1761,7 @@ class Market(Proposal):
                 new_market=gov.NewMarket(
                     changes=gov.NewMarketConfiguration(
                         instrument=gov.InstrumentConfiguration(
-                            code=self.ins_code,
-                            name=self.ins_name,
-                            future=self.fut,
-                            perpetual=self.perp,
+                            code=self.ins_code, name=self.ins_name, future=self.fut, perpetual=self.perp
                         ),
                         log_normal=mrkt.LogNormalRiskModel(
                             risk_aversion_parameter=self.rmod_ravp,
@@ -2451,11 +2441,7 @@ class ERC20Asset(BaseAsset):
             return withdrawal_logs
 
         accountsMod.check_account_balances(
-            [trader],
-            [balance_before],
-            diff=[-amount],
-            wait=60,
-            asset=self.vega_asset_id,
+            [trader], [balance_before], diff=[-amount], wait=60, asset=self.vega_asset_id
         )
         return withdrawal_logs
 
@@ -2499,14 +2485,7 @@ class ERC20Asset(BaseAsset):
         self.current_proposal.propose(*args, **kwargs)
 
 
-def SubmitVoteForProposal(
-    context,
-    voter_profile,
-    propID,
-    vote_profile=None,
-    vote_closure_time=0,
-    confirm_vote=False,
-):
+def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vote_closure_time=0, confirm_vote=False):
     if vote_profile is None:
         vote_profile = ["Y"]
     else:
@@ -2544,11 +2523,7 @@ def SubmitVoteForProposal(
             tmout = vote_closure_time + allow_time_for_block_to_return
 
         vstrm = utils.scan_events(
-            busEventTypeDict.get("Vote")["Name"],
-            search_list=[vote_search],
-            tmout=tmout,
-            prop=propID,
-            rows_reqd=1,
+            busEventTypeDict.get("Vote")["Name"], search_list=[vote_search], tmout=tmout, prop=propID, rows_reqd=1
         )
         assert len(vstrm) > 0, f"Unable to locate vote {propID} {vote_search}"
         logging.info(f"Found proposal voter {voter} vote on event stream {propID} {vote_search}")
@@ -3154,16 +3129,7 @@ def token_threshold(type="NetworkParam"):
     return int(threshold)
 
 
-def param_change(
-    context,
-    keyChange,
-    valChange,
-    proposer=None,
-    voter=None,
-    reset_param=True,
-    confirm=True,
-    **kwargs,
-):
+def param_change(context, keyChange, valChange, proposer=None, voter=None, reset_param=True, confirm=True, **kwargs):
     if proposer is None:
         logging.info(f"No proposer supplied for param_change? so will have to generate stakeholders....")
         networkMod.stakeholders(context)
@@ -3297,11 +3263,7 @@ def market(
             price_mon_triggers = price_monitoring_triggers
             sgm = 2.0
         else:
-            price_mon_triggers = {
-                "horizon": None,
-                "probability": None,
-                "auctionExtension": None,
-            }
+            price_mon_triggers = {"horizon": None, "probability": None, "auctionExtension": None}
             sgm = 1.5
         logging.info(f"Create [Market] - {marketKey} - in progress")
         _market = Market(
