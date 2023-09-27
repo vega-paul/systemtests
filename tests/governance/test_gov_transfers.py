@@ -1267,3 +1267,49 @@ def test_governance_transfers_proposal_timings(proposer, treasury_funding, gener
     governMod.wait_for_proposal_state(prop_id=_transfer.id, state="STATE_ENACTED", wait=20)
     _cancel_transfer = GovernanceTransfer(transfer_id=_transfer.id)
     _cancel_transfer.propose(proposer)
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_governance_transfers_juggle(context, proposer, treasury_funding, general_funding):
+    """
+    A proposal to transfer tokens between Network treasury and global insurance pool account is valid (0028-GOVE-155)
+    A proposal to transfer tokens between global insurance pool account and Party account(s) is valid (0028-GOVE-156)
+    A proposal to transfer tokens between global insurance pool account and Network treasury is valid (0028-GOVE-157)
+    """
+
+    # let first transfer from global rewards into global insurance account
+    _transfer = GovernanceTransfer(
+        source_type="Reward",
+        asset_id=settings.context["gov_transfer_asset"],
+        amount=2,
+        destination_type="Global_Insurance",
+    )
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    destinations = [
+        ("Network_Treasury", ""),
+        ("General", general_funding),
+    ]
+    for desination in destinations:
+        logging.info(f"transfering from global insurance to: {desination[0]} {desination[1]}")
+        _transfer = GovernanceTransfer(
+            source_type="Global_Insurance",
+            asset_id=settings.context["gov_transfer_asset"],
+            amount=1,
+            destination_type=desination[0],
+            destination=desination[1],
+        )
+        _transfer.propose(proposer)
+        _transfer.confirm_transfer_persisted()
+
+    # now from network treasury back to global insurance
+    _transfer = GovernanceTransfer(
+        source_type="Network_Treasury",
+        asset_id=settings.context["gov_transfer_asset"],
+        amount=1,
+        destination_type="Global_Insurance",
+    )
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
