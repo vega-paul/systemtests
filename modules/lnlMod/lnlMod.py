@@ -406,7 +406,7 @@ def check_nps():
                     logging.info(
                         f"Network param {network_param_changed} value has NOT been overridden from genesis file as per genesis config."
                     )
-        if check_nps_success == False:
+        if not check_nps_success:
             logging.info(ddiff)
             logging.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Network Params mismatch")
     else:
@@ -424,7 +424,7 @@ def ordered(obj):
         return obj
 
 
-def json_compare(json1, json2, exclude=None, mismatch=False):
+def json_compare(json1, json2, exclude=None, mismatch=False, moved_keys=None):
     mismatch = False
 
     # check primitive types; below branch is triggered for this example:
@@ -460,6 +460,17 @@ def json_compare(json1, json2, exclude=None, mismatch=False):
                     mismatch = True
                 else:
                     logging.info("OK Compare--->%s key values %s %s match" % (key, json1[key], json2[key]))
+        elif instance(moved_keys, dict) and key in moved_keys.keys():
+            sub_json2 = json2
+            for subkey in moved_keys[key]:
+                if type(sub_json2) != list or type(sub_json2) != dict:
+                    mismatch = True
+                if subkey in sub_json2.keys():
+                    sub_json2 = sub_json2[subkey]
+                else:
+                    mismatch = True
+            mismatch = mismatch or sub_json2 != json1[key]
+            logging.info("***MISMATCH*** Comparing json found a missing key %s in json2 (moved keys path used)" % (key))
         else:
             logging.info("***MISMATCH*** Comparing json found a missing key %s in json2" % (key))
             mismatch = True

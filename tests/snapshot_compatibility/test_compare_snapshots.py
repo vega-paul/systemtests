@@ -937,6 +937,7 @@ def check_proposal_data(testType: str, original: dict, new: dict):
         assert not json_compare(
             original_proposal_data_by_proposal_id[proposal_id]["proposal"],
             new_proposal_data_by_proposal_id[proposal_id]["proposal"],
+            moved_keys={"lpPriceRange": ["liquidity_sla_parameters", "price_range"]},
         )
 
         if "yes" in original_proposal_data_by_proposal_id[proposal_id]:
