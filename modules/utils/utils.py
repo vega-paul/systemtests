@@ -2029,7 +2029,17 @@ class BatchProposals:
         )
 
     def add_market(
-        self, proposer, state, data_sources, enactTimeOffset, submit_only, sla_submit, sla_provider, return_market_id
+        self,
+        proposer,
+        state,
+        data_sources,
+        enactTimeOffset,
+        submit_only,
+        sla_submit,
+        sla_provider,
+        return_market_id,
+        proposal_exception_expected,
+        wallet_exception_expected,
     ):
         self.param_set.append(
             {
@@ -2041,6 +2051,8 @@ class BatchProposals:
                 "return_market_id": return_market_id,
                 "sla_submit": sla_submit,
                 "sla_provider": sla_provider,
+                "wallet_exception_expected": wallet_exception_expected,
+                "proposal_exception_expected": proposal_exception_expected,
             },
         )
 

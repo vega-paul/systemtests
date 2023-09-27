@@ -789,6 +789,7 @@ def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_ti
     # this is the ban duration that will be used to timeout
     timeout = ban_duration + 5
 
+    responses = []
     while time.time() <= now + timeout:
         proposal_response = governMod.just_propose_market(
             context,
@@ -796,19 +797,22 @@ def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_ti
             "Open",
             wallet_exception_expected=True,
             proposal_exception_expected="Spam",
+            enactTimeOffset=PROPOSAL_BASE_TIME + 1,
         )
 
         if "party is banned from submitting proposal until the earlier between" in proposal_response:
             continue
         else:
+            logging.info(f"Found non-banned message in response {proposal_response=}")
+            responses.append(proposal_response)
             break
 
     logging.info(f"ban_duration - tolerance: {ban_duration - 3}")
-    logging.info(f"time.time() - ban_timestamp - 3: {time.time() - ban_timestamp}")
-    logging.info(f"ban_duration + tolarance: {ban_duration + 3}")
+    logging.info(f"time.time() - ban_timestamp - 3: {time.time() - ban_timestamp}") 
+    logging.info(f"ban_duration + tolerance: {ban_duration + 3}")
     assert (
         ban_duration - 3 < time.time() - ban_timestamp < ban_duration + 3
-    ), f"Ban not according to ban duration plus/minus tolerance."
+    ), f"Ban not according to ban duration plus/minus tolerance. Check proposal responses during banned time {responses=}"
 
 
 def scenario_achieved(pool_wallet_response):
