@@ -1451,3 +1451,6 @@ referral_program_default_staking_tiers = [
         "referral_reward_multiplier": "2",
     },
 ]
+
+
+max_network_error_reties = 3

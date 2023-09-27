@@ -808,7 +808,7 @@ def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_ti
             break
 
     logging.info(f"ban_duration - tolerance: {ban_duration - 3}")
-    logging.info(f"time.time() - ban_timestamp - 3: {time.time() - ban_timestamp}") 
+    logging.info(f"time.time() - ban_timestamp - 3: {time.time() - ban_timestamp}")
     logging.info(f"ban_duration + tolerance: {ban_duration + 3}")
     assert (
         ban_duration - 3 < time.time() - ban_timestamp < ban_duration + 3
