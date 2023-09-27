@@ -644,7 +644,7 @@ def verify_wallet_response(wallet_response, error_msg=None):
                 return wallet_response
         else:
             failed_tx = utils.find_failed_transaction_by_hash(wallet_response["txHash"].lower())
-            raise AssertionError(f"Transaction failed with {failed_tx} {error_msg=}")
+            raise AssertionError(f"Transaction failed with {str(failed_tx)} {error_msg=}")
 
     else:
         failed_tx = utils.find_failed_transaction_by_hash(wallet_response["txHash"].lower())
@@ -657,7 +657,7 @@ def verify_wallet_response(wallet_response, error_msg=None):
         if len(failed_tx) > 0:
             json_failed_tx = json.loads(failed_tx)
             failure = json_failed_tx["transactionResult"]["failure"]
-            raise AssertionError(f"Transaction failed with {failure} - full result {json_failed_tx}")
+            raise AssertionError(f"Transaction failed with {str(failure)} - full result {str(json_failed_tx)}")
     return wallet_response
 
 

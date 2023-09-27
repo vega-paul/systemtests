@@ -1,5 +1,7 @@
 import json
 import logging
+import multiprocessing
+import threading
 import time
 import uuid
 from google.protobuf.json_format import MessageToDict
@@ -304,8 +306,8 @@ class LiquidityProvider:
             lp_trader = self._get_recent_lp_trader(market_lps)
             networkMod.top_up_asset_balance([lp_trader], asset=asset_name)
 
-    def new_provision(self, error_msg=None, confirm=True):
-        if self.sla_provider is None:
+    def new_provision(self, error_msg=None, confirm=True, create_new_provider=False):
+        if self.sla_provider is None or create_new_provider:
             asset_name = next((key for key, value in settings.context.items() if value == self.asset_id))
             self.sla_provider = marketsTrading.traders(
                 settings.context,
@@ -343,6 +345,9 @@ class LiquidityProvider:
     def amend_provision(
         self, commit_amount=None, fee=None, ref=None, error_msg=None, already_scaled=None, confirm=True
     ):
+        if already_scaled is not None:
+            self.already_scaled = already_scaled
+
         old_commit_amount = self.commit_amount
         old_fee = self.fee
         old_ref = self.ref
@@ -350,19 +355,15 @@ class LiquidityProvider:
 
         if commit_amount is not None:
             self.commit_amount = str(commit_amount)
+            if not self.already_scaled:
+                self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, amount=self.commit_amount)
+                self.already_scaled = True
 
         if fee is not None:
             self.fee = str(fee)
 
         if ref is not None:
             self.ref = ref
-
-        if already_scaled is not None:
-            self.already_scaled = already_scaled
-
-        if not self.already_scaled:
-            self.commit_amount = astsMod.scale_to_asset_decimal_places(self.asset_id, self.commit_amount)
-            self.already_scaled = True
 
         request_template = cmd.LiquidityProvisionAmendment()
         request = self._build_request(request_template)
@@ -372,7 +373,7 @@ class LiquidityProvider:
 
         req = {"liquidityProvisionAmendment": MessageToDict(request, including_default_value_fields=True)}
         self.amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.sla_provider, req)
-        logging.info(f"Amend liquidity provision response is: {self.cancel_prov_wallet_response=} ")
+        logging.info(f"Amend liquidity provision response is: {self.amend_prov_wallet_response=} ")
         wallet_response = walletsMod.verify_wallet_response(self._amend_prov_wallet_response, error_msg)
 
         if confirm:
@@ -490,27 +491,49 @@ class LiquidityProvider:
             buy_price = marketsTrading.apply_market_precision(self.market_id, price=buy_price)
             sell_price = marketsTrading.apply_market_precision(self.market_id, price=sell_price)
 
-        order_profile_dict = [
-            {
-                "market": self.market_id,
-                "size": total_order_size,
-                "price": buy_price,
-                "side": "Buy",
-                "trader": self.sla_provider,
-                "tforce": "GTC",
-                "already_scaled": True,
-            },
-            {
-                "market": self.market_id,
-                "size": 1,
-                "price": sell_price,
-                "side": "Sell",
-                "trader": self.sla_provider,
-                "tforce": "GTC",
-                "already_scaled": True,
-            },
-        ]
-        utils.submit_to_pool(self._context, ordersMod.limit_order_submit, order_profile_dict)
+        if not multiprocessing.current_process().daemon:
+            order_profile_dict = [
+                {
+                    "market": self.market_id,
+                    "size": total_order_size,
+                    "price": buy_price,
+                    "side": "Buy",
+                    "trader": self.sla_provider,
+                    "tforce": "GTC",
+                    "already_scaled": True,
+                },
+                {
+                    "market": self.market_id,
+                    "size": 1,
+                    "price": sell_price,
+                    "side": "Sell",
+                    "trader": self.sla_provider,
+                    "tforce": "GTC",
+                    "already_scaled": True,
+                },
+            ]
+            utils.submit_to_pool(self._context, ordersMod.limit_order_submit, order_profile_dict)
+        else:
+            ordersMod.limit_order_submit(
+                self._context,
+                size=total_order_size,
+                price=buy_price,
+                market=self.market_id,
+                side="Buy",
+                trader=self.sla_provider,
+                tforce="GTC",
+                already_scaled=True,
+            )
+            ordersMod.limit_order_submit(
+                self._context,
+                size=1,
+                price=sell_price,
+                market=self.market_id,
+                side="Sell",
+                trader=self.sla_provider,
+                tforce="GTC",
+                already_scaled=True,
+            )
 
     #  -------------------------- OLD LP ------------------------------
     #  This can all be removed and replaced with the above methods

@@ -1156,6 +1156,10 @@ class GovernanceTransfer(Proposal):
     def get_source_account_balance(self, expected_value=None):
         if self.source_type == "Reward":
             bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id, expected_value=expected_value))
+        elif self.source_type == "Network_Treasury":
+            bal = int(rewardMod.get_api_asset_network_treasury(asset_id=self.asset_id))
+        elif self.source_type == "Global_Insurance":
+            bal = int(rewardMod.get_api_asset_global_insurance_pool(asset_id=self.asset_id))
         elif self.source_type == "Insurance":
             bal = int(
                 accountsMod.get_market_accounts(market_id=self.source, acct_type="Insurance", asset_id=self.asset_id)[
@@ -1170,6 +1174,10 @@ class GovernanceTransfer(Proposal):
     def get_destination_account_balance(self):
         if self.destination_type == "Reward":
             bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id))
+        elif self.destination_type == "Network_Treasury":
+            bal = int(rewardMod.get_api_asset_network_treasury(asset_id=self.asset_id))
+        elif self.destination_type == "Global_Insurance":
+            bal = int(rewardMod.get_api_asset_global_insurance_pool(asset_id=self.asset_id))
         elif self.destination_type == "Insurance":
             bal = int(
                 accountsMod.get_market_accounts(
@@ -3083,16 +3091,37 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, reset
     return proposal
 
 
-def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=PROPOSAL_BASE_TIME, **kwargs):
-    _market = Market(context, proposer=proposer, enactTimeOffset=enactTimeOffset)
+def just_propose_market(
+    context,
+    proposer,
+    state,
+    ref=None,
+    enactTimeOffset=PROPOSAL_BASE_TIME,
+    data_sources=None,
+    submit_only=True,
+    sla_submit=False,
+    sla_provider=None,
+    return_market_id=False,
+    **kwargs,
+):
+    _market = Market(
+        context,
+        proposer=proposer,
+        enactTimeOffset=enactTimeOffset,
+        data_sources=data_sources,
+        sla_submit=sla_submit,
+        sla_provider=sla_provider,
+    )
     _market.spam_expected = kwargs.get("proposal_exception_expected", False) == "Spam"
     _market.propose(
         proposer=proposer,
         state=state,
         ref=ref,
-        submit_only=True,
+        submit_only=submit_only,
         **kwargs,
     )
+    if return_market_id:
+        return _market.id
     return _market.wallet_response
 
 
@@ -3494,3 +3523,60 @@ class UpdateMarketStateProposal(Proposal):
                 )
             sub.terms.update_market_state.changes.price = str(self.settle_price)
         return sub
+
+
+class CreateReferralProgram(Proposal):
+
+    """
+    To create a Referral Program
+    """
+
+    _needs_validation_timestamp = False
+
+    def __init__(
+        self,
+        closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        enactTimeOffSec=PROPOSAL_BASE_TIME + 2,
+        benefit_tiers=settings.referral_program_default_benefit_tiers,
+        staking_tiers=settings.referral_program_default_staking_tiers,
+        program_end_time_offset=100000,
+        program_window_length=5,
+        **kwargs,
+    ):
+        super().__init__()
+        self.context = settings.context
+        self.closeTimeOffset = closeTimeOffSec
+        self.enactTimeOffset = enactTimeOffSec
+        self.benefit_tiers = benefit_tiers
+        self.staking_tiers = staking_tiers
+        self.program_end_time_offset = program_end_time_offset
+        self.program_window_length = program_window_length
+
+    def generate_submission(self):
+        curr_time = calendar.timegm(time.gmtime())
+        self.program_end_timestamp = curr_time + self.program_end_time_offset
+        subm = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=curr_time + self.closeTimeOffset,
+                enactment_timestamp=curr_time + self.enactTimeOffset,
+                update_referral_program=gov.UpdateReferralProgram(
+                    changes=vega.ReferralProgram(
+                        end_of_program_timestamp=curr_time + self.program_end_time_offset,
+                        window_length=self.program_window_length,
+                        benefit_tiers=self.benefit_tiers,
+                        staking_tiers=self.staking_tiers,
+                    )
+                ),
+            ),
+            rationale=gov.ProposalRationale(
+                title=f"Update Referral Program",
+                description="Proposal to update the referral program",
+            ),
+        )
+
+        req = {
+            "proposalSubmission": MessageToDict(subm, including_default_value_fields=True),
+        }
+        logging.info(f"Generated submission is {req}")
+
+        return subm

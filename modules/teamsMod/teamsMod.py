@@ -1,11 +1,17 @@
 import logging
 import json
+import time
+
+import grpc
+from modules import exceptionHandler
+from modules.apiMod import apiMod
 
 import settings
 from modules.walletMod import walletsMod, utils as walletUtils
 from vega.commands.v1 import commands_pb2 as cmd
 from modules.utils import utils
 from google.protobuf.json_format import MessageToDict
+from data_node.api.v2 import trading_data_pb2 as trd_v2
 
 
 class ReferralSet:
@@ -42,10 +48,10 @@ class ReferralSet:
         submission = cmd.CreateReferralSet()
         submission.is_team = self.is_team
         if self.is_team:
-            submission.name = self.team_name
-            submission.team_url = self.team_url
-            submission.avatar_url = self.team_avatar_url
-            submission.closed = self.team_is_closed
+            submission.team.name = self.team_name
+            submission.team.team_url = self.team_url
+            submission.team.avatar_url = self.team_avatar_url
+            submission.team.closed = self.team_is_closed
 
         request = {"create_referral_set": MessageToDict(submission, including_default_value_fields=True)}
         self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referer, request)
@@ -55,6 +61,14 @@ class ReferralSet:
             settings.busEventTypeDict.get("CreateReferralSet")["Name"],
             tx_hash=self.wallet_response["txHash"],
         )
+
+        if self.is_team:
+            create_team_event = utils.scan_events(
+                settings.busEventTypeDict.get("TeamCreated")["Name"],
+                tx_hash=self.wallet_response["txHash"],
+            )
+            logging.info(f"Team creation even - {create_team_event}")
+
         logging.info(f"Referral code creation event - {create_referral_code_event}")
         self.referral_set_id = walletUtils.deterministic_id(self.wallet_response)
 
@@ -94,3 +108,203 @@ class ReferralSet:
         request = {"apply_referral_code": MessageToDict(submission, including_default_value_fields=True)}
         self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referee, request)
         walletsMod.verify_wallet_response(wallet_response=self.wallet_response, error_msg=self.expected_error_message)
+
+    def check_referee_by_referrer(self, expected_referees_partyId: list, count=1):
+        all_referee_by_referrer = self.get_referees_by_referrer()
+        assert len(all_referee_by_referrer["edges"]) == count, f"expected {count} referee, {all_referee_by_referrer=}"
+
+        actual_referees = []
+        for referee in all_referee_by_referrer["edges"]:
+            assert (
+                self.referral_set_id == referee["node"]["referralSetId"]
+            ), f"referee not added to the correct referer set id {all_referee_by_referrer=}"
+            actual_referees.append(referee["node"]["referee"])
+
+        actual_referees.sort()
+        expected_referees_partyId.sort()
+        assert (
+            expected_referees_partyId == actual_referees
+        ), f"referees do not match expected - {expected_referees_partyId} actual - {actual_referees}"
+
+        return all_referee_by_referrer
+
+    def get_referees_by_referrer(self, wait=5):
+        partyId = settings.context["pubkeys"][self.referer]
+        request = trd_v2.ListReferralSetRefereesRequest(referrer=partyId)
+        timeout = time.time() + wait
+        while time.time() < timeout:
+            try:
+                response = apiMod.get_api().grpc_stub_trd_data_v2.ListReferralSetReferees(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+
+            response_dict = MessageToDict(response)
+            logging.info(f"get_referees_in_team {response_dict}")
+            if "edges" in response_dict:
+                break
+            time.sleep(0.2)
+
+        return response_dict["referralSetReferees"]
+
+    def get_referral_set_by_referrer(self):
+        partyId = settings.context["pubkeys"][self.referer]
+        request = trd_v2.ListReferralSetsRequest(referrer=partyId)
+        return self._list_referral_set(request)
+
+    def get_referral_set_by_referee(self):
+        partyId = settings.context["pubkeys"][self.referee]
+        request = trd_v2.ListReferralSetsRequest(referee=partyId)
+        return self._list_referral_set(request)
+
+    def _list_referral_set(self, request, wait=5):
+        timeout = time.time() + wait
+        while time.time() < timeout:
+            try:
+                response = apiMod.get_api().grpc_stub_trd_data_v2.ListReferralSets(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+            response_dict = MessageToDict(response)
+            logging.info(f"get_referees_in_team {response_dict}")
+            if "edges" in response_dict:
+                break
+            time.sleep(0.2)
+
+        return response_dict["referralSets"]
+
+    def get_team_by_referrer(self):
+        partyId = settings.context["pubkeys"][self.referer]
+        return self._get_team_by_party(partyId)
+
+    def get_team_by_referee(self):
+        partyId = settings.context["pubkeys"][self.referee]
+        return self._get_team_by_party(partyId)
+
+    def _get_team_by_party(self, partyId, wait=5):
+        request = trd_v2.ListTeamsRequest(party_id=partyId)
+        timeout = time.time() + wait
+        while time.time() < timeout:
+            try:
+                response = apiMod.get_api().grpc_stub_trd_data_v2.ListTeams(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+
+            response_dict = MessageToDict(response)
+            logging.info(f"get_referees_in_team {response_dict}")
+            if "edges" in response_dict:
+                break
+            time.sleep(0.2)
+
+        return response_dict["teams"]
+
+    @staticmethod
+    def get_referees_in_team(team_id, wait=5):
+        request = trd_v2.ListTeamRefereesRequest(team_id=team_id)
+        timeout = time.time() + wait
+        while time.time() < timeout:
+            try:
+                response = apiMod.get_api().grpc_stub_trd_data_v2.ListTeamReferees(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+            response_dict = MessageToDict(response)
+            logging.info(f"get_referees_in_team {response_dict}")
+            if "edges" in response_dict:
+                break
+            time.sleep(0.2)
+
+        return response_dict["teamReferees"]
+
+
+def get_current_referral_program(expected_id=None, max_wait=10):
+    request = trd_v2.GetCurrentReferralProgramRequest()
+    start = time.time()
+    while time.time() - start <= max_wait:
+        try:
+            response = apiMod.get_api().grpc_stub_trd_data_v2.GetCurrentReferralProgram(request)
+            response_dict = MessageToDict(response)
+            if "currentReferralProgram" in response_dict:
+                if expected_id is None:
+                    return response_dict
+                else:
+                    referral_program_id = response_dict["currentReferralProgram"]["id"]
+                    if referral_program_id == expected_id:
+                        return response_dict
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                # if there are no active referral programs or
+                # if the request is made before the referral program
+                # is known to datanode this error is thrown
+                # retry the request
+                continue
+            else:
+                raise e
+        except Exception as e:
+            raise e
+        time.sleep(0.2)
+
+    assert False, f"Referral program id not found, expected {expected_id} , retrieved {referral_program_id}"
+
+
+def assert_current_referral_program_details(update_referral_program=None):
+    curr_referral_program = get_current_referral_program(update_referral_program.id)
+    assert len(curr_referral_program["currentReferralProgram"]["benefitTiers"]) == len(
+        update_referral_program.benefit_tiers
+    )
+    for i in range(len(curr_referral_program["currentReferralProgram"]["benefitTiers"])):
+        assert (
+            curr_referral_program["currentReferralProgram"]["benefitTiers"][i]["minimumRunningNotionalTakerVolume"]
+            == update_referral_program.benefit_tiers[i]["minimum_running_notional_taker_volume"]
+        )
+        assert (
+            curr_referral_program["currentReferralProgram"]["benefitTiers"][i]["minimumEpochs"]
+            == update_referral_program.benefit_tiers[i]["minimum_epochs"]
+        )
+        assert (
+            curr_referral_program["currentReferralProgram"]["benefitTiers"][i]["referralRewardFactor"]
+            == update_referral_program.benefit_tiers[i]["referral_reward_factor"]
+        )
+        assert (
+            curr_referral_program["currentReferralProgram"]["benefitTiers"][i]["referralDiscountFactor"]
+            == update_referral_program.benefit_tiers[i]["referral_discount_factor"]
+        )
+
+    assert len(curr_referral_program["currentReferralProgram"]["stakingTiers"]) == len(
+        update_referral_program.staking_tiers
+    )
+
+    for i in range(len(curr_referral_program["currentReferralProgram"]["stakingTiers"])):
+        assert (
+            curr_referral_program["currentReferralProgram"]["stakingTiers"][i]["minimumStakedTokens"]
+            == update_referral_program.staking_tiers[i]["minimum_staked_tokens"]
+        )
+        assert (
+            curr_referral_program["currentReferralProgram"]["stakingTiers"][i]["referralRewardMultiplier"]
+            == update_referral_program.staking_tiers[i]["referral_reward_multiplier"]
+        )
+
+    assert curr_referral_program["currentReferralProgram"]["id"] == update_referral_program.id
+    assert curr_referral_program["currentReferralProgram"]["windowLength"] == str(
+        update_referral_program.program_window_length
+    )
+    assert curr_referral_program["currentReferralProgram"]["endOfProgramTimestamp"] == str(
+        update_referral_program.program_end_timestamp
+    )

@@ -1261,7 +1261,25 @@ def get_bond_penalty_ledger_events(market_id, lp_trader, current_epoch_no):
     return filter_ledger_by_epoch
 
 
-def get_entry_from_ledger_event(events, market, trader, transfer_type, from_account_type, to_account_type):
+def get_bond_slashing_ledger_events(market_id, lp_trader):
+    search_list = [
+        market_id,
+        txferTypeDict["BondSlashing"]["Name"],
+        settings.get_context()["pubkeys"][lp_trader],
+        accTypeDict["Bond"]["Name"],
+        accTypeDict["Insurance"]["Name"],
+    ]
+    # get all bond penalty events in ledger
+    bond_penalty_ledger = scan_events(
+        busEventTypeDict.get("Txfer")["Name"],
+        search_list=search_list,
+        tmout=time.time() + 5,
+    )
+
+    return bond_penalty_ledger
+
+
+def get_entry_from_ledger_event(events, from_market, from_trader, transfer_type, from_account_type, to_account_type):
     """
     From a single ledger event, retrieve a specific entry, using all the criteria above
     """
@@ -1270,19 +1288,23 @@ def get_entry_from_ledger_event(events, market, trader, transfer_type, from_acco
     for event in events:
         json_event = json.loads(event)
         for entries in json_event["ledgerMovements"]["ledgerMovements"]:
-            entries_from_account_type = entries["entries"][0]["fromAccount"]["type"]
-            entries_from_market = entries["entries"][0]["fromAccount"]["marketId"]
-            entries_from_owner = entries["entries"][0]["fromAccount"]["owner"]
-            entries_to_account_type = entries["entries"][0]["toAccount"]["type"]
-            entries_type = entries["entries"][0]["type"]
-            if (
-                entries_from_account_type == from_account_type
-                and entries_to_account_type == to_account_type
-                and entries_from_market == market
-                and entries_type == transfer_type
-                and entries_from_owner == settings.get_context()["pubkeys"][trader]
-            ):
-                found_entry.append(entries)
+            for entry in entries["entries"]:
+                entry_from_account_type = entry["fromAccount"]["type"]
+                if "marketId" in entry["fromAccount"]:
+                    entry_from_market = entry["fromAccount"]["marketId"]
+                else:
+                    continue
+                entry_from_owner = entry["fromAccount"]["owner"]
+                entry_to_account_type = entry["toAccount"]["type"]
+                entry_type = entry["type"]
+                if (
+                    entry_from_account_type == from_account_type
+                    and entry_to_account_type == to_account_type
+                    and entry_from_market == from_market
+                    and entry_type == transfer_type
+                    and entry_from_owner == settings.get_context()["pubkeys"][from_trader]
+                ):
+                    found_entry.append(entry)
 
     # should never have a duplicate entry
     assert len(found_entry) == 1, f"Found duplicate entries in ledger envent {found_entry=}"
@@ -1984,12 +2006,14 @@ def check_for_slow_block_times(st_block=None):
         )
 
 
-class BatchNPProposals:
-    def __init__(self):
+class BatchProposals:
+    def __init__(self, type="NetworkParam", func=governMod.just_propose_param):
         self.param_set = []
         self.context = settings.context
+        self.type = type
+        self.func = func
 
-    def add_param(self, key, value, state="Enacted", proposal_exception_expected=False):
+    def add_np(self, key, value, state="Enacted", proposal_exception_expected=False):
         self.param_set.append(
             {
                 "keyChange": key,
@@ -2002,12 +2026,28 @@ class BatchNPProposals:
             }
         )
 
+    def add_market(
+        self, proposer, state, data_sources, enactTimeOffset, submit_only, sla_submit, sla_provider, return_market_id
+    ):
+        self.param_set.append(
+            {
+                "proposer": proposer,
+                "state": state,
+                "data_sources": data_sources,
+                "enactTimeOffset": enactTimeOffset,
+                "submit_only": submit_only,
+                "return_market_id": return_market_id,
+                "sla_submit": sla_submit,
+                "sla_provider": sla_provider,
+            },
+        )
+
     def set_spam(self):
         governMod.param_change(settings.context, "spam.protection.max.proposals", str(len(self.param_set)))
 
     def create_proposers(self, count=10):
         self.set_spam()
-        stakeholder_profile = ("batch_proposer", count, int(networkMod.token_threshold(type="NetworkParam")))
+        stakeholder_profile = ("batch_proposer", count, int(networkMod.token_threshold(type=self.type)))
         self.batch_proposers = [
             p[0] for p in networkMod.stakeholders(settings.context, stakeholder_type=stakeholder_profile)
         ]
@@ -2025,4 +2065,4 @@ class BatchNPProposals:
                 proposer_seq += 1
                 proposer_params.append(param_dict)
 
-            self.results = submit_to_pool(self.context, governMod.just_propose_param, profile_dict=proposer_params)
+            self.results = submit_to_pool(self.context, self.func, profile_dict=proposer_params)

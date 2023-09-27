@@ -789,7 +789,7 @@ def test_update_during_voting(context, proposer):
     market_upd = UpdateMarket(context, marketId=_m.id, proposer=proposer)
     market_upd.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert market_upd.rejection_reason == "PROPOSAL_ERROR_INVALID_MARKET"
-    assert market_upd.error_details == "market has been enacted yet"
+    assert market_upd.error_details == "original market proposal is still open"
 
 
 @pytest.mark.updatemarket
@@ -807,11 +807,11 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
     If the LP has fraction_of_time_on_book = 0.3 at the end of the next epoch at the end of the next epoch,
     the LP will have their bond slashed.
     """
-    batch = utils.BatchNPProposals()
-    batch.add_param(
+    batch = utils.BatchProposals()
+    batch.add_np(
         "market.liquidity.sla.nonPerformanceBondPenaltyMax", "0.6", state="Enacted", proposal_exception_expected=False
     )
-    batch.add_param(
+    batch.add_np(
         "market.liquidity.sla.nonPerformanceBondPenaltySlope", "0.7", state="Enacted", proposal_exception_expected=False
     )
     batch.create_proposers(2)
@@ -919,6 +919,92 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
         accTypeDict.get("Bond")["Name"],
         accTypeDict.get("Insurance")["Name"],
     )
-    penalty_amount_current_epoch = int(bond_penalty_entry_current_epoch["entries"][0]["amount"])
+    penalty_amount_current_epoch = int(bond_penalty_entry_current_epoch["amount"])
 
     assert penalty_amount_current_epoch > 0, f"Bond penalty for LP party expected {bond_penalty_entry_current_epoch=}"
+
+
+@pytest.mark.full
+@pytest.mark.updatemarket
+def test_update_market_opening_auction(context):
+    """
+    0028-GOVE-070
+    A market change proposal that's to modify any parameters on a market in pending state
+    (i.e. voting has successfully completed and the market is in the opening auction) will
+    be accepted and if it's the enactment time happens to be before the opening
+    auction ends then the proposed modification is enacted.
+    """
+    proposer = context["valid_proposer_traders"][0]
+
+    # propose market that will stay in pending state
+    market = Market(context, proposer, enactTimeOffset=60)
+    market.propose(proposer, state="Passed")
+    marketsTrading.wait_for_market_state(market.id, expected_state="STATE_PENDING")
+
+    # lets change data-sources to a different key
+    wallet_id = context["valid_proposer_traders"][1]
+    public_key = context["pubkeys"][wallet_id]
+    data_sources = oracleMod.DataSource()
+    data_sources.external_term_spec(public_key=public_key)
+    data_sources.external_settle_spec(public_key=public_key)
+
+    updated_market = UpdateMarket(context, market.id, proposer, data_sources=data_sources)
+    updated_market.propose(proposer)
+
+    # check the market state is still pending
+    marketsTrading.wait_for_market_state(market.id, expected_state="STATE_PENDING")
+
+    # and that we can now terminate with the new data source
+    data_sources.send_termination_value("True")
+    marketsTrading.wait_for_market_state(market.id, expected_state="STATE_CANCELLED")
+
+
+@pytest.mark.full
+@pytest.mark.updatemarket
+def test_update_market_els_min(context):
+    """
+    0028-GOVE-064
+    Change of the network parameter governance.proposal.updateMarket.minProposerEquityLikeShare
+    will immediately change the minimum proposer ELS for a market change proposal for all future proposals.
+    Proposals that have already been submitted are not affected.
+    """
+
+    governMod.param_change(context, "governance.proposal.updateMarket.minProposerEquityLikeShare", "0.3")
+
+    # propose a market
+    proposer = context["valid_proposer_traders"][0]
+    market = Market(context, proposer)
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+
+    # make an LP who will not have enough VEGA tokens to vote but will have enough ELS
+    stake_holder_profiles = [("below_min_update_market", 1, governMod.minimum_proposer_stake("UpdateMarket") - 1)]
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, deposit=False)
+
+    els_proposer = context["below_min_update_market"][0][0]
+    astsMod.deposit_asset(context, trader_id=els_proposer, asset_id=context["AssetID"], amount=500000)
+
+    liq_prov = LiquidityProvider(
+        market_id=market.id,
+        asset_id=context["AssetID"],
+        sla_provider=els_proposer,
+        commit_amount=200000,
+        fee=0.01,
+    )
+    liq_prov.new_provision()
+    liq_prov.wait_for_lp_state(state_reqd="STATUS_ACTIVE")
+
+    # the ELS proposer will now propose a market update which will be accepted and will be in a PASSED state
+    updated_market = UpdateMarket(context, market.id, els_proposer, enactTimeOffset=25)
+    updated_market.propose(els_proposer, state="Passed", voter_profile=[proposer], vote_profile=["Y"])
+
+    # we change the network parameter such that the ELS proposer no longer has enough ELS to propose
+    governMod.param_change(context, "governance.proposal.updateMarket.minProposerEquityLikeShare", "1")
+    updated_market2 = UpdateMarket(context, market.id, els_proposer, data_sources=market.data_sources)
+    updated_market2.propose(els_proposer, state="Rejected", proposal_exception_expected=True)
+    assert updated_market2.rejection_reason == "PROPOSAL_ERROR_INSUFFICIENT_TOKENS"
+
+    # check first update proposal is still in passed state, and wait for it to enact
+    first_update_state = governMod.GetProposalByID(updated_market.id)["data"]["proposal"]["state"]
+    assert first_update_state == "STATE_PASSED", f"test finished too quick, first update should still be PASSED"
+    wait_for_proposal_state(updated_market.id, state="STATE_ENACTED", wait=15)

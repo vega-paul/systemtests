@@ -338,5 +338,11 @@
 - [2671](https://github.com/vegaprotocol/system-tests/pull/2671) - add test `0044-LIME-089`
 - [2755](https://github.com/vegaprotocol/system-tests/issues/2755) - fix test `test_update_market_commitmentMinTimeFraction`
 - [2758](https://github.com/vegaprotocol/system-tests/pull/2758) - fix test `test_lp_supplied_after_orders`
-
+- [2739](https://github.com/vegaprotocol/system-tests/pull/2739) - add test for `0083-RFPR-025`
+- [2746](https://github.com/vegaprotocol/system-tests/pull/2746) - add test for `0083-RFPR-029`
+- [121](https://github.com/vegaprotocol/OctoberACs/issues/121) - add to test `0083-RFPR-030`
+- [238](https://github.com/vegaprotocol/OctoberACs/issues/238) - add test `0083-RFPR-041`
+- [2789](https://github.com/vegaprotocol/system-tests/issues/2789) - fix test `test_governance_oneoff_transfer_network_resume`
+- [117](https://github.com/vegaprotocol/OctoberACs/issues/117) - add test for `0083-RFPR-026`
+- [2815](https://github.com/vegaprotocol/system-tests/pull/2815) - refactor test `0044-LIME-003`
 

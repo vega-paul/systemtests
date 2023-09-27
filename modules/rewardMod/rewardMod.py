@@ -714,34 +714,36 @@ def fund_global_reward_account(context, token_amount=None, asset_id=None, from_a
     transfer_amount = wanted_amount - current_balance
     logging.info(f"Transferring {transfer_amount} into global account, current balance is {current_balance}")
     assert (
-        transfer_amount > 0
+        transfer_amount >= 0
     ), f"cannot set global reward account to {wanted_amount}, as current balance is {current_balance} "
 
-    # All set - perform the transfer
-    transfers = Transfers(
-        transfer_submitter=transfer_from_account,
-        transfer_to_account=transfer_to_account,
-        transfer_asset=treasury_asset_id,
-        transfer_to_account_type="Reward",
-        transfer_amount=str(transfer_amount),
-    )
+    # sometimes transfer_amount is 0 when current_balance == wanted_amount, no need to transfer
+    if transfer_amount > 0:
+        # All set - perform the transfer
+        transfers = Transfers(
+            transfer_submitter=transfer_from_account,
+            transfer_to_account=transfer_to_account,
+            transfer_asset=treasury_asset_id,
+            transfer_to_account_type="Reward",
+            transfer_amount=str(transfer_amount),
+        )
 
-    transfer_response = transfers.transfer_oneoff()
-    assert "txHash" in transfer_response
+        transfer_response = transfers.transfer_oneoff()
+        assert "txHash" in transfer_response
 
-    # Check for Balances after Transfer
-    now = time.time()
-    while now + timeout > time.time():
-        balance = get_api_asset_reward_pool(asset_id=treasury_asset_id)
-        if balance >= wanted_amount:
-            break
-        time.sleep(0.2)
+        # Check for Balances after Transfer
+        now = time.time()
+        while now + timeout > time.time():
+            balance = get_api_asset_reward_pool(asset_id=treasury_asset_id)
+            if balance >= wanted_amount:
+                break
+            time.sleep(0.2)
 
-    if not abs(balance - wanted_amount) < 5:
-        tx_error = utils.find_failed_transaction_by_hash(transfers.txHash)
-        assert (
-            False
-        ), f"Balance mismatch in transfer to account - expected {wanted_amount} found {balance}, tx-error: {tx_error}"
+        if not abs(balance - wanted_amount) < 5:
+            tx_error = utils.find_failed_transaction_by_hash(transfers.txHash)
+            assert (
+                False
+            ), f"Balance mismatch in transfer to account - expected {wanted_amount} found {balance}, tx-error: {tx_error}"
 
     context["global_reward_account"] = balance
     logging.info(f"Global reward balance {balance}")
@@ -766,25 +768,50 @@ def get_api_rewards(partyId=None, asset_id=None):
     return {"rewards": rewards}
 
 
-def get_api_asset_reward_pool(asset_id=None, expected_value=None, wait=10) -> int:
+def get_api_asset_treasury_account_balance(account_type, asset_id=None, expected_value=None, wait=10) -> int:
     """Returns reward account balance for specified asset.
     If asset not specified, returns the balance for ERC20 Vega governance asset"""
+    assert account_type in {"Reward", "Global_Insurance", "Network_Treasury"}
     now = time.time()
     while time.time() <= now + wait:
         if asset_id is None:
             # Assume caller wants the Vega reward pool if unspecified
             asset_id = networkMod.return_VEGA_asset_details()[1]
-        accounts = accountsMod.list_accounts(asset_id=asset_id, account_type="Reward")
+        accounts = accountsMod.list_accounts(asset_id=asset_id, account_type=account_type)
         assert len(accounts) == 1
         reward_balance = accounts[0].balance
-        logging.info(f"Asset Id: {asset_id=} Reward account: {accounts=} Reward balance: {reward_balance=}")
+        logging.info(f"Asset Id: {asset_id=} account: {accounts=} balance: {reward_balance=}")
         if expected_value is None or expected_value == int(reward_balance):
+            logging.info(f"return: {reward_balance}")
             return int(reward_balance)
         else:
             time.sleep(0.2)
             continue
-    raise AssertionError(
-        f"Did not find expected value for Reward Pool balance: {expected_value} instead found {reward_balance}"
+    raise AssertionError(f"Did not find expected value for balance: {expected_value} instead found {reward_balance}")
+
+
+def get_api_asset_reward_pool(asset_id=None, expected_value=None, wait=10) -> int:
+    """
+    Returns global reward account balance for specified asset.
+    """
+    return get_api_asset_treasury_account_balance("Reward", asset_id=asset_id, expected_value=expected_value, wait=wait)
+
+
+def get_api_asset_global_insurance_pool(asset_id=None, expected_value=None, wait=10) -> int:
+    """
+    Return the global insurance account balance for specified asset.
+    """
+    return get_api_asset_treasury_account_balance(
+        "Global_Insurance", asset_id=asset_id, expected_value=expected_value, wait=wait
+    )
+
+
+def get_api_asset_network_treasury(asset_id=None, expected_value=None, wait=10) -> int:
+    """
+    Return the network treasury account balance for specified asset.
+    """
+    return get_api_asset_treasury_account_balance(
+        "Network_Treasury", asset_id=asset_id, expected_value=expected_value, wait=wait
     )
 
 

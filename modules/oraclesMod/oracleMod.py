@@ -539,7 +539,8 @@ class DataSource:
         logging.info("Sending data source data message" f" {source=} {payload=} {error=} {exception_expected=}")
         resp = walletsMod.wallet_sign_submit_txn_v2(settings.get_context(), wallet_id, req)
         if error:
-            assert error in resp
+            errors = [error] if type(error) == str else error
+            assert any(e in resp for e in errors)
         else:
             if exception_expected:
                 assert "transactionHash" not in resp

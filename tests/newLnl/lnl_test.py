@@ -1570,7 +1570,7 @@ def test_governance_oneoff_transfer_network_resume(context, proposer):
 
     # setup  reward assets - deposited
 
-    destination_accounts, assets = rewardMod.setup_treasury_data(count=1)
+    destination_accounts, assets = rewardMod.setup_treasury_data(asset_name="gov_transf_one_off", count=1)
 
     # active one-off - will attempt delivery during restart
     deliver_at = int(time.time() + 25)
