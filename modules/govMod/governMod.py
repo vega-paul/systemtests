@@ -1960,6 +1960,7 @@ class UpdateVolumeDiscountProgram(Proposal):
         )
         return sub
 
+
 class BuiltinAssetProposal(BaseAssetProposal):
     """
     Class which assists with the creation of a built-in asset in vega.
@@ -1973,6 +1974,7 @@ class BuiltinAssetProposal(BaseAssetProposal):
         sub = super().generate_submission()
         sub.terms.new_asset.changes.builtin_asset.max_faucet_amount_mint = self.maxDeposit
         return sub
+
 
 class AssetProposal(BuiltinAssetProposal):
     """Default asset for testing is a built-in asset."""
