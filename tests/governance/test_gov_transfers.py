@@ -1271,11 +1271,12 @@ def test_governance_transfers_proposal_timings(proposer, treasury_funding, gener
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfers_juggle(context, proposer, treasury_funding, general_funding):
+def test_governance_transfers_globals(context, proposer, treasury_funding, general_funding, transfer_market):
     """
     A proposal to transfer tokens between Network treasury and global insurance pool account is valid (0028-GOVE-155)
     A proposal to transfer tokens between global insurance pool account and Party account(s) is valid (0028-GOVE-156)
     A proposal to transfer tokens between global insurance pool account and Network treasury is valid (0028-GOVE-157)
+    A proposal to transfer tokens between global insurance pool account and Market insurance pool account is valid (0028-GOVE-158)
     """
 
     # let first transfer from global rewards into global insurance account
@@ -1291,6 +1292,7 @@ def test_governance_transfers_juggle(context, proposer, treasury_funding, genera
     destinations = [
         ("Network_Treasury", ""),
         ("General", general_funding),
+        ("Insurance", transfer_market),
     ]
     for desination in destinations:
         logging.info(f"transfering from global insurance to: {desination[0]} {desination[1]}")
