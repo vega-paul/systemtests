@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import math
 import time
 from decimal import Decimal
 from functools import reduce
 from typing import Tuple
+from dataclasses import dataclass
 
 import grpc
 import requests
@@ -2374,3 +2377,40 @@ def terminate_perpetual_market(market_id=None, proposer=None):
     proposal = governMod.UpdateMarketStateProposal(market_id, update_type="Terminate", submit_price=True)
     proposal.propose(proposer, state="Enacted")
     wait_for_market_state(market_id, "STATE_CLOSED")
+
+
+@dataclass
+class PriceLevel:
+    price: int
+    volume: int
+    orders: int
+
+    @staticmethod
+    def from_dict(d: dict) -> PriceLevel:
+        return PriceLevel(
+            int(d["price"]),
+            int(d["volume"]),
+            int(d["numberOfOrders"]),
+        )
+
+
+@dataclass
+class MarketDepth:
+    decimals: int
+    position_decimals: int
+    bids: list[PriceLevel]
+    asks: list[PriceLevel]
+
+    @classmethod
+    def from_dict(cls, decimals: int, position_decimals: int, d: dict) -> MarketDepth:
+        bids = [PriceLevel.from_dict(l) for l in d["buy"]]
+        asks = [PriceLevel.from_dict(l) for l in d["sell"]]
+        return cls(decimals, position_decimals, bids, asks)
+
+    @property
+    def best_bid(self) -> int:
+        return self.bids[0].price // pow(10, self.decimals)
+
+    @property
+    def best_ask(self) -> int:
+        return self.asks[0].price // pow(10, self.decimals)
