@@ -524,7 +524,9 @@ def scan_events(
             waiting_for_file = False
             while not pathlib.Path(logfilepath).exists():
                 if time.time() > tmout:
-                    return events_selected # TODO: this is broken - the result is depending on order of events in "evts"
+                    return (
+                        events_selected  # TODO: this is broken - the result is depending on order of events in "evts"
+                    )
                 if not waiting_for_file:
                     waiting_for_file = True
                     logging.info(
