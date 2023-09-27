@@ -14,7 +14,6 @@ from modules.vegacapsule import network
 from modules.vegacapsule.network import Network, NodeDropper
 from settings import *
 from modules.govMod import governMod
-from modules.lpMod.liqProvMod import LiquidityProvider
 
 
 # def pytest_runtest_setup(item):
@@ -313,8 +312,9 @@ def proposer(
 
 
 @pytest.fixture(scope="module")
-def voter(available_stakeholders):
-    return available_stakeholders[1][0]
+def voter(context, asset):
+    stakeholder_type = "valid_voter"
+    return networkMod.stakeholders(context, stakeholder_type, force_new=False)[0][0]
 
 
 @pytest.fixture
