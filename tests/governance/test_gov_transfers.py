@@ -1271,7 +1271,7 @@ def test_governance_transfers_proposal_timings(proposer, treasury_funding, gener
 
 @pytest.mark.full
 @pytest.mark.gov_transfers
-def test_governance_transfers_juggle(context, proposer, treasury_funding, general_funding, transfer_market):
+def test_governance_transfers_globals(context, proposer, treasury_funding, general_funding, transfer_market):
     """
     A proposal to transfer tokens between Network treasury and global insurance pool account is valid (0028-GOVE-155)
     A proposal to transfer tokens between global insurance pool account and Party account(s) is valid (0028-GOVE-156)
