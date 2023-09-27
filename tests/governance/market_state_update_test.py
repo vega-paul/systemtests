@@ -417,7 +417,7 @@ def test_terminate_future_market_no_price(market, proposer):
     )
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9082")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9082")
 @pytest.mark.parametrize(
     "market_type",
     ["market"],

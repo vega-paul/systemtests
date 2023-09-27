@@ -318,7 +318,7 @@ def check_account_balances(traders, start_balances, diff=None, wait=0, asset=Non
             logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
             actual_diffs = [d - b for b, d in zip(balance_decimal, new_balances)]
             logging.info(f"Actual diffs are {actual_diffs}")
-    assert expected_balances == new_balances, f"{start_balances} did not equal {expected_balances}. Differences were "
+    assert new_balances == expected_balances, f"{start_balances} did not equal {expected_balances}. Differences were "
 
 
 def GetSubStreamAcc(stream, asset, acctype, bal):
