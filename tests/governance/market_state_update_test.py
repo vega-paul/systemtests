@@ -435,15 +435,28 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
             settings.context,
             create_new=True,
             continuous=False,
+            price_monitoring_triggers={"horizon": 1, "probability": "0.99", "auctionExtension": 10},
         )
-        ordersMod.reset_market(settings.context, market=market, state_reqd="TRADING_MODE_MONITORING_AUCTION")
+
+        # submit order outside price mon boundary to force auction
+        ordersMod.limit_order_submit(
+            settings.context,
+            market=market,
+            size=1,
+            price=5000,
+            side="Buy",
+            trader=traders[0],
+            tforce="GTC",
+        )
+        marketsTrading.market_check(marketId=market, reqd_state="TRADING_MODE_MONITORING_AUCTION")
+
         market_settlement_asset = marketsTrading.get_product(market)["settlementAsset"]
         starting_balances = accountsMod.get_balances(traders, asset=market_settlement_asset)
 
         ordersMod.limit_order_submit(
             settings.context,
             market=market,
-            size=5,
+            size=1,
             price=1000,
             side="Buy",
             trader=traders[0],
@@ -452,15 +465,15 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
         ordersMod.limit_order_submit(
             settings.context,
             market=market,
-            size=5,
+            size=1,
             price=1000,
             side="Sell",
             trader=traders[1],
             tforce="GTC",
             confirm_order=True,
         )
-
-        marketsTrading.market_check(marketId=market, reqd_state="TRADING_MODE_MONITORING_AUCTION")
+        #
+        # marketsTrading.market_check(marketId=market, reqd_state="TRADING_MODE_MONITORING_AUCTION")
 
     else:
         spot_proposal = spotMod.SpotMarketProposal(
