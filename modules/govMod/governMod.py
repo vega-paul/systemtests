@@ -1934,7 +1934,7 @@ class UpdateVolumeDiscountProgram(Proposal):
             )
             for benefit_tier in self.benefit_tiers
         ]
-        
+
         self.end_of_program_offset
 
         timegm = calendar.timegm(time.gmtime())
@@ -1943,7 +1943,7 @@ class UpdateVolumeDiscountProgram(Proposal):
             terms=gov.ProposalTerms(
                 update_volume_discount_program=gov.UpdateVolumeDiscountProgram(
                     changes=vega.VolumeDiscountProgram(
-                        end_of_program_timestamp= timegm + int(self.end_of_program_offset),
+                        end_of_program_timestamp=timegm + int(self.end_of_program_offset),
                         window_length=self.window_length,
                         benefit_tiers=benefit_tiers,
                     )
