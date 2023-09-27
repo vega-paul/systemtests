@@ -198,11 +198,12 @@ def test_boundary_epoch_hysteresis(proposer):
     """
     0044-LIME-086
     Boundary values are respected for the market parameters
-        market.liquidity.performanceHysteresisEpochs valid values: >=1, <=366
+        market.liquidity.performanceHysteresisEpochs valid values: >=0, <=366
     New market
     """
-    wallet_error = "proposal_submission.terms.change.new_market.changes.sla_params.performance_hysteresis_epochs (must be between 1 and 366)"
-    propose_invalid_market_wallet_rejection(proposer, wallet_error, sla_performance_hysteresis_epochs=0)
+    wallet_error = "proposal_submission.terms.change.new_market.changes.sla_params.performance_hysteresis_epochs (must be less then 366)"
+    with pytest.raises(ValueError, match="Value out of range: -1"):
+        propose_invalid_market_wallet_rejection(proposer, wallet_error, sla_performance_hysteresis_epochs=-1)
     propose_invalid_market_wallet_rejection(proposer, wallet_error, sla_performance_hysteresis_epochs=367)
 
     propose_valid_market(proposer, sla_performance_hysteresis_epochs=1)
@@ -215,13 +216,13 @@ def test_boundary_update_epoch_hysteresis(proposer):
     """
     0044-LIME-086
     Boundary values are respected for the market parameters
-        market.liquidity.performanceHysteresisEpochs valid values: >=1, <=366
+        market.liquidity.performanceHysteresisEpochs valid values: >=0, <=366
     Updated market parameter
     """
-    wallet_error = "proposal_submission.terms.change.update_market.changes.sla_params.performance_hysteresis_epochs (must be between 1 and 366)"
+    wallet_error = "proposal_submission.terms.change.update_market.changes.sla_params.performance_hysteresis_epochs (must be less then 366)"
     market_proposal = propose_valid_market(proposer)
-
-    update_market_proposal_rejection(proposer, market_proposal.id, wallet_error, sla_performance_hysteresis_epochs=0)
+    with pytest.raises(ValueError, match="Value out of range: -1"):
+        propose_invalid_market_wallet_rejection(proposer, wallet_error, sla_performance_hysteresis_epochs=-1)
     update_market_proposal_rejection(proposer, market_proposal.id, wallet_error, sla_performance_hysteresis_epochs=367)
 
     propose_valid_update_market(proposer, market_proposal.id, sla_performance_hysteresis_epochs=1)
