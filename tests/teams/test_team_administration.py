@@ -137,9 +137,7 @@ def referral_program(proposer):
     # update net params
     batch = utils.BatchProposals()
     batch.add_np("referralProgram.maxReferralTiers", "3", state="Enacted", proposal_exception_expected=False)
-    batch.add_np(
-        "referralProgram.maxReferralRewardFactor", "0.005", state="Enacted", proposal_exception_expected=False
-    )
+    batch.add_np("referralProgram.maxReferralRewardFactor", "0.005", state="Enacted", proposal_exception_expected=False)
     batch.add_np(
         "referralProgram.maxReferralDiscountFactor", "0.006", state="Enacted", proposal_exception_expected=False
     )
