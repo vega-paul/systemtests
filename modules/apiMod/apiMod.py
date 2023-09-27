@@ -259,12 +259,11 @@ def get_graphql_queries_from_file():
 
     graphql_file = f"{ROOT_DIR}/tests/API/queries.graphql"
     graphql_queries = ""
-    f = open(graphql_file, "r")
-    for x in f:
-        if "# Query:" not in x and "# File:" not in x and "@client" not in x and "#" not in x:
-            graphql_queries = graphql_queries + x
-    # print(graphql_queries)
-    f.close()
+    with open(graphql_file, "r") as f:
+        for x in f:
+            if "# Query:" not in x and "# File:" not in x and "@client" not in x and "#" not in x:
+                graphql_queries = graphql_queries + x
+        # print(graphql_queries)
     # TODO: To be deleted once the front end query is updated
     graphql_queries = graphql_queries.replace("oracleSpecForSettlementPrice", "oracleSpecForSettlementData")
     graphql_queries = graphql_queries.replace("settlementPriceProperty", "settlementDataProperty")
