@@ -465,10 +465,12 @@ def json_compare(json1, json2, exclude=None, mismatch=False, moved_keys=None):
             for subkey in moved_keys[key]:
                 if type(sub_json2) != list or type(sub_json2) != dict:
                     mismatch = True
+                    break
                 if subkey in sub_json2.keys():
                     sub_json2 = sub_json2[subkey]
                 else:
                     mismatch = True
+                    break
             mismatch = mismatch or sub_json2 != json1[key]
             logging.info("***MISMATCH*** Comparing json found a missing key %s in json2 (moved keys path used)" % (key))
         else:
