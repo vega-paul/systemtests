@@ -1912,22 +1912,18 @@ class UpdateVolumeDiscountProgram(Proposal):
     def __init__(
         self,
         context,
-        end_of_program_timestamp,
-        window_length,
-        benefit_tiers,
-        closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
-        enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        end_of_program_offset=PROPOSAL_BASE_TIME + 50 * 60 * 60,
+        window_length=1,
+        benefit_tiers=settings.volume_discount_program_benefit_tiers,
+        closeTimeOffSec=PROPOSAL_BASE_TIME + 48 * 60 * 60,
+        enactTimeOffSec=PROPOSAL_BASE_TIME + 49 * 60 * 60,
     ):
         super().__init__()
         self.context = context
         self.closeTimeOffset = closeTimeOffSec
         self.enactTimeOffset = enactTimeOffSec
-
-        # int
-        self.end_of_program_timestamp = end_of_program_timestamp
-        # int
+        self.end_of_program_offset = end_of_program_offset
         self.window_length = window_length
-        # [(minimum_running_notional_taker_volume:string, volume_discount_factor:string)]
         self.benefit_tiers = benefit_tiers
 
     def generate_submission(self):
@@ -1938,12 +1934,16 @@ class UpdateVolumeDiscountProgram(Proposal):
             )
             for benefit_tier in self.benefit_tiers
         ]
+        
+        self.end_of_program_offset
+
+        timegm = calendar.timegm(time.gmtime())
 
         sub = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 update_volume_discount_program=gov.UpdateVolumeDiscountProgram(
                     changes=vega.VolumeDiscountProgram(
-                        end_of_program_timestamp=self.end_of_program_timestamp,
+                        end_of_program_timestamp= timegm + int(self.end_of_program_offset),
                         window_length=self.window_length,
                         benefit_tiers=benefit_tiers,
                     )
