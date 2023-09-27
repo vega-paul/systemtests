@@ -156,5 +156,3 @@ def test_active_update_volume_discounts_not_affected_byt_net_params_changes(cont
         context["proposer"][0],
         state="Enacted",
     )
-
-    print(update_volume_discount_program.enacted)

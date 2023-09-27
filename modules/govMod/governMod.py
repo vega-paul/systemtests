@@ -1917,13 +1917,11 @@ class UpdateVolumeDiscountProgram(Proposal):
         benefit_tiers,
         closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
         enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
-        validTimeOffSec=PROPOSAL_BASE_TIME,
     ):
         super().__init__()
         self.context = context
         self.closeTimeOffset = closeTimeOffSec
         self.enactTimeOffset = enactTimeOffSec
-        self.valTimeOffset = validTimeOffSec
 
         # int
         self.end_of_program_timestamp = end_of_program_timestamp
@@ -1943,8 +1941,6 @@ class UpdateVolumeDiscountProgram(Proposal):
 
         sub = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
-                closing_timestamp=calendar.timegm(time.gmtime()) + self.closeTimeOffset,
-                enactment_timestamp=calendar.timegm(time.gmtime()) + self.enactTimeOffset,
                 update_volume_discount_program=gov.UpdateVolumeDiscountProgram(
                     changes=vega.VolumeDiscountProgram(
                         end_of_program_timestamp=self.end_of_program_timestamp,
@@ -3183,8 +3179,27 @@ def param_change(
     return proposal
 
 
-def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=PROPOSAL_BASE_TIME, **kwargs):
-    _market = Market(context, proposer=proposer, enactTimeOffset=enactTimeOffset)
+def just_propose_market(
+    context,
+    proposer,
+    state,
+    ref=None,
+    enactTimeOffset=PROPOSAL_BASE_TIME,
+    data_sources=None,
+    submit_only=True,
+    sla_submit=False,
+    sla_provider=None,
+    return_market_id=False,
+    **kwargs,
+):
+    _market = Market(
+        context,
+        proposer=proposer,
+        enactTimeOffset=enactTimeOffset,
+        data_sources=data_sources,
+        sla_submit=sla_submit,
+        sla_provider=sla_provider,
+    )
     _market.spam_expected = kwargs.get("proposal_exception_expected", False) == "Spam"
     _market.propose(
         proposer=proposer,
