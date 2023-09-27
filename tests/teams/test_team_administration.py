@@ -82,37 +82,63 @@ def setup_two_referral_set():
     return referral_set_list
 
 
-referral_program_benefit_tiers_three = [
-    {
-        "minimum_running_notional_taker_volume": "10000",
-        "minimum_epochs": "1",
-        "referral_reward_factor": "0.001",
-        "referral_discount_factor": "0.002",
-    },
-    {
-        "minimum_running_notional_taker_volume": "20000",
-        "minimum_epochs": "5",
-        "referral_reward_factor": "0.002",
-        "referral_discount_factor": "0.003",
-    },
-    {
-        "minimum_running_notional_taker_volume": "30000",
-        "minimum_epochs": "17",
-        "referral_reward_factor": "0.003",
-        "referral_discount_factor": "0.004",
-    },
-]
+@pytest.fixture(scope="module")
+def referral_program_benefit_tiers_two():
+    return [
+        {
+            "minimum_running_notional_taker_volume": "11000",
+            "minimum_epochs": "1",
+            "referral_reward_factor": "0.001",
+            "referral_discount_factor": "0.002",
+        },
+        {
+            "minimum_running_notional_taker_volume": "22000",
+            "minimum_epochs": "5",
+            "referral_reward_factor": "0.002",
+            "referral_discount_factor": "0.003",
+        },
+    ]
+
+
+@pytest.fixture(scope="module")
+def referral_program_staking_tiers_two():
+    return [
+        {
+            "minimum_staked_tokens": "100",
+            "referral_reward_multiplier": "1",
+        },
+        {
+            "minimum_staked_tokens": "1000",
+            "referral_reward_multiplier": "2",
+        },
+    ]
+
+
+@pytest.fixture(scope="module")
+def referral_program_benefit_tiers_two_assertion():
+    return [
+        {
+            "minimumRunningNotionalTakerVolume": "11000",
+            "minimumEpochs": "1",
+            "referralRewardFactor": "0.001",
+            "referralDiscountFactor": "0.002",
+        },
+        {
+            "minimumRunningNotionalTakerVolume": "22000",
+            "minimumEpochs": "5",
+            "referralRewardFactor": "0.002",
+            "referralDiscountFactor": "0.003",
+        },
+    ]
 
 
 @pytest.fixture()
 def referral_program(proposer):
     # update net params
-    batch = utils.BatchNPProposals()
-    batch.add_param("referralProgram.maxReferralTiers", "3", state="Enacted", proposal_exception_expected=False)
-    batch.add_param(
-        "referralProgram.maxReferralRewardFactor", "0.005", state="Enacted", proposal_exception_expected=False
-    )
-    batch.add_param(
+    batch = utils.BatchProposals()
+    batch.add_np("referralProgram.maxReferralTiers", "3", state="Enacted", proposal_exception_expected=False)
+    batch.add_np("referralProgram.maxReferralRewardFactor", "0.005", state="Enacted", proposal_exception_expected=False)
+    batch.add_np(
         "referralProgram.maxReferralDiscountFactor", "0.006", state="Enacted", proposal_exception_expected=False
     )
     batch.create_proposers(3)
@@ -121,7 +147,7 @@ def referral_program(proposer):
     # create a program with default values
     end_time_offset = 70
     referral_program_proposal = governMod.CreateReferralProgram(
-        benefit_tiers=referral_program_benefit_tiers_three, program_end_time_offset=end_time_offset
+        benefit_tiers=settings.referral_program_default_benefit_tiers, program_end_time_offset=end_time_offset
     )
 
     expected_end_time = time.time() + settings.PROPOSAL_BASE_TIME + end_time_offset
@@ -471,31 +497,102 @@ def check_referee_in_team(referral_set: teamsMod.ReferralSet):
 
 @pytest.mark.full
 @pytest.mark.teams
-def test_update_maxReferralTiers_with_active_program(proposer, referral_program):
+@pytest.mark.parametrize(
+    "net_param, param_value, error_details",
+    [
+        (
+            "referralProgram.maxReferralTiers",
+            2,
+            'the number of benefit tiers in the proposal is higher than the maximum allowed by the network parameter "referralProgram.maxReferralTiers": maximum is 2, but got 3',
+        ),
+        (
+            "referralProgram.maxReferralRewardFactor",
+            0.002,
+            'tier 3 defines a referral reward factor higher than the maximum allowed by the network parameter "referralProgram.maxReferralRewardFactor": maximum is 0.002, but got 0.003',
+        ),
+        (
+            "referralProgram.maxReferralDiscountFactor",
+            0.003,
+            'tier 3 defines a referral discount factor higher than the maximum allowed by the network parameter "referralProgram.maxReferralDiscountFactor": maximum is 0.003, but got 0.004',
+        ),
+    ],
+)
+def test_update_netparam_with_active_program(
+    proposer,
+    referral_program,
+    net_param,
+    param_value,
+    error_details,
+    referral_program_benefit_tiers_two,
+    referral_program_benefit_tiers_two_assertion,
+    referral_program_staking_tiers_two,
+):
     """
-    0083-RFPR-041
     Updating any of the following network parameters whilst there is an active referral program will not modify or cancel the active program in any way.
     The updated parameters will however be used to validate future referral program proposals.
-        - referralProgram.maxReferralTiers
+        - referralProgram.maxReferralTiers (0083-RFPR-041)
+        - referralProgram.maxReferralRewardFactor (0083-RFPR-042)
+        - referralProgram.maxReferralDiscountFactor (0083-RFPR-043)
     """
+    # update  net param
+    governMod.param_change(settings.context, net_param, param_value)
 
-    # update referral program params below new setting and see that it fails
-    governMod.param_change(settings.context, "referralProgram.maxReferralTiers", 2)
+    # check existing program is still active
+    referral_program_details = teamsMod.get_current_referral_program(referral_program.id)
+    assert len(referral_program_details) == 1, f"no referral programs {referral_program_details}"
+    assert (
+        referral_program_details["currentReferralProgram"]["benefitTiers"]
+        == settings.referral_program_default_benefit_tiers_assertion
+    )
 
-    # wait for referral program to end
-    timeout = time.time() + referral_program.program_end_time_offset
-    while time.time() < timeout:
-        referral_program_details = teamsMod.get_current_referral_program()
-        program_end = int(referral_program_details["currentReferralProgram"]["endOfProgramTimestamp"])
-        if time.time() > program_end:
-            break
-        time.sleep(0.5)
-
-    benefits_tier_proposal_reject = governMod.CreateReferralProgram(benefit_tiers=referral_program_benefit_tiers_three)
+    # propose new program proposal with value above net param boundary is rejected
+    benefits_tier_proposal_reject = governMod.CreateReferralProgram(
+        benefit_tiers=settings.referral_program_default_benefit_tiers
+    )
     benefits_tier_proposal_reject.propose(proposer, proposal_exception_expected=True)
 
-    error_details = 'the number of tiers in the proposal is higher than the maximum allowed by the network parameter "referralProgram.maxReferralTiers": maximum is 2, but got 3'
     assert (
         error_details == benefits_tier_proposal_reject.error_details
-    ), f"actual wallet response is {benefits_tier_proposal_reject.wallet_response}"
+    ), f"actual proposal response is {benefits_tier_proposal_reject.error_details}"
     assert benefits_tier_proposal_reject.rejection_reason == "PROPOSAL_ERROR_INVALID_REFERRAL_PROGRAM"
+
+    if net_param == "referralProgram.maxReferralTiers":
+        logging.info("Check staking tier")
+        staking_error_details = 'the number of staking tiers in the proposal is higher than the maximum allowed by the network parameter "referralProgram.maxReferralTiers": maximum is 2, but got 3'
+        # propose new program proposal with value above net param boundary is rejected
+        # expect default staking tier to be 3 tier
+        staking_tier_proposal_reject = governMod.CreateReferralProgram(benefit_tiers=referral_program_benefit_tiers_two)
+        staking_tier_proposal_reject.propose(proposer, proposal_exception_expected=True)
+
+        assert (
+            staking_error_details == staking_tier_proposal_reject.error_details
+        ), f"actual proposal response is {staking_tier_proposal_reject.error_details}"
+        assert staking_tier_proposal_reject.rejection_reason == "PROPOSAL_ERROR_INVALID_REFERRAL_PROGRAM"
+
+    # check existing program is still active
+    referral_program_details = teamsMod.get_current_referral_program()
+    assert len(referral_program_details) == 1, f"no referral programs {referral_program_details}"
+    assert (
+        referral_program_details["currentReferralProgram"]["benefitTiers"]
+        == settings.referral_program_default_benefit_tiers_assertion
+    )
+
+    # check new program proposal with values in range of net param is enacted
+    benefits_tier_proposal_success = governMod.CreateReferralProgram(
+        benefit_tiers=referral_program_benefit_tiers_two, staking_tiers=referral_program_staking_tiers_two
+    )
+    benefits_tier_proposal_success.propose(proposer)
+    enactment_time = benefits_tier_proposal_success.enactment_time
+    # nano seconds to seconds
+    wait_time = time.time() - (enactment_time / 1000000000) + 1
+
+    # wait for proposal enact time
+    if wait_time > 0:
+        time.sleep(wait_time)
+
+    new_referral_program_details = teamsMod.get_current_referral_program(benefits_tier_proposal_success.id)
+    assert len(new_referral_program_details) == 1, f"no referral programs {new_referral_program_details}"
+    assert (
+        new_referral_program_details["currentReferralProgram"]["benefitTiers"]
+        == referral_program_benefit_tiers_two_assertion
+    )
