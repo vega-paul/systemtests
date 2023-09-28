@@ -1440,7 +1440,9 @@ def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, send_
     if kwargs.get("pool", None) is not None:
         _pool_instance = kwargs.get("pool")
     else:
-        _pool_instance = return_pool(workers=len(profile_dict))
+        # Limit the number of workers
+        workers = min(len(profile_dict), multiprocessing.cpu_count() * 2)
+        _pool_instance = return_pool(workers=workers)
     if a_sync:
         _pool_call = _pool_instance.starmap_async
     else:
