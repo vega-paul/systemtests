@@ -520,313 +520,315 @@ def scan_events(
             f"{event_type} scan - timeout is {int(tmout - time.time())}s - filters=nodeID {node_id} epoch={epoch_seq} marketId={marketId} trader={trader} pubkey={pubkey} ref={ref} prop={prop} state={state} tx_hash={tx_hash} OnlyFirstOrder={OnlyFirstOrder} version={version} search_list={search_list} rows_reqd={rows_reqd}"
         )
         if type(event_type) is str:
-            try:
-                logfilepath = eventscanner_path + event_type + ".txt"
-                logfile = open(logfilepath, "r")
-            except FileNotFoundError:
-                logging.info(
-                    f"{event_type} scan - didn't find log file for {event_type}. Scanner may not have created file yet. Waiting patiently until {tmout}..."
-                )
-                while not pathlib.Path(logfilepath).exists() and time.time() < tmout:
-                    time.sleep(0.2)
-                if pathlib.Path(logfilepath).exists():
-                    logfile = open(logfilepath, "r")
-                else:
-                    return events_selected
-            rows_collected = 0
-            while time.time() < tmout:
-                lets_return = False
-                logfile.seek(0)
-                for row in logfile:
-                    if not is_json(row):
-                        continue
-                    if tx_hash and not row_check(row, tx_hash):
-                        continue
-                    add_row = False
-                    # if row not already added to list
-                    if row not in events_selected:
+            logfilepath = eventscanner_path + event_type + ".txt"
+            waiting_for_file = False
+            while not pathlib.Path(logfilepath).exists():
+                if time.time() > tmout:
+                    return (
+                        events_selected  # TODO: this is broken - the result is depending on order of events in "evts"
+                    )
+                if not waiting_for_file:
+                    waiting_for_file = True
+                    logging.info(
+                        f"{event_type} scan - didn't find log file for {event_type}. Scanner may not have created file yet. Waiting patiently until {tmout}..."
+                    )
+                time.sleep(0.2)
+
+            with open(logfilepath, "r") as logfile:
+                rows_collected = 0
+                while time.time() < tmout:
+                    lets_return = False
+                    logfile.seek(0)
+                    for row in logfile:
+                        if not is_json(row):
+                            continue
+                        if tx_hash and not row_check(row, tx_hash):
+                            continue
                         add_row = False
+                        # if row not already added to list
+                        if row not in events_selected:
+                            add_row = False
 
-                        if "ORDER_EXPIRY" in event_type:
-                            if row_check(row, marketId):
-                                try:
-                                    found_ord = [ord for ord in row["expiredOrders"]["orderIds"] if ord == order_id]
-                                    if len(found_ord) == 1:
-                                        add_row = True
-                                except:
-                                    continue
+                            if "ORDER_EXPIRY" in event_type:
+                                if row_check(row, marketId):
+                                    try:
+                                        found_ord = [ord for ord in row["expiredOrders"]["orderIds"] if ord == order_id]
+                                        if len(found_ord) == 1:
+                                            add_row = True
+                                    except:
+                                        continue
 
-                        if "EPOCH" in event_type:
-                            block_id_json_row = int(json.loads(row)["id"].split("-", 1)[0])
-                            if not extra or (block_id_json_row > int(extra)):
-                                add_row = True
+                            if "EPOCH" in event_type:
+                                block_id_json_row = int(json.loads(row)["id"].split("-", 1)[0])
+                                if not extra or (block_id_json_row > int(extra)):
+                                    add_row = True
 
-                        # votes - collect single matching proposal vote event
-                        if "VOTE" in event_type:
-                            if row_check(row, prop):
-                                if len(search_list) > 0:
-                                    if search_list[0] != "and":
-                                        if not any([search_string in row for search_string in search_list]):
-                                            continue
+                            # votes - collect single matching proposal vote event
+                            if "VOTE" in event_type:
+                                if row_check(row, prop):
+                                    if len(search_list) > 0:
+                                        if search_list[0] != "and":
+                                            if not any([search_string in row for search_string in search_list]):
+                                                continue
 
-                                    else:
-                                        # skip 'and' in pos 0
-                                        if not all(
-                                            [
-                                                search_list[search_index] in row
-                                                for search_index in range(1, len(search_list))
-                                            ]
+                                        else:
+                                            # skip 'and' in pos 0
+                                            if not all(
+                                                [
+                                                    search_list[search_index] in row
+                                                    for search_index in range(1, len(search_list))
+                                                ]
+                                            ):
+                                                continue
+                                    add_row = True
+
+                            if "PROPOSAL" in event_type:
+                                # proposals with known ID, ref and known State reqd - single record event
+                                if row_check(row, state) and row_check(row, ref) and row_check(row, tx_hash):
+                                    add_row = True
+                                    # lets_return = True
+
+                            # return specific order events if ref supplied
+                            if "ORDER" in event_type:
+                                version_string = f'"version":"{version}'
+                                if (
+                                    row_check(row, state)
+                                    and row_check(row, ref)
+                                    and row_check(row, trader)
+                                    and row_check(row, marketId)
+                                ):
+                                    if not version or row_check(row, version_string):
+                                        if len(search_list) > 0 and not any(
+                                            [search_string in row for search_string in search_list]
                                         ):
                                             continue
-                                add_row = True
+                                        add_row = True
+                                        if OnlyFirstOrder:  # only interested in one order to lets return
+                                            lets_return = True
+                                        # If we've otherwise now found the right number of events
+                                        elif rows_reqd and len(events_selected) >= rows_reqd:
+                                            lets_return = True
 
-                        if "PROPOSAL" in event_type:
-                            # proposals with known ID, ref and known State reqd - single record event
-                            if row_check(row, state) and row_check(row, ref) and row_check(row, tx_hash):
-                                add_row = True
-                                # lets_return = True
+                            if "TRADE" in event_type:
+                                if row_check(row, marketId):
+                                    if len(search_list) > 0 and not all(
+                                        [search_string in row for search_string in search_list]
+                                    ):
+                                        continue
+                                    else:
+                                        add_row = True
 
-                        # return specific order events if ref supplied
-                        if "ORDER" in event_type:
-                            version_string = f'"version":"{version}'
-                            if (
-                                row_check(row, state)
-                                and row_check(row, ref)
-                                and row_check(row, trader)
-                                and row_check(row, marketId)
-                            ):
-                                if not version or row_check(row, version_string):
+                            if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
+                                if row_check(row, pubkey) and row_check(row, state):
                                     if len(search_list) > 0 and not any(
                                         [search_string in row for search_string in search_list]
                                     ):
                                         continue
                                     add_row = True
-                                    if OnlyFirstOrder:  # only interested in one order to lets return
-                                        lets_return = True
-                                    # If we've otherwise now found the right number of events
-                                    elif rows_reqd and len(events_selected) >= rows_reqd:
+
+                            if "STAKE" in event_type:
+                                if row_check(row, extra) and row_check(row, state):
+                                    add_row = True
+                                    lets_return = True
+                                else:
+                                    if row_check(row, pubkey):
+                                        add_row = True
+
+                            if event_type == "BUS_EVENT_TYPE_MARKET_DATA":
+                                if row_check(row, marketId):
+                                    if len(search_list) > 0:
+                                        if not any([search_string in row for search_string in search_list]):
+                                            continue
+                                        else:
+                                            add_row = True
+                                    else:
+                                        add_row = True
+
+                            if event_type == "BUS_EVENT_TYPE_RISK_FACTOR":
+                                if row_check(row, marketId):
+                                    add_row = True
+
+                            if event_type == "BUS_EVENT_TYPE_LIQUIDITY_PROVISION":
+                                if row_check(row, marketId):
+                                    add_row = True
+                                    if OnlyFirstOrder:
                                         lets_return = True
 
-                        if "TRADE" in event_type:
-                            if row_check(row, marketId):
+                            if event_type == "BUS_EVENT_TYPE_VALIDATOR_SCORE":
+                                if row_check(row, epoch_seq) and row_check(row, node_id):
+                                    add_row = True
+                                    lets_return = True
+
+                            if event_type == "BUS_EVENT_TYPE_LEDGER_MOVEMENTS":
                                 if len(search_list) > 0 and not all(
                                     [search_string in row for search_string in search_list]
                                 ):
                                     continue
-                                else:
+                                add_row = True
+
+                            if event_type == "BUS_EVENT_TYPE_VALIDATOR_RANKING":
+                                parsed_row = json.loads(row)["rankingEvent"]
+                                if row_check(row, node_id) and parsed_row["epochSeq"] == epoch_seq:
                                     add_row = True
 
-                        if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
-                            if row_check(row, pubkey) and row_check(row, state):
-                                if len(search_list) > 0 and not any(
+                            if event_type == "BUS_EVENT_TYPE_VALIDATOR_UPDATE":
+                                if len(search_list) > 0 and not all(
                                     [search_string in row for search_string in search_list]
                                 ):
                                     continue
                                 add_row = True
 
-                        if "STAKE" in event_type:
-                            if row_check(row, extra) and row_check(row, state):
+                            if event_type == "BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT":
+                                if len(search_list) > 0 and not all(
+                                    [search_string in row for search_string in search_list]
+                                ):
+                                    continue
                                 add_row = True
-                                lets_return = True
-                            else:
-                                if row_check(row, pubkey):
+
+                            if event_type == "BUS_EVENT_TYPE_SETTLE_DISTRESSED":
+                                if row_check(row, marketId) and row_check(row, pubkey):
                                     add_row = True
-
-                        if event_type == "BUS_EVENT_TYPE_MARKET_DATA":
-                            if row_check(row, marketId):
-                                if len(search_list) > 0:
-                                    if not any([search_string in row for search_string in search_list]):
-                                        continue
-                                    else:
-                                        add_row = True
-                                else:
-                                    add_row = True
-
-                        if event_type == "BUS_EVENT_TYPE_RISK_FACTOR":
-                            if row_check(row, marketId):
-                                add_row = True
-
-                        if event_type == "BUS_EVENT_TYPE_LIQUIDITY_PROVISION":
-                            if row_check(row, marketId):
-                                add_row = True
-                                if OnlyFirstOrder:
                                     lets_return = True
 
-                        if event_type == "BUS_EVENT_TYPE_VALIDATOR_SCORE":
-                            if row_check(row, epoch_seq) and row_check(row, node_id):
-                                add_row = True
-                                lets_return = True
-
-                        if event_type == "BUS_EVENT_TYPE_LEDGER_MOVEMENTS":
-                            if len(search_list) > 0 and not all(
-                                [search_string in row for search_string in search_list]
-                            ):
-                                continue
-                            add_row = True
-
-                        if event_type == "BUS_EVENT_TYPE_VALIDATOR_RANKING":
-                            parsed_row = json.loads(row)["rankingEvent"]
-                            if row_check(row, node_id) and parsed_row["epochSeq"] == epoch_seq:
-                                add_row = True
-
-                        if event_type == "BUS_EVENT_TYPE_VALIDATOR_UPDATE":
-                            if len(search_list) > 0 and not all(
-                                [search_string in row for search_string in search_list]
-                            ):
-                                continue
-                            add_row = True
-
-                        if event_type == "BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT":
-                            if len(search_list) > 0 and not all(
-                                [search_string in row for search_string in search_list]
-                            ):
-                                continue
-                            add_row = True
-
-                        if event_type == "BUS_EVENT_TYPE_SETTLE_DISTRESSED":
-                            if row_check(row, marketId) and row_check(row, pubkey):
-                                add_row = True
-                                lets_return = True
-
-                        if event_type == "BUS_EVENT_TYPE_TRANSACTION_RESULT":
-                            if all([row_check(row, item) for item in search_list]):
-                                add_row = True
-                                lets_return = True
-
-                        if "TRANSFER" in event_type:
-                            if len(search_list) > 0 and not all(
-                                [search_string in row for search_string in search_list]
-                            ):
-                                continue
-                            add_row = True
-
-                        if event_type == "BUS_EVENT_TYPE_ACCOUNT":
-                            if row_check(row, marketId) and row_check(row, tx_hash):
-                                if len(search_list) > 0:
-                                    if all([search_string in row for search_string in search_list]):
-                                        add_row = True
-                                    else:
-                                        continue
-                                else:
+                            if event_type == "BUS_EVENT_TYPE_TRANSACTION_RESULT":
+                                if all([row_check(row, item) for item in search_list]):
                                     add_row = True
+                                    lets_return = True
 
-                        if event_type in ["BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT", "BUS_EVENT_TYPE_KEY_ROTATION"]:
-                            if row_check(row, epoch_seq):
-                                if len(search_list) > 0:
-                                    if all([str(search_string) in row for search_string in search_list]):
-                                        add_row = True
-                                    else:
-                                        continue
-                                else:
-                                    add_row = True
-
-                        if event_type in [
-                            "BUS_EVENT_TYPE_ETHEREUM_KEY_ROTATION",
-                            "BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED",
-                            "BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_ADDED",
-                        ]:
-                            if row_check(row, tx_hash):
-                                if len(search_list) > 0:
-                                    if all([str(search_string) in row for search_string in search_list]):
-                                        add_row = True
-                                    else:
-                                        continue
-                                else:
-                                    add_row = True
-
-                        if event_type == "BUS_EVENT_TYPE_AUCTION":
-                            if row_check(row, marketId) and row_check(row, search_list[0]):
+                            if "TRANSFER" in event_type:
+                                if len(search_list) > 0 and not all(
+                                    [search_string in row for search_string in search_list]
+                                ):
+                                    continue
                                 add_row = True
-                                # lets_return = True
-                        if event_type == "BUS_EVENT_TYPE_MARKET_UPDATED":
-                            if row_check(row, marketId):
-                                if len(search_list) > 0:
-                                    if not any([search_string in row for search_string in search_list]):
-                                        continue
+
+                            if event_type == "BUS_EVENT_TYPE_ACCOUNT":
+                                if row_check(row, marketId) and row_check(row, tx_hash):
+                                    if len(search_list) > 0:
+                                        if all([search_string in row for search_string in search_list]):
+                                            add_row = True
+                                        else:
+                                            continue
                                     else:
                                         add_row = True
-                                else:
-                                    add_row = True
 
-                        if event_type == "BUS_EVENT_TYPE_ORACLE_DATA":
-                            if row_check(row, pubkey):
-                                if len(search_list) > 0:
-                                    if not any([search_string in row for search_string in search_list]):
-                                        continue
+                            if event_type in ["BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT", "BUS_EVENT_TYPE_KEY_ROTATION"]:
+                                if row_check(row, epoch_seq):
+                                    if len(search_list) > 0:
+                                        if all([str(search_string) in row for search_string in search_list]):
+                                            add_row = True
+                                        else:
+                                            continue
                                     else:
                                         add_row = True
-                                else:
-                                    add_row = True
-                        if event_type == "BUS_EVENT_TYPE_ORACLE_SPEC":
-                            if row_check(row, pubkey):
-                                if len(search_list) > 0:
-                                    if not any([search_string in row for search_string in search_list]):
-                                        continue
+
+                            if event_type in [
+                                "BUS_EVENT_TYPE_ETHEREUM_KEY_ROTATION",
+                                "BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED",
+                                "BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_ADDED",
+                            ]:
+                                if row_check(row, tx_hash):
+                                    if len(search_list) > 0:
+                                        if all([str(search_string) in row for search_string in search_list]):
+                                            add_row = True
+                                        else:
+                                            continue
                                     else:
                                         add_row = True
-                                else:
+
+                            if event_type == "BUS_EVENT_TYPE_AUCTION":
+                                if row_check(row, marketId) and row_check(row, search_list[0]):
                                     add_row = True
-                        if event_type == "BUS_EVENT_TYPE_DELEGATION_BALANCE":
-                            if row_check(row, tx_hash):
-                                add_row = True
-                                lets_return = True
-                        if event_type == "BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL":
-                            # If we supplied search list and don't match it, skip this row.
-                            if len(search_list) != 0 and not all(
-                                [search_string in row for search_string in search_list]
-                            ):
-                                continue
-                            # Or if we don't mach the tx_hash
-                            if not row_check(row, tx_hash):
-                                continue
-                            add_row = True
-                            lets_return = True
+                                    # lets_return = True
+                            if event_type == "BUS_EVENT_TYPE_MARKET_UPDATED":
+                                if row_check(row, marketId):
+                                    if len(search_list) > 0:
+                                        if not any([search_string in row for search_string in search_list]):
+                                            continue
+                                        else:
+                                            add_row = True
+                                    else:
+                                        add_row = True
 
-                        if event_type == "BUS_EVENT_TYPE_TIME_UPDATE":
-                            # If we supplied search list and don't match it, skip this row.
-                            if len(search_list) != 0 and not all(
-                                [search_string in row for search_string in search_list]
-                            ):
-                                continue
-                            add_row = True
-                        if event_type == "BUS_EVENT_TYPE_BEGIN_BLOCK":
-                            if len(search_list) != 0 and not all(
-                                [search_string in row for search_string in search_list]
-                            ):
-                                continue
-                            add_row = True
-                        if event_type == "BUS_EVENT_TYPE_REFEREE_JOINED_REFERRAL_SET":
-                            if row_check(row, tx_hash):
-                                add_row = True
-                                lets_return = True
-                        if event_type == "BUS_EVENT_TYPE_REFERRAL_SET_CREATED":
-                            if row_check(row, tx_hash):
-                                add_row = True
-                                lets_return = True
-                        if event_type == "BUS_EVENT_TYPE_TEAM_CREATED":
-                            if row_check(row, tx_hash):
-                                add_row = True
-                                lets_return = True
-                        if event_type == "BUS_EVENT_TYPE_TEAM_UPDATED":
-                            if row_check(row, tx_hash):
+                            if event_type == "BUS_EVENT_TYPE_ORACLE_DATA":
+                                if row_check(row, pubkey):
+                                    if len(search_list) > 0:
+                                        if not any([search_string in row for search_string in search_list]):
+                                            continue
+                                        else:
+                                            add_row = True
+                                    else:
+                                        add_row = True
+                            if event_type == "BUS_EVENT_TYPE_ORACLE_SPEC":
+                                if row_check(row, pubkey):
+                                    if len(search_list) > 0:
+                                        if not any([search_string in row for search_string in search_list]):
+                                            continue
+                                        else:
+                                            add_row = True
+                                    else:
+                                        add_row = True
+                            if event_type == "BUS_EVENT_TYPE_DELEGATION_BALANCE":
+                                if row_check(row, tx_hash):
+                                    add_row = True
+                                    lets_return = True
+                            if event_type == "BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL":
+                                # If we supplied search list and don't match it, skip this row.
+                                if len(search_list) != 0 and not all(
+                                    [search_string in row for search_string in search_list]
+                                ):
+                                    continue
+                                # Or if we don't mach the tx_hash
+                                if not row_check(row, tx_hash):
+                                    continue
                                 add_row = True
                                 lets_return = True
 
-                    if add_row:
-                        events_selected.append(row)
-                        rows_collected += 1
-                        if rows_reqd is not None and rows_collected == rows_reqd:
-                            logging.info(f"{event_type} scan - reached maximum required event rows {rows_reqd}")
-                            lets_return = True
-                        if lets_return:
-                            logging.debug(f"Found event - short circuit event scanner")
-                            tmout = 0
-                            # Initial just breaks out of the for loop in the log file
-                            break
-                if lets_return:
-                    # Second break jumps out of the while loop.
-                    break
-                time.sleep(0.1)
+                            if event_type == "BUS_EVENT_TYPE_TIME_UPDATE":
+                                # If we supplied search list and don't match it, skip this row.
+                                if len(search_list) != 0 and not all(
+                                    [search_string in row for search_string in search_list]
+                                ):
+                                    continue
+                                add_row = True
+                            if event_type == "BUS_EVENT_TYPE_BEGIN_BLOCK":
+                                if len(search_list) != 0 and not all(
+                                    [search_string in row for search_string in search_list]
+                                ):
+                                    continue
+                                add_row = True
+                            if event_type == "BUS_EVENT_TYPE_REFEREE_JOINED_REFERRAL_SET":
+                                if row_check(row, tx_hash):
+                                    add_row = True
+                                    lets_return = True
+                            if event_type == "BUS_EVENT_TYPE_REFERRAL_SET_CREATED":
+                                if row_check(row, tx_hash):
+                                    add_row = True
+                                    lets_return = True
+                            if event_type == "BUS_EVENT_TYPE_TEAM_CREATED":
+                                if row_check(row, tx_hash):
+                                    add_row = True
+                                    lets_return = True
+                            if event_type == "BUS_EVENT_TYPE_TEAM_UPDATED":
+                                if row_check(row, tx_hash):
+                                    add_row = True
+                                    lets_return = True
+
+                        if add_row:
+                            events_selected.append(row)
+                            rows_collected += 1
+                            if rows_reqd is not None and rows_collected == rows_reqd:
+                                logging.info(f"{event_type} scan - reached maximum required event rows {rows_reqd}")
+                                lets_return = True
+                            if lets_return:
+                                logging.debug(f"Found event - short circuit event scanner")
+                                tmout = 0
+                                # Initial just breaks out of the for loop in the log file
+                                break
+                    if lets_return:
+                        # Second break jumps out of the while loop.
+                        break
+                    time.sleep(0.1)
 
             elapsed_scan = time.time() - start_scan
             logging.info(f"{event_type} scan - completed - found {len(events_selected)} event(s) in {elapsed_scan}secs")
