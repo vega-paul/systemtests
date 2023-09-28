@@ -2454,8 +2454,8 @@ def test_liquidity_providers_accounts_during_protocol_upgrade(context, traders, 
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
     # get account balances before PUP
-    pre_pup_lp1_fees_paid_acct_balances = accountsMod.get_balances(
-        [lp1_trader], "Aggregate_LPFees", asset=asset, market=market
+    pre_pup_lp1_fees_paid_acct_balances = accountsMod.wait_for_balances_greater(
+        [lp1_trader], [0], type="Aggregate_LPFees", asset=asset, market=market
     )
     assert pre_pup_lp1_fees_paid_acct_balances[0] > 0
 
