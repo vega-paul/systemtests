@@ -348,3 +348,4 @@
 - [2831](https://github.com/vegaprotocol/system-tests/pull/2831) - add tests for `0083-RFPR-001 0083-RFPR-002 0083-RFPR-003 0083-RFPR-004 0083-RFPR-005 0083-RFPR-006`
 - [239](https://github.com/vegaprotocol/OctoberACs/issues/239) - add test `0083-RFPR-042`
 - [240](https://github.com/vegaprotocol/OctoberACs/issues/240) - add test `0083-RFPR-043`
+- [2848](https://github.com/vegaprotocol/system-tests/issues/2848) - add logging and fix `deposit_internal_asset`
