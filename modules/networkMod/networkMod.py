@@ -565,10 +565,8 @@ def get_contract_ABI(contract):
     #"""
     root_dir = os.path.dirname(os.path.abspath(__file__))
     abs_file_path = os.path.join(root_dir, contract)
-    f = open(
-        abs_file_path,
-    )
-    data = json.load(f)
+    with open(abs_file_path) as f:
+        data = json.load(f)
     return data
 
 
