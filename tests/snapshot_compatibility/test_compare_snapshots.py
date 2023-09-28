@@ -717,14 +717,32 @@ def check_matching_book(original: dict, new: dict):
         original_matching_book = original[market_id]
         new_matching_book = new[market_id]
 
-        if not "sell" in original_matching_book:
-            assert not "sell" in new_matching_book
+        if "sell" not in original_matching_book:
+            assert "sell" not in new_matching_book
             original_matching_book["sell"] = []
             new_matching_book["sell"] = []
-        if not "buy" in original_matching_book:
-            assert not "buy" in new_matching_book
+        else:
+            filtered_original = []
+            for order in original_matching_book["sell"]:
+                if order["liquidityProvisionId"] == "":
+                    filtered_original.append(order)
+            original_matching_book["sell"] = filtered_original
+            if len(filtered_original) == 0:
+                assert "sell" not in new_matching_book
+                new_matching_book["sell"] = []
+        if "buy" not in original_matching_book:
+            assert "buy" not in new_matching_book
             original_matching_book["buy"] = []
             new_matching_book["buy"] = []
+        else:
+            filtered_original = []
+            for order in original_matching_book["buy"]:
+                if order["liquidityProvisionId"] == "":
+                    filtered_original.append(order)
+            original_matching_book["buy"] = filtered_original
+            if len(filtered_original) == 0:
+                assert "buy" not in new_matching_book
+                new_matching_book["buy"] = []
 
         original_matching_book["sell"] = sorted(original_matching_book["sell"], key=lambda set: set["id"])
         new_matching_book["sell"] = sorted(new_matching_book["sell"], key=lambda set: set["id"])
