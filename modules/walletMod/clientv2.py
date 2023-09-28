@@ -434,9 +434,8 @@ class WalletClientV2(object):
 
         # create recovery file
         recovery_file = os.path.join(self.wallet_home, walletname + "-recovery-file")
-        o = open(recovery_file, "w")
-        o.write(recoveryPhrase)
-        o.close()
+        with open(recovery_file, "w") as o:
+            o.write(recoveryPhrase)
 
         # make a dummy repsonse so it looks like V1 for now
         r = Response()

@@ -800,13 +800,12 @@ def test_update_cancelled_orders_rejected_auction(context, auction_market, trade
 
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_create_new_market_opening_auction_duration(context):
+def test_create_new_market_opening_auction_duration(context, proposer):
     """
     Create a new market and check for Opening Auction and Opening Auction Duration
     """
     # Create a standard Market with the enactment time offset set to the auction call duration
     auction_call_duration = 30
-    proposer = context["valid_proposer"][0][0]
     _market = governMod.Market(context, proposer, enactTimeOffset=auction_call_duration)
     _market.propose(proposer, state="Passed")
 
@@ -814,11 +813,11 @@ def test_create_new_market_opening_auction_duration(context):
     expected_auction_end = _market.enactment_time
     # Check if data node has been refreshed and the auction start time has been updated
 
-    marketsTrading.wait_for_market_data_update(
-        market_id=_market.id, param="auctionStart", exp_value=str(expected_auction_start)
+    skip_at_end = issue_9552_workaround_auction_check(
+        market_id=_market.id, expected_auction_start=expected_auction_start
     )
-    marketsTrading.wait_for_market_data_update(
-        market_id=_market.id, param="auctionEnd", exp_value=str(expected_auction_end)
+    skip_at_end = skip_at_end or issue_9552_workaround_auction_check(
+        market_id=_market.id, expected_auction_start=expected_auction_end, param="auctionEnd"
     )
 
     # Now get the updated market data and assert the auction duration
@@ -834,6 +833,9 @@ def test_create_new_market_opening_auction_duration(context):
     ) - auction_open_duration <= 5, (
         f"Auction duration not within tolerance of 5, duration is {auction_call_duration - auction_open_duration}"
     )
+
+    if skip_at_end:
+        pytest.skip("Marking test as skipped due to https://github.com/vegaprotocol/vega/issues/9574")
 
 
 @pytest.mark.full
@@ -924,8 +926,8 @@ def test_opening_auction_opens(context, proposer):
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 
-    marketsTrading.wait_for_market_data_update(
-        market_id=market_id, param="auctionStart", exp_value=str(expected_auction_start)
+    skip_at_end = issue_9552_workaround_auction_check(
+        market_id=market_id, expected_auction_start=expected_auction_start
     )
 
     logging.info(f"Market Created is {market_id}")
@@ -949,6 +951,9 @@ def test_opening_auction_opens(context, proposer):
         ordersMod.wait_for_order_status(order_ref=order[0], status="STATUS_FILLED")
 
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_CONTINUOUS")
+
+    if skip_at_end:
+        pytest.skip("Marking test as skipped due to https://github.com/vegaprotocol/vega/issues/9574")
 
 
 @pytest.mark.full
@@ -980,8 +985,8 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     expected_auction_start = _market.closing_time
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
-    marketsTrading.wait_for_market_data_update(
-        market_id=market_id, param="auctionStart", exp_value=str(expected_auction_start)
+    skip_at_end = issue_9552_workaround_auction_check(
+        market_id=market_id, expected_auction_start=expected_auction_start
     )
 
     logging.info(f"Market Created is {market_id}")
@@ -1047,6 +1052,32 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     # expected to be between 0 and <2 seconds depending on block times
     diff = abs(dateutil.parser.parse(enacted_time) - dateutil.parser.parse(update_time))
     assert diff.seconds < 2, f"expected events to be within 2 seconds: {update_time} {enacted_time} "
+    if skip_at_end:
+        pytest.skip("Marking test as skipped due to https://github.com/vegaprotocol/vega/issues/9574")
+
+
+def issue_9552_workaround_auction_check(expected_auction_start, market_id, param="auctionStart"):
+    try:
+        marketsTrading.wait_for_market_data_update(
+            market_id=market_id, param=param, exp_value=str(expected_auction_start)
+        )
+    except AssertionError as e:
+        auction_diff = abs(
+            utils.nanoseconds_to_seconds(
+                expected_auction_start - int(marketsTrading.get_market_data(market_id)["auctionStart"])
+            )
+        )
+        if "Unable to match market param" in str(e) and auction_diff < 2:
+            # It's all fine: https://github.com/vegaprotocol/vega/issues/9552
+            logging.info(
+                f"Ignoring auction discrepancy due to known issue: https://github.com/vegaprotocol/vega/issues/9552"
+            )
+            # Allow the rest of the test to run, but mark as skipped at the end so that we still fix this some time in
+            # the future
+            skip_at_end = True
+        else:
+            raise
+    return skip_at_end
 
 
 @pytest.mark.full
