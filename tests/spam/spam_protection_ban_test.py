@@ -1,12 +1,9 @@
 # spam https://github.com/vegaprotocol/specs-internal/blob/master/protocol/0062-SPAM-spam_protection.md
-import json
 import time
 from datetime import datetime
-from itertools import count
 
 import pytest
 
-import uuid
 import settings
 from modules.govMod import governMod
 from modules.networkMod import networkMod
@@ -14,11 +11,9 @@ from modules.orderMod import ordersMod
 from modules.walletMod import walletsMod as Wallet
 from modules.marketTrad import marketsTrading
 from modules.utils import utils, tendermint
-from modules.vegacapsule import network
 
 from settings import *
 import logging
-from decorators import timefunc
 import base64
 from modules.apiMod.apiMod import get_api
 
@@ -26,8 +21,6 @@ import vega.api.v1.core_pb2 as core_proto
 import vega.commands.v1.commands_pb2 as commands_protos
 import vega.commands.v1.transaction_pb2 as transaction_proto
 import vega.commands.v1.signature_pb2 as signature_proto
-
-from tests.spam.spam_test import setup_spam_proposer
 
 api = get_api()
 
@@ -573,53 +566,6 @@ def poll_until_ban_expires(context, ban_duration, epoch_length, ban_timestamp, p
         confirm_order=True,
         ord_ref="order_after_ban",
     )
-
-
-def scenario_achieved(pool_wallet_response):
-    # To work out which scenario happened, we should bear in mind:
-    # If a proposal returns a tx_hash and that hash can be found in tendermint, it was in a block.
-    # If a proposal returns a tx_hash and that hash cannot be found in tendermint, it was spam_rejected (wrong reason)
-    # Therefore, if we do not receive a tx_hash or it cannot be found in tendermint, we know it was spam rejected
-    # (wrong reason) and can infer success/failure from that. Otherwise, we can query the exact block a transction
-    # made it into, and judge which scenario we achieved.
-    # Given they may be split across multiple blocks, we need to retry over a couple seconds, since the second block
-    # may not have been created yet.
-    now = time.time()
-    while time.time() < now + 2:
-        blocks = []
-        for w in pool_wallet_response:
-            if "txHash" in w:
-                tx_hash = w["txHash"]
-                if tendermint.transaction_in_block(tx_hash):
-                    blocks.append(int(tendermint.return_tm_details(tx_hash)["height"]))
-        if len(blocks) == 0:
-            logging.info(f"Transactions not yet in block. Waiting.")
-            time.sleep(0.2)
-            continue
-        if len(set(blocks)) > 2:
-            logging.info(f"Proposals spread over too many blocks. Did not achieve case: {blocks}")
-            # Can return immediately. We definitely failed.
-            return False
-        if len(blocks) == 2:
-            logging.info(f"Only two proposals made it into the block. Did not achieve case: {blocks}")
-            return False
-        block_1 = min(blocks)
-        block_2 = max(blocks)
-        if block_1 == block_2 and len(blocks) == 4:
-            logging.info(f"Four proposals in one block. Succeeded.")
-            return True
-        if blocks.count(block_1) == 3:
-            logging.info(f"Only 3 proposals in first block. Did not achieve case: {blocks}")
-            return False
-        if blocks.count(block_2) == 3:
-            logging.info(f"Case achieved, 3 proposals in second block: {blocks}")
-            return True
-        # Any other cases, try again for a moment, it may become clearer.
-        logging.info(
-            f"Not sure what happened yet, got these blocks {blocks} for the transactions. Sleep and try again."
-        )
-        time.sleep(0.2)
-    return False
 
 
 def submit_transaction_to_node(trader_index=0):

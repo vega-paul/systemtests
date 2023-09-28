@@ -1,19 +1,20 @@
 import inspect
-import json
 import time
 import pytest
-from typing import Union
 
 import settings
 from modules.govMod import governMod
 from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
+from modules.transMod.transactionMod import check_transactions_same_block, ban_party, check_party_is_banned_for_epoch, \
+    check_party_is_banned_for_duration, Transaction
 from modules.walletMod import walletsMod as Wallet
 from modules.utils import utils, tendermint
 from modules.vegacapsule import network
-from modules.marketTrad import marketsTrading
 from settings import *
+from timeit import default_timer as timer
+
 import logging
 from decorators import timefunc
 import random
@@ -158,6 +159,7 @@ def test_reject_max_delegation(delegator_more_than_spam):
             [utils.find_failed_transaction_by_hash(result["transactionHash"].lower()) for result in result_threads]
         )
     ), f"Failed to confirm all delegations"
+
     block_heights = [tendermint.return_tm_details(result["txHash"])["height"] for result in result_threads]
     logging.info(f"Block data for threads {block_heights}")
 
@@ -756,7 +758,6 @@ def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_ti
     # normal case where proposals are simply rejected (without a txHash) because they are over the regular per-epoch
     # limit, for the rest of the current epoch.
     # Valid: Block 1: All 4 proposals. Result Banned.
-    # Valid: Block 1: 1 proposal, Block 2: 3 proposals. Result: Banned.
     # Invalid: Block 1: 3 proposals, Block 2: 1 proposal. Result: Not banned (33% props invalid in block 1).
     # Invalid: Block 1: 2 proposals, Block 2: 2 proposals. Result: Not banned (spam rejections on proposals 3&4).
     # Invalid: Any case with proposals spread over 3 or 4 blocks. Result: Not banned (spam rejections on proposals 3&4).
@@ -767,7 +768,7 @@ def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_ti
         pool = utils.return_pool(workers=4)
         pool_wallet_response = utils.submit_to_pool(context, governMod.just_propose_market, market_profile, pool=pool)
         assert len(pool_wallet_response) == 4, f"Not all proposal responses were returned {pool_wallet_response}"
-        if scenario_achieved(pool_wallet_response):
+        if check_transactions_same_block(pool_wallet_response, no_of_trx=4):
             ban_timestamp = time.time()
             success = True
             break
@@ -815,51 +816,6 @@ def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_ti
     ), f"Ban not according to ban duration plus/minus tolerance. Check proposal responses during banned time {responses=}"
 
 
-def scenario_achieved(pool_wallet_response):
-    # To work out which scenario happened, we should bear in mind:
-    # If a proposal returns a tx_hash and that hash can be found in tendermint, it was in a block.
-    # If a proposal returns a tx_hash and that hash cannot be found in tendermint, it was spam_rejected (wrong reason)
-    # Therefore, if we do not receive a tx_hash or it cannot be found in tendermint, we know it was spam rejected
-    # (wrong reason) and can infer success/failure from that. Otherwise, we can query the exact block a transction
-    # made it into, and judge which scenario we achieved.
-    # Given they may be split across multiple blocks, we need to retry over a couple seconds, since the second block
-    # may not have been created yet.
-    now = time.time()
-    while time.time() < now + 2:
-        blocks = []
-        for w in pool_wallet_response:
-            if "txHash" in w:
-                tx_hash = w["txHash"]
-                if tendermint.transaction_in_block(tx_hash):
-                    blocks.append(int(tendermint.return_tm_details(tx_hash)["height"]))
-        if len(blocks) == 0:
-            logging.info(f"Transactions not yet in block. Waiting.")
-            time.sleep(0.2)
-            continue
-        if len(set(blocks)) > 2:
-            logging.info(f"Proposals spread over too many blocks. Did not achieve case: {blocks}")
-            # Can return immediately. We definitely failed.
-            return False
-        if len(blocks) == 2:
-            logging.info(f"Only two proposals made it into the block. Did not achieve case: {blocks}")
-            return False
-        block_1 = min(blocks)
-        block_2 = max(blocks)
-        if block_1 == block_2 and len(blocks) == 4:
-            logging.info(f"Four proposals in one block. Succeeded.")
-            return True
-        if blocks.count(block_1) == 3:
-            logging.info(f"Only 3 proposals in first block. Did not achieve case: {blocks}")
-            return False
-        if blocks.count(block_2) == 3:
-            logging.info(f"Case achieved, 3 proposals in second block: {blocks}")
-            return True
-        # Any other cases, try again for a moment, it may become clearer.
-        logging.info(
-            f"Not sure what happened yet, got these blocks {blocks} for the transactions. Sleep and try again."
-        )
-        time.sleep(0.2)
-    return False
 
 
 @pytest.mark.spam_pre
@@ -956,33 +912,45 @@ def test_spam_party_pre_block_banned_not_rejected_after_ban_lifted(context):
     (0062-SPAM-017)
     """
 
-    if not governMod.network_param_equals("spam.protection.max.votes", "3"):
-        governMod.param_change(context, "spam.protection.max.votes", "3")
+    if not governMod.network_param_equals("spam.protection.max.votes", "1"):
+        governMod.param_change(context, "spam.protection.max.votes", "1")
 
-    if not utils.reset_epoch(context, "45s"):
-        utils.pause_until_new_epoch()  # propose and submit votes all in one epoch
 
-    max_votes = 3
+    votes_will_ban = 2
     proposer = context["spam_np_proposer"][0]
 
     # market proposal should be open over 2 epochs
     _market = governMod.propose_market_open_state(context, proposer, closeTimeOffset=80, enactTimeOffset=85)
-
     voter = governMod.Voter(context["spam_np_proposer"][0], context["spam_np_proposer"][1])
 
-    # first ban a voter
-    governMod.submit_and_confirm_votes(max_votes, _market.id, voter.wallet_name, "Yes")
-    governMod.check_voter_banned(context, _market.id, voter, ban_duration_seconds=30)
+    utils.reset_epoch(context, "10s")
+    # first ban a voter for len of epoch
+    banned_epoch = int(networkMod.get_api_statistics().statistics.epoch_seq)
+    ban_party(voter.wallet_name, _market.id, "VOTE", votes_will_ban)
 
-    utils.pause_until_new_epoch()
+    current_epoch = int(networkMod.get_api_statistics().statistics.epoch_seq)
+    assert current_epoch == banned_epoch, "Ban procedure took too long we are now in next epoch"
+    check_party_is_banned_for_epoch(voter.wallet_name, _market.id, banned_epoch)
 
-    # first check that voter is no longer banned in this epoch
-    governMod.submit_and_confirm_votes(max_votes, _market.id, voter.wallet_name, "Yes")
-    # then get voter banned again and check that the ban last at least for the specifed duration
-    governMod.check_voter_banned(context, _market.id, voter, ban_duration_seconds=30)
+    # first check that voter is no longer banned in this new epoch
+
+    core_response = Transaction(_market.id, voter.wallet_name).build_submit_to_core()
+    assert len(core_response.data) == 0, "Party's ban was not lifted"
+
+    # ban again - this time for 30s
+
+    utils.reset_epoch(context, "90s") # to be sure we ban within the epoch / in case of retries
+    banned_epoch = int(networkMod.get_api_statistics().statistics.epoch_seq)
+    start_time = ban_party(voter.wallet_name, _market.id, "VOTE", votes_will_ban)
+    current_epoch = int(networkMod.get_api_statistics().statistics.epoch_seq)
+    assert current_epoch == banned_epoch, "Ban procedure and check took too long we are now in next epoch"
+    # party should still be banned for 30s
+
+    check_party_is_banned_for_duration(voter.wallet_name, _market.id, start_time, duration=30, tolerance=5)
 
 
-from timeit import default_timer as timer
+
+
 
 
 @pytest.mark.spam_pre

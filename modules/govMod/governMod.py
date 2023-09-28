@@ -3361,7 +3361,7 @@ def check_voter_banned(context: dict, proposal_id: str, voter: Voter, ban_durati
 voted_max_times_err_msg = "party has already voted the maximum number of times per proposal per epoch"
 
 
-def just_submit_vote_without_wallet(context: dict, proposal_id: str, voter: Voter):
+def just_submit_vote_without_wallet(proposal_id: str, voter: Voter):
     # Retrieve and store key data that's required for the proof of work calculation
     block_height, block_hash, chain_id = networkMod.get_key_node_details()
 
@@ -3421,6 +3421,8 @@ def submit_and_confirm_votes(num_of_votes, proposal_id, voter, vote_yn):
         )
         for v in votes
     ]
+    pool.close()
+    pool.join()
 
     # wait for the next block so there is a chance of finding the transaction results
     utils.wait_next_block(start_block=start_block)

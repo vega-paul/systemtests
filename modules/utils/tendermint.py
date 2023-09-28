@@ -53,15 +53,24 @@ def transaction_in_block(txHash, return_block_height=False, max_wait=3):
     return trx_in_block
 
 
-def return_tm_details(txHash):
-    url = settings.get_base_url()["tendermint_node"] + f"/tx?hash=0x{txHash}&prove=true"
-    logging.info(f"Making request to: {url}")
-    tm_trx = requests.get(url).json()
-    logging.info(f"Response: {tm_trx}")
-    try:
-        return tm_trx["result"]
-    except KeyError:
-        raise AssertionError(f"Tendermint API {url} does not return result object")
+def return_tm_details(txHash, timeout=3):
+    """
+    getting a hash back doesn't mean being included in a block
+    it means at the time it was submitted it passed checktx
+    if it doesn't go immediately to the next block, it will get checktx-ed again, and may fail that one
+    """
+    now = time.time()
+    while now + timeout >= time.time():
+        url = settings.get_base_url()["tendermint_node"] + f"/tx?hash=0x{txHash}&prove=true"
+        logging.info(f"Making request to: {url}")
+        tm_trx = requests.get(url).json()
+        logging.info(f"Response: {tm_trx}")
+        try:
+            return tm_trx["result"]
+        except KeyError:
+            time.sleep(0.5)
+            continue
+    raise AssertionError(f"Tendermint API {url} does not return result object")
 
 
 def block_details(block, tmout=10):

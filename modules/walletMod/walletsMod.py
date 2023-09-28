@@ -799,7 +799,7 @@ def proof_of_work(
                     break
     nonce = int.from_bytes(nonce, byteorder="big")
     logging.info(
-        f"Finished calculating PoW nonce - {nonce_list} for transaction identifier {txID} with difficulty {difficulty}"
+        f"Finished calculating PoW nonce - {nonce} for transaction identifier {txID} with difficulty {difficulty}"
     )
     return nonce, hash_data
 
