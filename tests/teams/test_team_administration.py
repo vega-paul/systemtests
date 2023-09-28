@@ -7,6 +7,9 @@ import json
 import copy
 
 import pytest
+from modules.apiMod import apiMod
+from modules.orderMod import ordersMod
+from modules.transferMod import transferMod
 import settings
 
 from modules.marketTrad import marketsTrading
@@ -146,13 +149,7 @@ def referral_program(proposer):
     batch.submit()
 
     # create a program with default values
-    end_time_offset = 70
-    referral_program_proposal = governMod.CreateReferralProgram(
-        benefit_tiers=settings.referral_program_default_benefit_tiers, program_end_time_offset=end_time_offset
-    )
-
-    expected_end_time = time.time() + settings.PROPOSAL_BASE_TIME + end_time_offset
-    logging.info(f"Expected end time for program is - {expected_end_time}")
+    referral_program_proposal = governMod.CreateReferralProgram()
     referral_program_proposal.propose(proposer)
 
     referral_program_details = teamsMod.get_current_referral_program()
@@ -160,7 +157,7 @@ def referral_program(proposer):
     program_end = int(referral_program_details["currentReferralProgram"]["endOfProgramTimestamp"])
     logging.info(f"program details - {referral_program_details}")
 
-    assert program_end > time.time(), f"expected program to end at {program_end}, actual {time.time()}"
+    assert program_end > time.time(), f"program ended too soon {program_end=}, actual {time.time()}"
 
     return referral_program_proposal
 
@@ -859,3 +856,106 @@ def test_validate_team_details(setup_referral_set: teamsMod.ReferralSet, name, u
 
     with pytest.raises(TypeError, match=error_details):
         setup_referral_set.create_referral_code()
+
+
+@pytest.mark.full
+@pytest.mark.teams
+def test_referral_set_referrer_below_min_stake(market, traders, setup_referral_set: teamsMod.ReferralSet, proposer):
+    """
+    If a referrer removes sufficient stake to not meet the required tokens, the referral set should not be eligible for the following referral benefits:
+        - the referrer should not be rewarded for any referee taker fees (0083-RFPR-018).
+        - all referees should not receive any discount on their taker fees (0083-RFPR-019).
+    """
+    benefit_tier = [
+        {
+            "minimum_running_notional_taker_volume": "10",
+            "minimum_epochs": "1",
+            "referral_reward_factor": "0.001",
+            "referral_discount_factor": "0.002",
+        },
+    ]
+    staking_tier = [
+        {
+            "minimum_staked_tokens": "1",
+            "referral_reward_multiplier": "2",
+        },
+    ]
+    referral_program_proposal = governMod.CreateReferralProgram(
+        benefit_tiers=benefit_tier, staking_tiers=staking_tier, program_window_length=1
+    )
+    referral_program_proposal.propose(proposer)
+
+    # create referral set with one referee
+    setup_referral_set.create_referral_code()
+    setup_referral_set.referee = traders[0]
+    setup_referral_set.apply_referral_code()
+
+    # enter trades to check for discount/rewards
+    # cross orders referee is the taker
+    ord_ref1, ord_id1 = ordersMod.limit_order_submit(
+        settings.context,
+        market=market,
+        size=50,
+        price=1000,
+        side="Buy",
+        trader=traders[1],
+        tforce="GTC",
+    )
+    ord_ref2, ord_id2 = ordersMod.limit_order_submit(
+        settings.context,
+        market=market,
+        size=50,
+        price=1000,
+        side="Sell",
+        trader=setup_referral_set.referee,
+        tforce="GTC",
+    )
+    for ord_ref in [ord_ref1, ord_ref2]:
+        ordersMod.wait_for_order_status(order_ref=ord_ref, status="STATUS_FILLED")
+
+    # check trades api
+
+    # trades = marketsTrading.get_trade_for_orders([(ord_ref1, ord_id1)])
+    curr_epoch = networkMod.getEpochData().epoch.seq
+    utils.pause_until_new_epoch()
+    total_fee_stats = teamsMod.get_current_referral_fee_stats_by_asset_market(market=market, epoch_seq=curr_epoch)
+    total_fee_stats2 = teamsMod.get_current_referral_fee_stats_by_asset_market(market=market, epoch_seq=curr_epoch + 1)
+
+    logging.info(f"stats are before reducing stake: {total_fee_stats}")
+
+    # remove referrer stake so that its below min
+    partyId = settings.context["pubkeys"][setup_referral_set.referer]
+    networkMod.remove_stake_from_bridge(settings.context, partyId)
+
+    # enter trades to check for discount/rewards
+    # cross orders referee is the taker
+    ord_ref1, ord_id1 = ordersMod.limit_order_submit(
+        settings.context,
+        market=market,
+        size=50,
+        price=1000,
+        side="Buy",
+        trader=traders[1],
+        tforce="GTC",
+    )
+    ord_ref2, ord_id2 = ordersMod.limit_order_submit(
+        settings.context,
+        market=market,
+        size=50,
+        price=1000,
+        side="Sell",
+        trader=setup_referral_set.referee,
+        tforce="GTC",
+    )
+    for ord_ref in [ord_ref1, ord_ref2]:
+        ordersMod.wait_for_order_status(order_ref=ord_ref, status="STATUS_FILLED")
+
+    # check trades api
+
+    utils.pause_until_new_epoch()
+    curr_epoch = networkMod.getEpochData().epoch.seq
+    total_fee_stats = teamsMod.get_current_referral_fee_stats_by_asset_market(
+        market=market, epoch_seq=curr_epoch, error_on_no_response=False
+    )
+
+    logging.info(f"stats are after reducing stake: {total_fee_stats}")
