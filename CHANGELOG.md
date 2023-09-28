@@ -349,3 +349,4 @@
 - [239](https://github.com/vegaprotocol/OctoberACs/issues/239) - add test `0083-RFPR-042`
 - [240](https://github.com/vegaprotocol/OctoberACs/issues/240) - add test `0083-RFPR-043`
 - [2848](https://github.com/vegaprotocol/system-tests/issues/2848) - add logging and fix `deposit_internal_asset`
+- [2853](https://github.com/vegaprotocol/system-tests/issues/2853) - fix test `test_open_data_source`
