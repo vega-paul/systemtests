@@ -298,7 +298,7 @@ def check_active_delegates(delegates, broken_party_totals):
     active_delegates = delegates["active"]
     logging.info("Checking delegates.")
     # Request only the data for this epoch.
-    live_delegates = networkMod.get_api_delegations(epoch_seq=epoch_num, fetch_all_pages=True)["delegations"]
+    live_delegates = networkMod.get_api_delegations(epoch_seq=epoch_num)["delegations"]
 
     # Log how many we found. Assert that was correct later, since the logging about what we did find might be helpful.
     logging.info(f"Delegates found on networkMod: {len(live_delegates)}")
