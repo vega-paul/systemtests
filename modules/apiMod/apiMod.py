@@ -407,6 +407,8 @@ def get_graphlql_input_parameters(context=None):
         "collateralAvailable": "12340000000000000000",
         "stopOrderId": context["stop_order_id"],
         "code": context["referral_code"],
+        "includeNewMarketProductField": True,
+        "includeNewMarketProductFields": True,
     }
 
     input_params = get_graphql_input_param_values(param_dict=input_params)
