@@ -22,7 +22,6 @@ def ban_party(wallet_name, id, trx_type, max_trxs):
         assert len(
             vote_results) == max_trxs, f"Not all proposal responses were returned from core {core_responses}"
         hash_responses = [{"txHash": v.tx_hash} for v in vote_results]
-        utils.pause_for_n_blocks(4) # we have to wait as checktx needs to produce block and TM can see it
         if check_transactions_same_block(hash_responses, no_of_trx=max_trxs):
             success = True
             banned_time = time.time()
