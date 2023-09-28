@@ -1925,8 +1925,6 @@ class UpdateVolumeDiscountProgram(Proposal):
             for benefit_tier in self.benefit_tiers
         ]
 
-        self.end_of_program_offset
-
         timegm = calendar.timegm(time.gmtime())
 
         sub = cmd.ProposalSubmission(
