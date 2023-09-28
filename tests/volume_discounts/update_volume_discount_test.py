@@ -31,10 +31,10 @@ def test_update_volume_discount_proposal_validation(proposer):
     # failed because end_of_program_timestamp < to enactment_time
     update_volume_discount_program = governMod.UpdateVolumeDiscountProgram(
         context=settings.context,
-        # current time + 2 hours
-        enactTimeOffSec=PROPOSAL_BASE_TIME + 49 * 60 * 60,
-        # current time + 1 hour
-        end_of_program_offset=PROPOSAL_BASE_TIME + 48 * 60 * 60,
+        # current time + 2 seconds
+        enactTimeOffSec=PROPOSAL_BASE_TIME + 2,
+        # current time + 1 second
+        end_of_program_offset=PROPOSAL_BASE_TIME + 1,
     )
     reason = update_volume_discount_program.propose(proposer, wallet_exception_expected=True)
     assert "end_of_program_timestamp (must be greater than proposal_submission.terms.enactment_timestamp)" in reason
@@ -97,7 +97,7 @@ def test_update_volume_discount_proposal_validation(proposer):
 @pytest.mark.full
 @pytest.mark.teams
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9460")
-def test_active_update_volume_discounts_not_affected_byt_net_params_changes():
+def test_active_update_volume_discounts_not_affected_byt_net_params_changes(proposer):
     """
     Updating any of the following network parameters whilst there is an active volume discount
     program will not modify or cancel the active program in any way. The updated parameters will
@@ -106,34 +106,10 @@ def test_active_update_volume_discounts_not_affected_byt_net_params_changes():
         - volumeDiscountProgram.maxVolumeDiscountFactor (0084-VDPR-016).
     """
 
-    governMod.param_change(
-        settings.context,
-        "governance.proposal.VolumeDiscountProgram.minClose",
-        "10s",
-    )
-    governMod.param_change(
-        settings.context,
-        "governance.proposal.VolumeDiscountProgram.minEnact",
-        "10s",
-    )
-
-    min_proposal_token = governMod.token_threshold(type="UpdateVolumeDiscountProgram")
-
-    stake_holder_profiles = [
-        ("proposer", 3, min_proposal_token),
-    ]
-    networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)
-    settings.context["proposer"] = [x[0] for x in settings.context["proposer"]]
-
-    proposer = settings.context["proposer"][0]
-
     update_volume_discount_program = governMod.UpdateVolumeDiscountProgram(
         context=settings.context,
         window_length=1,
         benefit_tiers=[("1000", "0.1"), ("2000", "0.2")],
-        closeTimeOffSec=PROPOSAL_BASE_TIME + 20,
-        enactTimeOffSec=PROPOSAL_BASE_TIME + 20,
-        end_of_program_offset=PROPOSAL_BASE_TIME + 24 * 60 * 60,
     )
 
     update_volume_discount_program.propose(

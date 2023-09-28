@@ -1902,11 +1902,11 @@ class UpdateVolumeDiscountProgram(Proposal):
     def __init__(
         self,
         context,
-        end_of_program_offset=PROPOSAL_BASE_TIME + 50 * 60 * 60,
+        end_of_program_offset=PROPOSAL_BASE_TIME + 2,
         window_length=1,
         benefit_tiers=settings.volume_discount_program_benefit_tiers,
-        closeTimeOffSec=PROPOSAL_BASE_TIME + 48 * 60 * 60,
-        enactTimeOffSec=PROPOSAL_BASE_TIME + 49 * 60 * 60,
+        closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
     ):
         super().__init__()
         self.context = context
