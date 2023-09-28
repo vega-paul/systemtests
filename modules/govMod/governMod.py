@@ -1905,7 +1905,7 @@ class UpdateVolumeDiscountProgram(Proposal):
         end_of_program_offset=PROPOSAL_BASE_TIME + 2,
         window_length=1,
         benefit_tiers=settings.volume_discount_program_benefit_tiers,
-        closeTimeOffSec=PROPOSAL_BASE_TIME + 1,
+        closeTimeOffSec=PROPOSAL_BASE_TIME,
         enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
     ):
         super().__init__()
