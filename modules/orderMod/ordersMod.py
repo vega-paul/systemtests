@@ -2415,18 +2415,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
         ord_ref="sell-provider-0_1@140",
     )
 
-    buy_provider_ref_3, buy_provider_id_3 = limit_order_submit(
-        context,
-        market=market.id,
-        size=1,
-        price=140,
-        side="Buy",
-        trader=buy_provider[0],
-        tforce="GTC",
-        ord_ref="buy-provider-0_1@140-second",
-    )
-
-    marketsTrading.wait_for_trade(market.id, ord1=buy_provider_id_3, ord2=sell_provider_id_2)
+    marketsTrading.wait_for_trade(market.id, ord1=buy_provider_1_id, ord2=sell_provider_id_2)
 
     g = accountsMod.get_balances(traders, type="General", asset=context[asset_name])
     m = accountsMod.get_balances(traders, type="Margin", asset=context[asset_name])
@@ -2435,7 +2424,6 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
 
     found_network_trades = marketsTrading.get_network_trades(market.id)
     assert len(found_network_trades) > 1, f"Cant find 'network' party trades for {market.id} so assume closeout failed"
-    traders = [sell_provider[0], buy_provider[0], designated_loser[0]]
 
     insurance_pool_bal = accountsMod.wait_for_market_acc_balance(
         marketId=market.id,
