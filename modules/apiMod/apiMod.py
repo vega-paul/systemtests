@@ -259,12 +259,11 @@ def get_graphql_queries_from_file():
 
     graphql_file = f"{ROOT_DIR}/tests/API/queries.graphql"
     graphql_queries = ""
-    f = open(graphql_file, "r")
-    for x in f:
-        if "# Query:" not in x and "# File:" not in x and "@client" not in x and "#" not in x:
-            graphql_queries = graphql_queries + x
-    # print(graphql_queries)
-    f.close()
+    with open(graphql_file, "r") as f:
+        for x in f:
+            if "# Query:" not in x and "# File:" not in x and "@client" not in x and "#" not in x:
+                graphql_queries = graphql_queries + x
+        # print(graphql_queries)
     # TODO: To be deleted once the front end query is updated
     graphql_queries = graphql_queries.replace("oracleSpecForSettlementPrice", "oracleSpecForSettlementData")
     graphql_queries = graphql_queries.replace("settlementPriceProperty", "settlementDataProperty")
@@ -408,6 +407,8 @@ def get_graphlql_input_parameters(context=None):
         "collateralAvailable": "12340000000000000000",
         "stopOrderId": context["stop_order_id"],
         "code": context["referral_code"],
+        "includeNewMarketProductField": True,
+        "includeNewMarketProductFields": True,
     }
 
     input_params = get_graphql_input_param_values(param_dict=input_params)

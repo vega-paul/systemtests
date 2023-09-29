@@ -306,5 +306,5 @@ def assert_current_referral_program_details(update_referral_program=None):
         update_referral_program.program_window_length
     )
     assert curr_referral_program["currentReferralProgram"]["endOfProgramTimestamp"] == str(
-        update_referral_program.program_end_timestamp
+        utils.seconds_to_nanoseconds(update_referral_program.program_end_timestamp)
     )

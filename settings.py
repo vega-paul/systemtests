@@ -1400,19 +1400,41 @@ referral_program_default_benefit_tiers = [
         "minimum_running_notional_taker_volume": "10000",
         "minimum_epochs": "1",
         "referral_reward_factor": "0.001",
-        "referral_discount_factor": "0.001",
+        "referral_discount_factor": "0.002",
     },
     {
         "minimum_running_notional_taker_volume": "20000",
-        "minimum_epochs": "7",
-        "referral_reward_factor": "0.005",
-        "referral_discount_factor": "0.005",
+        "minimum_epochs": "5",
+        "referral_reward_factor": "0.002",
+        "referral_discount_factor": "0.003",
     },
     {
         "minimum_running_notional_taker_volume": "30000",
-        "minimum_epochs": "31",
-        "referral_reward_factor": "0.01",
-        "referral_discount_factor": "0.01",
+        "minimum_epochs": "17",
+        "referral_reward_factor": "0.003",
+        "referral_discount_factor": "0.004",
+    },
+]
+
+
+referral_program_default_benefit_tiers_assertion = [
+    {
+        "minimumRunningNotionalTakerVolume": "10000",
+        "minimumEpochs": "1",
+        "referralRewardFactor": "0.001",
+        "referralDiscountFactor": "0.002",
+    },
+    {
+        "minimumRunningNotionalTakerVolume": "20000",
+        "minimumEpochs": "5",
+        "referralRewardFactor": "0.002",
+        "referralDiscountFactor": "0.003",
+    },
+    {
+        "minimumRunningNotionalTakerVolume": "30000",
+        "minimumEpochs": "17",
+        "referralRewardFactor": "0.003",
+        "referralDiscountFactor": "0.004",
     },
 ]
 

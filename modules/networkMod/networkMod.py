@@ -565,10 +565,8 @@ def get_contract_ABI(contract):
     #"""
     root_dir = os.path.dirname(os.path.abspath(__file__))
     abs_file_path = os.path.join(root_dir, contract)
-    f = open(
-        abs_file_path,
-    )
-    data = json.load(f)
+    with open(abs_file_path) as f:
+        data = json.load(f)
     return data
 
 
@@ -2740,15 +2738,15 @@ def update_datanode_data_retention_config_value(datanode=None, retention_period=
 def update_datanode_rate_limiting_config_value(datanode=None):
     datanode_config = datanode.read_datanode_config()
     datanode_config["API"]["RateLimit"]["BanFor"] = "45s"
-    datanode_config["API"]["RateLimit"]["Burst"] = 45
+    datanode_config["API"]["RateLimit"]["Burst"] = 20
     datanode_config["API"]["RateLimit"]["Enabled"] = True
     datanode_config["API"]["RateLimit"]["Rate"] = 15.0
     datanode_config["API"]["RateLimit"]["TTL"] = "1h0m0s"
 
     datanode_config["Gateway"]["RateLimit"]["BanFor"] = "60s"
-    datanode_config["Gateway"]["RateLimit"]["Burst"] = 50
+    datanode_config["Gateway"]["RateLimit"]["Burst"] = 21
     datanode_config["Gateway"]["RateLimit"]["Enabled"] = True
-    datanode_config["Gateway"]["RateLimit"]["Rate"] = 25.0
+    datanode_config["Gateway"]["RateLimit"]["Rate"] = 16.0
     datanode_config["Gateway"]["RateLimit"]["TTL"] = "1h0m0s"
 
     # Save the config change
