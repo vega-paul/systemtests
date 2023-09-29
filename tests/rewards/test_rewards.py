@@ -979,6 +979,55 @@ def test_no_cap_delegation_amount(
         reset_network_param("validators.epoch.length", validators_epoch_length, context)
 
 
+@pytest.mark.network_infra
+@pytest.mark.big_network
+@pytest.mark.testrewards
+def test_rewards_ranking_score(context, require_five_nodes):
+    """
+    0056-REWA-091
+    If a party is a consensus or standby validator their validator ranking reward metric
+    should be set to their ranking score
+    """
+    # Change networkMod param
+    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake", valChange="0")
+
+    # Delegate to nodes the same amounts
+    tokens_above_min_validator_stake = 3
+
+    # ensure clean slate, no total delegations and nothing on the staking bridge
+    networkMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, tokens=tokens_above_min_validator_stake)
+
+    # get node details
+    node_details = networkMod.get_node_details()
+
+    # Wait for an epoch for the delegations to be processed
+    utils.pause_until_new_epoch()
+
+    # All nodes have equal delegations, now fund the reward pool one-off
+    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
+    rewardMod.fund_global_reward_account(context=context, token_amount=12)
+
+    # Wait for a fresh epoch for the rewards to be paid out
+    epoch_seq = networkMod.getEpochData().epoch.seq
+    utils.pause_until_new_epoch()
+
+    # Iterate through the node details and ensure reward payouts are made
+    for n in node_details:
+        # TODO: Get the reward amount and the node's ranking score for validator, non-validator and standby node
+        # validator and standy node will get reward
+        # standby node will not
+        rewardMod.check_reward_payouts_from_events(
+            event_type="Rewards",
+            party_id=n["pubKey"],
+            epoch_seq=epoch_seq,
+            reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
+            asset_id=vega_asset_id,
+        )
+
+
 def get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel):
     valScore = {}
     totalValScore = 0
