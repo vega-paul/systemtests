@@ -1621,6 +1621,11 @@ def test_datanode_ethereum_oracles(context, proposer):
     marketsTrading.wait_for_market_settled(_market.id)
     marketsTrading.wait_for_oracle_spec_deactivation(_market.id, including_settlement=True)
 
+    # Make sure that the datanode is updated
+    with datanode:
+        marketsTrading.wait_for_market_settled(_market.id)
+        marketsTrading.wait_for_oracle_spec_deactivation(_market.id, including_settlement=True)
+
     # Retrieve and assert the termination data source in the restored datanode is updated
     oracleMod.assert_datanode_data_source_status(
         ds_graphql_query=data_source_query,
