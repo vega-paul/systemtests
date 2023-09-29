@@ -147,7 +147,13 @@ def deposit_internal_asset(
             if accBal != expected_final_bal:
                 # if pre/post balance dont match check the ledger entries to
                 # to confirm the pre/post balance
-                logging.info(f"Checking ledger entries for pre/post balance of General account")
+                logging.info(
+                    f"{accBal=} did not match {expected_final_bal=} - Checking ledger entries for pre/post balance of General account"
+                )
+                if accBal == 0:
+                    logging.info(f"General account balance is still 0, lets try one more time to get new balance")
+                    accBal = accountsMod.wait_for_balances_greater([trader_id], [0], "General", asset_id)
+
                 check_general_account_balance_from_ledger(context, trader_id, accBal, scaled_amount)
             logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:

@@ -884,17 +884,15 @@ def datanode_decentralised_history_list_active_peers(node_home):
     return active_peers_for_node
 
 
-def datanode_initialise(node_home, datanode_type="lite"):
+def datanode_initialise(node_home, datanode_type="standard"):
     """
     Initialise a new datanode
     """
     node_statistics = networkMod.get_api_statistics()
     chain_id = node_statistics.statistics.chain_id
 
-    if datanode_type == "standard":
-        command = [VEGA_BIN, "datanode", "init", chain_id, "-f", "--home", node_home]
-    else:
-        command = [VEGA_BIN, "datanode", "init", chain_id, f"--{datanode_type}", "-f", "--home", node_home]
+    command = [VEGA_BIN, "datanode", "init", chain_id, "--mode", f"{datanode_type}", "-f", "--home", node_home]
+
     logging.info(" ".join(command))
     output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
 
