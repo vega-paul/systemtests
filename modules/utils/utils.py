@@ -1763,7 +1763,9 @@ def get_hypertable_name_from_hypertable_id(datanode_index=None, table_id=None):
     return db_result
 
 
-def check_datanode_data_retention_config_against_data_retention_policies(datanode_index=None, datanode_type="standard"):
+def check_datanode_data_retention_config_against_data_retention_policies(
+    datanode_index=None, datanode_type="conservative"
+):
     data_retention_config = DATANODE_STANDARD_DATA_RETENTION_POLICIES
     data_retention_policies = get_database_data_retention_policies(datanode_index=datanode_index)
     if datanode_type == "archive":
@@ -1782,7 +1784,7 @@ def check_datanode_data_retention_config_against_data_retention_policies(datanod
             )
             logging.info(f"Table name is {hypertable_name}")
             hypertable_name = hypertable_name_result[0][3]
-        if datanode_type == "lite":
+        if datanode_type == "minimal":
             assert data_retention_policies[i][1]["drop_after"] == "1 day"
             match_found = True
         else:

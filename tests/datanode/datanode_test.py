@@ -741,13 +741,13 @@ def test_datanode_data_retention_policies(context):
         context=context,
         datanode_start_block="FROM_LATEST",
         core_node_start_block="FROM_OLD_SNAPSHOT",
-        datanode_type="lite",
+        datanode_type="minimal",
         retention_period="1 day",
     )
 
     # The lite datanode node should have lite retention policies applied i.e. 1 day
     utils.check_datanode_data_retention_config_against_data_retention_policies(
-        datanode_index=datanode_lite.get_index(), datanode_type="lite"
+        datanode_index=datanode_lite.get_index(), datanode_type="minimal"
     )
 
     # Now update the data retention policy to 2 minutes for testing purposes
@@ -791,7 +791,7 @@ def test_datanode_data_retention_policies(context):
 
     # The golden node should have standard data retention policies applied
     utils.check_datanode_data_retention_config_against_data_retention_policies(
-        datanode_index=golden_datanode_index, datanode_type="standard"
+        datanode_index=golden_datanode_index, datanode_type="conservative"
     )
 
     # Create an archive node and make sure no retention policies are applied
