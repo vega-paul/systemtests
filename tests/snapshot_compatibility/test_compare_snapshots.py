@@ -1050,7 +1050,7 @@ def check_execution_markets(original: dict, new: dict) -> list:
 
         # changes for SLA
         if "lpPriceRange" in original_market and "lpPriceRange" not in new_market:
-            assert "liquiditySlaParams" in new_market[market_id]
+            assert "liquiditySlaParams" in new_market
 
         # prerequisites for leaving auctions has changed, if the new market was
         # able to leave auction, adjust the exclusion list
