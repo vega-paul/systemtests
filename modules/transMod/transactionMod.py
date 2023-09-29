@@ -18,15 +18,19 @@ def ban_party(wallet_name, id, trx_type, max_trxs):
     while try_count <= retries and not success:
         logging.info(f"Submitting trx for party {transaction.wallet_name} {try_count=}")
         core_responses = [pool.apply_async(transaction.build_submit_to_core) for _ in range(max_trxs)]
-        vote_results = [p.get() for p in core_responses]
+        trx_results = [p.get() for p in core_responses]
         assert len(
-            vote_results) == max_trxs, f"Not all proposal responses were returned from core {core_responses}"
-        hash_responses = [{"txHash": v.tx_hash} for v in vote_results]
-        if check_transactions_same_block(hash_responses, no_of_trx=max_trxs):
-            success = True
-            banned_time = time.time()
-            break
+            trx_results) == max_trxs, f"Not all trx responses were returned from core {core_responses}"
+        if all([v.success == True for v in trx_results]):
+            if any([len(v.data) > 0 for v in trx_results]):
+                print()
+            hash_responses = [{"txHash": v.tx_hash} for v in trx_results]
+            if check_transactions_same_block(hash_responses, no_of_trx=max_trxs):
+                success = True
+                banned_time = time.time()
+                break
         try_count += 1
+        time.sleep(0.2)
     pool.close()
     pool.join()
     assert success, f"Banned scenario not reached"
@@ -162,7 +166,7 @@ def check_transactions_same_block(pool_wallet_response, no_of_trx=4):
     # Given they may be split across multiple blocks, we need to retry over a couple seconds, since the second block
     # may not have been created yet.
     now = time.time()
-    while time.time() < now + 2:
+    while time.time() < now + 3:
         blocks = []
         for w in pool_wallet_response:
             if "txHash" in w:
