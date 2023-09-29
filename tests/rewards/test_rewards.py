@@ -6,11 +6,12 @@ from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod.ordersMod import limit_order_submit
 from modules.rewardMod import rewardMod
+from modules.transferMod import transferMod
 from settings import *
 from modules.utils import utils
 from modules.govMod import governMod
 from google.protobuf.empty_pb2 import Empty
-from modules.vegacapsule.network import Network
+from modules.vegacapsule.network import ERC20Bridge, Network, Token
 from modules.vegacapsule import network
 from modules.apiMod.apiMod import get_api
 
@@ -982,7 +983,8 @@ def test_no_cap_delegation_amount(
 @pytest.mark.network_infra
 @pytest.mark.big_network
 @pytest.mark.testrewards
-def test_rewards_ranking_score(context, require_five_nodes):
+# def test_rewards_ranking_score(context, require_five_nodes, new_traders):
+def test_rewards_ranking_score(context, market, new_traders):
     """
     0056-REWA-091
     If a party is a consensus or standby validator their validator ranking reward metric
@@ -994,44 +996,91 @@ def test_rewards_ranking_score(context, require_five_nodes):
     # Change networkMod param
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake", valChange="0")
 
-    # Delegate to nodes the same amounts
-    tokens_above_min_validator_stake = 3
+    # # Delegate to nodes the same amounts
+    # tokens_above_min_validator_stake = 3
 
-    # ensure clean slate, no total delegations and nothing on the staking bridge
-    networkMod.undelegate_all_existing_parties(context)
-    networkMod.all_nodes_undelegate()
-    networkMod.all_nodes_remove_self_stake()
-    networkMod.all_nodes_self_delegate(context, tokens=tokens_above_min_validator_stake)
+    # # ensure clean slate, no total delegations and nothing on the staking bridge
+    # networkMod.undelegate_all_existing_parties(context)
+    # networkMod.all_nodes_undelegate()
+    # networkMod.all_nodes_remove_self_stake()
+    # networkMod.all_nodes_self_delegate(context, tokens=tokens_above_min_validator_stake)
 
-    # add non-validator node
+    # TODO: add non-validator node
 
+    # Create a Trade
+    ord_ref_buy, ord_id_buy = limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=10,
+        price=960,
+        side="Buy",
+        trader=new_traders[0],
+        tforce="GTC",
+    )
+    ord_ref_sell, ord_id_sell = limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=10,
+        price=960,
+        side="Sell",
+        trader=new_traders[1],
+        tforce="GTC",
+        confirm_datanode=True,
+    )
 
-    # Wait for an epoch for the delegations to be processed
+    # The above will create some trades , get the list of trades for the market and extract the fees elements
+    market_trades = marketsTrading.GetTradesForMarket(marketId=market)
+    test_trade = next((t for t in market_trades if t["buyOrder"] == ord_id_buy), None)
+    assert test_trade, f"Could not find trade for order {ord_id_buy}. Trade did not execute (?)"
+
+    # Trade has happened in the current epoch, now wait for the current epoch to finish
     utils.pause_until_new_epoch()
 
     # All nodes have equal delegations, now fund the reward pool one-off
-    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
-    rewardMod.fund_global_reward_account(context=context, token_amount=12)
+    # Now that we are in the new epoch , fund all the reward accounts
+    transfer = transferMod.Transfers(
+        transfer_submitter=context["rewards_trader"][0][0],
+        transfer_to_account=context["AssetID"],
+        transfer_to_account_type="Reward_MakerPaidFees",
+        transfer_market=market,
+        transfer_amount=100,
+    )
+    transfer.recurring = False
+    transfer.transfer_oneoff(confirm=True)
+
+    # Transfers to the Maker Fees Received Rewards Accounts
+    transfer.transfer_amount = 200
+    transfer.transfer_to_account_type = accTypeDict.get("Reward_MakerReceivedFees")["Name"]
+    transfer.transfer_oneoff(confirm=True)
+
+    # Transfers to the Liquidity Provision Fees Received Rewards Accounts
+    transfer.transfer_amount = 300
+    transfer.transfer_to_account_type = accTypeDict.get("Reward_LPFees")["Name"]
+    transfer.transfer_oneoff(confirm=True)
+
 
     # Wait for a fresh epoch for the rewards to be paid out
-    epoch_seq = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
+    epoch_seq = networkMod.getEpochData().epoch.seq
 
     # get node details
     node_details = networkMod.get_node_details()
 
     # Iterate through the node details and ensure reward payouts are made
     for n in node_details:
+        logging.info(f"{n}")
         # TODO: Get the reward amount and the node's ranking score for validator, non-validator and standby node
         # validator and standy node will get reward
         # non-validator node will not get reward
-        rewardMod.check_reward_payouts_from_events(
-            event_type="Rewards",
-            party_id=n["pubKey"],
-            epoch_seq=epoch_seq,
-            reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
-            asset_id=vega_asset_id,
-        )
+        if n["status"] == "NODE_STATUS_VALIDATOR":
+            rewardMod.check_reward_payouts_from_events(
+                event_type="Rewards",
+                party_id=n["pubKey"],
+                epoch_seq=epoch_seq,
+                reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
+                asset_id=context["AssetID"],
+            )
+            ranking_score = n["rankingScore"]["rankingScore"]
 
 
 def get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel):
