@@ -863,7 +863,10 @@ class DataSource:
         if self.settle_eth_call_trigger_initial_timestamp == 0:
             assert oracle_data["trigger"]["trigger"]["initial"] == None
         else:
-            assert utils.vega_time_to_timestamp(oracle_data["trigger"]["trigger"]["initial"]) == self.settle_eth_call_trigger_initial_timestamp
+            assert (
+                utils.vega_time_to_timestamp(oracle_data["trigger"]["trigger"]["initial"])
+                == self.settle_eth_call_trigger_initial_timestamp
+            )
 
         assert oracle_data["trigger"]["trigger"]["every"] == self.settle_eth_call_trigger_every
         assert oracle_data["normalisers"][0]["name"] == list(self.settle_eth_call_normalisers.keys())[0]
