@@ -985,6 +985,7 @@ def test_spam_party_pre_block_banned_not_rejected_after_ban_lifted(context):
 from timeit import default_timer as timer
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2864")
 @pytest.mark.spam_pre
 @pytest.mark.spam
 @pytest.mark.full
