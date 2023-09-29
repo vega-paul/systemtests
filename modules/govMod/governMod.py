@@ -1524,7 +1524,6 @@ class Market(Proposal):
         price_mon_triggers=None,
         liq_mon_triggers=None,
         maturity=None,
-        liqProv=None,
         product="Future",
         dec=5,
         pos_dec=5,
@@ -1562,7 +1561,6 @@ class Market(Proposal):
         self.liq_prov_hash = None
         self.quadratic_slippage_factor = quadratic_slippage_factor
         self.linear_slippage_factor = linear_slippage_factor
-        self.liqProv = liqProv
         self.context = context
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
