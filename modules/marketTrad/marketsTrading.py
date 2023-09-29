@@ -684,6 +684,26 @@ def get_market_data(marketId=None, marketData=None):
     return marketData
 
 
+def get_market_data_history(marketId, start_timestamp, end_timestamp):
+    request = trd_v2.GetMarketDataHistoryByIDRequest(
+        market_id=marketId, start_timestamp=start_timestamp, end_timestamp=end_timestamp
+    )
+    response = None
+    now = time.time()
+    while time.time() <= now + 20:
+        try:
+            response = api.grpc_stub_trd_data_v2.GetMarketDataHistoryByID(request)
+        except grpc.RpcError as err:
+            logging.info(f"MarketDataByIDRequest response not ready yet {marketId} {err}")
+            time.sleep(0.2)
+            continue
+        else:
+            break
+    assert response != "", f"Unable to retrieve market data {marketId}"
+    marketData = json.loads(MessageToJson(response, including_default_value_fields=True))["marketData"]
+    return marketData
+
+
 def GetOrdersByMarket(marketId):
     request = trd_v2.ListOrdersRequest(filter=trd_v2.OrderFilter(market_ids=[marketId]))
     response = None

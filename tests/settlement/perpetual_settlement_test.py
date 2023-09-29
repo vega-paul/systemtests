@@ -1,9 +1,12 @@
+import decimal
+from decimal import Decimal, getcontext
 import logging
 
 import pytest
 import time
 
 from modules.utils import utils
+from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.acctsMod import accountsMod
@@ -90,7 +93,7 @@ def test_perpetual_market_funding_payments(
     wait_for_first_data_point(market.id, "external")
     wait_for_first_data_point(market.id, "internal")
 
-    # assert payments for continous
+    # assert payments for continuous
     logging.info("0053-PERP-007 checking periodic settlement in CONTINUOUS trading")
     assert_funding_payments(market.id, context["pubkeys"][traders[0]], context["pubkeys"][traders[1]])
 
@@ -129,6 +132,153 @@ def test_perpetual_market_funding_payments(
     proposal = governMod.UpdateMarketStateProposal(market.id, update_type="Terminate", submit_price=True)
     proposal.propose(proposer, state="Enacted")
     marketsTrading.wait_for_market_state(market.id, "STATE_CLOSED")
+
+
+@pytest.mark.full
+@pytest.mark.settlement
+@pytest.mark.perpetual
+def test_perpetual_market_current_funding_period(
+    context,
+    proposer,
+    asset,
+):
+    """
+    0053-PERP-019
+    For the ongoing period the following data is available via the API:
+    - funding period start time
+    - estimate time
+    - funding rate estimate
+    - funding payment estimate
+    - external (spot) price TWAP to-date
+    - internal (mark) price TWAP to-date
+    """
+    # Use a data source with a longer settlement schedule so that we have time to modify things
+    data_source = oracleMod.DataSource().default_perpetual()
+    data_source.internal_time_trigger_spec(every=10)
+
+    market = governMod.market(
+        context=context,
+        product="Perpetual",
+        reset=True,
+        return_proposal_object=True,
+        data_sources=data_source,
+    )
+
+    # Send in a default price for the data source
+    data_source.eth_send_settlement_data(price=1000)
+
+    # check we are continuous and that we've started a funding period
+    marketsTrading.market_check(marketId=market.id, reqd_state="TRADING_MODE_CONTINUOUS")
+
+    # cause a trade to generate a internal data-point and two traders with +/- positions
+    traders = marketsTrading.traders(
+        context,
+        count=2,
+        new_trader_set=True,
+        deposit=True,
+    )
+
+    def trade_at(price):
+        order_profile_dict = [
+            {
+                "market": market.id,
+                "side": "Buy",
+                "price": str(price),
+                "trader": traders[0],
+                "tforce": "GTC",
+                "confirm_datanode": True,
+            },
+            {
+                "market": market.id,
+                "side": "Sell",
+                "price": str(price),
+                "trader": traders[1],
+                "tforce": "GTC",
+                "confirm_datanode": True,
+            },
+        ]
+        return ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    trade_at(950)
+    # check that data-points arrive
+    wait_for_funding_period_end(market.id)
+
+    # Confirm starting values
+    perp_data = marketsTrading.get_market_data(market.id)["productData"]["perpetualData"]
+    assert perp_data["fundingPayment"] == "-50000000000000000000"
+    assert perp_data["internalTwap"] == "950000000000000000000"
+    assert perp_data["externalTwap"] == "1000000000000000000000"
+    assert perp_data["fundingRate"] == "-0.05"
+
+    # Trade at 920, and wait for funding period to stabilise down there.
+    trade_at(920)
+
+    wait_for_internal_twap_to_hit(market.id, start_price=950, end_price=920, timeout=15)
+
+    orders = trade_at(920)
+    data_source.eth_send_settlement_data(price=970)
+    wait_for_internal_twap_to_hit(
+        market.id, start_price=1000, end_price=970, timeout=15, changing_attribute="externalTwap"
+    )
+
+    logging.info("and after all that, terminate the perpetual market")
+    proposal = governMod.UpdateMarketStateProposal(market.id, update_type="Terminate", submit_price=True)
+    proposal.propose(proposer, state="Enacted")
+    marketsTrading.wait_for_market_state(market.id, "STATE_CLOSED")
+
+
+def wait_for_internal_twap_to_hit(
+    market_id, start_price, end_price, timeout=10, override_asset_precision=18, changing_attribute="internalTwap"
+):
+    """
+    Monitors funding data as a result to a change of internal twap (as a result of a trade).
+    """
+    start = time.time()
+    start_price = astsMod.scale_to_asset_decimal_places(
+        amount=start_price, override_asset_precision=override_asset_precision
+    )
+    end_price = astsMod.scale_to_asset_decimal_places(
+        amount=end_price, override_asset_precision=override_asset_precision
+    )
+    last_price = None
+    seq = get_current_funding_period_id(market_id)
+    while time.time() < start + timeout:
+        perp_data = marketsTrading.get_market_data(market_id)["productData"]["perpetualData"]
+        int_twap_price = int(perp_data["internalTwap"])
+        ext_twap_price = int(perp_data["externalTwap"])
+        funding_rate = Decimal(perp_data["fundingRate"])
+        funding_payment = Decimal(perp_data["fundingPayment"])
+        assert funding_payment == int_twap_price - ext_twap_price
+
+        if changing_attribute == "internalTwap":
+            changing_price = int_twap_price
+        elif changing_attribute == "externalTwap":
+            changing_price = ext_twap_price
+        else:
+            raise AssertionError(f"Unrecognised attribute")
+
+        assert changing_price >= min(start_price, end_price)
+        assert changing_price <= max(start_price, end_price)
+        if last_price:
+            # Either we're ascending or we're descending...
+            assert (start_price > end_price and changing_price <= last_price) or (
+                end_price > start_price and changing_price >= last_price
+            ), f"Expect price to ascend/descend consistently until next funding period"
+
+        # TODO: This is actually only 16dp funding rate for some reason. Bug?
+        # TODO: Calculate exact value, rather than ignoring rounding errors in calculation. (System tests aren't
+        #  really the place for testing these calculations, so realistically we're happy if the two numbers are
+        #  extremely close
+        assert abs(funding_rate - funding_payment / ext_twap_price) < Decimal("0.0000000000000001")
+
+        if changing_price == end_price:
+            assert get_current_funding_period_id(market_id) == seq + 1
+            return
+
+        last_price = changing_price
+        time.sleep(0.2)
+
+    raise AssertionError(f"Didn't hit expected price: {changing_attribute} in time. Got: {changing_price}")
 
 
 @pytest.mark.full
@@ -280,15 +430,23 @@ def wait_for_first_data_point(market_id, source=None):
     assert len(data_points) > 0, f"expected any data-point by now, it did not arrive"
 
 
-def wait_for_funding_period_end(market_id):
+def get_current_funding_period_id(market_id):
     """
-    Wait until the current funding period ends, and returns it
+    Return the current funding period sequence id. Returns -1 if no funding periods have yet passed.
     """
-    # current current seq
     seq = -1
     current = marketsTrading.list_market_funding_periods(market_id)
     if len(current["fundingPeriods"]["edges"]) != 0:
         seq = int(current["fundingPeriods"]["edges"][0]["node"]["seq"])
+    return seq
+
+
+def wait_for_funding_period_end(market_id):
+    """
+    Wait until the current funding period ends, and returns it
+    """
+    # Get current seq. Record as -1 if none seen yet, so any seq will be higher.
+    seq = get_current_funding_period_id(market_id)
 
     # we'll wait the data-source interval plus some tolerance
     now = time.time() + get_perpetual_settlement_interval(market_id) + 10
