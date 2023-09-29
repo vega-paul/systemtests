@@ -252,7 +252,7 @@ def wait_for_internal_twap_to_hit(
     last_price = None
     seq = get_current_funding_period_id(market_id)
     while time.time() < start + timeout:
-        perp_data = marketsTrading.get_market_data(market.id)["productData"]["perpetualData"]
+        perp_data = marketsTrading.get_market_data(market_id)["productData"]["perpetualData"]
         int_twap_price = int(perp_data["internalTwap"])
         ext_twap_price = int(perp_data["externalTwap"])
         funding_rate = Decimal(perp_data["fundingRate"])
