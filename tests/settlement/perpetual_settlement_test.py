@@ -40,15 +40,6 @@ def test_perpetual_market_funding_payments(
     Receiving correctly formatted data from the settlement data and settlement schedule oracles during price monitoring auction results in the exchange
     of periodic settlement cashflows.
 
-    0053-PERP-019
-    For the ongoing period the following data is available via the API:
-    - funding period start time
-    - estimate time
-    - funding rate estimate
-    - funding payment estimate
-    - external (spot) price TWAP to-date
-    - internal (mark) price TWAP to-date
-
     0053-PERP-020
     For each of the fully completed past funding periods the following data is available (subject to data-node's retention settings):
      - funding period start time
