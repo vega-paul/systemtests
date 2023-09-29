@@ -1044,7 +1044,7 @@ def check_execution_markets(original: dict, new: dict) -> list:
 
     for market_id in original_markets_by_id:
         assert market_id in new_markets_by_id
-        excluded = ["lpPriceRange", "liquiditySlaParams"],
+        excluded = ["lpPriceRange", "liquiditySlaParams"]
         original_market = original_markets_by_id[market_id]
         new_market = new_markets_by_id[market_id]
 
