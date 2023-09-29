@@ -740,3 +740,52 @@ def test_update_netparam_with_active_program(
         new_referral_program_details["currentReferralProgram"]["benefitTiers"]
         == referral_program_benefit_tiers_two_assertion
     )
+
+
+@pytest.mark.full
+@pytest.mark.teams
+@pytest.mark.parametrize(
+    "name,url,avatar,error_details",
+    [
+        (
+            None,
+            "http://new-team1.io",
+            "http://new-team1.io/avatar.png",
+            "Cannot set vega.commands.v1.CreateReferralSet.Team.name to None",
+        ),
+        (
+            "team2",
+            None,
+            "http://new-team2.io/avatar.png",
+            "Cannot set vega.commands.v1.CreateReferralSet.Team.avatar_url to None",
+        ),
+        (
+            "Team3",
+            "http://new-team3.io",
+            None,
+            "Cannot set vega.commands.v1.CreateReferralSet.Team.team_url to None",
+        ),
+    ],
+)
+def test_validate_team_details(setup_referral_set: teamsMod.ReferralSet, name, url, avatar, error_details):
+    """
+    0083-RFPR-021
+    When creating a referral set a party should be able to designate it as a team.
+    If they do, team_details and all nested fields are mandatory
+    """
+    # providing a random suffix will make the test repeatable
+    suffix = f"_{utils.stringRand(10)}"
+    name = name + suffix if name != None else name
+    url = url + suffix if url != None else url
+    avatar = avatar + suffix if avatar != None else avatar
+
+    setup_referral_set.is_team = True
+    setup_referral_set.team_is_closed = False
+
+    setup_referral_set.team_name = name
+    setup_referral_set.team_avatar_url = url
+    setup_referral_set.team_url = avatar
+    setup_referral_set.expected_error_message = error_details
+
+    with pytest.raises(TypeError, match=error_details):
+        setup_referral_set.create_referral_code()
