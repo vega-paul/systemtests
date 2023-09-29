@@ -987,6 +987,9 @@ def test_rewards_ranking_score(context, require_five_nodes):
     0056-REWA-091
     If a party is a consensus or standby validator their validator ranking reward metric
     should be set to their ranking score
+
+    0056-REWA-092
+    If a party is not a consensus or standby validator their validator ranking reward metric should be set to 0
     """
     # Change networkMod param
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake", valChange="0")
@@ -1000,8 +1003,8 @@ def test_rewards_ranking_score(context, require_five_nodes):
     networkMod.all_nodes_remove_self_stake()
     networkMod.all_nodes_self_delegate(context, tokens=tokens_above_min_validator_stake)
 
-    # get node details
-    node_details = networkMod.get_node_details()
+    # add non-validator node
+
 
     # Wait for an epoch for the delegations to be processed
     utils.pause_until_new_epoch()
@@ -1014,11 +1017,14 @@ def test_rewards_ranking_score(context, require_five_nodes):
     epoch_seq = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
 
+    # get node details
+    node_details = networkMod.get_node_details()
+
     # Iterate through the node details and ensure reward payouts are made
     for n in node_details:
         # TODO: Get the reward amount and the node's ranking score for validator, non-validator and standby node
         # validator and standy node will get reward
-        # standby node will not
+        # non-validator node will not get reward
         rewardMod.check_reward_payouts_from_events(
             event_type="Rewards",
             party_id=n["pubKey"],
