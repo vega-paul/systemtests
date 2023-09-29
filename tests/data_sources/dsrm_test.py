@@ -315,8 +315,8 @@ def test_open_data_source(context, proposer, condition):
     """
 
     COINBASE_KEY = "0xfCEAdAFab14d46e20144F48824d0C09B1a03F2BC"
-
-    timestamp_termination = str(int(time.time() + 30))
+    offset = 40
+    timestamp_termination = str(int(time.time() + offset))
 
     MESSAGE = {
         "timestamp": "1660832460",
@@ -406,7 +406,10 @@ def test_open_data_source(context, proposer, condition):
         # Take market into continuous trading
         ordersMod.reset_market(context, _market.id)
 
-        wait_for_market_terminated(_market.id, timeout=50)
+        # if the termination timestamp is reached before market leaves opening auction then it wont terminate
+        assert int(timestamp_termination) > time.time(), f"Test pre-requisite, must not reach the termination timestamp"
+
+        wait_for_market_terminated(_market.id, timeout=offset)
 
         data_sources.send_message(source="ORACLE_SOURCE_OPEN_ORACLE", message=MESSAGE)
 
