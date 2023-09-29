@@ -4,6 +4,7 @@ Test set for a core node's teams functionality
 import logging
 import time
 import json
+import copy
 
 import pytest
 import settings
@@ -168,6 +169,149 @@ def test_create_new_update_referral_program(context, proposer):
     update_referral_program = governMod.CreateReferralProgram()
     update_referral_program.propose(proposer)
     teamsMod.assert_current_referral_program_details(update_referral_program=update_referral_program)
+
+
+def test_update_referral_program_proposal_rejections(context, proposer):
+    """
+    If an UpdateReferralProgram proposal does not fulfil one or more of the following conditions,
+    the proposal should be STATUS_REJECTED:
+        the end_of_program_timestamp must be less than or equal to the proposals enactment_time (0083-RFPR-001).
+        the number of tiers in benefit_tiers must be less than or equal to the network parameter referralProgram.maxReferralTiers (0083-RFPR-002).
+        all minimum_epochs_in_team values must be an integer strictly greater than 0 (0083-RFPR-003).
+        all referral_reward_factor values must be greater than or equal to 0 and less than or equal to the network parameter referralProgram.maxReferralRewardFactor (0083-RFPR-004).
+        all referral_discount_factor values must be greater than or equal to 0 and be less than or equal to the network parameter referralProgram.maxReferralDiscountFactor (0083-RFPR-005).
+        the window_length must be an integer strictly greater than zero (0083-RFPR-006).
+    """
+    # Set the program_end_time_offset to be less than the enactment_time_offset and the proposal should fail
+    update_referral_program = governMod.CreateReferralProgram()
+    update_referral_program.program_end_time_offset = -10
+    update_referral_program.propose(proposer, wallet_exception_expected=True)
+    expected_error_message = "proposal_submission.terms.change.update_referral_program.changes.end_of_program_timestamp (must be greater than proposal_submission.terms.enactment_timestamp)"
+    assert expected_error_message in update_referral_program.wallet_exception
+
+    # Set the program_end_time_offset to be equal to the enactment_time_offset and the proposal should pass
+    update_referral_program = governMod.CreateReferralProgram(
+        closeTimeOffSec=6, enactTimeOffSec=7, program_end_time_offset=7
+    )
+    update_referral_program.propose(proposer)
+    teamsMod.assert_current_referral_program_details(update_referral_program=update_referral_program)
+
+    # Benefir Tiers
+    # Send in benefit tiers in the proposal where the number of benefit tiers is equal to the network param referralProgram.maxReferralTiers
+    # The proposal should pass
+    max_referral_tiers = int(networkMod.return_network_param("referralProgram.maxReferralTiers"))
+    sample_benefit_tier = {
+        "minimum_running_notional_taker_volume": "10000",
+        "minimum_epochs": "1",
+        "referral_reward_factor": "0.001",
+        "referral_discount_factor": "0.002",
+    }
+
+    benefit_tiers = []
+    for i in range(max_referral_tiers):
+        benefit_tiers.append(sample_benefit_tier)
+
+    logging.info(f"Len of benefit tiers is {len(benefit_tiers)}")
+
+    update_referral_program = governMod.CreateReferralProgram(benefit_tiers=benefit_tiers)
+    update_referral_program.propose(proposer)
+    teamsMod.assert_current_referral_program_details(update_referral_program=update_referral_program)
+
+    # Send in benefit tiers in the proposal where the number of benefit tiers is greather than the network param referralProgram.maxReferralTiers
+    # Proposal should fail
+    benefit_tiers.append(sample_benefit_tier)
+    update_referral_program = governMod.CreateReferralProgram(benefit_tiers=benefit_tiers)
+    update_referral_program.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    expected_error_message = f'the number of benefit tiers in the proposal is higher than the maximum allowed by the network parameter "referralProgram.maxReferralTiers": maximum is {max_referral_tiers}, but got {len(benefit_tiers)}'
+    assert update_referral_program.error_details == expected_error_message
+
+    # Staking Tiers
+    # Send in staking tiers in the proposal where the number of staking tiers is equal to the network param referralProgram.maxReferralTiers
+    # The proposal should pass
+    sample_staking_tier = {
+        "minimum_staked_tokens": "100",
+        "referral_reward_multiplier": "1",
+    }
+
+    staking_tiers = []
+    for i in range(max_referral_tiers):
+        staking_tiers.append(sample_staking_tier)
+
+    logging.info(f"Len of staking tiers is {len(staking_tiers)}")
+
+    update_referral_program = governMod.CreateReferralProgram(staking_tiers=staking_tiers)
+    update_referral_program.propose(proposer)
+    teamsMod.assert_current_referral_program_details(update_referral_program=update_referral_program)
+
+    # Send in staking tiers in the proposal where the number of staking tiers is greather than the network param referralProgram.maxReferralTiers
+    # Proposal should fail
+    staking_tiers.append(sample_staking_tier)
+    update_referral_program = governMod.CreateReferralProgram(staking_tiers=staking_tiers)
+    update_referral_program.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    expected_error_message = f'the number of staking tiers in the proposal is higher than the maximum allowed by the network parameter "referralProgram.maxReferralTiers": maximum is {max_referral_tiers}, but got {len(benefit_tiers)}'
+    assert update_referral_program.error_details == expected_error_message
+
+    # Send in a value of 0 for minimum_epochs and the proposal should fail
+    benefit_tiers = copy.deepcopy(settings.referral_program_default_benefit_tiers)
+    benefit_tiers[0]["minimum_epochs"] = str(0)
+    update_referral_program = governMod.CreateReferralProgram(benefit_tiers=benefit_tiers)
+    update_referral_program.propose(proposer, wallet_exception_expected=True)
+    expected_error_message = f"proposal_submission.terms.change.update_referral_program.changes.benefit_tiers.0.minimum_epochs (must be positive)"
+    assert expected_error_message in update_referral_program.wallet_exception
+
+    # Send in a value of -1 for referral_reward_factor and the proposal should fail
+    benefit_tiers = copy.deepcopy(settings.referral_program_default_benefit_tiers)
+    benefit_tiers[0]["referral_reward_factor"] = str(-1)
+    update_referral_program = governMod.CreateReferralProgram(benefit_tiers=benefit_tiers)
+    update_referral_program.propose(proposer, wallet_exception_expected=True)
+    expected_error_message = f"proposal_submission.terms.change.update_referral_program.changes.benefit_tiers.0.referral_reward_factor (must be positive or zero)"
+    assert expected_error_message in update_referral_program.wallet_exception
+
+    # Send in a value of 0 for referral_reward_factor and the proposal should pass
+    benefit_tiers = copy.deepcopy(settings.referral_program_default_benefit_tiers)
+    benefit_tiers[0]["referral_reward_factor"] = str(0)
+    update_referral_program = governMod.CreateReferralProgram(benefit_tiers=benefit_tiers)
+    update_referral_program.propose(proposer)
+    teamsMod.assert_current_referral_program_details(update_referral_program=update_referral_program)
+
+    # Send in a value for referral_reward_factor greather than network param referralProgram.maxReferralRewardFactor and the proposal should fail
+    benefit_tiers = copy.deepcopy(settings.referral_program_default_benefit_tiers)
+    max_reward_factor = int(networkMod.return_network_param("referralProgram.maxReferralRewardFactor"))
+    benefit_tiers[0]["referral_reward_factor"] = str(float(max_reward_factor + 1.5))
+    update_referral_program = governMod.CreateReferralProgram(benefit_tiers=benefit_tiers)
+    update_referral_program.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    expected_error_message = f'tier 1 defines a referral reward factor higher than the maximum allowed by the network parameter "referralProgram.maxReferralRewardFactor": maximum is {max_reward_factor}, but got {str(float(max_reward_factor + 1.5))}'
+    assert update_referral_program.error_details == expected_error_message
+
+    # Send in a value of -1 for referral_discount_factor and the proposal should fail
+    benefit_tiers = copy.deepcopy(settings.referral_program_default_benefit_tiers)
+    benefit_tiers[0]["referral_discount_factor"] = str(-1)
+    update_referral_program = governMod.CreateReferralProgram(benefit_tiers=benefit_tiers)
+    update_referral_program.propose(proposer, wallet_exception_expected=True)
+    expected_error_message = f"proposal_submission.terms.change.update_referral_program.changes.benefit_tiers.0.referral_discount_factor (must be positive or zero)"
+    assert expected_error_message in update_referral_program.wallet_exception
+
+    # Send in a value of 0 for referral_discount_factor and the proposal should fail
+    benefit_tiers = copy.deepcopy(settings.referral_program_default_benefit_tiers)
+    benefit_tiers[0]["referral_discount_factor"] = str(0)
+    update_referral_program = governMod.CreateReferralProgram(benefit_tiers=benefit_tiers)
+    update_referral_program.propose(proposer)
+    teamsMod.assert_current_referral_program_details(update_referral_program=update_referral_program)
+
+    # Send in a value for referral_discount_factor greather than network param referralProgram.maxReferralDiscountFactor and the proposal should fail
+    benefit_tiers = copy.deepcopy(settings.referral_program_default_benefit_tiers)
+    max_discount_factor = int(networkMod.return_network_param("referralProgram.maxReferralDiscountFactor"))
+    benefit_tiers[0]["referral_discount_factor"] = str(float(max_discount_factor + 1.7))
+    update_referral_program = governMod.CreateReferralProgram(benefit_tiers=benefit_tiers)
+    update_referral_program.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    expected_error_message = f'tier 1 defines a referral discount factor higher than the maximum allowed by the network parameter "referralProgram.maxReferralDiscountFactor": maximum is {max_discount_factor}, but got {str(float(max_discount_factor + 1.7))}'
+    assert update_referral_program.error_details == expected_error_message
+
+    # Send in a value of -1 for program_window_length and the proposal should fail
+    update_referral_program = governMod.CreateReferralProgram()
+    update_referral_program.program_window_length = -1
+    with pytest.raises(ValueError, match="Value out of range: -1"):
+        update_referral_program.propose(proposer, proposal_exception_expected=True)
 
 
 @pytest.mark.full
@@ -596,3 +740,52 @@ def test_update_netparam_with_active_program(
         new_referral_program_details["currentReferralProgram"]["benefitTiers"]
         == referral_program_benefit_tiers_two_assertion
     )
+
+
+@pytest.mark.full
+@pytest.mark.teams
+@pytest.mark.parametrize(
+    "name,url,avatar,error_details",
+    [
+        (
+            None,
+            "http://new-team1.io",
+            "http://new-team1.io/avatar.png",
+            "Cannot set vega.commands.v1.CreateReferralSet.Team.name to None",
+        ),
+        (
+            "team2",
+            None,
+            "http://new-team2.io/avatar.png",
+            "Cannot set vega.commands.v1.CreateReferralSet.Team.avatar_url to None",
+        ),
+        (
+            "Team3",
+            "http://new-team3.io",
+            None,
+            "Cannot set vega.commands.v1.CreateReferralSet.Team.team_url to None",
+        ),
+    ],
+)
+def test_validate_team_details(setup_referral_set: teamsMod.ReferralSet, name, url, avatar, error_details):
+    """
+    0083-RFPR-021
+    When creating a referral set a party should be able to designate it as a team.
+    If they do, team_details and all nested fields are mandatory
+    """
+    # providing a random suffix will make the test repeatable
+    suffix = f"_{utils.stringRand(10)}"
+    name = name + suffix if name != None else name
+    url = url + suffix if url != None else url
+    avatar = avatar + suffix if avatar != None else avatar
+
+    setup_referral_set.is_team = True
+    setup_referral_set.team_is_closed = False
+
+    setup_referral_set.team_name = name
+    setup_referral_set.team_avatar_url = url
+    setup_referral_set.team_url = avatar
+    setup_referral_set.expected_error_message = error_details
+
+    with pytest.raises(TypeError, match=error_details):
+        setup_referral_set.create_referral_code()
