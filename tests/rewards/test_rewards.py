@@ -1039,36 +1039,33 @@ def test_rewards_ranking_score(context, market, new_traders):
     # All nodes have equal delegations, now fund the reward pool one-off
     # Now that we are in the new epoch , fund all the reward accounts
     transfer = transferMod.Transfers(
-        transfer_submitter=context["rewards_trader"][0][0],
+        # transfer_submitter=context["rewards_trader"][0][0],
         transfer_to_account=context["AssetID"],
-        transfer_to_account_type="Reward_MakerPaidFees",
+        transfer_to_account_type="RewardValidatorRanking",
         transfer_market=market,
-        transfer_amount=100,
+        transfer_amount=1,
     )
-    transfer.recurring = False
-    transfer.transfer_oneoff(confirm=True)
+    start_epoch = int(networkMod.getEpochData().epoch.seq)
+    transfer.recurring = True
+    transfer.transfer_recurring(
+        add_precision=True,
+        transfer_start_epoch=start_epoch,
+        transfer_end_epoch=start_epoch + 3,
+        use_dispatch_strategy=True,
+        entity_scope="Individual",
+        metric="ValidatorRanking",
+        lock_period=1,
+    )
 
-    # Transfers to the Maker Fees Received Rewards Accounts
-    transfer.transfer_amount = 200
-    transfer.transfer_to_account_type = accTypeDict.get("Reward_MakerReceivedFees")["Name"]
-    transfer.transfer_oneoff(confirm=True)
-
-    # Transfers to the Liquidity Provision Fees Received Rewards Accounts
-    transfer.transfer_amount = 300
-    transfer.transfer_to_account_type = accTypeDict.get("Reward_LPFees")["Name"]
-    transfer.transfer_oneoff(confirm=True)
-
-
-    # Wait for a fresh epoch for the rewards to be paid out
+    # rewards to be paid out after the end of epoch, so wait until next epoch to start then check
     utils.pause_until_new_epoch()
-    epoch_seq = networkMod.getEpochData().epoch.seq
 
     # get node details
     node_details = networkMod.get_node_details()
 
     # Iterate through the node details and ensure reward payouts are made
     for n in node_details:
-        logging.info(f"{n}")
+        logging.info(f"Node details: {n}")
         # TODO: Get the reward amount and the node's ranking score for validator, non-validator and standby node
         # validator and standy node will get reward
         # non-validator node will not get reward
@@ -1076,8 +1073,8 @@ def test_rewards_ranking_score(context, market, new_traders):
             rewardMod.check_reward_payouts_from_events(
                 event_type="Rewards",
                 party_id=n["pubKey"],
-                epoch_seq=epoch_seq,
-                reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
+                epoch_seq=start_epoch,
+                reward_type="ACCOUNT_TYPE_REWARD_VALIDATOR_RANKING",
                 asset_id=context["AssetID"],
             )
             ranking_score = n["rankingScore"]["rankingScore"]

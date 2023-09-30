@@ -705,6 +705,26 @@ accTypeDict = {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_VESTED_REWARDS,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_VESTED_REWARDS),
     },
+    "RewardAveragePosition": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_AVERAGE_POSITION,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_AVERAGE_POSITION),
+    },
+    "RewardRelativeReturn": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_RELATIVE_RETURN,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_RELATIVE_RETURN),
+    },
+    "RewardReturnVolatility": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_RETURN_VOLATILITY,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_RETURN_VOLATILITY),
+    },
+    "RewardValidatorRanking": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_VALIDATOR_RANKING,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_VALIDATOR_RANKING),
+    },
+    "PendingFeeReferralReward": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_PENDING_FEE_REFERRAL_REWARD,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_PENDING_FEE_REFERRAL_REWARD),
+    },
 }
 
 txferTypeDict = {
@@ -1293,6 +1313,97 @@ gov_market_state_update = {
         "Name": gov.MarketStateUpdateType.Name(gov.MARKET_STATE_UPDATE_TYPE_RESUME),
     },
 }
+
+dispatch_metric = {
+    "Unspecified": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_UNSPECIFIED,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_UNSPECIFIED),
+    },
+    "MaketFeesPaid": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_MAKER_FEES_PAID,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_MAKER_FEES_PAID),
+    },
+    "MakerFeesReceived": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_MAKER_FEES_RECEIVED,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_MAKER_FEES_RECEIVED),
+    },
+    "LPFeesReceived": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_LP_FEES_RECEIVED,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_LP_FEES_RECEIVED),
+    },
+    "MarketValue": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_MARKET_VALUE,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_MARKET_VALUE),
+    },
+    "AveragePosition": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_AVERAGE_POSITION,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_AVERAGE_POSITION),
+    },
+    "RelativeReturn": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_RELATIVE_RETURN,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_RELATIVE_RETURN),
+    },
+    "ReturnVolatility": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_RETURN_VOLATILITY,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_RETURN_VOLATILITY),
+    },
+    "ValidatorRanking": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_VALIDATOR_RANKING,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_VALIDATOR_RANKING),
+    },
+}
+
+
+entity_scope = {
+    "Unspecified": {
+        "Val": vega_pb2.EntityScope.ENTITY_SCOPE_UNSPECIFIED,
+        "Name": vega_pb2.EntityScope.Name(vega_pb2.ENTITY_SCOPE_UNSPECIFIED),
+    },
+    "Individual": {
+        "Val": vega_pb2.EntityScope.ENTITY_SCOPE_INDIVIDUALS,
+        "Name": vega_pb2.EntityScope.Name(vega_pb2.ENTITY_SCOPE_INDIVIDUALS),
+    },
+    "Team": {
+        "Val": vega_pb2.EntityScope.ENTITY_SCOPE_TEAMS,
+        "Name": vega_pb2.EntityScope.Name(vega_pb2.ENTITY_SCOPE_TEAMS),
+    },
+}
+
+individual_scope = {
+    "Unspecified": {
+        "Val": vega_pb2.IndividualScope.INDIVIDUAL_SCOPE_UNSPECIFIED,
+        "Name": vega_pb2.IndividualScope.Name(vega_pb2.INDIVIDUAL_SCOPE_UNSPECIFIED),
+    },
+    "All": {
+        "Val": vega_pb2.IndividualScope.INDIVIDUAL_SCOPE_ALL,
+        "Name": vega_pb2.IndividualScope.Name(vega_pb2.INDIVIDUAL_SCOPE_ALL),
+    },
+    "Team": {
+        "Val": vega_pb2.IndividualScope.INDIVIDUAL_SCOPE_IN_TEAM,
+        "Name": vega_pb2.IndividualScope.Name(vega_pb2.INDIVIDUAL_SCOPE_IN_TEAM),
+    },
+    "NotTeam": {
+        "Val": vega_pb2.IndividualScope.INDIVIDUAL_SCOPE_NOT_IN_TEAM,
+        "Name": vega_pb2.IndividualScope.Name(vega_pb2.INDIVIDUAL_SCOPE_NOT_IN_TEAM),
+    },
+}
+
+
+distribution_strategy = {
+    "Unspecified": {
+        "Val": vega_pb2.DistributionStrategy.DISTRIBUTION_STRATEGY_UNSPECIFIED,
+        "Name": vega_pb2.DistributionStrategy.Name(vega_pb2.DISTRIBUTION_STRATEGY_UNSPECIFIED),
+    },
+    "ProRata": {
+        "Val": vega_pb2.DistributionStrategy.DISTRIBUTION_STRATEGY_PRO_RATA,
+        "Name": vega_pb2.DistributionStrategy.Name(vega_pb2.DISTRIBUTION_STRATEGY_PRO_RATA),
+    },
+    "Rank": {
+        "Val": vega_pb2.DistributionStrategy.DISTRIBUTION_STRATEGY_RANK,
+        "Name": vega_pb2.DistributionStrategy.Name(vega_pb2.DISTRIBUTION_STRATEGY_RANK),
+    },
+}
+
 
 network_params = "app_state.network_parameters"
 test_level_param_changes = "param_changes"
