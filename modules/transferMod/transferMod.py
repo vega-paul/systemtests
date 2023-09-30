@@ -87,7 +87,7 @@ class Transfers:
         else:
             self.transfer_submitter = transfer_submitter
 
-    def transfer_oneoff(self, transfer_deliver_on=None, different_keys=False, different_traders=False, confirm=False):
+    def transfer_oneoff(self, transfer_deliver_on=None, different_keys=False, different_traders=False, confirm=True):
         transfer_req = cmd.Transfer(
             from_account_type=self.transfer_from_account_type,
             to_account_type=self.transfer_to_account_type,

@@ -195,7 +195,7 @@ def test_trading_rewards_with_funded_reward_accounts_but_no_trading_activity(con
     transfer.transfer_to_reward_account()
 
     # Transfers to the Liquidity Provision Fees Received Rewards Accounts
-    transfer_amount = 145
+    transfer.transfer_amount = 145
     transfer.transfer_to_account_type = accTypeDict.get("Reward_LPFees")["Name"]
     transfer.transfer_to_reward_account()
 
