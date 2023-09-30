@@ -474,8 +474,6 @@ class LiquidityProvider:
         if error_msg:
             return
 
-        assert self.get_lps_by_market_reference()["status"] == "STATUS_ACTIVE"
-
         if not submit_orders:
             return
 
