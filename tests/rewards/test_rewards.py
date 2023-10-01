@@ -1,3 +1,4 @@
+from decimal import Decimal
 import math
 import time
 import pytest
@@ -1062,7 +1063,8 @@ def test_rewards_ranking_score(context, market, new_traders):
 
     # get node details
     node_details = networkMod.get_node_details()
-
+    sum_ranking = Decimal(0)
+    node_rewards = {}
     # Iterate through the node details and ensure reward payouts are made
     for n in node_details:
         logging.info(f"Node details: {n}")
@@ -1070,14 +1072,30 @@ def test_rewards_ranking_score(context, market, new_traders):
         # validator and standy node will get reward
         # non-validator node will not get reward
         if n["status"] == "NODE_STATUS_VALIDATOR":
-            rewardMod.check_reward_payouts_from_events(
+            rp = rewardMod.check_reward_payouts_from_events(
                 event_type="Rewards",
                 party_id=n["pubKey"],
                 epoch_seq=start_epoch,
                 reward_type="ACCOUNT_TYPE_REWARD_VALIDATOR_RANKING",
                 asset_id=context["AssetID"],
+                return_events=True,
             )
-            ranking_score = n["rankingScore"]["rankingScore"]
+            assert len(rp) == 1, f"expected one payout per epoch - {rp}"
+            percentOfTotalReward = rp[0]["rewardPayout"]["percentOfTotalReward"]
+            # reward_from_api = rewardMod.get_reward_amount_party_epoch(start_epoch, n["pubKey"])
+            # logging.info(f"Rewards from api {reward_from_api=}")
+            node_rewards[n["id"]] = {
+                "rankingScore": n["rankingScore"]["rankingScore"],
+                "percentOfTotalReward": percentOfTotalReward,
+            }
+            sum_ranking = sum_ranking + Decimal(n["rankingScore"]["rankingScore"])
+
+    for id in node_rewards:
+        ranking_score = Decimal(node_rewards[id]["rankingScore"])
+        normalised_score = (ranking_score / sum_ranking) * 100
+        assert normalised_score == Decimal(node_rewards[id]["percentOfTotalReward"])
+
+    logging.info(f"The node ranking is {node_rewards=}")
 
 
 def get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel):
