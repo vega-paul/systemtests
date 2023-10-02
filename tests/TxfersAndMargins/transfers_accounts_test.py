@@ -444,7 +444,7 @@ def test_transfer_margin_to_general_oneoff(context, order_param, min_transfer_am
     else:
         deliver_on = None
 
-    response = transfers.transfer_oneoff(deliver_on)
+    response = transfers.transfer_oneoff(deliver_on, confirm=False)
     assert "transfer.from_account_type (is not a valid value)" in response
 
     if order_param[0] == "Delayed":
