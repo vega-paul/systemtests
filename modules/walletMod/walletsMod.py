@@ -634,15 +634,16 @@ def wallet_sign_submit_txn_v2(context, wallet_id, req, check_only=False):
         else:
             r = wallet.signtx_v2(req, pubKey)
 
-        if r.status_code != 200:
-            logging.info(f"<{r.status_code}> {r.reason} - failed to sign tx {r.text} request {req}")
-            return str(r.json())  # typically the test will assert response
-
         if "DeadlineExceeded" in str(r.json()):
             network_sign_submit_try += 1
             logging.info(f"Submit try #{network_sign_submit_try} received {str(r.json())}")
+
+        if r.status_code != 200:
+            logging.info(f"<{r.status_code}> {r.reason} - failed to sign tx {r.text} request {req}")
+            return str(r.json())  # typically the test will assert response
         else:
             return r.json()
+
     raise AssertionError(f"Max retries reached when sending transaction, found 'DeadlineExceeded'")
 
 
