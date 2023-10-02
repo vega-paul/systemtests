@@ -1022,9 +1022,9 @@ def test_terminated_market_before_checkpoint_is_not_resurrected(context, propose
     pre_restart_insurance_pool_bal = accountsMod.fund_insurance_account_by_transfer(market.id, asset, proposer)
     logging.info(f"{pre_restart_insurance_pool_bal=}")
 
-    # running two markets here so capture pre restart pool bals for both
-    pre_restart_liquidity_fee_pool_bal = accountsMod.GetMarketAcctBal(
-        marketId=market.id, acctype="Liquidity", asset=asset
+    #  capture pre restart pool bals
+    pre_restart_liquidity_fee_pool_bal = accountsMod.wait_for_market_acc_balance(
+        marketId=market.id, acctype="Liquidity", asset=asset, operator=">", balance=0
     )
     logging.info(f"{pre_restart_liquidity_fee_pool_bal=}")
 
