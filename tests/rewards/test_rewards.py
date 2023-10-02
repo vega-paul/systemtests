@@ -1126,12 +1126,15 @@ def test_rewards_ranking_metric(context, require_five_nodes, market, new_traders
     # validator ranking reward metric == their node ranking score
     for id in node_rewards:
         ranking_score = float(node_rewards[id]["rankingScore"])
+        actual_reward_pct = node_rewards[id]["percentOfTotalReward"]
 
-        # round to same dp as ranking_score
-        dp = str(ranking_score)[::-1].find('.')
+        # round to same dp as actual_reward_pct
+        dp = str(actual_reward_pct)[::-1].find(".")
         normalised_ranking_score = round(((ranking_score / sum_ranking) * 100), dp)
 
-        assert normalised_ranking_score == float(node_rewards[id]["percentOfTotalReward"])
+        assert normalised_ranking_score == float(
+            actual_reward_pct
+        ), f"scores are not the same {normalised_ranking_score} == {float(actual_reward_pct)}"
 
 
 def get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel):
