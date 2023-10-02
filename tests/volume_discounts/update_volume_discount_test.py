@@ -194,11 +194,11 @@ def test_active_update_volume_discounts_enactment_time():
     """
     If a volume discount program is already active and a proposal enactment_datetime is reached, the volume discount
     program is updated at the next epoch change.
-        - Propose program A with enactment_timestamp 1st Jan and end_of_program_timestamp 31st Dec (0084-VDPR-007).
-        - Proposal for program A accepted and begins first epoch after 1st Jan (0084-VDPR-008).
-        - Propose program B with enactment_timestamp 1st June and end_of_program_timestamp 31st Aug (0084-VDPR-009).
-        - Proposal for program B accepted and overrides program A the first epoch after 1st June (0084-VDPR-010).
-        - Program is closed first epoch after 31st Aug, there should be no active proposals (0084-VDPR-011).
+        - Propose program A with enactment_timestamp ET1 and end_of_program_timestamp CT1 (0084-VDPR-007).
+        - Proposal for program A accepted and begins first epoch after ET1 (0084-VDPR-008).
+        - Propose program B with enactment_timestamp ET2 (ET2 > ET1 && ET2 < CT1) and end_of_program_timestamp CT1 (CT1 < CT2) (0084-VDPR-009).
+        - Proposal for program B accepted and overrides program A the first epoch after ET2 (0084-VDPR-010).
+        - Program is closed first epoch after CT2, there should be no active proposals (0084-VDPR-011).
     """
 
     min_proposal_token = governMod.token_threshold(type="UpdateVolumeDiscountProgram")
