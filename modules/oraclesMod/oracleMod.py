@@ -3,6 +3,7 @@ import logging
 import uuid
 import base64
 import time
+import dateutil.parser
 
 import grpc
 from google.protobuf.json_format import MessageToDict
@@ -88,6 +89,85 @@ builtin_timestamp_termination_gql_query = """query OracleSpec {
                 }
             }
         }"""
+
+
+ethereum_oracle_spec_gql_query = """query OracleSpec {
+            oracleSpec (oracleSpecId:"%s") {
+                dataSourceSpec {
+                    spec {
+                        id
+                        data {
+                            sourceType {
+                                ... on DataSourceDefinitionExternal {
+                                    sourceType {
+                                        ... on EthCallSpec {
+                                            abi
+                                            args
+                                            address
+                                            method
+                                            trigger {
+                                                trigger {
+                                                    ... on EthTimeTrigger {
+                                                        initial
+                                                        every
+                                                        until
+                                                    }
+                                                }
+                                            }
+                                            requiredConfirmations
+                                            normalisers {
+                                                name
+                                                expression
+                                            }
+                                            filters {
+                                                key {
+                                                    name
+                                                    type
+                                                }
+                                                conditions {
+                                                    value
+                                                    operator
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }"""
+
+
+oracle_data_query = """query OracleData {
+    oracleDataBySpecConnection (oracleSpecId:"%s") {
+        edges {
+            node {
+                externalData {
+                    data {
+                        signers {
+                            signer {
+                                ... on PubKey {
+                                    key
+                                }
+                            }
+                        }
+                        data {
+                            name
+                            value
+                        }
+                        metaData {
+                            name
+                            value
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+"""
 
 
 class DataSource:
@@ -591,6 +671,21 @@ class DataSource:
         logging.info(f"Receipt for setting price: {receipt}")
         assert receipt.status == 1, f"contract trx to set price failed"
 
+    def get_oracle_data(self, data_source_id: str = None):
+        assert data_source_id is not None, "no data source id was provided"
+
+        ds_url = "http://localhost:3028/api/v2/oracle/data?oracle_spec_id=" + data_source_id
+        response = api.get_rest(rest_base_url=rest_base_url, urls=[ds_url])
+        assert response.status_code == 200, f"got response code: {response.status_code}"
+
+        o_data = response.json().get("oracleData")
+        assert len(o_data) == 2
+        edges = o_data.get("edges")
+        assert len(edges[0]) == 2
+
+        data = edges[0].get("node").get("externalData").get("data")
+        return data.get("data")
+
     def get_external_data_source_spec(self, data_source_id: str = None):
         assert data_source_id is not None, "no data source id was provided"
 
@@ -614,6 +709,24 @@ class DataSource:
 
         spec = response.json().get("oracleSpec").get("externalDataSourceSpec").get("spec")
         return spec["data"]["internal"]["time"]
+
+    def get_ethereum_oracle_spec(self, data_source_id: str = None):
+        assert data_source_id is not None, "no data source id was provided"
+
+        ds_url = "http://localhost:3028/api/v2/oracle/spec/" + data_source_id
+        response = api.get_rest(rest_base_url=rest_base_url, urls=[ds_url])
+        assert response.status_code == 200, f"got response code: {response.status_code}"
+
+        spec = response.json().get("oracleSpec").get("externalDataSourceSpec").get("spec")
+        return spec["data"]["external"]["ethOracle"]
+
+    def get_ethereum_oracle_spec_from_gql(self, ds_id: str = None):
+        assert ds_id is not None, "no data source id was provided"
+
+        ds_graphql_query = ethereum_oracle_spec_gql_query % ds_id
+
+        oracles_graphql_res = apiMod.API.execute_graphql_query(ds_graphql_query)
+        return oracles_graphql_res["oracleSpec"]["dataSourceSpec"]["spec"]["data"]["sourceType"]["sourceType"]
 
     def assert_external_data_source_settle_spec_matches(self, spec_json: dict):
         assert spec_json["filters"][0]["key"]["name"] == self.settle_key_name
@@ -690,11 +803,95 @@ class DataSource:
         assert ds_id is not None, "no data source id was provided"
 
         ds_graphql_query = builtin_timestamp_termination_gql_query % ds_id
-
         oracles_graphql_res = apiMod.API.execute_graphql_query(ds_graphql_query)
+
         oracles_data = oracles_graphql_res["oracleSpec"]["dataSourceSpec"]["spec"]["data"]["sourceType"]["sourceType"]
         assert oracles_data["conditions"][0]["value"] == str(self.term_filter_value)
         assert oracles_data["conditions"][0]["operator"] == oracleCondOper.get(self.term_filter_condition)["Name"]
+
+    def assert_ethereum_oracle_term_spec_matches(self, spec_json: dict):
+        assert spec_json["address"] == self.term_contract_address
+        assert spec_json["abi"] == self.term_eth_call_abi
+        assert spec_json["method"] == self.term_eth_call_method
+
+        if "every" in spec_json["trigger"]["timeTrigger"]:
+            assert spec_json["trigger"]["timeTrigger"]["every"] == str(self.term_eth_call_trigger_every)
+        assert spec_json["requiredConfirmations"] == str(self.term_eth_call_confirmations)
+        assert spec_json["filters"][0]["conditions"][0]["value"] == str(self.term_filter_value)
+        assert spec_json["normalisers"][0]["name"] == list(self.term_eth_call_normalisers.keys())[0]
+        assert spec_json["normalisers"][0]["expression"] == list(self.term_eth_call_normalisers.values())[0]
+
+    def assert_ethereum_oracle_settle_spec_matches(self, spec_json: dict):
+        assert spec_json["address"] == self.settle_contract_address
+        assert spec_json["abi"] == self.settle_eth_call_abi
+        assert spec_json["method"] == self.settle_eth_call_method
+
+        if "every" in spec_json["trigger"]["timeTrigger"]:
+            assert spec_json["trigger"]["timeTrigger"]["every"] == str(self.settle_eth_call_trigger_every)
+        assert spec_json["requiredConfirmations"] == str(self.settle_eth_call_confirmations)
+        assert spec_json["filters"][0]["conditions"][0]["value"] == str(self.settle_filter_value)
+        assert spec_json["normalisers"][0]["name"] == list(self.settle_eth_call_normalisers.keys())[0]
+        assert spec_json["normalisers"][0]["expression"] == list(self.settle_eth_call_normalisers.values())[0]
+
+    def assert_ethereum_oracle_term_spec_matches_gql_result(self, oracle_data: dict):
+        assert oracle_data["abi"][0] == self.term_eth_call_abi
+        assert oracle_data["address"] == self.term_contract_address
+        assert oracle_data["requiredConfirmations"] == self.term_eth_call_confirmations
+        if self.term_eth_call_trigger_initial_timestamp == 0:
+            assert oracle_data["trigger"]["trigger"]["initial"] == None
+        else:
+            dt = dateutil.parser.parse(oracle_data["trigger"]["trigger"]["initial"])
+            assert dt.timestamp() == self.term_eth_call_trigger_initial_timestamp
+
+        assert oracle_data["trigger"]["trigger"]["every"] == self.term_eth_call_trigger_every
+        assert oracle_data["normalisers"][0]["name"] == list(self.term_eth_call_normalisers.keys())[0]
+        assert oracle_data["normalisers"][0]["expression"] == list(self.term_eth_call_normalisers.values())[0]
+        assert oracle_data["filters"][0]["key"]["name"] == self.term_key_name
+        if oracle_data["filters"][0]["key"]["type"] == "TYPE_BOOLEAN":
+            assert self.term_filter_key_type == "Boolean"
+        else:
+            assert self.term_filter_key_type == "Integer"
+
+        assert oracle_data["filters"][0]["conditions"][0]["value"] == str(self.term_filter_value)
+        assert (
+            oracle_data["filters"][0]["conditions"][0]["operator"]
+            == settings.oracleCondOper.get(self.term_filter_condition)["Name"]
+        )
+
+    def assert_ethereum_oracle_settle_spec_matches_gql_result(self, oracle_data: dict):
+        assert oracle_data["abi"][0] == self.settle_eth_call_abi
+        assert oracle_data["address"] == self.settle_contract_address
+        assert oracle_data["requiredConfirmations"] == self.settle_eth_call_confirmations
+        if self.settle_eth_call_trigger_initial_timestamp == 0:
+            assert oracle_data["trigger"]["trigger"]["initial"] == None
+        else:
+            dt = dateutil.parser.parse(oracle_data["trigger"]["trigger"]["initial"])
+            assert dt.timestamp() == self.settle_eth_call_trigger_initial_timestamp
+
+        assert oracle_data["trigger"]["trigger"]["every"] == self.settle_eth_call_trigger_every
+        assert oracle_data["normalisers"][0]["name"] == list(self.settle_eth_call_normalisers.keys())[0]
+        assert oracle_data["normalisers"][0]["expression"] == list(self.settle_eth_call_normalisers.values())[0]
+        assert oracle_data["filters"][0]["key"]["name"] == self.settle_key_name
+        if oracle_data["filters"][0]["key"]["type"] == "TYPE_BOOLEAN":
+            assert self.settle_filter_key_type == "Boolean"
+        else:
+            assert self.settle_filter_key_type == "Integer"
+
+        assert oracle_data["filters"][0]["conditions"][0]["value"] == str(self.settle_filter_value)
+        assert (
+            oracle_data["filters"][0]["conditions"][0]["operator"]
+            == settings.oracleCondOper.get(self.settle_filter_condition)["Name"]
+        )
+
+    def get_oracle_data_from_gql(self, ds_id: str = None):
+        assert ds_id is not None, "no data source spec id was provided"
+
+        ds_graphql_query = oracle_data_query % ds_id
+
+        oracle_data_graphql_res = apiMod.API.execute_graphql_query(ds_graphql_query)
+        edges = oracle_data_graphql_res["oracleDataBySpecConnection"]["edges"]
+        assert len(edges) == 1
+        return edges[0]["node"]["externalData"]["data"]
 
 
 def list_oracle_data(oracle_spec_id):
