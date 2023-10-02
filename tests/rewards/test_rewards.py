@@ -995,38 +995,40 @@ def test_rewards_ranking_score(context, require_five_nodes, market, new_traders,
     # Delegate to nodes the same amounts
     tokens_above_min_validator_stake = 3
 
-    # # ensure clean slate, no total delegations and nothing on the staking bridge
-    networkMod.undelegate_all_existing_parties(context)
-    networkMod.all_nodes_undelegate()
-    networkMod.all_nodes_remove_self_stake()
-    networkMod.all_nodes_self_delegate(context, tokens=tokens_above_min_validator_stake)
-
-    # TODO: add non-validator node and standby node
-
-    # governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
-    # governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
+    # make sure standby nodes get rewards
     ersatz_rewardFactor = Decimal(
         networkMod.get_network_param("network.validators.ersatz.rewardFactor").network_parameter.value
     )
     assert ersatz_rewardFactor > Decimal(0)
 
-    # utils.wait_for_node_types(4, 1, 0)
+    # ensure clean slate, no total delegations and nothing on the staking bridge
+    networkMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, tokens=tokens_above_min_validator_stake)
 
-    node_generator = new_node_generator
+    # demote one of 5 nodes to a standby node
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
+    utils.wait_for_node_types(4, 1, 0)
+
+    # add a pending node (non-consensus or standby)
+    governMod.param_change(
+        context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.3"
+    )
+    # self delegate to get the positive performance score and wait for some heartbeats to be sent
+    # node_generator = new_node_generator
     new_node = new_node_generator()
 
     # Announce a new node
     new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
-    utils.wait_for_node_types(5, 0, 1)
-
-    governMod.param_change(
-        context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.25"
-    )
-
-    # self delegate to get the positive performance score and wait for some heartbeats to be sent
     networkMod.self_delegate(context, new_node["id"], tokens_above_min_validator_stake)
-    utils.pause_until_new_epoch()
-    utils.wait_for_node_types(5, 1, 0)
+    utils.wait_for_node_types(4, 1, 1)
+
+    # # self delegate to get the positive performance score and wait for some heartbeats to be sent
+    # networkMod.self_delegate(context, new_node["id"], tokens_above_min_validator_stake)
+    # utils.pause_until_new_epoch()
+    # utils.wait_for_node_types(5, 1, 0)
 
     # Create a Trade
     _, ord_id_buy = limit_order_submit(
@@ -1052,7 +1054,7 @@ def test_rewards_ranking_score(context, require_five_nodes, market, new_traders,
     # check we have a trade
     market_trades = marketsTrading.GetTradesForMarket(marketId=market)
     test_trade = next((t for t in market_trades if t["buyOrder"] == ord_id_buy), None)
-    assert test_trade, f"Could not find trade for order {ord_id_buy}. Trade did not execute (?)"
+    assert test_trade, f"Test pre-requisite - must have a trade {ord_id_buy}"
 
     # fund the reward pool
     transfer = transferMod.Transfers(
@@ -1079,23 +1081,31 @@ def test_rewards_ranking_score(context, require_five_nodes, market, new_traders,
 
     # get node details
     node_details = networkMod.get_node_details()
+
     sum_ranking = Decimal(0)
     node_rewards = {}
     # Iterate through the node details and ensure reward payouts are made
     for n in node_details:
         logging.info(f"Node details: {n}")
-        # TODO: Get the reward amount and the node's ranking score for validator, non-validator and standby node
-        # validator and standy node will get reward
-        # non-validator node will not get reward
+        node_ranking_score = n["rankingScore"]["rankingScore"]
+        assert Decimal(node_ranking_score) > 0, f"Expecting node to have a ranking score by this point - {n=}"
 
-        # concensus and standy node
+        # non-validator node will not get reward
+        if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_PENDING":
+            rp = rewardMod.check_reward_payouts_from_events(
+                event_type="Rewards",
+                party_id=n["pubKey"],
+                epoch_seq=start_epoch,
+                reward_type="ACCOUNT_TYPE_REWARD_VALIDATOR_RANKING",
+                asset_id=context["AssetID"],
+                expected_events=0,
+            )
+
+        # validator and standy node will get reward
         if (
             n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
             or n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_ERSATZ"
         ):
-            node_ranking_score = n["rankingScore"]["rankingScore"]
-            assert Decimal(node_ranking_score) > 0, f"Expecting node to have a ranking score by this point - {n=}"
-
             rp = rewardMod.check_reward_payouts_from_events(
                 event_type="Rewards",
                 party_id=n["pubKey"],
@@ -1118,8 +1128,6 @@ def test_rewards_ranking_score(context, require_five_nodes, market, new_traders,
         ranking_score = Decimal(node_rewards[id]["rankingScore"])
         normalised_ranking_score = (ranking_score / sum_ranking) * 100
         assert normalised_ranking_score == Decimal(node_rewards[id]["percentOfTotalReward"])
-
-    logging.info(f"The node ranking is {node_rewards=}")
 
 
 def get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel):
