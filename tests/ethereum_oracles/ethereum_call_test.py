@@ -5,6 +5,7 @@ import pytest
 
 import settings
 import uuid
+import urllib.parse
 
 from modules.apiMod import apiMod
 from modules.govMod import governMod
@@ -20,7 +21,6 @@ from modules.orderMod import ordersMod
 from vega import data_source_pb2 as dspb
 from google.protobuf.struct_pb2 import Value
 from modules.utils import utils
-
 
 api = apiMod.get_api()
 
@@ -66,36 +66,6 @@ def test_ethereum_oracle_settlement(proposer):
     assert data_settle_price == str(settle_price)
 
 
-def assert_termination_spec_matches_oracle(spec_json: dict, data_source: oracleMod.DataSource):
-    assert spec_json["address"] == data_source.term_contract_address
-    assert spec_json["abi"] == data_source.term_eth_call_abi
-    assert spec_json["method"] == data_source.term_eth_call_method
-    assert spec_json["trigger"]["timeTrigger"].get("initial", "0") == str(
-        data_source.term_eth_call_trigger_initial_timestamp
-    )
-    if "every" in spec_json["trigger"]["timeTrigger"]:
-        assert spec_json["trigger"]["timeTrigger"]["every"] == str(data_source.term_eth_call_trigger_every)
-    assert spec_json["requiredConfirmations"] == str(data_source.term_eth_call_confirmations)
-    assert spec_json["filters"][0]["conditions"][0]["value"] == str(data_source.term_filter_value)
-    assert spec_json["normalisers"][0]["name"] == list(data_source.term_eth_call_normalisers.keys())[0]
-    assert spec_json["normalisers"][0]["expression"] == list(data_source.term_eth_call_normalisers.values())[0]
-
-
-def assert_settlement_spec_matches_oracle(spec_json: dict, data_source: oracleMod.DataSource):
-    assert spec_json["address"] == data_source.settle_contract_address
-    assert spec_json["abi"] == data_source.settle_eth_call_abi
-    assert spec_json["method"] == data_source.settle_eth_call_method
-    assert spec_json["trigger"]["timeTrigger"].get("initial", "0") == str(
-        data_source.settle_eth_call_trigger_initial_timestamp
-    )
-    if "every" in spec_json["trigger"]["timeTrigger"]:
-        assert spec_json["trigger"]["timeTrigger"]["every"] == str(data_source.settle_eth_call_trigger_every)
-    assert spec_json["requiredConfirmations"] == str(data_source.settle_eth_call_confirmations)
-    assert spec_json["filters"][0]["conditions"][0]["value"] == str(data_source.settle_filter_value)
-    assert spec_json["normalisers"][0]["name"] == list(data_source.settle_eth_call_normalisers.keys())[0]
-    assert spec_json["normalisers"][0]["expression"] == list(data_source.settle_eth_call_normalisers.values())[0]
-
-
 @pytest.mark.full
 @pytest.mark.future
 @pytest.mark.ethereum_oracles
@@ -126,13 +96,14 @@ def test_ethererum_oracle_amendment(proposer):
     )
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
+
     termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
     assert termination_ds["status"] == "STATUS_ACTIVE"
     assert settlement_ds["status"] == "STATUS_ACTIVE"
 
     # check that the data source spec we fetch from datanode matches the oracle python object we made above
-    assert_termination_spec_matches_oracle(termination_ds["data"]["external"]["ethOracle"], data_sources)
-    assert_settlement_spec_matches_oracle(settlement_ds["data"]["external"]["ethOracle"], data_sources)
+    data_sources.assert_ethereum_oracle_term_spec_matches(spec_json=termination_ds["data"]["external"]["ethOracle"])
+    data_sources.assert_ethereum_oracle_settle_spec_matches(spec_json=settlement_ds["data"]["external"]["ethOracle"])
 
     # deploy a new contract and change a bunch of other stuff too
 
@@ -179,8 +150,10 @@ def test_ethererum_oracle_amendment(proposer):
     )
 
     # check that the new data source spec we fetch from datanode matches the new oracle python object
-    assert_termination_spec_matches_oracle(new_termination_ds["data"]["external"]["ethOracle"], data_sources)
-    assert_settlement_spec_matches_oracle(new_settlement_ds["data"]["external"]["ethOracle"], data_sources)
+    data_sources.assert_ethereum_oracle_term_spec_matches(spec_json=new_termination_ds["data"]["external"]["ethOracle"])
+    data_sources.assert_ethereum_oracle_settle_spec_matches(
+        spec_json=new_settlement_ds["data"]["external"]["ethOracle"]
+    )
 
     # terminate trading and recheck oracle status
     data_sources.eth_send_termination_value(True)
@@ -1124,3 +1097,176 @@ def test_ethereum_oracle_default_initial_trigger_time(proposer):
     assert int(settlement_ds["data"]["external"]["ethOracle"]["trigger"]["timeTrigger"]["initial"]) == int(
         market_enactment_secs
     )
+
+
+@pytest.mark.full
+@pytest.mark.ethereum_oracles
+def test_ethereum_oracles_query_fields(proposer, asset, traders):
+    """
+    0082-ETHD-038 - Ability to query oracle data sources via an API endpoint (REST, gRPC and graphQL) -
+    filters should be available for data source - internal OR external, status - Active / Inactive / Expired
+    0082-ETHD-039 - Ability to query historic data sent by an oracle data source
+    and processed by vega network
+    """
+
+    context = settings.context
+    settle_price = 23
+    randomstring = utils.stringRand(5)
+    ds = oracleMod.DataSource()
+    ds.ethereum_settle_spec(
+        key_name="oracle.test.settlement" + randomstring,
+        filter_value="6",
+        eth_block_trigger_time_increment=1,
+    )
+    ds.ethereum_term_spec(
+        key_name="oracle.test.termination" + randomstring,
+        eth_call_trigger_every=2,
+        eth_block_trigger_time_increment=1,
+    )
+
+    market = governMod.Market(
+        context=context,
+        proposer=proposer,
+        data_sources=ds,
+    )
+
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+
+    termination_ds_actv, settlement_ds_actv = networkMod.get_data_sources(market.id)
+    assert termination_ds_actv["status"] == "STATUS_ACTIVE"
+    assert settlement_ds_actv["status"] == "STATUS_ACTIVE"
+
+    # AC 038 - test specifications for Ethereum oracle - active + inactive for settlement and termination
+
+    # Query via REST
+    # Data Source specification for termination
+    term_eth_spec = ds.get_ethereum_oracle_spec(data_source_id=termination_ds_actv["id"])
+    ds.assert_ethereum_oracle_term_spec_matches(spec_json=term_eth_spec)
+    assert term_eth_spec["args"] == []
+    assert term_eth_spec["method"] == "isTerminated"
+
+    # Data Source specification for settlement
+    settl_eth_spec = ds.get_ethereum_oracle_spec(data_source_id=settlement_ds_actv["id"])
+    ds.assert_ethereum_oracle_settle_spec_matches(spec_json=settl_eth_spec)
+    assert settl_eth_spec["args"] == []
+    assert settl_eth_spec["method"] == "getPrice"
+
+    # Query via gRPC
+    # Get the data source specification using the market ID
+    termination_ds_actv_grpc, settlement_ds_actv_grpc = networkMod.get_data_sources(market.id)
+    assert termination_ds_actv_grpc["status"] == "STATUS_ACTIVE"
+    assert settlement_ds_actv_grpc["status"] == "STATUS_ACTIVE"
+
+    # Data Source specification for termination
+    ds.assert_ethereum_oracle_term_spec_matches(spec_json=termination_ds_actv_grpc["data"]["external"]["ethOracle"])
+    assert termination_ds_actv_grpc["data"]["external"]["ethOracle"]["args"] == []
+    assert termination_ds_actv_grpc["data"]["external"]["ethOracle"]["method"] == "isTerminated"
+    # Data Source specification for settlement
+    ds.assert_ethereum_oracle_settle_spec_matches(spec_json=settlement_ds_actv_grpc["data"]["external"]["ethOracle"])
+    assert settlement_ds_actv_grpc["data"]["external"]["ethOracle"]["args"] == []
+    assert settlement_ds_actv_grpc["data"]["external"]["ethOracle"]["method"] == "getPrice"
+
+    # Query via GraphQL
+    # Data Source specification for settlement
+    eth_settl_gql_res = ds.get_ethereum_oracle_spec_from_gql(ds_id=settlement_ds_actv["id"])
+    assert eth_settl_gql_res["args"] == []
+    assert eth_settl_gql_res["method"][0] == "g"  # the method called is "getPrice"
+    ds.assert_ethereum_oracle_settle_spec_matches_gql_result(oracle_data=eth_settl_gql_res)
+
+    # Data Source specification for termination
+    eth_term_gql_res = ds.get_ethereum_oracle_spec_from_gql(ds_id=termination_ds_actv["id"])
+    assert eth_term_gql_res["args"] == []
+    assert eth_term_gql_res["method"][0] == "i"
+    ds.assert_ethereum_oracle_term_spec_matches_gql_result(oracle_data=eth_term_gql_res)
+
+    # Settle and terminate the market
+    ds.eth_send_termination_value(True)
+    wait_for_market_terminated(market.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(market.id)
+
+    ds.eth_send_settlement_data(price=settle_price, terminate=True)
+    wait_for_market_settled(market.id, timeout=15)
+    marketsTrading.wait_for_oracle_spec_deactivation(market.id, including_settlement=True)
+
+    termination_ds_inactv, settlement_ds_inactv = networkMod.get_data_sources(market.id)
+    assert termination_ds_inactv["status"] == "STATUS_DEACTIVATED"
+    assert settlement_ds_inactv["status"] == "STATUS_DEACTIVATED"
+
+    # Query via REST
+    # Data Source specification for termination
+    term_eth_spec = ds.get_ethereum_oracle_spec(data_source_id=termination_ds_inactv["id"])
+    ds.assert_ethereum_oracle_term_spec_matches(spec_json=term_eth_spec)
+    assert term_eth_spec["args"] == []
+    assert term_eth_spec["method"] == "isTerminated"
+
+    # Data Source specification for settlement
+    settl_eth_spec = ds.get_ethereum_oracle_spec(data_source_id=settlement_ds_inactv["id"])
+    ds.assert_ethereum_oracle_settle_spec_matches(spec_json=settl_eth_spec)
+    assert settl_eth_spec["args"] == []
+    assert settl_eth_spec["method"] == "getPrice"
+
+    # Query via gRPC
+    # Get the data source specification using the market ID
+    termination_ds_inactv_grpc, settlement_ds_inactv_grpc = networkMod.get_data_sources(market.id)
+    assert termination_ds_inactv_grpc["status"] == "STATUS_DEACTIVATED"
+    assert settlement_ds_inactv_grpc["status"] == "STATUS_DEACTIVATED"
+
+    # Data Source specification for termination
+    ds.assert_ethereum_oracle_term_spec_matches(spec_json=termination_ds_inactv_grpc["data"]["external"]["ethOracle"])
+    assert termination_ds_inactv_grpc["data"]["external"]["ethOracle"]["args"] == []
+    assert termination_ds_inactv_grpc["data"]["external"]["ethOracle"]["method"] == "isTerminated"
+
+    # Data Source specification for settlement
+    ds.assert_ethereum_oracle_settle_spec_matches(spec_json=settlement_ds_inactv_grpc["data"]["external"]["ethOracle"])
+    assert settlement_ds_inactv_grpc["data"]["external"]["ethOracle"]["args"] == []
+    assert settlement_ds_inactv_grpc["data"]["external"]["ethOracle"]["method"] == "getPrice"
+
+    # Query via GraphQL
+    # Data Source specification for settlement
+    eth_settl_gql_res = ds.get_ethereum_oracle_spec_from_gql(ds_id=settlement_ds_actv["id"])
+    assert eth_settl_gql_res["args"] == []
+    assert eth_settl_gql_res["method"][0] == "g"
+    ds.assert_ethereum_oracle_settle_spec_matches_gql_result(oracle_data=eth_settl_gql_res)
+
+    # Data Source specification for termination
+    eth_term_gql_res = ds.get_ethereum_oracle_spec_from_gql(ds_id=termination_ds_actv["id"])
+    assert eth_term_gql_res["args"] == []
+    assert eth_term_gql_res["method"][0] == "i"
+    ds.assert_ethereum_oracle_term_spec_matches_gql_result(oracle_data=eth_term_gql_res)
+
+    # AC 039 - test oracle data that was sent out to settle and terminate the market
+
+    # Query via REST
+    # Settlement Data that is sent out with the message and accepted by the given Data Source specification ID
+    ds_settl_data = ds.get_oracle_data(data_source_id=settlement_ds_inactv["id"])
+    assert len(ds_settl_data) == 1
+    assert ds_settl_data[0].get("name") == "oracle.test.settlement" + randomstring
+    assert ds_settl_data[0].get("value") == "23"
+
+    # Termination Data that is sent out with the message and accepted by the given Data Source specification ID
+    ds_term_data = ds.get_oracle_data(data_source_id=termination_ds_inactv["id"])
+    assert len(ds_term_data) == 1
+    assert ds_term_data[0].get("name") == "oracle.test.termination" + randomstring
+    assert ds_term_data[0].get("value") == "true"
+
+    # Query via gRPC
+    # Settlement Data that is sent out with the message and accepted by the given Data Source specification ID
+    settl_data_grpc = list_oracle_data(settlement_ds_inactv["id"])
+    assert len(settl_data_grpc) == 1
+    assert settl_data_grpc[0].external_data.data.data[0].name == "oracle.test.settlement" + randomstring
+    assert settl_data_grpc[0].external_data.data.data[0].value == "23"
+
+    # Termination Data that is sent out with the message and accepted by the given Data Source specification ID
+    term_data_grpc = list_oracle_data(termination_ds_inactv["id"])
+    assert len(term_data_grpc) == 1
+    assert term_data_grpc[0].external_data.data.data[0].name == "oracle.test.termination" + randomstring
+    assert term_data_grpc[0].external_data.data.data[0].value == "true"
+
+    # Query via Graph QL
+    oracle_data_result = ds.get_oracle_data_from_gql(ds_id=settlement_ds_inactv["id"])
+    assert len(oracle_data_result["data"]) == 1
+    assert oracle_data_result["data"][0]["name"] == "oracle.test.settlement" + randomstring
+    assert oracle_data_result["data"][0]["value"] == "23"
+    assert oracle_data_result["signers"] == None
+    assert oracle_data_result["metaData"] == None

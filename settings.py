@@ -1451,3 +1451,9 @@ referral_program_default_staking_tiers = [
         "referral_reward_multiplier": "2",
     },
 ]
+
+volume_discount_program_benefit_tiers = [
+    ("1000", "0.001"),
+    ("2000", "0.002"),
+    ("3000", "0.003"),
+]

@@ -351,3 +351,5 @@
 - [112](https://github.com/vegaprotocol/OctoberACs/issues/112) - add test `0083-RFPR-021`
 - [2848](https://github.com/vegaprotocol/system-tests/issues/2848) - add logging and fix `deposit_internal_asset`
 - [2853](https://github.com/vegaprotocol/system-tests/issues/2853) - fix test `test_open_data_source`
+- [2861](https://github.com/vegaprotocol/system-tests/pull/2861) - Add test for perpetual markets - `0053-PERP-019`
+- [2854](https://github.com/vegaprotocol/system-tests/issues/2854) - fix test `test_liquidity_providers_accounts_during_protocol_upgrade`
