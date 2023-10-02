@@ -1261,7 +1261,7 @@ def test_oneoff_transfer_with_changed_minTransferQuantumMultiple_value(context):
         transfer_amount=str(transfer_amount),
         transfer_asset=context["AssetID"],
     )
-    resp = transfers.transfer_oneoff()
+    resp = transfers.transfer_oneoff(confirm=False)
     assert (
         "the network could not process the transaction: could not transfer funds, less than minimal amount requested to transfer"
         in resp
