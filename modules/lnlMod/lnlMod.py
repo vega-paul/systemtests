@@ -9,7 +9,6 @@ import subprocess
 import time
 from modules.acctsMod import accountsMod
 from modules.rewardMod import rewardMod
-from modules.rewardMod.rewardMod import get_api_rewards, setup_reward_pool
 from settings import *
 from modules.govMod import governMod
 from modules.networkMod import networkMod
@@ -303,7 +302,7 @@ def check_rewards_new_lnl(checkpoint_json, traders, wait=10):
                 assert (
                     len(t_dels) > 0
                 ), f"Trader {party_id} delegations were not found in checkpoint delegations: {active_delegations}"
-                rewards = get_api_rewards(partyId=party_id)["rewards"]
+                rewards = rewardMod.get_api_rewards(partyId=party_id)["rewards"]
                 # For each epoch, check we have a reward of each type.
                 for e_num in range(restart_epoch, current_epoch):
                     logging.info(f"Checking rewards for epoch: {e_num}")
@@ -505,7 +504,7 @@ def check_can_accrue_new_rewards(context, checkpoint_delegations):
     # Check rewards again now that we're in a new epoch. This enables us to check that the networkMod is capable of handing
     # out new rewards after it restarts.
     new_epoch = networkMod.getEpochData().epoch.seq
-    setup_reward_pool(context)
+    rewardMod.setup_reward_pool(context)
     # It takes some time for the rewards to go in. Not easy to reliably detects when this happens right now, so
     # just confirm we see some rewards in an epoch fairly soon.
     if new_epoch == networkMod.getEpochData().epoch.seq:

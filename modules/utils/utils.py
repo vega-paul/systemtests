@@ -2077,6 +2077,7 @@ class BatchProposals:
 
     def submit(self):
         if len(self.param_set) > 0:
+            self.context["allow_trx_retries"] = True
             proposer_params = []
 
             max_proposers = len(self.batch_proposers)
@@ -2089,3 +2090,5 @@ class BatchProposals:
                 proposer_params.append(param_dict)
 
             self.results = submit_to_pool(self.context, self.func, profile_dict=proposer_params)
+
+        self.context["allow_trx_retries"] = False
