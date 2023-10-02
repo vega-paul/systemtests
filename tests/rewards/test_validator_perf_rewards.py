@@ -20,7 +20,6 @@ def validator_performance_score_setup(context):
     utils.pause_until_new_epoch()
 
 
-
 @pytest.mark.validator_performance
 @pytest.mark.full
 def test_validator_performance_score(context, reset_stake_delegations):

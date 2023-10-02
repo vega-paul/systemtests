@@ -398,11 +398,6 @@ class WalletClientV2(object):
                 time.sleep(0.05)
                 logging.info("client.send_transaction locked, retrying...")
                 continue
-
-            if "DeadlineExceeded" in in r.text:
-                time.sleep(0.05)
-                logging.info("client.send_transaction deadline exceeded, retrying...")
-                continue
             break
 
         logging.info(f"response: {r.json()}")
