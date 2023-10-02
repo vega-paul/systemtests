@@ -346,7 +346,12 @@ def test_create_referral_set_without_team(context):
     context["threshold_referee"] = [x[0] for x in context["threshold_referee"]]
 
     # Then create a set of referees - these are normal traders
-    referees = marketsTrading.traders(context, count=2, trader_type="referee", deposit=False)
+    referees = marketsTrading.traders(context, count=2, trader_type="referee", deposit=True)
+
+    # Once the referees are created , their balances are checked against snapshots of account balances taken
+    # at a frequency determined by the network parameter spam.protection.balanceSnapshotFrequency
+    # So wait for that period of time for the balance snapshot to be taken
+    teamsMod.wait_for_referral_balance_snapshot()
 
     #  New referrer and referee
     # Should be able to create a referral code and the referee should be able to apply the created referral code
@@ -373,9 +378,7 @@ def test_create_referral_set_without_team(context):
     # Min staking requirements for creating a new referral code - referralProgram.minStakedVegaTokens
     # A party with stake less than network param referralProgram.minStakedVegaTokens can not create a referral code
     referral_set.referer = context["less_stake_referer"][0]
-    referral_set.expected_error_message = (
-        f"not eligible for referral rewards, staking balance required of {referer_min_stake}"
-    )
+    referral_set.expected_error_message = f"the network blocked the transaction through the spam protection: party has insufficient associated governance tokens in their staking account to submit createReferralSet request"
     referral_set.create_referral_code()
 
 
@@ -432,7 +435,7 @@ def test_update_referral_set(context):
 
 @pytest.mark.full
 @pytest.mark.teams
-def test_referee_submit_signed_referral_code_with_open_team(setup_referral_set_with_team, referees_no_deposit):
+def test_referee_submit_signed_referral_code_with_open_team(setup_referral_set_with_team, referees_with_deposit):
     """
     0083-RFPR-025
     If a party is not currently a referee, if they submit a signed ApplyReferralCode transaction then:
@@ -443,7 +446,7 @@ def test_referee_submit_signed_referral_code_with_open_team(setup_referral_set_w
     referral_set: teamsMod.ReferralSet = setup_referral_set_with_team
 
     # Then create a referee
-    referral_set.referee = referees_no_deposit[0]
+    referral_set.referee = referees_with_deposit[0]
 
     # referee will not exist yet
     referee_does_not_exist = referral_set.get_referees_by_referrer()
@@ -470,7 +473,7 @@ def test_referee_submit_signed_referral_code_with_open_team(setup_referral_set_w
 
 @pytest.mark.full
 @pytest.mark.teams
-def test_referee_submit_signed_referral_code_with_closed_team(setup_referral_set_with_team, referees_no_deposit):
+def test_referee_submit_signed_referral_code_with_closed_team(setup_referral_set_with_team, referees_with_deposit):
     """
     0083-RFPR-025
     If a party is not currently a referee, if they submit a signed ApplyReferralCode transaction then:
@@ -492,7 +495,7 @@ def test_referee_submit_signed_referral_code_with_closed_team(setup_referral_set
     referral_set.update_team()
 
     # Then create a referee
-    referral_set.referee = referees_no_deposit[0]
+    referral_set.referee = referees_with_deposit[0]
     referral_set.expected_error_message = '"couldn\'t join team: team ID \\"%s\\" is closed"' % team_id
     referral_set.apply_referral_code()
 
@@ -532,7 +535,7 @@ def test_referee_in_referral_set_apply_referral_code(
     referrer_has_min_stake,
     setup_two_referral_set,
     setup_referral_set_with_team,
-    referees_no_deposit,
+    referees_with_deposit,
 ):
     """
     0083-RFPR-026
@@ -542,7 +545,7 @@ def test_referee_in_referral_set_apply_referral_code(
        2 the party will be added to the associated team (if one exists and the team is not closed).
     """
     global referer_min_stake
-    referee1 = referees_no_deposit[0]
+    referee1 = referees_with_deposit[0]
 
     # create 3 referral set objects with same referee
     # but dont apply referral code just yet
@@ -598,7 +601,7 @@ def test_referee_in_referral_set_apply_referral_code(
     ), f"not the referee we should expect - {referee1} for this team {referees_in_team}"
 
     # add referee2 to referral_set1
-    referee2 = referees_no_deposit[1]
+    referee2 = referees_with_deposit[1]
     referral_set1.referee = referee2
     referral_set1.apply_referral_code()
 
