@@ -1778,7 +1778,7 @@ def test_oneoff_transfer_with_changed_fee_factor(context):
         transfer_amount=str(transfer_amount),
     )
 
-    transfer_resp = transfers.transfer_oneoff()
+    transfer_resp = transfers.transfer_oneoff(confirm=False)
     assert (
         "the network could not process the transaction: could not transfer funds, account does not exist"
         in transfer_resp
