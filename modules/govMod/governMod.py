@@ -1894,6 +1894,55 @@ class BaseAssetProposal(Proposal):
         return sub
 
 
+class UpdateVolumeDiscountProgram(Proposal):
+    _needs_validation_timestamp = False
+
+    def __init__(
+        self,
+        context,
+        end_of_program_offset=PROPOSAL_BASE_TIME + 2,
+        window_length=1,
+        benefit_tiers=settings.volume_discount_program_benefit_tiers,
+        closeTimeOffSec=PROPOSAL_BASE_TIME,
+        enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
+    ):
+        super().__init__()
+        self.context = context
+        self.closeTimeOffset = closeTimeOffSec
+        self.enactTimeOffset = enactTimeOffSec
+        self.end_of_program_offset = end_of_program_offset
+        self.window_length = window_length
+        self.benefit_tiers = benefit_tiers
+
+    def generate_submission(self):
+        benefit_tiers = [
+            vega.VolumeBenefitTier(
+                minimum_running_notional_taker_volume=benefit_tier[0],
+                volume_discount_factor=benefit_tier[1],
+            )
+            for benefit_tier in self.benefit_tiers
+        ]
+
+        timegm = calendar.timegm(time.gmtime())
+
+        sub = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                update_volume_discount_program=gov.UpdateVolumeDiscountProgram(
+                    changes=vega.VolumeDiscountProgram(
+                        end_of_program_timestamp=timegm + int(self.end_of_program_offset),
+                        window_length=self.window_length,
+                        benefit_tiers=benefit_tiers,
+                    )
+                ),
+            ),
+            rationale=gov.ProposalRationale(
+                title=f"Update volume discount program",
+                description="Update volume discount program",
+            ),
+        )
+        return sub
+
+
 class BuiltinAssetProposal(BaseAssetProposal):
     """
     Class which assists with the creation of a built-in asset in vega.
@@ -3070,6 +3119,8 @@ def token_threshold(type="NetworkParam"):
         rp = Decimal(get_context()[network_params]["governance.proposal.asset.requiredParticipation"])
     if type == "NewFreeFormProposal":
         rp = Decimal(get_context()[network_params]["governance.proposal.freeform.requiredParticipation"])
+    if type == "UpdateVolumeDiscountProgram":
+        rp = Decimal(get_context()[network_params]["governance.proposal.VolumeDiscountProgram.requiredParticipation"])
     threshold = total_supply * rp
     return int(threshold)
 
