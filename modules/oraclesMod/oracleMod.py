@@ -674,8 +674,9 @@ class DataSource:
     def get_oracle_data(self, data_source_id: str = None):
         assert data_source_id is not None, "no data source id was provided"
 
-        ds_url = "http://localhost:3028/api/v2/oracle/data?oracle_spec_id=" + data_source_id
-        response = api.get_rest(rest_base_url=rest_base_url, urls=[ds_url])
+        data_node_url = settings.get_base_url()["data_rest_url"]
+        oracle_data_endpoint = "/api/v2/oracle/data?oracle_spec_id=" + data_source_id
+        response = api.get_rest(rest_base_url=data_node_url, urls=[oracle_data_endpoint])
         assert response.status_code == 200, f"got response code: {response.status_code}"
 
         o_data = response.json().get("oracleData")
@@ -713,8 +714,9 @@ class DataSource:
     def get_ethereum_oracle_spec(self, data_source_id: str = None):
         assert data_source_id is not None, "no data source id was provided"
 
-        ds_url = "http://localhost:3028/api/v2/oracle/spec/" + data_source_id
-        response = api.get_rest(rest_base_url=rest_base_url, urls=[ds_url])
+        data_node_url = settings.get_base_url()["data_rest_url"]
+        oracle_spec_endpoint = "/api/v2/oracle/spec/" + data_source_id
+        response = api.get_rest(rest_base_url=data_node_url, urls=[oracle_spec_endpoint])
         assert response.status_code == 200, f"got response code: {response.status_code}"
 
         spec = response.json().get("oracleSpec").get("externalDataSourceSpec").get("spec")
