@@ -1,13 +1,7 @@
 """
 Test set for a core node's teams functionality
 """
-import logging
-from datetime import datetime, timedelta
-import calendar
-
 import pytest
-
-from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.govMod import governMod
 from settings import PROPOSAL_BASE_TIME
@@ -112,11 +106,22 @@ def test_active_update_volume_discounts_not_affected_by_net_params_changes(propo
         benefit_tiers=[("1000", "0.1"), ("2000", "0.2"), ("3000", "0.3")],
     )
 
+    # ensure the proposal passes
+    min_proposal_token = governMod.token_threshold(type="UpdateVolumeDiscountProgram")
+    stake_holder_profiles = [
+        ("proposer", 3, min_proposal_token),
+    ]
+    networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)
+    settings.context["proposer"] = [x[0] for x in settings.context["proposer"]]
+    proposer = settings.context["proposer"][0]
+
     update_volume_discount_program.propose(
         proposer,
         state="Enacted",
     )
+
     original_vdp = voldiscMod.get_current_volume_discounts()
+
     governMod.param_change(
         context=settings.context,
         proposer=proposer,
@@ -126,6 +131,7 @@ def test_active_update_volume_discounts_not_affected_by_net_params_changes(propo
     # after update to max benefit tiers
     max_benefit_tiers = voldiscMod.get_current_volume_discounts()
     assert original_vdp == max_benefit_tiers
+
     governMod.param_change(
         context=settings.context,
         proposer=proposer,
