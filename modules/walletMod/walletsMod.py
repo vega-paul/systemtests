@@ -662,8 +662,7 @@ def verify_wallet_response(wallet_response, error_msg=None):
                 logging.info(f"verified error msg in wallet response {wallet_response}")
                 return wallet_response
         else:
-            failed_tx = utils.find_failed_transaction_by_hash(wallet_response["txHash"].lower())
-            raise AssertionError(f"Transaction failed with {str(failed_tx)} {error_msg=}")
+            raise AssertionError(f"Transaction failed with {wallet_response=}")
 
     else:
         failed_tx = utils.find_failed_transaction_by_hash(wallet_response["txHash"].lower())

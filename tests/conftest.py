@@ -14,6 +14,7 @@ from modules.vegacapsule import network
 from modules.vegacapsule.network import Network, NodeDropper
 from settings import *
 from modules.govMod import governMod
+from modules.teamsMod import teamsMod
 
 
 # def pytest_runtest_setup(item):
@@ -190,9 +191,11 @@ def spot_traders(context):
 
 
 @pytest.fixture(scope="function")
-def referees_no_deposit(context):
+def referees_with_deposit(context):
     referree_type = f"referee_apply_code_twice_" + utils.stringRand(10)
-    return marketsTrading.traders(settings.context, count=5, trader_type=referree_type, deposit=False)
+    referees = marketsTrading.traders(settings.context, count=5, trader_type=referree_type, deposit=True)
+    teamsMod.wait_for_referral_balance_snapshot()
+    return referees
 
 
 def lp_trader(
