@@ -9,7 +9,6 @@ import subprocess
 import time
 from modules.acctsMod import accountsMod
 from modules.rewardMod import rewardMod
-from modules.rewardMod.rewardMod import get_api_rewards, setup_reward_pool
 from settings import *
 from modules.govMod import governMod
 from modules.networkMod import networkMod
@@ -253,7 +252,7 @@ def check_the_rewards(
 ):
     check_the_rewards_success = True
     if not skip_global:
-        reward_balance = rewardMod.get_api_asset_reward_pool()
+        reward_balance = get_api_asset_reward_pool()
         logging.info(reward_balance)
         err_msg = f"Reward balance has not been restored {reward_balance}"
         if global_greater_than:
@@ -472,7 +471,7 @@ def json_compare(json1, json2, exclude=None, mismatch=False):
 
 
 def check_rewards(reward_epoch_start, party, this_epoch=False):
-    rd = rewardMod.get_rewards(party)
+    rd = get_rewards(party)
     if not rd:
         return 0
 
