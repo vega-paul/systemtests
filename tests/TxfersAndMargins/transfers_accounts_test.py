@@ -1732,7 +1732,7 @@ def test_reject_invalid_transfer(context, invalid_type, min_transfer_amount):
         transfer_amount=str(min_transfer_amount),
     )
 
-    transfer_response = transfers.transfer_oneoff()
+    transfer_response = transfers.transfer_oneoff(confirm=False)
     assert "txHash" not in transfer_response
     assert "error" in transfer_response
     assert "account type is not valid for one off transfer" in transfer_response
