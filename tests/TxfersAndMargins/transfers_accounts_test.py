@@ -538,7 +538,7 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
     else:
         deliver_on = None
 
-    response = transfers.transfer_oneoff(deliver_on)
+    response = transfers.transfer_oneoff(deliver_on, confirm=False)
     assert "could not transfer funds, less than minimal amount requested to transfer" in response
 
     if order_param[0] == "Delayed":
