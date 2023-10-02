@@ -652,7 +652,6 @@ def wallet_sign_submit_txn_v2(context, wallet_id, req, check_only=False):
     raise AssertionError(f"{allow_retry=} Max retries reached when sending transaction, found 'DeadlineExceeded'")
 
 
-
 def verify_wallet_response(wallet_response, error_msg=None):
     # if wallet response does not contain a hash then it must contain an error
 
