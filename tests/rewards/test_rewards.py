@@ -982,10 +982,10 @@ def test_no_cap_delegation_amount(
 
 
 @pytest.mark.network_infra
-@pytest.mark.big_network
+# @pytest.mark.big_network
 @pytest.mark.testrewards
-# def test_rewards_ranking_score(context, require_five_nodes, new_traders):
-def test_rewards_ranking_score(context, market, new_traders):
+# def test_rewards_ranking_score(context, require_five_nodes, new_traders, market, new_node_generator):
+def test_rewards_ranking_score(context, market, new_traders, new_node_generator):
     """
     0056-REWA-091
     If a party is a consensus or standby validator their validator ranking reward metric
@@ -994,19 +994,41 @@ def test_rewards_ranking_score(context, market, new_traders):
     0056-REWA-092
     If a party is not a consensus or standby validator their validator ranking reward metric should be set to 0
     """
-    # Change networkMod param
-    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake", valChange="0")
-
-    # # Delegate to nodes the same amounts
-    # tokens_above_min_validator_stake = 3
+    # Delegate to nodes the same amounts
+    tokens_above_min_validator_stake = 3
 
     # # ensure clean slate, no total delegations and nothing on the staking bridge
-    # networkMod.undelegate_all_existing_parties(context)
-    # networkMod.all_nodes_undelegate()
-    # networkMod.all_nodes_remove_self_stake()
-    # networkMod.all_nodes_self_delegate(context, tokens=tokens_above_min_validator_stake)
+    networkMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, tokens=tokens_above_min_validator_stake)
 
-    # TODO: add non-validator node
+    # TODO: add non-validator node and standby node
+
+    # governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
+    # governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
+    ersatz_rewardFactor = Decimal(
+        networkMod.get_network_param("network.validators.ersatz.rewardFactor").network_parameter.value
+    )
+    assert ersatz_rewardFactor > Decimal(0)
+
+    # utils.wait_for_node_types(4, 1, 0)
+
+    node_generator = new_node_generator
+    new_node = new_node_generator()
+
+    # Announce a new node
+    new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
+    utils.wait_for_node_types(5, 0, 1)
+
+    governMod.param_change(
+        context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.25"
+    )
+
+    # self delegate to get the positive performance score and wait for some heartbeats to be sent
+    networkMod.self_delegate(context, new_node["id"], tokens_above_min_validator_stake)
+    utils.pause_until_new_epoch()
+    utils.wait_for_node_types(5, 1, 0)
 
     # Create a Trade
     _, ord_id_buy = limit_order_submit(
@@ -1067,7 +1089,12 @@ def test_rewards_ranking_score(context, market, new_traders):
         # TODO: Get the reward amount and the node's ranking score for validator, non-validator and standby node
         # validator and standy node will get reward
         # non-validator node will not get reward
-        if n["status"] == "NODE_STATUS_VALIDATOR":
+
+        # concensus and standy node
+        if (
+            n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+            or n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_ERSATZ"
+        ):
             rp = rewardMod.check_reward_payouts_from_events(
                 event_type="Rewards",
                 party_id=n["pubKey"],
