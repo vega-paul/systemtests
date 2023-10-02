@@ -2018,6 +2018,7 @@ class BatchProposals:
         self.context = settings.context
         self.type = type
         self.func = func
+        self.count = 0
 
     def add_np(self, key, value, state="Enacted", proposal_exception_expected=False):
         self.param_set.append(
@@ -2033,7 +2034,18 @@ class BatchProposals:
         )
 
     def add_market(
-        self, proposer, state, data_sources, enactTimeOffset, submit_only, sla_submit, sla_provider, return_market_id
+        self,
+        proposer,
+        state,
+        data_sources,
+        enactTimeOffset,
+        submit_only,
+        sla_submit=True,
+        sla_provider=None,
+        return_market_id=False,
+        proposal_exception_expected=None,
+        wallet_exception_expected=None,
+        reset=False,
     ):
         self.param_set.append(
             {
@@ -2045,13 +2057,18 @@ class BatchProposals:
                 "return_market_id": return_market_id,
                 "sla_submit": sla_submit,
                 "sla_provider": sla_provider,
+                "wallet_exception_expected": wallet_exception_expected,
+                "proposal_exception_expected": proposal_exception_expected,
+                "reset": reset,
             },
         )
 
     def set_spam(self):
-        governMod.param_change(settings.context, "spam.protection.max.proposals", str(len(self.param_set)))
+        assert self.count > 0
+        governMod.param_change(settings.context, "spam.protection.max.proposals", str(self.count))
 
     def create_proposers(self, count=10):
+        self.count = count
         self.set_spam()
         stakeholder_profile = ("batch_proposer", count, int(networkMod.token_threshold(type=self.type)))
         self.batch_proposers = [

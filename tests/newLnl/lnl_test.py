@@ -1386,7 +1386,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
 
     assert time.time() < int(trading_stamp), "Took too long arranging test. Consider using longer oracle timeout"
     while time.time() < int(trading_stamp) + 5:
-        logging.info(f"Waiting for trading termination time to pass during checkpoint")
+        logging.info(f"Waiting for trading termination time to pass during checkpoint {trading_stamp=} {time.time()=}")
         time.sleep(1)
 
     network.Network.start_network_from_checkpoint(checkpoint_file)
@@ -1395,7 +1395,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     marketsTrading.wait_for_market_state(market.id, expected_state="STATE_CANCELLED")
 
     # Prove we can't submit liquidity
-    market.liquidity_provider.submit_sla(error_msg="Invalid Market ID")
+    market.liquidity_provider.submit_sla(error_msg="Invalid Market ID", confirm=False)
 
     data_sources.send_message({data_sources.settle_key_name: "130"}, exception_expected=True)
 

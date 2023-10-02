@@ -1524,7 +1524,6 @@ class Market(Proposal):
         price_mon_triggers=None,
         liq_mon_triggers=None,
         maturity=None,
-        liqProv=None,
         product="Future",
         dec=5,
         pos_dec=5,
@@ -1562,7 +1561,6 @@ class Market(Proposal):
         self.liq_prov_hash = None
         self.quadratic_slippage_factor = quadratic_slippage_factor
         self.linear_slippage_factor = linear_slippage_factor
-        self.liqProv = liqProv
         self.context = context
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
@@ -3154,6 +3152,7 @@ def just_propose_market(
     sla_submit=False,
     sla_provider=None,
     return_market_id=False,
+    reset=False,
     **kwargs,
 ):
     _market = Market(
@@ -3172,6 +3171,9 @@ def just_propose_market(
         submit_only=submit_only,
         **kwargs,
     )
+    if reset:
+        ordersMod.reset_market(context, _market.id)
+
     if return_market_id:
         return _market.id
     return _market.wallet_response
