@@ -1908,7 +1908,7 @@ def test_reward_accounts_cannot_be_topped_up_with_one_off_transfers(context, che
             transfer_asset=context["AssetID"],
         )
         rejected_transfer.transfer_to_account_type = accTypeDict.get(pool)["Name"]
-        failed = rejected_transfer.transfer_oneoff()
+        failed = rejected_transfer.transfer_oneoff(confirm=False)
         assert (
             "transfers to metric-based reward accounts must be recurring transfers that specify a distribution metric"
             in failed
