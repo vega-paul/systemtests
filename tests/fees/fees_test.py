@@ -833,7 +833,7 @@ def test_fee_factors(context, proposer):
     ifee = float(networkMod.get_network_param("market.fee.factors.infrastructureFee").network_parameter.value)
     mfee = float(networkMod.get_network_param("market.fee.factors.makerFee").network_parameter.value)
 
-    _m = governMod.Market(context, proposer)
+    _m = governMod.Market(context, proposer, sla_submit=False)
     _m.propose(proposer)
 
     # in opening auction - submit LPs
