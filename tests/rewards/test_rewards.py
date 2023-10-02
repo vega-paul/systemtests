@@ -1082,13 +1082,13 @@ def test_rewards_ranking_metric(context, require_five_nodes, market, new_traders
     # get node details
     node_details = networkMod.get_node_details()
 
-    sum_ranking = Decimal(0)
+    sum_ranking = float(0)
     node_rewards = {}
     # Iterate through the node details and ensure reward payouts are made
     for n in node_details:
         logging.info(f"Node details: {n}")
         node_ranking_score = n["rankingScore"]["rankingScore"]
-        assert Decimal(node_ranking_score) > 0, f"Expecting node to have a ranking score by this point - {n=}"
+        assert float(node_ranking_score) > 0, f"Expecting node to have a ranking score by this point - {n=}"
 
         # non-validator node will not get reward
         if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_PENDING":
@@ -1121,17 +1121,17 @@ def test_rewards_ranking_metric(context, require_five_nodes, market, new_traders
                 "rankingScore": node_ranking_score,
                 "percentOfTotalReward": percentOfTotalReward,
             }
-            sum_ranking = sum_ranking + Decimal(node_ranking_score)
+            sum_ranking = sum_ranking + float(node_ranking_score)
 
     # validator ranking reward metric == their node ranking score
     for id in node_rewards:
-        ranking_score = Decimal(node_rewards[id]["rankingScore"])
+        ranking_score = float(node_rewards[id]["rankingScore"])
 
         # round to same dp as ranking_score
         dp = str(ranking_score)[::-1].find('.')
         normalised_ranking_score = round(((ranking_score / sum_ranking) * 100), dp)
 
-        assert normalised_ranking_score == Decimal(node_rewards[id]["percentOfTotalReward"])
+        assert normalised_ranking_score == float(node_rewards[id]["percentOfTotalReward"])
 
 
 def get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel):
