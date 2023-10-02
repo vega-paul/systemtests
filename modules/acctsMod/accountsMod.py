@@ -7,7 +7,10 @@ from google.protobuf.json_format import MessageToDict
 import settings
 from modules.apiMod import apiMod
 from modules import exceptionHandler
+from modules.govMod.governMod import GovernanceTransfer
+from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
+from modules.rewardMod import rewardMod
 from settings import *
 from data_node.api.v2 import trading_data_pb2 as trd_v2
 
@@ -567,3 +570,39 @@ def get_accounts_dict(party_id, asset_id):
         user_type = [acc[0] for acc in settings.accTypeDict.items() if acc[1]["Name"] == a_json["type"]][0]
         accounts_dict[user_type] = int(a_json["balance"])
     return accounts_dict
+
+
+def fund_insurance_account_by_transfer(market, asset_id, proposer):
+    # transfer from reward to insurance
+
+    asset_name = next(key for key, value in settings.context.items() if value == asset_id)
+    marketsTrading.traders(
+        settings.context,
+        deposit=True,
+        asset_to_deposit=asset_name,
+        deposit_amount=100_000,
+        trader_type="treasury_depositor",
+    )
+
+    rewardMod.fund_global_reward_account(
+        context=settings.context,
+        token_amount=100,
+        asset_id=asset_id,
+        from_account=settings.context["treasury_depositor"][0],
+    )
+
+    _transfer = GovernanceTransfer(
+        source_type="Reward",
+        destination_type="Insurance",
+        destination=market,
+        asset_id=asset_id,
+    )
+    _transfer.propose(proposer)
+    assert _transfer.success
+
+    wait_for_market_acc_balance(marketId=market, acctype="Insurance", asset=asset_id, operator=">", balance=0)
+    insurance_account = get_market_accounts(market_id=market, acct_type="Insurance", asset_id=asset_id)
+    insurance_pool_bal = int(insurance_account["balance"])
+    assert insurance_pool_bal > 0, f"Insurance balance for {market} is zero"
+    logging.info(f"Market Insurance account {insurance_pool_bal} for {market}")
+    return insurance_pool_bal
