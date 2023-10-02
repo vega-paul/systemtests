@@ -121,7 +121,7 @@ def test_active_update_volume_discounts_not_affected_byt_net_params_changes(prop
         context=settings.context,
         proposer=proposer,
         keyChange="volumeDiscountProgram.maxBenefitTiers",
-        valChange='2',
+        valChange="2",
     )
     # after update to max benefit tiers
     max_benefit_tiers = voldiscMod.get_current_volume_discounts()
@@ -130,7 +130,7 @@ def test_active_update_volume_discounts_not_affected_byt_net_params_changes(prop
         context=settings.context,
         proposer=proposer,
         keyChange="volumeDiscountProgram.maxVolumeDiscountFactor",
-        valChange='0.25',
+        valChange="0.25",
     )
     # After updating volume discount factor
     discount_factor = voldiscMod.get_current_volume_discounts()
