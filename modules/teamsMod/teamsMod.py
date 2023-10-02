@@ -5,6 +5,7 @@ import time
 import grpc
 from modules import exceptionHandler
 from modules.apiMod import apiMod
+from modules.networkMod import networkMod
 
 import settings
 from modules.walletMod import walletsMod, utils as walletUtils
@@ -56,6 +57,9 @@ class ReferralSet:
         request = {"create_referral_set": MessageToDict(submission, including_default_value_fields=True)}
         self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referer, request)
         walletsMod.verify_wallet_response(wallet_response=self.wallet_response, error_msg=self.expected_error_message)
+
+        if self.expected_error_message:
+            return
 
         create_referral_code_event = utils.scan_events(
             settings.busEventTypeDict.get("CreateReferralSet")["Name"],
@@ -308,3 +312,8 @@ def assert_current_referral_program_details(update_referral_program=None):
     assert curr_referral_program["currentReferralProgram"]["endOfProgramTimestamp"] == str(
         utils.seconds_to_nanoseconds(update_referral_program.program_end_timestamp)
     )
+
+
+def wait_for_referral_balance_snapshot():
+    bal_snapshot_frequency = int(networkMod.return_network_param("spam.protection.balanceSnapshotFrequency")[:-1])
+    time.sleep(bal_snapshot_frequency)
