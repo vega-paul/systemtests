@@ -208,8 +208,7 @@ def test_restored_pending_market_can_leave_pending(
     assert market_before["state"] == "STATE_PENDING"
     # Now restart
     network.Network.restart_network_from_checkpoint()
-    # submit default liquidity and pricing orders to move market to continuous
-    market.liquidity_provider.submit_sla()
+
     # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
     order_profile_dict = [
         {
@@ -249,6 +248,8 @@ def test_restored_pending_market_can_leave_pending(
     market_before = marketsTrading.get_market(marketId=market.id)
     assert time.time() < now + 100, "Network didn't restart fast enough to do this test. Will need to allow more time."
     assert market_before["state"] == "STATE_PENDING"
+    # submit default liquidity to move market to continuous
+    market.liquidity_provider.submit_sla()
     ordersMod.find_and_verify_order_event(context, market.id, ordRef=orders[0][0], status="Active", trader=trader)
     marketsTrading.wait_for_market_state(
         market.id, expected_state="STATE_ACTIVE", timeout=((now + 80) - time.time()) + 5
