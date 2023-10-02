@@ -1069,40 +1069,41 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
         data_sources.append(ds)
         return ds
 
+    batch = utils.BatchProposals(type="Market", func=governMod.just_propose_market)
+    batch.create_proposers(count=3)
     market_profile = [
         {
             "proposer": proposer,
             "state": "Enacted",
-            "data_sources": set_data_sources(0, 45),
+            "data_sources": set_data_sources(0, 30),
             "enactTimeOffset": settings.PROPOSAL_BASE_TIME + 1,
             "submit_only": False,
             "sla_submit": True,
             "return_market_id": True,
-            "sla_provider": proposer,
+            "sla_provider": batch.batch_proposers[0],
         },
         {
             "proposer": proposer,
             "state": "Enacted",
-            "data_sources": set_data_sources(0, 45),
+            "data_sources": set_data_sources(0, 30),
             "enactTimeOffset": settings.PROPOSAL_BASE_TIME + 1,
             "submit_only": False,
             "sla_submit": True,
             "return_market_id": True,
-            "sla_provider": proposer,
+            "sla_provider": batch.batch_proposers[1],
         },
         {
             "proposer": proposer,
             "state": "Enacted",
-            "data_sources": set_data_sources(0, 55),
+            "data_sources": set_data_sources(0, 35),
             "enactTimeOffset": settings.PROPOSAL_BASE_TIME + 1,
             "submit_only": False,
             "sla_submit": True,
             "return_market_id": True,
-            "sla_provider": proposer,
+            "sla_provider": batch.batch_proposers[2],
         },
     ]
 
-    batch = utils.BatchProposals(type="Market", func=governMod.just_propose_market)
     for m in market_profile:
         batch.add_market(
             proposer=m["proposer"],
@@ -1113,23 +1114,19 @@ def test_terminating_multiple_time_based_markets(context, proposer, asset, trade
             return_market_id=m["return_market_id"],
             sla_provider=m["sla_provider"],
             sla_submit=m["sla_submit"],
+            reset=True,
         )
-    batch.create_proposers()
+
     batch.submit()
 
     markets = [market for market in batch.results]
     assert len(markets) == 3, f"Not all proposal responses were returned {markets}"
 
-    reset_profile = [{"market": market} for market in markets]
-    pool = utils.return_pool(workers=3)
-    resets = utils.submit_to_pool(context, ordersMod.reset_market, reset_profile, pool=pool)
-    assert len(resets) == 3, f"Not all reset responses were returned {resets}"
-
     marketsTrading.wait_for_market_state(markets[0], "STATE_ACTIVE")
     marketsTrading.wait_for_market_state(markets[1], "STATE_ACTIVE")
     marketsTrading.wait_for_market_state(markets[2], "STATE_ACTIVE")
 
-    wait_for_market_terminated(markets[0], timeout=20)
+    wait_for_market_terminated(markets[0], timeout=50)
     wait_for_market_terminated(markets[1], timeout=5)
     marketsTrading.wait_for_market_state(markets[2], "STATE_ACTIVE")
 

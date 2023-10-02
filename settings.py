@@ -1452,6 +1452,8 @@ referral_program_default_staking_tiers = [
     },
 ]
 
+max_network_error_reties = 3
+
 volume_discount_program_benefit_tiers = [
     ("1000", "0.001"),
     ("2000", "0.002"),

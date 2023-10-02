@@ -22,7 +22,7 @@ def validator_performance_score_setup(context):
 
 @pytest.mark.validator_performance
 @pytest.mark.full
-def test_validator_performance_score(context):
+def test_validator_performance_score(context, reset_stake_delegations):
     """
     Test to satisfy Acceptance Criteria - 0064-VALP-001
     """
@@ -75,7 +75,7 @@ def test_validator_performance_score(context):
 
 @pytest.mark.validator_performance
 @pytest.mark.full
-def test_validator_performance_score_with_sufficient_self_delegation(context):
+def test_validator_performance_score_with_sufficient_self_delegation(context, reset_stake_delegations):
     """
     Test to satisfy Acceptance Criteria - 0064-VALP-002
     """
@@ -185,7 +185,7 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
 
 @pytest.mark.validator_performance
 @pytest.mark.full
-def test_validator_performance_score_with_insufficient_self_delegation(context):
+def test_validator_performance_score_with_insufficient_self_delegation(context, reset_stake_delegations):
     """
     Test to satisfy Acceptance Criteria - 0064-VALP-005
     """

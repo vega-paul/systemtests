@@ -61,7 +61,6 @@ def limit_order_submit(
 ):
     # check and convert price and size in case set to exponential
     pubkey = context["pubkeys"][trader]
-    ord_id = None
     if ord_ref is None:
         ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
     else:
@@ -2290,12 +2289,6 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
         asset_to_deposit=asset_name,
     )
 
-    liqProvDict = dict()
-    liqProvDict["buy_shape"] = [
-        {"proportion": 2, "reference": "bestBidPrice", "offset": 100},
-    ]
-    liqProvDict["sell_shape"] = [{"proportion": 13, "reference": "bestOfferPrice", "offset": 100}]
-
     market = governMod.Market(
         context,
         proposer,
@@ -2308,7 +2301,6 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
         quadratic_slippage_factor=0,
         dec=0,
         pos_dec=0,
-        liqProv=liqProvDict,
         data_sources=kwargs.get("data_sources", None),
     )
     market.propose(proposer)
@@ -2367,7 +2359,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
         side="Sell",
         trader=sell_provider[0],
         tforce="GTC",
-        ord_ref="sell-provider-1_290@150",
+        ord_ref="sell-provider-0_290@150",
     )
 
     buy_provider_1_ref, buy_provider_1_id = limit_order_submit(
@@ -2378,7 +2370,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
         side="Buy",
         trader=buy_provider[0],
         tforce="GTC",
-        ord_ref="buy-provider-1_1@140",
+        ord_ref="buy-provider-0_1@140",
     )
 
     designated_loser_ref_1, designated_loser_id_1 = limit_order_submit(
@@ -2389,7 +2381,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
         side="Buy",
         trader=designated_loser[0],
         tforce="GTC",
-        ord_ref="designated_loser_ref_1_290@150",
+        ord_ref="designated_loser_ref_0_290@150",
     )
 
     marketsTrading.wait_for_trade(market.id, ord1=sell_provider_id_1, ord2=designated_loser_id_1)
@@ -2409,7 +2401,7 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
         side="Buy",
         trader=buy_provider[0],
         tforce="GTC",
-        ord_ref="buy-provider-1_290@120",
+        ord_ref="buy-provider-0_290@120",
     )
 
     sell_provider_ref_2, sell_provider_id_2 = limit_order_submit(
@@ -2420,21 +2412,10 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
         side="Sell",
         trader=sell_provider[0],
         tforce="GTC",
-        ord_ref="sell-provider-1_1@140",
+        ord_ref="sell-provider-0_1@140",
     )
 
-    buy_provider_ref_3, buy_provider_id_3 = limit_order_submit(
-        context,
-        market=market.id,
-        size=1,
-        price=140,
-        side="Buy",
-        trader=buy_provider[0],
-        tforce="GTC",
-        ord_ref="buy-provider-1_1@140",
-    )
-
-    marketsTrading.wait_for_trade(market.id, ord1=buy_provider_id_3, ord2=sell_provider_id_2)
+    marketsTrading.wait_for_trade(market.id, ord1=buy_provider_1_id, ord2=sell_provider_id_2)
 
     g = accountsMod.get_balances(traders, type="General", asset=context[asset_name])
     m = accountsMod.get_balances(traders, type="Margin", asset=context[asset_name])
@@ -2443,7 +2424,6 @@ def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, *
 
     found_network_trades = marketsTrading.get_network_trades(market.id)
     assert len(found_network_trades) > 1, f"Cant find 'network' party trades for {market.id} so assume closeout failed"
-    traders = [sell_provider[0], buy_provider[0], designated_loser[0]]
 
     insurance_pool_bal = accountsMod.wait_for_market_acc_balance(
         marketId=market.id,
