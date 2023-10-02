@@ -456,7 +456,10 @@ class Transfers:
             )
 
         if self.recurring is False:
-            self.transfer_oneoff()
+            if failure_expected:
+                self.transfer_oneoff(confirm=False)
+            else:
+                self.transfer_oneoff()
             # If one off transfer to reward accounts , they will NOT have the market ID
             if confirm_transfer:
                 self.check_account_balance_from_events(
