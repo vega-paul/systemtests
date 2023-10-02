@@ -1126,7 +1126,11 @@ def test_rewards_ranking_metric(context, require_five_nodes, market, new_traders
     # validator ranking reward metric == their node ranking score
     for id in node_rewards:
         ranking_score = Decimal(node_rewards[id]["rankingScore"])
-        normalised_ranking_score = (ranking_score / sum_ranking) * 100
+
+        # round to same dp as ranking_score
+        dp = str(ranking_score)[::-1].find('.')
+        normalised_ranking_score = round(((ranking_score / sum_ranking) * 100), dp)
+
         assert normalised_ranking_score == Decimal(node_rewards[id]["percentOfTotalReward"])
 
 
