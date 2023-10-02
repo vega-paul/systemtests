@@ -1009,7 +1009,7 @@ def test_rewards_ranking_score(context, market, new_traders):
     # TODO: add non-validator node
 
     # Create a Trade
-    ord_ref_buy, ord_id_buy = limit_order_submit(
+    _, ord_id_buy = limit_order_submit(
         context,
         market=context["MarketID"],
         size=10,
@@ -1018,7 +1018,7 @@ def test_rewards_ranking_score(context, market, new_traders):
         trader=new_traders[0],
         tforce="GTC",
     )
-    ord_ref_sell, ord_id_sell = limit_order_submit(
+    limit_order_submit(
         context,
         market=context["MarketID"],
         size=10,
@@ -1029,18 +1029,14 @@ def test_rewards_ranking_score(context, market, new_traders):
         confirm_datanode=True,
     )
 
-    # The above will create some trades , get the list of trades for the market and extract the fees elements
+    # check we have a trade
     market_trades = marketsTrading.GetTradesForMarket(marketId=market)
     test_trade = next((t for t in market_trades if t["buyOrder"] == ord_id_buy), None)
     assert test_trade, f"Could not find trade for order {ord_id_buy}. Trade did not execute (?)"
 
-    # Trade has happened in the current epoch, now wait for the current epoch to finish
-    utils.pause_until_new_epoch()
-
-    # All nodes have equal delegations, now fund the reward pool one-off
-    # Now that we are in the new epoch , fund all the reward accounts
+    # fund the reward pool
     transfer = transferMod.Transfers(
-        # transfer_submitter=context["rewards_trader"][0][0],
+        transfer_submitter=context["rewards_trader"][0][0],
         transfer_to_account=context["AssetID"],
         transfer_to_account_type="RewardValidatorRanking",
         transfer_market=market,
@@ -1081,19 +1077,23 @@ def test_rewards_ranking_score(context, market, new_traders):
                 return_events=True,
             )
             assert len(rp) == 1, f"expected one payout per epoch - {rp}"
+
             percentOfTotalReward = rp[0]["rewardPayout"]["percentOfTotalReward"]
-            # reward_from_api = rewardMod.get_reward_amount_party_epoch(start_epoch, n["pubKey"])
-            # logging.info(f"Rewards from api {reward_from_api=}")
+            node_ranking_score = n["rankingScore"]["rankingScore"]
+
+            assert Decimal(node_ranking_score) > 0, f"Expecting node to have a ranking score by this point - {n=}"
+
             node_rewards[n["id"]] = {
-                "rankingScore": n["rankingScore"]["rankingScore"],
+                "rankingScore": node_ranking_score,
                 "percentOfTotalReward": percentOfTotalReward,
             }
-            sum_ranking = sum_ranking + Decimal(n["rankingScore"]["rankingScore"])
+            sum_ranking = sum_ranking + Decimal(node_ranking_score)
 
+    # validator ranking reward metric == their node ranking score
     for id in node_rewards:
         ranking_score = Decimal(node_rewards[id]["rankingScore"])
-        normalised_score = (ranking_score / sum_ranking) * 100
-        assert normalised_score == Decimal(node_rewards[id]["percentOfTotalReward"])
+        normalised_ranking_score = (ranking_score / sum_ranking) * 100
+        assert normalised_ranking_score == Decimal(node_rewards[id]["percentOfTotalReward"])
 
     logging.info(f"The node ranking is {node_rewards=}")
 
