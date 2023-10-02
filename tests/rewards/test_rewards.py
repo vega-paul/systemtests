@@ -983,7 +983,7 @@ def test_no_cap_delegation_amount(
 
 @pytest.mark.network_infra
 @pytest.mark.testrewards
-def test_rewards_ranking_score(context, require_five_nodes, market, new_traders, new_node_generator):
+def test_rewards_ranking_metric(context, require_five_nodes, market, new_traders, new_node_generator):
     """
     0056-REWA-091
     If a party is a consensus or standby validator their validator ranking reward metric
