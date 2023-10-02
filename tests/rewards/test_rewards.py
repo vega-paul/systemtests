@@ -982,10 +982,8 @@ def test_no_cap_delegation_amount(
 
 
 @pytest.mark.network_infra
-# @pytest.mark.big_network
 @pytest.mark.testrewards
-# def test_rewards_ranking_score(context, require_five_nodes, new_traders, market, new_node_generator):
-def test_rewards_ranking_score(context, market, new_traders, new_node_generator):
+def test_rewards_ranking_score(context, require_five_nodes, market, new_traders, new_node_generator):
     """
     0056-REWA-091
     If a party is a consensus or standby validator their validator ranking reward metric
@@ -1095,6 +1093,9 @@ def test_rewards_ranking_score(context, market, new_traders, new_node_generator)
             n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
             or n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_ERSATZ"
         ):
+            node_ranking_score = n["rankingScore"]["rankingScore"]
+            assert Decimal(node_ranking_score) > 0, f"Expecting node to have a ranking score by this point - {n=}"
+
             rp = rewardMod.check_reward_payouts_from_events(
                 event_type="Rewards",
                 party_id=n["pubKey"],
@@ -1106,10 +1107,6 @@ def test_rewards_ranking_score(context, market, new_traders, new_node_generator)
             assert len(rp) == 1, f"expected one payout per epoch - {rp}"
 
             percentOfTotalReward = rp[0]["rewardPayout"]["percentOfTotalReward"]
-            node_ranking_score = n["rankingScore"]["rankingScore"]
-
-            assert Decimal(node_ranking_score) > 0, f"Expecting node to have a ranking score by this point - {n=}"
-
             node_rewards[n["id"]] = {
                 "rankingScore": node_ranking_score,
                 "percentOfTotalReward": percentOfTotalReward,
