@@ -723,7 +723,7 @@ def test_oneoff_transfer_with_maxUserTransfersPerEpoch(context, min_transfer_amo
     # decreased NP , ensure newvalue is immediately in force
     logging.info("Submitting three one-off transfers - max allowed is 1")
     utils.pause_until_new_epoch()
-    responses = [transfers_oneoff.transfer_oneoff() for i in range(3)]
+    responses = [transfers_oneoff.transfer_oneoff(confirm=False) for i in range(3)]
     assert (
         sum(
             "party has already submitted the maximum number of transactions of this type per epoch" in response
