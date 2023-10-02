@@ -22,15 +22,10 @@ EOT
     token_passphrase_path = "${network_home_path}/../api-token-passphrase-file"
     template = <<-EOT
 Name = "DV"
-Level = "Info"
-TokenExpiry = "168h0m0s"
-Port = 1789
-Host = "0.0.0.0"
 
 [API]
   [API.GRPC]
     Hosts = ["127.0.0.1:3022"]
-    Retries = 5
 EOT
   }
 
