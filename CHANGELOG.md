@@ -3,15 +3,12 @@
 ## Unreleased
 
 ### 🚨 Breaking changes
-
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
-### 🗑️ Deprecation
-
+### 🗑️  Deprecation
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
-### 🛠 Improvements
-
+### 🛠  Improvements
 - [2227](https://github.com/vegaprotocol/system-tests/pull/2227) - Snapshot compatibility tests
 - [2139](https://github.com/vegaprotocol/system-tests/pull/2139) - Include vega panics in test error information.
 - [1988](https://github.com/vegaprotocol/system-tests/pull/2085) - Improve LNL pipeline tests after mainnet trading is live
@@ -121,7 +118,6 @@
 - [142](https://github.com/vegaprotocol/OctoberACs/issues/142) - Add test for `0084-VDPR-011`
 
 ### 🔨 Chores
-
 - [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo
 - [799](https://github.com/vegaprotocol/system-tests/pull/799) - Use new ganache image (`v1.2.2`) with improved `ERC20` bridge and `ERC20` token. Update `ABI` for new smart contracts.
 - [731](https://github.com/vegaprotocol/system-tests/pull/731) - Update smart contract image for VC system-tests
@@ -129,7 +125,6 @@
 - [2422](https://github.com/vegaprotocol/system-tests/pull/2422) - call smart contract to decide on termination for Ethereum oracle tests
 
 ### 🐛 Fixes
-
 - [665](https://github.com/vegaprotocol/system-tests/issues/665) - Add ability to wait for orders at price and fix scenarios
 - [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor
 - [689](https://github.com/vegaprotocol/system-tests/pull/689) - Fix check balances add absolute tolerance only on the integer value
@@ -155,10 +150,10 @@
 - [1102](https://github.com/vegaprotocol/system-tests/pull/1102) - fix: adding test for `0069-VCBS-043`
 - [1111](https://github.com/vegaprotocol/system-tests/pull/1111) - fix: adding test for `0010-MARG-001`
 - [1112](https://github.com/vegaprotocol/system-tests/pull/1123) - fix: adding test for `rest apis`
-- [1113](https://github.com/vegaprotocol/system-tests/pull/1113) - fix: split liquidity provision from proposal
-- [1137](https://github.com/vegaprotocol/system-tests/pull/1137) - fix: additional tests for validator weights `0066-VALW-006, 0066-VALW-007, 0066-VALW-008, 0066-VALW-009`
+- [1113](https://github.com/vegaprotocol/system-tests/pull/1113) - fix: split liquidity provision from proposal 
+- [1137](https://github.com/vegaprotocol/system-tests/pull/1137) - fix: additional tests for validator weights `0066-VALW-006, 0066-VALW-007, 0066-VALW-008, 0066-VALW-009` 
 - [1554](https://github.com/vegaprotocol/system-tests/pull/1554) - fix: Support for new market submission field `lp_price-range`
-- [1554](https://github.com/vegaprotocol/system-tests/pull/1679) - fix: Rename decentralised history to network history
+- [1554](https://github.com/vegaprotocol/system-tests/pull/1679) - fix: Rename decentralised history  to network history
 - [1895](https://github.com/vegaprotocol/system-tests/pull/1895) - fix: `test_network_proposals_maxClose_maxEnact_param_change_impact`
 - [1924](https://github.com/vegaprotocol/system-tests/pull/1924) - fix: test coverage for `0027-ASSP-019` not marked correctly
 - [2028](https://github.com/vegaprotocol/system-tests/pull/2028) - fix: reset market cancels for all traders. No more cancel traders in context.
@@ -166,7 +161,6 @@
 - [2205](https://github.com/vegaprotocol/system-tests/issues/2205) - Fix: wait long enough for market to terminate
 
 ### Tests
-
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
 - [974](https://github.com/vegaprotocol/system-tests/pull/974) - Add test coverage for `0051-PROD-product.md`
 - [901](https://github.com/vegaprotocol/system-tests/pull/901) - Add test coverage for `0039-MKTD-market_depth_calculation.md`
@@ -287,7 +281,7 @@
 - [2188](https://github.com/vegaprotocol/system-tests/issues/2188) - Test `Callouts` bleeds in retries
 - [2203](https://github.com/vegaprotocol/system-tests/pull/2203) - Upgrade python to `3.11.4`
 - [2180](https://github.com/vegaprotocol/system-tests/issues/2180) - Fix test `test_insurance_pool_behaviour_on_market_settlement`
-- [2190](https://github.com/vegaprotocol/system-tests/issues/2190) - Fix failing `test_network_parameters_parameter_data_types`
+- [2190](https://github.com/vegaprotocol/system-tests/issues/2190) - Fix failing `test_network_parameters_parameter_data_types`  
 - [2232](https://github.com/vegaprotocol/system-tests/pull/2232) - Fix majority, participation and equity like share tests
 - [2259](https://github.com/vegaprotocol/system-tests/issues/2259) - Test coverage `0044-LIME-037` `0044-LIME-038` `0044-LIME-039` `0044-LIME-040` `0044-LIME-041` `0044-LIME-042`
 - [2264](https://github.com/vegaprotocol/system-tests/pull/2264) - Add basic support for spot market proposals
@@ -326,8 +320,8 @@
 - [2501](https://github.com/vegaprotocol/system-tests/pull/2501) - Adding test for `0009-MRKP-009`
 - [2488](https://github.com/vegaprotocol/system-tests/pull/2490) - add test for `0044-LIME-051`
 - [148](https://github.com/vegaprotocol/OctoberACs/issues/148) - add test for `0026-AUCT-017`
-- [2580](https://github.com/vegaprotocol/system-tests/issues/2580) - fix get account for test market
-- [2478] (https://github.com/vegaprotocol/system-tests/pull/2478) - add tests for `0044-LIME-057 0044-LIME-058 0044-LIME-059 0042-LIQF-050 0042-LIQF-051 0042-LIQF-052`
+- [2580](https://github.com/vegaprotocol/system-tests/issues/2580) -  fix get account for test market
+- [2478] (https://github.com/vegaprotocol/system-tests/pull/2478) -  add tests for `0044-LIME-057 0044-LIME-058 0044-LIME-059 0042-LIQF-050 0042-LIQF-051 0042-LIQF-052`
 - [2633](https://github.com/vegaprotocol/system-tests/issues/2633) - fix wait for balance update
 - [2599](https://github.com/vegaprotocol/system-tests/pull/2599) - Add tests for ethereum oracles for perpetual markets - `0082-ETHD-043 0082-ETHD-044 0082-ETHD-049`
 - [2696](https://github.com/vegaprotocol/system-tests/issues/2629) - remove unused parameter
