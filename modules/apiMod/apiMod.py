@@ -409,6 +409,8 @@ def get_graphlql_input_parameters(context=None):
         "code": context["referral_code"],
         "includeNewMarketProductField": True,
         "includeNewMarketProductFields": True,
+        "includeUpdateMarketState": True,
+        "includeUpdateMarketStates": True,
     }
 
     input_params = get_graphql_input_param_values(param_dict=input_params)
