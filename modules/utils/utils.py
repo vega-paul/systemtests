@@ -2018,7 +2018,8 @@ class BatchProposals:
         self.context = settings.context
         self.type = type
         self.func = func
-        self.count = (0,)
+        self.count = 0
+
 
     def add_np(self, key, value, state="Enacted", proposal_exception_expected=False):
         self.param_set.append(
