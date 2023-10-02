@@ -1698,7 +1698,7 @@ def test_transfer_to_and_from_the_insurance_account(
         transfer_amount=str(transfer_amount),
     )
 
-    transfer_response = transfers.transfer_oneoff()
+    transfer_response = transfers.transfer_oneoff(confirm=False)
     assert error in transfer_response
 
 
