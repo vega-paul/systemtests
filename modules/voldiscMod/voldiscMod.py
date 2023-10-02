@@ -15,8 +15,8 @@ def get_current_volume_discounts(max_wait=10):
             return MessageToDict(response)
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
-                # if there are no active referral programs or
-                # if the request is made before the referral program
+                # if there are no active volume discount programs or
+                # if the request is made before the volume discount program
                 # is known to datanode this error is thrown
                 # retry the request
                 continue

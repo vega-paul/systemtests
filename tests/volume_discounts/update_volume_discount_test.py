@@ -97,7 +97,7 @@ def test_update_volume_discount_proposal_validation(proposer):
 
 @pytest.mark.full
 @pytest.mark.teams
-def test_active_update_volume_discounts_not_affected_byt_net_params_changes(proposer):
+def test_active_update_volume_discounts_not_affected_by_net_params_changes(proposer):
     """
     Updating any of the following network parameters whilst there is an active volume discount
     program will not modify or cancel the active program in any way. The updated parameters will
