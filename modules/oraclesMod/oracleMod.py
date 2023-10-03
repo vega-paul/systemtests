@@ -533,7 +533,7 @@ class DataSource:
                 self.settle_contract_address,
                 self.settle_block,
             ) = networkMod.deploy_ethereum_oracle_test_contract(eth_contract_name, eth_initial_contract_price)
-        else:
+        elif self.settle_abi is None:
             # share term contract attributes with settle
             assert self.term_abi is not None, "Contract name not supplied and term attributes are missing"
             self.settle_abi = self.term_abi
@@ -1078,6 +1078,33 @@ def assert_chain_event_exists(validator_pub_key=None, initial_block_height=None)
         time.sleep(0.5)
 
     assert False, f"unable to find a chain event for {validator_pub_key} since {initial_block_height}"
+
+
+def assert_datasource_frequency(market_id, every):
+    # lets check we've getting an oracle spec match being set up ~ every 5 seconds
+    _, settlement_ds = networkMod.get_data_sources(market_id)
+
+    # poll until we have at least 4 pieces of oracle data so that we can check the frequencies
+    tmout = time.time() + (every * 4) + 10
+    while time.time() < tmout:
+        oracle_data = list_oracle_data(settlement_ds["id"])
+        if len(oracle_data) > 3:
+            break
+        time.sleep(0.5)
+    assert len(oracle_data) > 3, f"expected more oracle data by now: {oracle_data}"
+
+    last_data = None
+    for data in oracle_data:
+        meta_data = data.external_data.data.meta_data
+        data = {md.name: int(md.value) for md in meta_data}
+        assert data.get("eth-block-time"), f"could not find eth-block-time in metadata"
+        assert data.get("eth-block-height"), f"could not find eth-block-height in metadata"
+
+        if last_data is not None:
+            delta = last_data["eth-block-time"] - data["eth-block-time"]
+            assert delta == every, f"expected {every}s between eth calls, got {delta}"
+
+        last_data = data
 
 
 def wait_for_oracle_spec_state(spec_id=None, expected_state=dspb.DataSourceSpec.STATUS_ACTIVE, timeout=5):
