@@ -148,6 +148,7 @@ def test_active_update_volume_discounts_not_affected_by_net_params_changes(propo
     discount_factor = voldiscMod.get_current_volume_discounts()
     assert original_vdp == discount_factor
 
+
 @pytest.mark.full
 @pytest.mark.teams
 def test_active_update_volume_discounts_enactment_time():
@@ -188,7 +189,9 @@ def test_active_update_volume_discounts_enactment_time():
         )
 
     utils.pause_until_new_epoch()
-    volume_discount_started_event = voldiscMod.get_volume_discount_program_event(event_name="VolumeDiscountProgramStarted")
+    volume_discount_started_event = voldiscMod.get_volume_discount_program_event(
+        event_name="VolumeDiscountProgramStarted"
+    )
     assert (
         str(update_volume_discount_program.end_of_program_timestamp)
         == volume_discount_started_event["program"]["endOfProgramTimestamp"]
