@@ -365,3 +365,4 @@
 - [250](https://github.com/vegaprotocol/OctoberACs/issues/250) - Add test for `0084-VDPR-016`
 - [250](https://github.com/vegaprotocol/OctoberACs/issues/374) - Add test for `0073-LIMN-106`
 - [2850](https://github.com/vegaprotocol/system-tests/pull/2850) - add test for `0083-RFPR-018 0083-RFPR-019`
+- [111](https://github.com/vegaprotocol/OctoberACs/issues/111) - - add test for `0083-RFPR-020`
