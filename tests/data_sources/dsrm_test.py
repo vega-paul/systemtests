@@ -429,7 +429,7 @@ def test_two_markets_settled_by_one_coinbase_oracle(context, proposer):
     """
 
     COINBASE_KEY = "0xfCEAdAFab14d46e20144F48824d0C09B1a03F2BC"
-    offset = 50
+    offset = 60
     timestamp_termination = str(int(time.time() + offset))
 
     MESSAGE = {

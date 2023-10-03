@@ -1705,7 +1705,20 @@ def Get_Order_ByRef(ref_id, timeout=30, assert_response=True):
     if assert_response:
         if len(order) == 0:
             logging.info(f"Order not found via {ref_id=}")
-        assert order, f"Unable to retrieve ListOrdersRequest within {timeout=} seconds {ref_id=} {order=}"
+        if not order:
+            # We didn't find the order. Do a tiny bit of diagnosis to improve the stack info.
+            order_transactions = utils.scan_events(
+                busEventTypeDict.get("TransactionResult")["Name"],
+                search_list=[ref_id],
+                tmout=time.time() + 1,
+            )
+            order_events = utils.scan_events(
+                busEventTypeDict.get("Order")["Name"],
+                search_list=[],
+                tmout=time.time() + 1,
+                ref=ref_id,
+            )
+            raise AssertionError(f"Unable to retrieve ListOrdersRequest within {timeout=} seconds {ref_id=} {order=}. Scanning for events related to this order ref:\nTransaction Results:\n{order_transactions}\nOrder events:\n{order_events}")
     return order
 
 
