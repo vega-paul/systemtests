@@ -21,15 +21,10 @@ EOT
   wallet "wallet-1" {
     template = <<-EOT
 Name = "DV"
-Level = "Info"
-TokenExpiry = "168h0m0s"
-Port = 1789
-Host = "0.0.0.0"
 
 [API]
   [API.GRPC]
     Hosts = ["127.0.0.1:3002"]
-    Retries = 5
 EOT
   }
 
