@@ -111,6 +111,11 @@
 - [1868](https://github.com/vegaprotocol/system-tests/pull/1868) - Separate internal and external data sources for termination
 - [2386](https://github.com/vegaprotocol/system-tests/pull/2386) - Add tests for Ethereum oracle validation
 - [2171](https://github.com/vegaprotocol/system-tests/pull/2171) - Added initial happy path tests for successor markets.
+- [138](https://github.com/vegaprotocol/OctoberACs/issues/138) - Add test for `0084-VDPR-007`
+- [139](https://github.com/vegaprotocol/OctoberACs/issues/139) - Add test for `0084-VDPR-008`
+- [140](https://github.com/vegaprotocol/OctoberACs/issues/140) - Add test for `0084-VDPR-009`
+- [141](https://github.com/vegaprotocol/OctoberACs/issues/141) - Add test for `0084-VDPR-010`
+- [142](https://github.com/vegaprotocol/OctoberACs/issues/142) - Add test for `0084-VDPR-011`
 
 ### 🔨 Chores
 - [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo
@@ -354,3 +359,7 @@
 - [2861](https://github.com/vegaprotocol/system-tests/pull/2861) - Add test for perpetual markets - `0053-PERP-019`
 - [2854](https://github.com/vegaprotocol/system-tests/issues/2854) - fix test `test_liquidity_providers_accounts_during_protocol_upgrade`
 - [2884](https://github.com/vegaprotocol/system-tests/issues/2884) - increase epoch length `test_lp_fee_account_in_net_history`
+- [2863](https://github.com/vegaprotocol/system-tests/pull/2863) - add test for `0056-REWA-091 0056-REWA-092`
+- [249](https://github.com/vegaprotocol/OctoberACs/issues/249) - Add test for `0084-VDPR-015`
+- [250](https://github.com/vegaprotocol/OctoberACs/issues/250) - Add test for `0084-VDPR-016`
+- [250](https://github.com/vegaprotocol/OctoberACs/issues/374) - Add test for `0073-LIMN-106`
