@@ -399,30 +399,35 @@ class Network:
         # store network params from startup genesis set
         # DEFAULT_NETWORK_INFRA_HCL_FILE
 
-        def extract_from_capsule_config(param_str, d):
-            find_param = d["key"]
+        def extract_from_capsule_config(param_str, find_param):
             if find_param == "blockchains.ethereumConfig":
-                return d["value"]
+                return None
             param_list = param_str.split('"')[1::2]
             try:
-                key_pos = [i for i, x in enumerate(param_list) if x == d["key"]][0]
+                key_pos = [i for i, x in enumerate(param_list) if x == find_param][0]
             except IndexError:
-                logging.info(f"Cant find core param {find_param} in capsule config/genesis {settings.DEFAULT_HCL_FILE}")
-                raise
+                return None
             val_pos = key_pos + 1
             return param_list[val_pos]
 
         with open(settings.DEFAULT_HCL_FILE) as vc_config:
             obj = load(vc_config)
             clean_params = (
-                obj["network"]["testnet"]["genesis_template"].replace("\n", "").replace("\t", "").replace(" ", "")
+                obj["network"]["testnet"]["genesis_template"].replace("\n", "").replace("\t", "").replace("\\", "")
             )
             # iterate over hcl nps using core list
             nps = clean_params[clean_params.find("network_parameters") + 20 :]
-            context[network_params] = {
-                d["key"]: extract_from_capsule_config(nps, d)
-                for d in networkMod.GetNetworkParams()["networkParameters"]
-            }
+
+            # we only maintain a list of default params where they exist on genesis
+            di = []
+            for np in networkMod.GetNetworkParams()["networkParameters"]:
+                if np["key"] in clean_params:
+                    default_val = extract_from_capsule_config(nps, np["key"])
+                    if default_val is not None:
+                        di.append({"key": np["key"], "value": default_val})
+
+            context[network_params] = {d["key"]: d["value"] for d in di}
+
         context["pubkey:eth_address"] = []
         Network.add_nodes_to_context()
 

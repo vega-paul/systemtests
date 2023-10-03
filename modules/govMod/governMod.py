@@ -433,7 +433,13 @@ class Proposal:
             if self.reset_param:
                 # save param in list if different to default
                 network_defaults = self.context[network_params]
-                param_default = network_defaults[self.keyChange]
+
+                try:
+                    param_default = network_defaults[self.keyChange]
+                except ValueError:
+                    raise AssertionError(
+                        f"Cant update network parameter {self.keyChange}- genesis value not loaded - please update"
+                    )
                 settings.context.setdefault(test_level_param_changes, [])
                 if param_default != self.valChange and self.keyChange not in settings.context[test_level_param_changes]:
                     logging.info(f"Recording param change for future reset {self.keyChange}")
@@ -442,7 +448,6 @@ class Proposal:
 
             else:
                 logging.info(f"Test has been configured to not reset param {self.keyChange}")
-
 
     def apply_proposal_offsets(self):
         timegm = calendar.timegm(time.gmtime())
@@ -3097,9 +3102,7 @@ def wait_for_proposal_state(prop_id, state="STATE_OPEN", wait=5):
 def minimum_proposer_stake(type="NetworkParam"):
     rp = 0
     if type == "NetworkParam":
-        rp = Decimal(
-            get_context()[network_params]["governance.proposal.updateNetParam.minProposerBalance"]
-        )
+        rp = Decimal(get_context()[network_params]["governance.proposal.updateNetParam.minProposerBalance"])
     if type == "Market":
         rp = Decimal(get_context()[network_params]["governance.proposal.market.minProposerBalance"])
     if type == "UpdateMarket":
@@ -3116,25 +3119,17 @@ def token_threshold(type="NetworkParam"):
     total_supply = token.totalSupply()
     rp = 0
     if type == "NetworkParam":
-        rp = Decimal(
-            get_context()[network_params]["governance.proposal.updateNetParam.requiredParticipation"]
-        )
+        rp = Decimal(get_context()[network_params]["governance.proposal.updateNetParam.requiredParticipation"])
     if type == "Market":
         rp = Decimal(get_context()[network_params]["governance.proposal.market.requiredParticipation"])
     if type == "UpdateMarket":
-        rp = Decimal(
-            get_context()[network_params]["governance.proposal.updateMarket.requiredParticipation"]
-        )
+        rp = Decimal(get_context()[network_params]["governance.proposal.updateMarket.requiredParticipation"])
     if type == "Asset":
         rp = Decimal(get_context()[network_params]["governance.proposal.asset.requiredParticipation"])
     if type == "NewFreeFormProposal":
         rp = Decimal(get_context()[network_params]["governance.proposal.freeform.requiredParticipation"])
     if type == "UpdateVolumeDiscountProgram":
-        rp = Decimal(
-            get_context()[network_params][
-                "governance.proposal.VolumeDiscountProgram.requiredParticipation"
-            ]
-        )
+        rp = Decimal(get_context()[network_params]["governance.proposal.VolumeDiscountProgram.requiredParticipation"])
     threshold = total_supply * rp
     return int(threshold)
 
