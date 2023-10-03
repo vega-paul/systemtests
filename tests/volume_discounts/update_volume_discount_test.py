@@ -106,6 +106,11 @@ def test_active_update_volume_discounts_not_affected_by_net_params_changes(propo
         benefit_tiers=[("1000", "0.1"), ("2000", "0.2"), ("3000", "0.3")],
     )
 
+    min_proposal_token = governMod.token_threshold(type="UpdateVolumeDiscountProgram")
+    stake_holder_profiles = [
+        ("proposer", 3, min_proposal_token),
+    ]
+    networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)
     # ensure the proposal passes
     volume_proposer = networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)[0][0]
 
