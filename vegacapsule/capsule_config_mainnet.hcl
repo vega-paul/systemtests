@@ -45,7 +45,7 @@ EOT
       }
       resources {
         cpu = 1000
-        memory = 2048
+        memory = 3072
       }
       
       volume_mounts = ["${network_home_path}:${network_home_path}"]
