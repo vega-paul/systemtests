@@ -934,6 +934,8 @@ def test_referral_set_referrer_below_min_stake(market, traders, setup_referral_s
     for ord_ref in [ord_ref3, ord_ref4]:
         ordersMod.wait_for_order_status(order_ref=ord_ref, status="STATUS_FILLED")
 
+    utils.pause_until_new_epoch()
+
     # check for referrer reward payout
     referrer_reward_payout_search_list = [
         market,
