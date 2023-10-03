@@ -911,10 +911,6 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
         ordersMod.wait_for_order_status(order_ref=ord_ref, status="STATUS_FILLED")
 
     utils.pause_until_new_epoch()
-    # referral_stats = setup_referral_set.get_referral_set_stats_by_id()
-    # assert (
-    #     int(referral_stats["referralSetRunningNotionalTakerVolume"]) > 0
-    # ), f"Test prerequisite, need take volume so that discounts and rewards are applied next trade {referral_stats=}"
 
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
