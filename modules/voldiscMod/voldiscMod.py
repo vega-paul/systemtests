@@ -7,8 +7,8 @@ from google.protobuf.json_format import MessageToDict
 
 def get_current_volume_discounts(max_wait=10):
     request = trd_v2.GetCurrentVolumeDiscountProgramRequest()
-    timeout = time.time() + max_wait
     api = apiMod.get_api().grpc_stub_trd_data_v2
+    timeout = time.time() + max_wait
     while timeout >= time.time():
         try:
             response = api.GetCurrentVolumeDiscountProgram(request)
@@ -19,9 +19,9 @@ def get_current_volume_discounts(max_wait=10):
                 # if the request is made before the volume discount program
                 # is known to datanode this error is thrown
                 # retry the request
+                time.sleep(0.2)
                 continue
             else:
                 raise e
-        time.sleep(0.2)
 
     assert False, "Failed to get current volume discount program"
