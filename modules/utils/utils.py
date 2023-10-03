@@ -822,6 +822,15 @@ def scan_events(
                                     add_row = True
                                     lets_return = True
 
+                            if event_type in [
+                                "BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_STARTED",
+                                "BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_UPDATED",
+                                "BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_ENDED",
+                            ]:
+                                if len(search_list) > 0:
+                                    if all([str(search_string) in row for search_string in search_list]):
+                                        add_row = True
+
                         if add_row:
                             events_selected.append(row)
                             rows_collected += 1
