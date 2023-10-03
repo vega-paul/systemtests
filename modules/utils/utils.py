@@ -2113,7 +2113,9 @@ class BatchProposals:
                 proposer_params.append(param_dict)
 
                 if not self.reset_params_running:
-                    settings.context[test_level_param_changes].update({param_dict["keyChange"]: network_defaults[param_dict["keyChange"]]})
+                    settings.context[test_level_param_changes].update(
+                        {param_dict["keyChange"]: network_defaults[param_dict["keyChange"]]}
+                    )
 
             self.results = submit_to_pool(self.context, self.func, profile_dict=proposer_params)
         self.context = settings.get_context()

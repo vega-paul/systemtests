@@ -144,7 +144,9 @@ def test_vote_yyn_proposal_pass(context):
     voter = context["threshold_proposer_traders"][1]
     voter2 = context["threshold_proposer_traders"][2]
     proposal = NetworkParam(
-        context, keyChange="spam.protection.max.votes", valChange=context[initial_state_network_params]["spam.protection.max.votes"]
+        context,
+        keyChange="spam.protection.max.votes",
+        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
     )
     proposal.propose(proposer, state="Enacted", voter_profile=[proposer, voter, voter2], vote_profile=["Y", "Y", "N"])
 
@@ -211,7 +213,9 @@ def test_vote_twice_y_same_user(context):
     """
     proposer = context["threshold_proposer_traders"][0]
     proposal = NetworkParam(
-        context, keyChange="spam.protection.max.votes", valChange=context[initial_state_network_params]["spam.protection.max.votes"]
+        context,
+        keyChange="spam.protection.max.votes",
+        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
     )
     proposal.propose(proposer, state="Enacted", voter_profile=[proposer, proposer], vote_profile=["Y", "Y"])
 
@@ -261,7 +265,9 @@ def test_proposal_vote_y_taintKey(context):
     assert wcli.login(voter_to_taint, good_wallet_pass()).status_code == 200
 
     proposal = NetworkParam(
-        context, keyChange="spam.protection.max.votes", valChange=context[initial_state_network_params]["spam.protection.max.votes"]
+        context,
+        keyChange="spam.protection.max.votes",
+        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
     )
     proposal.propose(proposer, state="Open")
 
@@ -530,7 +536,9 @@ def test_VoteInvalidProposalID(context):
     voter1 = context["threshold_voter_traders"][0]
     proposer = context["threshold_proposer_traders"][0]
     proposal = NetworkParam(
-        context, keyChange="spam.protection.max.votes", valChange=context[initial_state_network_params]["spam.protection.max.votes"]
+        context,
+        keyChange="spam.protection.max.votes",
+        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
     )
     proposal.propose(proposer, state="Open")
     proposal.id = "P9999999999-9999999999"
@@ -550,7 +558,9 @@ def test_VoteEnactedMarket(context):
     voter = context["threshold_proposer_traders"][1]
     voter2 = context["threshold_proposer_traders"][2]
     proposal = NetworkParam(
-        context, keyChange="spam.protection.max.votes", valChange=context[initial_state_network_params]["spam.protection.max.votes"]
+        context,
+        keyChange="spam.protection.max.votes",
+        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
     )
     proposal.propose(proposer, state="Enacted", voter_profile=[proposer, voter, voter2], vote_profile=["Y", "Y", "N"])
     wait_for_proposal_state(prop_id=proposal.id, state="STATE_ENACTED")
@@ -1077,7 +1087,9 @@ def test_network_proposals_minVoterBalance_param_change_impact(context):
 
     try:
         proposal = NetworkParam(
-            context, keyChange="spam.pow.difficulty", valChange=context[initial_state_network_params]["spam.pow.difficulty"]
+            context,
+            keyChange="spam.pow.difficulty",
+            valChange=context[initial_state_network_params]["spam.pow.difficulty"],
         )
         # voter now has 1 less than min voter balance so we expect this proposal to fail
 
@@ -1135,7 +1147,9 @@ def test_network_proposals_minProposerBalance_param_change_impact(context):
 
     try:
         proposal = NetworkParam(
-            context, keyChange="spam.pow.difficulty", valChange=context[initial_state_network_params]["spam.pow.difficulty"]
+            context,
+            keyChange="spam.pow.difficulty",
+            valChange=context[initial_state_network_params]["spam.pow.difficulty"],
         )
         # voter now has 1 less than min voter balance so we expect this proposal to fail
 

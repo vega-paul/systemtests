@@ -3093,7 +3093,9 @@ def wait_for_proposal_state(prop_id, state="STATE_OPEN", wait=5):
 def minimum_proposer_stake(type="NetworkParam"):
     rp = 0
     if type == "NetworkParam":
-        rp = Decimal(get_context()[initial_state_network_params]["governance.proposal.updateNetParam.minProposerBalance"])
+        rp = Decimal(
+            get_context()[initial_state_network_params]["governance.proposal.updateNetParam.minProposerBalance"]
+        )
     if type == "Market":
         rp = Decimal(get_context()[initial_state_network_params]["governance.proposal.market.minProposerBalance"])
     if type == "UpdateMarket":
@@ -3110,17 +3112,25 @@ def token_threshold(type="NetworkParam"):
     total_supply = token.totalSupply()
     rp = 0
     if type == "NetworkParam":
-        rp = Decimal(get_context()[initial_state_network_params]["governance.proposal.updateNetParam.requiredParticipation"])
+        rp = Decimal(
+            get_context()[initial_state_network_params]["governance.proposal.updateNetParam.requiredParticipation"]
+        )
     if type == "Market":
         rp = Decimal(get_context()[initial_state_network_params]["governance.proposal.market.requiredParticipation"])
     if type == "UpdateMarket":
-        rp = Decimal(get_context()[initial_state_network_params]["governance.proposal.updateMarket.requiredParticipation"])
+        rp = Decimal(
+            get_context()[initial_state_network_params]["governance.proposal.updateMarket.requiredParticipation"]
+        )
     if type == "Asset":
         rp = Decimal(get_context()[initial_state_network_params]["governance.proposal.asset.requiredParticipation"])
     if type == "NewFreeFormProposal":
         rp = Decimal(get_context()[initial_state_network_params]["governance.proposal.freeform.requiredParticipation"])
     if type == "UpdateVolumeDiscountProgram":
-        rp = Decimal(get_context()[initial_state_network_params]["governance.proposal.VolumeDiscountProgram.requiredParticipation"])
+        rp = Decimal(
+            get_context()[initial_state_network_params][
+                "governance.proposal.VolumeDiscountProgram.requiredParticipation"
+            ]
+        )
     threshold = total_supply * rp
     return int(threshold)
 

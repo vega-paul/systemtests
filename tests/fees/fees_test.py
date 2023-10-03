@@ -26,7 +26,9 @@ def fees_setup(context):
     fee_factors = {
         "maker_fee": float(context[initial_state_network_params]["market.fee.factors.makerFee"]),
         "infrastructure_fee": float(context[initial_state_network_params]["market.fee.factors.infrastructureFee"]),
-        "liquidity_fee": float(context[initial_state_network_params]["market.liquidity.maximumLiquidityFeeFactorLevel"]),
+        "liquidity_fee": float(
+            context[initial_state_network_params]["market.liquidity.maximumLiquidityFeeFactorLevel"]
+        ),
     }
     context["fee_factors"] = fee_factors
 
@@ -721,7 +723,9 @@ def test_change_network_params(context, order_param, market):
     fee_factors = {
         "maker_fee": float(context[initial_state_network_params]["market.fee.factors.makerFee"]),
         "infrastructure_fee": float(context[initial_state_network_params]["market.fee.factors.infrastructureFee"]),
-        "liquidity_fee": float(context[initial_state_network_params]["market.liquidity.maximumLiquidityFeeFactorLevel"]),
+        "liquidity_fee": float(
+            context[initial_state_network_params]["market.liquidity.maximumLiquidityFeeFactorLevel"]
+        ),
     }
 
     governMod.param_change(

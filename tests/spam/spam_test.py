@@ -25,7 +25,9 @@ import base64
 @pytest.fixture()
 def delegator_more_than_spam():
     logging.info("%s %s setup-start %s" % ("*" * 30, inspect.currentframe().f_code.co_name, "*" * 30))
-    more_than_min_spam_tokens = int(settings.context[initial_state_network_params]["spam.protection.delegation.min.tokens"]) * 5
+    more_than_min_spam_tokens = (
+        int(settings.context[initial_state_network_params]["spam.protection.delegation.min.tokens"]) * 5
+    )
     stakeholder_type = ("delegator_more_than_spam", 1, more_than_min_spam_tokens)
     responses = networkMod.stakeholders(settings.context, stakeholder_type, force_new=False, deposit=False)
     try:
@@ -44,7 +46,9 @@ def delegator_more_than_spam():
 @timefunc
 def proposer_less_than_spam():
     logging.info("%s %s setup-start %s" % ("*" * 30, inspect.currentframe().f_code.co_name, "*" * 30))
-    less_than_min_spam_tokens = int(settings.context[initial_state_network_params]["spam.protection.proposal.min.tokens"]) - 1
+    less_than_min_spam_tokens = (
+        int(settings.context[initial_state_network_params]["spam.protection.proposal.min.tokens"]) - 1
+    )
     stakeholder_type = ("proposer_less_than_spam", 1, less_than_min_spam_tokens)
     responses = networkMod.stakeholders(settings.context, stakeholder_type, force_new=False, deposit=False)
     settings.context["proposer_less_than_spam"] = responses[0]
@@ -54,7 +58,9 @@ def proposer_less_than_spam():
 @timefunc
 def voter_less_than_spam():
     logging.info("%s %s setup-start %s" % ("*" * 30, inspect.currentframe().f_code.co_name, "*" * 30))
-    less_than_min_spam_tokens = int(settings.context[initial_state_network_params]["spam.protection.voting.min.tokens"]) - 1
+    less_than_min_spam_tokens = (
+        int(settings.context[initial_state_network_params]["spam.protection.voting.min.tokens"]) - 1
+    )
     stakeholder_type = ("voter_less_than_spam", 1, less_than_min_spam_tokens)
     responses = networkMod.stakeholders(settings.context, stakeholder_type, force_new=False, deposit=False)
     settings.context["voter_less_than_spam"] = responses[0]
