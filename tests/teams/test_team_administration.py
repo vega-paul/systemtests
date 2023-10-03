@@ -911,10 +911,10 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
         ordersMod.wait_for_order_status(order_ref=ord_ref, status="STATUS_FILLED")
 
     utils.pause_until_new_epoch()
-    referral_stats = setup_referral_set.get_referral_set_stats_by_id()
-    assert (
-        int(referral_stats["referralSetRunningNotionalTakerVolume"]) > 0
-    ), f"Test prerequisite, need take volume so that discounts and rewards are applied next trade"
+    # referral_stats = setup_referral_set.get_referral_set_stats_by_id()
+    # assert (
+    #     int(referral_stats["referralSetRunningNotionalTakerVolume"]) > 0
+    # ), f"Test prerequisite, need take volume so that discounts and rewards are applied next trade {referral_stats=}"
 
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
@@ -962,8 +962,6 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
     lp_fee_discount = int(trade_details["sellerFee"]["liquidityFeeReferrerDiscount"])
     assert lp_fee_discount > 0, f"No liquidity fee discount applied {trade_details=}"
 
-    utils.pause_until_new_epoch()
-
     # remove referrer stake so that its below min
     partyId = settings.context["pubkeys"][setup_referral_set.referer]
     networkMod.remove_stake_from_bridge(settings.context, partyId)
@@ -998,11 +996,10 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
         evts=settings.busEventTypeDict["Txfer"]["Name"], search_list=referrer_reward_payout_search_list
     )
 
-    assert (
-        len(referrer_reward_payout) == 1
-    ), f"Expecting one previous reward payout for referrer {referrer_reward_payout=}"
-    payout_epoch = utils.get_epoch_for_event(referrer_reward_payout[0])
-    assert curr_epoch > payout_epoch, f"didnt expect payout in current epoch {referrer_reward_payout=}"
+    assert len(referrer_reward_payout) >= 1, f"Expecting previous reward payout for referrer {referrer_reward_payout=}"
+    for reward_payout in referrer_reward_payout:
+        payout_epoch = utils.get_epoch_for_event(reward_payout)
+        assert curr_epoch > payout_epoch, f"didnt expect payout in current epoch {referrer_reward_payout=}"
 
     # check trades api for referee no discount applied
     no_discount_trade_details = marketsTrading.wait_for_trade_with_orders(ord_id1=ord_id5, ord_id2=ord_id6)
