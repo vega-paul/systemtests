@@ -56,7 +56,7 @@ EOT
   genesis_template_file = "./net_configs/mainnet/genesis.json"
 
   node_set "validators" {
-    count = 13
+    count = 14
     mode = "validator"
 
     visor_binary = "visor"

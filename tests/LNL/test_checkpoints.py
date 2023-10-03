@@ -528,7 +528,7 @@ def check_validators(validators_in_checkpoint):
     tmint_val_in_cp = [
         v for v in validators_in_checkpoint if v["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
     ]
-    assert len(tmint_val_in_cp) == 13, f"Did not find 13 tendermint validators."
+    assert len(tmint_val_in_cp) == 14, f"Did not find 14 tendermint validators."
     tmint_names_in_cp = [v["validatorUpdate"]["name"] for v in tmint_val_in_cp]
     logging.info(f"Found the following tendermint validators in checkpoint: {tmint_names_in_cp}")
     current_epoch = networkMod.getEpochData().epoch.seq
