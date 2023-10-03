@@ -298,7 +298,7 @@ def check_active_delegates(delegates, broken_party_totals):
     active_delegates = delegates["active"]
     logging.info("Checking delegates.")
     # Request only the data for this epoch.
-    live_delegates = networkMod.get_api_delegations(epoch_seq=epoch_num)["delegations"]
+    live_delegates = networkMod.get_api_delegations_with_pagination(epoch_seq=epoch_num)["delegations"]
 
     # Log how many we found. Assert that was correct later, since the logging about what we did find might be helpful.
     logging.info(f"Delegates found on networkMod: {len(live_delegates)}")
@@ -309,7 +309,7 @@ def check_active_delegates(delegates, broken_party_totals):
     for delegation in active_delegates:
         logging.info(f"Checking {delegation}")
         # For each delegation, make a direct request to check it matches exactly.
-        found = networkMod.get_api_delegations(
+        found = networkMod.get_api_delegations_with_pagination(
             party=delegation["party"], node_id=delegation["node"], epoch_seq=epoch_num
         )["delegations"]
         assert len(found) == 1, "Should only find one delegation per node, per epoch"
@@ -330,7 +330,9 @@ def check_active_delegates(delegates, broken_party_totals):
             if party in broken_party_totals:
                 logging.info("Party delegation affected by staking duplication.")
                 stake_available = broken_party_totals[party]
-                delegations = networkMod.get_api_delegations(party=party, epoch_seq=epoch_num)["delegations"]
+                delegations = networkMod.get_api_delegations_with_pagination(party=party, epoch_seq=epoch_num)[
+                    "delegations"
+                ]
                 total_delegated = sum([int(d["amount"]) for d in delegations])
                 if total_delegated == stake_available:
                     logging.info(
