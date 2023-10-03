@@ -1,8 +1,9 @@
 import grpc
 import time
-import utils
 import settings
 import json
+
+from modules.utils import utils
 from modules.apiMod import apiMod
 from data_node.api.v2 import trading_data_pb2 as trd_v2
 from google.protobuf.json_format import MessageToDict
@@ -47,7 +48,7 @@ def get_volume_discount_program_event(
         settings.busEventTypeDict.get(event_name)["Name"],
         search_list=search_list,
     )
-    
+
     assert len(events) > 0
 
     event = json.loads(events[0])

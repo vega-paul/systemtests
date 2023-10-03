@@ -183,10 +183,7 @@ def test_active_update_volume_discounts_enactment_time():
     # newly enacted program should not be applied yet
     discount_program = voldiscMod.get_current_volume_discounts(max_wait=5)
     if discount_program is not None:
-        assert (
-            str(update_volume_discount_program.end_of_program_timestamp)
-            != discount_program["currentVolumeDiscountProgram"]["endOfProgramTimestamp"]
-        )
+        assert str(update_volume_discount_program.end_of_program_timestamp) != discount_program["endOfProgramTimestamp"]
 
     utils.pause_until_new_epoch()
     volume_discount_started_event = voldiscMod.get_volume_discount_program_event(
@@ -205,10 +202,7 @@ def test_active_update_volume_discounts_enactment_time():
     update_volume_discount_program.propose(volume_proposer, state="Enacted")
 
     discount_program = voldiscMod.get_current_volume_discounts(max_wait=5)
-    assert (
-        str(update_volume_discount_program.end_of_program_timestamp)
-        != discount_program["currentVolumeDiscountProgram"]["endOfProgramTimestamp"]
-    )
+    assert str(update_volume_discount_program.end_of_program_timestamp) != discount_program["endOfProgramTimestamp"]
 
     utils.pause_until_new_epoch()
     # program should be updated at a epoch boundary
