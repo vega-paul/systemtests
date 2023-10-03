@@ -1005,6 +1005,11 @@ def test_first_child_is_only_successor_overlapping_proposals(context, proposer, 
     child2.vote()
     marketsTrading.wait_for_market_state(child1.id, "STATE_PENDING")
     marketsTrading.wait_for_market_state(child2.id, "STATE_PENDING")
+
+    # Submit SLA so that auction can be left later if everything else is satisfied.
+    child1.submit_sla()
+    child2.submit_sla()
+
     child3 = Market(
         context,
         proposer=proposer,

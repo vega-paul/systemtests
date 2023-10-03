@@ -314,6 +314,73 @@ def test_update_referral_program_proposal_rejections(context, proposer):
         update_referral_program.propose(proposer, proposal_exception_expected=True)
 
 
+def test_referral_program_start_and_end(proposer):
+    """
+    A referral program should be started the first epoch change after the enactment_datetime is reached (0083-RFPR-007).
+    A referral program should be closed the first epoch change after the end_of_program_timestamp is reached (0083-RFPR-008).
+    """
+    # First create a referral program and let it be active
+    update_referral_program = governMod.CreateReferralProgram()
+    update_referral_program.propose(proposer)
+
+    # Reset the epoch to 5 seconds
+    utils.reset_epoch(settings.context, epoch_len="5s")
+    # Retrieve and store the epoch length for calculations
+    epoch_len = int(networkMod.return_network_param("validators.epoch.length")[:-1])
+
+    # Wait for a fresh epoch to begin the test
+    utils.pause_until_new_epoch()
+    # Update the referral program so that the referral program ends 1 epoch len and 1 secs after that
+    close_time_offset = epoch_len + 1
+    enact_time_offset = epoch_len + 2
+    program_end_time_offset = enact_time_offset + epoch_len + 2
+    update_referral_program = governMod.CreateReferralProgram(
+        closeTimeOffSec=close_time_offset,
+        enactTimeOffSec=enact_time_offset,
+        program_end_time_offset=program_end_time_offset,
+    )
+    update_referral_program.propose(proposer)
+
+    # Need to get 3 events
+    # First get the proposal enactment event and retrieve the epoch number
+    proposal_enact_event = utils.scan_events(
+        settings.busEventTypeDict.get("Proposal")["Name"],
+        state="STATE_ENACTED",
+        prop=update_referral_program.id,
+        ref=update_referral_program.ref,
+    )
+    assert len(proposal_enact_event) == 1
+    proposal_enact_epoch = utils.get_epoch_for_event(proposal_enact_event[0])
+
+    # Then get the referral program updated event and retrieve the epoch number
+    referral_program_updated_event = utils.scan_events(
+        settings.busEventTypeDict.get("ReferralProgramUpdated")["Name"],
+        prop=update_referral_program.id,
+    )
+    assert len(referral_program_updated_event) == 1
+    referral_program_updated_epoch = utils.get_epoch_for_event(referral_program_updated_event[0])
+
+    # Check and ensure that the referral program is started in the epoch after the proposal enactment event
+    assert (
+        referral_program_updated_epoch == proposal_enact_epoch + 1
+    ), f"Proposal enact epoch {proposal_enact_epoch} vs referral program update epoch {referral_program_updated_epoch}"
+
+    # Wait for the referral program to end
+    teamsMod.wait_for_current_referral_program_to_end(
+        update_referral_program=update_referral_program, max_wait=program_end_time_offset + 5
+    )
+
+    referral_program_ended_event = utils.scan_events(
+        settings.busEventTypeDict.get("ReferralProgramEnded")["Name"],
+        prop=update_referral_program.id,
+    )
+    assert len(referral_program_ended_event) == 1
+    referral_program_ended_epoch = utils.get_epoch_for_event(referral_program_ended_event[0])
+
+    # Check and ensure that the referral program is ended in the epoch after the referral program update epoch
+    assert referral_program_ended_epoch == referral_program_updated_epoch + 1
+
+
 @pytest.mark.full
 @pytest.mark.teams
 def test_create_referral_set_without_team(context):
