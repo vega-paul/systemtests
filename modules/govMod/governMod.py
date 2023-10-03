@@ -1914,6 +1914,7 @@ class UpdateVolumeDiscountProgram(Proposal):
         self.end_of_program_offset = end_of_program_offset
         self.window_length = window_length
         self.benefit_tiers = benefit_tiers
+        self.end_of_program_timestamp = None
 
     def generate_submission(self):
         benefit_tiers = [
@@ -1925,12 +1926,13 @@ class UpdateVolumeDiscountProgram(Proposal):
         ]
 
         timegm = calendar.timegm(time.gmtime())
+        self.end_of_program_timestamp = timegm + int(self.end_of_program_offset)
 
         sub = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 update_volume_discount_program=gov.UpdateVolumeDiscountProgram(
                     changes=vega.VolumeDiscountProgram(
-                        end_of_program_timestamp=timegm + int(self.end_of_program_offset),
+                        end_of_program_timestamp=self.end_of_program_timestamp,
                         window_length=self.window_length,
                         benefit_tiers=benefit_tiers,
                     )
