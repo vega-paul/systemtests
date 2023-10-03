@@ -1156,6 +1156,18 @@ busEventTypeDict = {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REFERRAL_PROGRAM_ENDED,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_REFERRAL_PROGRAM_ENDED),
     },
+    "VolumeDiscountProgramStarted": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_STARTED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_STARTED),
+    },
+    "VolumeDiscountProgramUpdated": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_UPDATED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_UPDATED),
+    },
+    "VolumeDiscountProgramEnded": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_ENDED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_ENDED),
+    },
 }
 
 liqProvisionDict = {

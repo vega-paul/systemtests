@@ -111,6 +111,11 @@
 - [1868](https://github.com/vegaprotocol/system-tests/pull/1868) - Separate internal and external data sources for termination
 - [2386](https://github.com/vegaprotocol/system-tests/pull/2386) - Add tests for Ethereum oracle validation
 - [2171](https://github.com/vegaprotocol/system-tests/pull/2171) - Added initial happy path tests for successor markets.
+- [138](https://github.com/vegaprotocol/OctoberACs/issues/138) - Add test for `0084-VDPR-007`
+- [139](https://github.com/vegaprotocol/OctoberACs/issues/139) - Add test for `0084-VDPR-008`
+- [140](https://github.com/vegaprotocol/OctoberACs/issues/140) - Add test for `0084-VDPR-009`
+- [141](https://github.com/vegaprotocol/OctoberACs/issues/141) - Add test for `0084-VDPR-010`
+- [142](https://github.com/vegaprotocol/OctoberACs/issues/142) - Add test for `0084-VDPR-011`
 
 ### 🔨 Chores
 - [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo
