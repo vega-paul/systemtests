@@ -716,7 +716,7 @@ def get_api_delegations_with_pagination(party=None, epoch_seq=None, node_id=None
     try:
         while len(result) == 0 or has_next_page:
             pagination = None
-            if fetch_all_pages and end_cursor is not None and has_next_page:
+            if end_cursor is not None and has_next_page:
                 pagination = {
                     "after": end_cursor,
                 }
