@@ -1,16 +1,11 @@
 """
 Test set for a core node's teams functionality
 """
-import logging
-from datetime import datetime, timedelta
-import calendar
-
 import pytest
-
-from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.govMod import governMod
 from settings import PROPOSAL_BASE_TIME
+from modules.voldiscMod import voldiscMod
 import settings
 
 
@@ -96,8 +91,7 @@ def test_update_volume_discount_proposal_validation(proposer):
 
 @pytest.mark.full
 @pytest.mark.teams
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9460")
-def test_active_update_volume_discounts_not_affected_byt_net_params_changes(proposer):
+def test_active_update_volume_discounts_not_affected_by_net_params_changes(proposer):
     """
     Updating any of the following network parameters whilst there is an active volume discount
     program will not modify or cancel the active program in any way. The updated parameters will
@@ -109,10 +103,40 @@ def test_active_update_volume_discounts_not_affected_byt_net_params_changes(prop
     update_volume_discount_program = governMod.UpdateVolumeDiscountProgram(
         context=settings.context,
         window_length=1,
-        benefit_tiers=[("1000", "0.1"), ("2000", "0.2")],
+        benefit_tiers=[("1000", "0.1"), ("2000", "0.2"), ("3000", "0.3")],
     )
 
+    min_proposal_token = governMod.token_threshold(type="UpdateVolumeDiscountProgram")
+    stake_holder_profiles = [
+        ("proposer", 3, min_proposal_token),
+    ]
+    networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)
+    # ensure the proposal passes
+    volume_proposer = networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)[0][0]
+
     update_volume_discount_program.propose(
-        proposer,
+        volume_proposer,
         state="Enacted",
     )
+
+    original_vdp = voldiscMod.get_current_volume_discounts()
+
+    governMod.param_change(
+        context=settings.context,
+        proposer=proposer,
+        keyChange="volumeDiscountProgram.maxBenefitTiers",
+        valChange="2",
+    )
+    # after update to max benefit tiers
+    max_benefit_tiers = voldiscMod.get_current_volume_discounts()
+    assert original_vdp == max_benefit_tiers
+
+    governMod.param_change(
+        context=settings.context,
+        proposer=proposer,
+        keyChange="volumeDiscountProgram.maxVolumeDiscountFactor",
+        valChange="0.25",
+    )
+    # After updating volume discount factor
+    discount_factor = voldiscMod.get_current_volume_discounts()
+    assert original_vdp == discount_factor
