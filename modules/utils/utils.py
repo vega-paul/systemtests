@@ -1198,12 +1198,12 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
     """
     if param_key in context:
         batch = BatchProposals(reset_params_running=True)
-        if type(context[param_key]) != dict:
-            raise AssertionError(f"context param for checking is not a dict {context[param_key]}")
         epoch_param = "validators.epoch.length"
         # if epoch reset needed - do this first
         if "validators.epoch.length" in context[param_key]:
-            batch.add_np(key="validators.epoch.length", value=context[param_key][epoch_param])
+            batch.add_np(
+                key="validators.epoch.length", value=context[initial_state_network_params]["validators.epoch.length"]
+            )
 
         epoch = networkMod.getEpochData().epoch.seq
         logging.info(f"Network Param reset - starting ({epoch=}")
@@ -1221,7 +1221,7 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
                 # Now add the key to the exception list so that the same keys aren't reset again in the below loop
                 exception_list.append(key)
 
-        for key in context[param_key].items():
+        for key in context[param_key]:
             if key not in exception_list:
                 current_val = networkMod.return_network_param(key)
                 default_val = context[initial_state_network_params][key]
@@ -1230,7 +1230,8 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
                     batch.add_np(key=key, value=default_val)
 
         if len(batch.param_set) > 0:
-            batch.set_spam()
+            # remove any dupes
+            batch.param_set = [dict(t) for t in {tuple(d.items()) for d in batch.param_set}]
             batch.create_proposers()
             batch.submit()
 
@@ -2051,7 +2052,6 @@ class BatchProposals:
                 "enactTimeOffset": PROPOSAL_BASE_TIME + 2,
             }
         )
-        self.count = min(10, len(self.param_set))
 
     def add_market(
         self,
@@ -2086,10 +2086,14 @@ class BatchProposals:
     def set_spam(self):
         assert self.count > 0
         if int(networkMod.return_network_param("spam.protection.max.proposals")) < self.count:
-            governMod.param_change(settings.context, "spam.protection.max.proposals", str(self.count), )
+            governMod.param_change(
+                settings.context,
+                "spam.protection.max.proposals",
+                str(self.count),
+            )
 
     def create_proposers(self, count=10):
-        self.count = count
+        self.count = min(count, len(self.param_set))
         if int(networkMod.return_network_param("spam.protection.max.proposals")) < self.count:
             self.set_spam()
         stakeholder_profile = ("batch_proposer", count, int(networkMod.token_threshold(type=self.type)))

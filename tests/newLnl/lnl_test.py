@@ -1106,7 +1106,6 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
     market.propose(proposer, state="Enacted")
     utils.reset_epoch(context, "90s")
     governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="90s")
-    s = time.time()
     ordersMod.reset_market(context, market.id, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
     order_profile_dict = [
         {
@@ -1156,7 +1155,6 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
     accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
     new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
 
-
     pre_restart_insurance_pool_bal = accountsMod.fund_insurance_account_by_transfer(market.id, asset, proposer)
     logging.info(f"{pre_restart_insurance_pool_bal=}")
 
@@ -1197,7 +1195,6 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
     pre_cp_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
     prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
 
-    e = time.time()
     network.Network.restart_network_from_checkpoint()
 
     expected_general_balances = [a + b for a, b in zip(pre_cp_general_balances, pre_cp_margin_balances)]
