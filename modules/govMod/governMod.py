@@ -428,6 +428,7 @@ class Proposal:
     def save_param_change(self):
         # if proposal is network param update then save in context for tear down reset if necessary
         # do not save param if resetting param to new value
+
         if type(self).__name__ == "NetworkParam":
             if self.reset_param:
                 # save param in list if different to default
@@ -436,12 +437,12 @@ class Proposal:
                 settings.context.setdefault(test_level_param_changes, [])
                 if param_default != self.valChange and self.keyChange not in settings.context[test_level_param_changes]:
                     logging.info(f"Recording param change for future reset {self.keyChange}")
-                    settings.context.setdefault(test_level_param_changes, [])
                     settings.context[test_level_param_changes].append(self.keyChange)
                     return
 
             else:
                 logging.info(f"Test has been configured to not reset param {self.keyChange}")
+
 
     def apply_proposal_offsets(self):
         timegm = calendar.timegm(time.gmtime())

@@ -1245,7 +1245,7 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
             batch.submit()
 
         if clear_context:
-            context[param_key] = {}
+            context[param_key] = []
 
         else:
             logging.info(f"param_key param set empty - nothing to reset")

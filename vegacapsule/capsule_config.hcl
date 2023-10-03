@@ -282,7 +282,7 @@ EOT
         "transfer.minTransferQuantumMultiple":"0.1",
         "validator.performance.scaling.factor":"0",
         "volumeDiscountProgram.maxBenefitTiers":"10",
-        "volumeDiscountProgram.maxVolumeDiscountFactor":"1",
+        "volumeDiscountProgram.maxVolumeDiscountFactor":"1"
 	  },
 	  "network_limits": {
 		"propose_asset_enabled": true,

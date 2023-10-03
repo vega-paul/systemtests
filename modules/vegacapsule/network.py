@@ -407,7 +407,7 @@ class Network:
             try:
                 key_pos = [i for i, x in enumerate(param_list) if x == d["key"]][0]
             except IndexError:
-                logging.info(f"Cant find core param {find_param} in capsule config genesis")
+                logging.info(f"Cant find core param {find_param} in capsule config/genesis {settings.DEFAULT_HCL_FILE}")
                 raise
             val_pos = key_pos + 1
             return param_list[val_pos]
