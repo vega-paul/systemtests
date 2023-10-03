@@ -1221,20 +1221,22 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
                 # Now add the key to the exception list so that the same keys aren't reset again in the below loop
                 exception_list.append(key)
 
-        for key, val in context[param_key].items():
+        for key in context[param_key].items():
             if key not in exception_list:
-                logging.debug(f"Comparing param {key} : {val}")
                 current_val = networkMod.return_network_param(key)
-                if current_val != val:
-                    logging.info(f"Resetting param {key} to {val} was {current_val}")
-                    batch.add_np(key=key, value=val)
-        if clear_context:
-            context[param_key] = {}
+                default_val = context[initial_state_network_params][key]
+                if default_val != current_val:
+                    logging.info(f"Resetting param {key} to {default_val} currently {current_val}")
+                    batch.add_np(key=key, value=default_val)
 
         if len(batch.param_set) > 0:
             batch.set_spam()
             batch.create_proposers()
             batch.submit()
+
+        if clear_context:
+            context[param_key] = {}
+
         else:
             logging.info(f"param_key param set empty - nothing to reset")
 
@@ -2083,11 +2085,12 @@ class BatchProposals:
 
     def set_spam(self):
         assert self.count > 0
-        governMod.param_change(settings.context, "spam.protection.max.proposals", str(self.count))
+        if int(networkMod.return_network_param("spam.protection.max.proposals")) < self.count:
+            governMod.param_change(settings.context, "spam.protection.max.proposals", str(self.count), )
 
     def create_proposers(self, count=10):
         self.count = count
-        if int(networkMod.return_network_param("spam.protection.max.proposals")) < 10:
+        if int(networkMod.return_network_param("spam.protection.max.proposals")) < self.count:
             self.set_spam()
         stakeholder_profile = ("batch_proposer", count, int(networkMod.token_threshold(type=self.type)))
         self.batch_proposers = [
@@ -2098,10 +2101,10 @@ class BatchProposals:
         if len(self.param_set) > 0:
             self.context["allow_trx_retries"] = True
             proposer_params = []
-            network_defaults = self.context[initial_state_network_params]
 
-            if not self.reset_params_running:
-                settings.context.setdefault(test_level_param_changes, {})
+            if self.type == "NetworkParam":
+                if not self.reset_params_running:
+                    settings.context.setdefault(test_level_param_changes, [])
 
             max_proposers = len(self.batch_proposers)
             proposer_seq = 0
@@ -2112,10 +2115,8 @@ class BatchProposals:
                 proposer_seq += 1
                 proposer_params.append(param_dict)
 
-                if not self.reset_params_running:
-                    settings.context[test_level_param_changes].update(
-                        {param_dict["keyChange"]: network_defaults[param_dict["keyChange"]]}
-                    )
+                if not self.reset_params_running and self.type == "NetworkParam":
+                    settings.context[test_level_param_changes].append(param_dict["keyChange"])
 
             self.results = submit_to_pool(self.context, self.func, profile_dict=proposer_params)
         self.context = settings.get_context()

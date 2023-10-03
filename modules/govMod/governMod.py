@@ -113,6 +113,7 @@ class Proposal:
     def __init__(self):
         self.spam_expected = False
         self.keyChange = None
+        self.valChange = None
         self.context = None
         self.reset_param = True
         self.tx_error_msg = None
@@ -429,16 +430,16 @@ class Proposal:
         # do not save param if resetting param to new value
         if type(self).__name__ == "NetworkParam":
             if self.reset_param:
-                # determine if np or network limit
+                # save param in list if different to default
                 network_defaults = self.context[initial_state_network_params]
                 param_default = network_defaults[self.keyChange]
-                context_key = test_level_param_changes
-                self.context.setdefault(test_level_param_changes, {})
-                if not any(self.keyChange in d for d in self.context.setdefault(context_key)):
-                    param_dict = {self.keyChange: param_default}
-                    logging.info(f"Storing old value in context for {self.keyChange}: {param_default}")
-                    settings.context[context_key].update(param_dict)
+                settings.context.setdefault(test_level_param_changes, [])
+                if param_default != self.valChange and self.keyChange not in settings.context[test_level_param_changes]:
+                    logging.info(f"Recording param change for future reset {self.keyChange}")
+                    settings.context.setdefault(test_level_param_changes, [])
+                    settings.context[test_level_param_changes].append(self.keyChange)
                     return
+
             else:
                 logging.info(f"Test has been configured to not reset param {self.keyChange}")
 

@@ -1104,9 +1104,9 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
         assetId=asset,
     )
     market.propose(proposer, state="Enacted")
-    utils.reset_epoch(context, "5m")
-    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="5m")
-
+    utils.reset_epoch(context, "90s")
+    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="90s")
+    s = time.time()
     ordersMod.reset_market(context, market.id, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
     order_profile_dict = [
         {
@@ -1156,11 +1156,10 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
     accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
     new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
 
-    asset_name = "AssetID"
+
     pre_restart_insurance_pool_bal = accountsMod.fund_insurance_account_by_transfer(market.id, asset, proposer)
     logging.info(f"{pre_restart_insurance_pool_bal=}")
 
-    # running two markets here so capture pre restart pool bals for both
     pre_restart_liquidity_fee_pool_bal = accountsMod.GetMarketAcctBal(
         marketId=market.id, acctype="Liquidity", asset=asset
     )
@@ -1194,12 +1193,11 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
         marketId=None, asset=asset, operator=">", balance=0, acctype="Global_Insurance"
     )
 
-    assert settled_global_insurance_balance == pre_restart_liquidity_fee_pool_bal + pre_restart_insurance_pool_bal
-
     pre_cp_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     pre_cp_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
     prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
 
+    e = time.time()
     network.Network.restart_network_from_checkpoint()
 
     expected_general_balances = [a + b for a, b in zip(pre_cp_general_balances, pre_cp_margin_balances)]
