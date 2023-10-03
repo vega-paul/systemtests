@@ -1144,6 +1144,18 @@ busEventTypeDict = {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TEAM_UPDATED,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_TEAM_UPDATED),
     },
+    "ReferralProgramStarted": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REFERRAL_PROGRAM_STARTED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_REFERRAL_PROGRAM_STARTED),
+    },
+    "ReferralProgramUpdated": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REFERRAL_PROGRAM_UPDATED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_REFERRAL_PROGRAM_UPDATED),
+    },
+    "ReferralProgramEnded": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REFERRAL_PROGRAM_ENDED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_REFERRAL_PROGRAM_ENDED),
+    },
 }
 
 liqProvisionDict = {

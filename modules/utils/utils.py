@@ -813,6 +813,14 @@ def scan_events(
                                 if row_check(row, tx_hash):
                                     add_row = True
                                     lets_return = True
+                            if (
+                                event_type == "BUS_EVENT_TYPE_REFERRAL_PROGRAM_STARTED"
+                                or event_type == "BUS_EVENT_TYPE_REFERRAL_PROGRAM_UPDATED"
+                                or event_type == "BUS_EVENT_TYPE_REFERRAL_PROGRAM_ENDED"
+                            ):
+                                if row_check(row, prop):
+                                    add_row = True
+                                    lets_return = True
 
                         if add_row:
                             events_selected.append(row)
@@ -855,7 +863,7 @@ def get_epoch_for_event(event):
     epoch_num = int(epoch["seq"])
     epoch_first_block = int(epoch["timestamps"]["firstBlock"])
     epoch_last_block = int(epoch["timestamps"]["lastBlock"])
-    if event_block_height > epoch_first_block:
+    if event_block_height >= epoch_first_block:
         if epoch_last_block == 0:
             return epoch_num
         else:
@@ -864,7 +872,7 @@ def get_epoch_for_event(event):
         epoch_num -= 1
         epoch = networkMod.get_api_epoch_data(id=epoch_num)
         epoch_first_block = int(epoch["timestamps"]["firstBlock"])
-        if event_block_height > epoch_first_block:
+        if event_block_height >= epoch_first_block:
             return epoch_num
     raise AssertionError(f"Could not find epoch for event")
 
