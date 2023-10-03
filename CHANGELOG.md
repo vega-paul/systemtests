@@ -362,3 +362,4 @@
 - [2863](https://github.com/vegaprotocol/system-tests/pull/2863) - add test for `0056-REWA-091 0056-REWA-092`
 - [249](https://github.com/vegaprotocol/OctoberACs/issues/249) - Add test for `0084-VDPR-015`
 - [250](https://github.com/vegaprotocol/OctoberACs/issues/250) - Add test for `0084-VDPR-016`
+- [250](https://github.com/vegaprotocol/OctoberACs/issues/374) - Add test for `0073-LIMN-106`
