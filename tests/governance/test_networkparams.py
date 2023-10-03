@@ -54,9 +54,9 @@ def test_UpdateNetParam_InfraFee(context):
     )
 
     fee_factors = {
-        "maker_fee": context[network_params]["market.fee.factors.makerFee"],
-        "infrastructure_fee": context[network_params]["market.fee.factors.infrastructureFee"],
-        "liquidity_fee": context[network_params]["market_.liquidity.maximumLiquidityFeeFactorLevel"],
+        "maker_fee": context[initial_state_network_params]["market.fee.factors.makerFee"],
+        "infrastructure_fee": context[initial_state_network_params]["market.fee.factors.infrastructureFee"],
+        "liquidity_fee": context[initial_state_network_params]["market_.liquidity.maximumLiquidityFeeFactorLevel"],
     }
 
     smkrFee = math.ceil(float(_Mfee * 950 * 5))
@@ -116,7 +116,7 @@ def test_UpdateNetParam_InfraFee(context):
     proposal = NetworkParam(
         context,
         keyChange="market.fee.factors.infrastructureFee",
-        valChange=context[network_params]["market.fee.factors.infrastructureFee"],
+        valChange=context[initial_state_network_params]["market.fee.factors.infrastructureFee"],
     )
     outcome = proposal.propose(proposer)
     utils.pause_until_new_epoch()

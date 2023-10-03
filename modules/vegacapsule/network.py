@@ -16,7 +16,7 @@ import grpc
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from web3 import exceptions
-
+from hcl import load
 import conftest
 import modules.vegacapsule.commands as vegacapsule
 import settings
@@ -395,7 +395,34 @@ class Network:
         context.setdefault("pubkeys", {})
         # store all network params from datanode ListNetworkParameters which are our network startup values
         logging.info(f"Storing startup genesis network params")
-        context[network_params] = {d["key"]: d["value"] for d in networkMod.GetNetworkParams()["networkParameters"]}
+
+        # store network params from startup genesis set
+        # DEFAULT_NETWORK_INFRA_HCL_FILE
+
+        def extract_from_capsule_config(param_str, d):
+            find_param = d["key"]
+            if find_param == "blockchains.ethereumConfig":
+                return d["value"]
+            param_list = param_str.split('"')[1::2]
+            try:
+                key_pos = [i for i, x in enumerate(param_list) if x == d["key"]][0]
+            except IndexError:
+                logging.info(f"Cant find core param {find_param} in capsule config genesis")
+                raise
+            val_pos = key_pos + 1
+            return param_list[val_pos]
+
+        with open(settings.DEFAULT_HCL_FILE) as vc_config:
+            obj = load(vc_config)
+            clean_params = (
+                obj["network"]["testnet"]["genesis_template"].replace("\n", "").replace("\t", "").replace(" ", "")
+            )
+            # iterate over hcl nps using core list
+            nps = clean_params[clean_params.find("network_parameters") + 20 :]
+            context[initial_state_network_params] = {
+                d["key"]: extract_from_capsule_config(nps, d)
+                for d in networkMod.GetNetworkParams()["networkParameters"]
+            }
         context["pubkey:eth_address"] = []
         Network.add_nodes_to_context()
 

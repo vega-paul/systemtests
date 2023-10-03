@@ -1197,7 +1197,7 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
     teardown param changes and reset back to original setting
     """
     if param_key in context:
-        batch = BatchProposals()
+        batch = BatchProposals(reset_params_running=True)
         if type(context[param_key]) != dict:
             raise AssertionError(f"context param for checking is not a dict {context[param_key]}")
         epoch_param = "validators.epoch.length"
@@ -2029,12 +2029,13 @@ def check_for_slow_block_times(st_block=None):
 
 
 class BatchProposals:
-    def __init__(self, type="NetworkParam", func=governMod.just_propose_param):
+    def __init__(self, type="NetworkParam", func=governMod.just_propose_param, reset_params_running=False):
         self.param_set = []
-        self.context = settings.context
+        self.context = settings.get_context()
         self.type = type
         self.func = func
         self.count = 0
+        self.reset_params_running = reset_params_running
 
     def add_np(self, key, value, state="Enacted", proposal_exception_expected=False):
         self.param_set.append(
@@ -2097,6 +2098,10 @@ class BatchProposals:
         if len(self.param_set) > 0:
             self.context["allow_trx_retries"] = True
             proposer_params = []
+            network_defaults = self.context[initial_state_network_params]
+
+            if not self.reset_params_running:
+                settings.context.setdefault(test_level_param_changes, {})
 
             max_proposers = len(self.batch_proposers)
             proposer_seq = 0
@@ -2107,6 +2112,9 @@ class BatchProposals:
                 proposer_seq += 1
                 proposer_params.append(param_dict)
 
-            self.results = submit_to_pool(self.context, self.func, profile_dict=proposer_params)
+                if not self.reset_params_running:
+                    settings.context[test_level_param_changes].update({param_dict["keyChange"]: network_defaults[param_dict["keyChange"]]})
 
+            self.results = submit_to_pool(self.context, self.func, profile_dict=proposer_params)
+        self.context = settings.get_context()
         self.context["allow_trx_retries"] = False

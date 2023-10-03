@@ -89,7 +89,7 @@ def test_lnl_create(context):
     setup_reward_pool(context)
 
     # delegations to nodes
-    min_stake_for_proposals = context[network_params]["spam.protection.delegation.min.tokens"]
+    min_stake_for_proposals = context[initial_state_network_params]["spam.protection.delegation.min.tokens"]
     delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
     delegation_promise = networkMod.pool_delegations(context, delegation_profile, proposers, a_sync=True)
     logging.info(f"Delegations promise created {delegation_promise}")

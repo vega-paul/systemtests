@@ -25,7 +25,7 @@ import base64
 @pytest.fixture()
 def delegator_more_than_spam():
     logging.info("%s %s setup-start %s" % ("*" * 30, inspect.currentframe().f_code.co_name, "*" * 30))
-    more_than_min_spam_tokens = int(settings.context[network_params]["spam.protection.delegation.min.tokens"]) * 5
+    more_than_min_spam_tokens = int(settings.context[initial_state_network_params]["spam.protection.delegation.min.tokens"]) * 5
     stakeholder_type = ("delegator_more_than_spam", 1, more_than_min_spam_tokens)
     responses = networkMod.stakeholders(settings.context, stakeholder_type, force_new=False, deposit=False)
     try:
@@ -44,7 +44,7 @@ def delegator_more_than_spam():
 @timefunc
 def proposer_less_than_spam():
     logging.info("%s %s setup-start %s" % ("*" * 30, inspect.currentframe().f_code.co_name, "*" * 30))
-    less_than_min_spam_tokens = int(settings.context[network_params]["spam.protection.proposal.min.tokens"]) - 1
+    less_than_min_spam_tokens = int(settings.context[initial_state_network_params]["spam.protection.proposal.min.tokens"]) - 1
     stakeholder_type = ("proposer_less_than_spam", 1, less_than_min_spam_tokens)
     responses = networkMod.stakeholders(settings.context, stakeholder_type, force_new=False, deposit=False)
     settings.context["proposer_less_than_spam"] = responses[0]
@@ -54,7 +54,7 @@ def proposer_less_than_spam():
 @timefunc
 def voter_less_than_spam():
     logging.info("%s %s setup-start %s" % ("*" * 30, inspect.currentframe().f_code.co_name, "*" * 30))
-    less_than_min_spam_tokens = int(settings.context[network_params]["spam.protection.voting.min.tokens"]) - 1
+    less_than_min_spam_tokens = int(settings.context[initial_state_network_params]["spam.protection.voting.min.tokens"]) - 1
     stakeholder_type = ("voter_less_than_spam", 1, less_than_min_spam_tokens)
     responses = networkMod.stakeholders(settings.context, stakeholder_type, force_new=False, deposit=False)
     settings.context["voter_less_than_spam"] = responses[0]
@@ -84,21 +84,21 @@ def setup_spam_proposer():
     utils.reset_epoch(settings.context, epoch_len="5s")
     if not governMod.network_param_equals(
         "spam.protection.proposal.min.tokens",
-        settings.context[network_params]["spam.protection.proposal.min.tokens"],
+        settings.context[initial_state_network_params]["spam.protection.proposal.min.tokens"],
     ):
         governMod.param_change(
             settings.context,
             "spam.protection.proposal.min.tokens",
-            settings.context[network_params]["spam.protection.proposal.min.tokens"],
+            settings.context[initial_state_network_params]["spam.protection.proposal.min.tokens"],
         )
     if not governMod.network_param_equals(
         "spam.protection.voting.min.tokens",
-        settings.context[network_params]["spam.protection.voting.min.tokens"],
+        settings.context[initial_state_network_params]["spam.protection.voting.min.tokens"],
     ):
         governMod.param_change(
             settings.context,
             "spam.protection.voting.min.tokens",
-            settings.context[network_params]["spam.protection.voting.min.tokens"],
+            settings.context[initial_state_network_params]["spam.protection.voting.min.tokens"],
         )
 
     settings.context["spam_np_proposer"] = settings.context["spam_proposer"][0]
@@ -122,8 +122,8 @@ def test_reject_max_delegation(delegator_more_than_spam):
     # PRE block spam check
     node_details = networkMod.get_node_details()
     delegator = settings.context["delegator_more_than_spam"][0]
-    tokens_to_delegate = settings.context[network_params]["spam.protection.delegation.min.tokens"]
-    max_delegations = int(settings.context[network_params]["spam.protection.max.delegations"])
+    tokens_to_delegate = settings.context[initial_state_network_params]["spam.protection.delegation.min.tokens"]
+    max_delegations = int(settings.context[initial_state_network_params]["spam.protection.max.delegations"])
     node_id = node_details[0]["id"]
 
     if not utils.reset_epoch(settings.context, epoch_len="30s"):
@@ -256,13 +256,13 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
     proposal = governMod.param_change(
         settings.context,
         "spam.protection.proposal.min.tokens",
-        str(int(settings.context[network_params]["spam.protection.proposal.min.tokens"]) - 1),
+        str(int(settings.context[initial_state_network_params]["spam.protection.proposal.min.tokens"]) - 1),
     )
     assert proposal.enacted
     proposal = governMod.param_change(
         settings.context,
         "spam.protection.voting.min.tokens",
-        str(int(settings.context[network_params]["spam.protection.proposal.min.tokens"]) - 1),
+        str(int(settings.context[initial_state_network_params]["spam.protection.proposal.min.tokens"]) - 1),
     )
     assert proposal.enacted
     utils.pause_until_new_epoch()
@@ -276,16 +276,16 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
         proposal_exception_expected=True,
     )
     assert "PROPOSAL_ERROR_INSUFFICIENT_TOKENS" in _asset.current_proposal.rejection_reason
-    utils.reset_epoch(settings.context, settings.context[network_params]["validators.epoch.length"])
+    utils.reset_epoch(settings.context, settings.context[initial_state_network_params]["validators.epoch.length"])
     governMod.param_change(
         settings.context,
         "spam.protection.proposal.min.tokens",
-        settings.context[network_params]["spam.protection.proposal.min.tokens"],
+        settings.context[initial_state_network_params]["spam.protection.proposal.min.tokens"],
     )
     governMod.param_change(
         settings.context,
         "spam.protection.voting.min.tokens",
-        settings.context[network_params]["spam.protection.voting.min.tokens"],
+        settings.context[initial_state_network_params]["spam.protection.voting.min.tokens"],
     )
 
 

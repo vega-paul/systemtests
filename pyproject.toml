@@ -30,6 +30,7 @@ toxiproxy = { git = "https://github.com/douglas/toxiproxy-python.git" }
 black = "23.1.0"
 mpmath = "^1.3.0"
 protofuzz = { git = "https://github.com/trailofbits/protofuzz" }
+pyhcl = "^0.4.5"
 
 [tool.poetry.group.dev.dependencies]
 black = "23.1.0"

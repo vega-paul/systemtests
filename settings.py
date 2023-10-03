@@ -1417,7 +1417,7 @@ distribution_strategy = {
 }
 
 
-network_params = "app_state.network_parameters"
+initial_state_network_params = "app_state.network_parameters"
 test_level_param_changes = "param_changes"
 
 
