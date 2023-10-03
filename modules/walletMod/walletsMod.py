@@ -628,7 +628,6 @@ def wallet_sign_submit_txn_v2(context, wallet_id, req, check_only=False):
 
     # handle wallet Network error/the transaction failed: DeadlineExceeded - retry
     allow_retry = context.get("allow_trx_retries", False)
-
     network_sign_submit_try = 0
     while network_sign_submit_try < settings.max_network_error_reties:
         if check_only:

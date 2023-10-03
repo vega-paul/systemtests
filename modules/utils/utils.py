@@ -1189,17 +1189,16 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
     teardown param changes and reset back to original setting
     """
     if param_key in context:
+        batch = BatchProposals()
         if type(context[param_key]) != dict:
             raise AssertionError(f"context param for checking is not a dict {context[param_key]}")
         epoch_param = "validators.epoch.length"
         # if epoch reset needed - do this first
         if "validators.epoch.length" in context[param_key]:
-            reset_epoch(context, context[param_key][epoch_param])
+            batch.add_np(key="validators.epoch.length", value=context[param_key][epoch_param])
 
         epoch = networkMod.getEpochData().epoch.seq
         logging.info(f"Network Param reset - starting ({epoch=}")
-
-        reset_dependent_parameters(context, param_key)
 
         # It's possible for network parameters to be overridden using Jenkins params
         # And they are stored in the env variable - SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES
@@ -1210,20 +1209,29 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
                 current_val = networkMod.return_network_param(key)
                 if current_val != val:
                     logging.info(f"Resetting overriden param {key} to {val} was {current_val}")
-                    governMod.param_change(context, key, val)
+                    batch.add_np(key=key, value=val)
                 # Now add the key to the exception list so that the same keys aren't reset again in the below loop
                 exception_list.append(key)
 
-        already_reset_epoch = False
         for key, val in context[param_key].items():
             if key not in exception_list:
                 logging.debug(f"Comparing param {key} : {val}")
                 current_val = networkMod.return_network_param(key)
                 if current_val != val:
                     logging.info(f"Resetting param {key} to {val} was {current_val}")
-                    governMod.param_change(context, key, val)
+                    batch.add_np(key=key, value=val)
         if clear_context:
             context[param_key] = {}
+
+        if len(batch.param_set) > 0:
+            batch.set_spam()
+            batch.create_proposers()
+            batch.submit()
+        else:
+            logging.info(f"param_key param set empty - nothing to reset")
+
+        reset_dependent_parameters(context, param_key)  # utilise any resets above
+
         logging.info(f"Network Param reset - completed")
     else:
         logging.info(f"param_key param set empty - nothing to reset")
@@ -2032,6 +2040,7 @@ class BatchProposals:
                 "enactTimeOffset": PROPOSAL_BASE_TIME + 2,
             }
         )
+        self.count = min(10, len(self.param_set))
 
     def add_market(
         self,
@@ -2069,7 +2078,8 @@ class BatchProposals:
 
     def create_proposers(self, count=10):
         self.count = count
-        self.set_spam()
+        if int(networkMod.return_network_param("spam.protection.max.proposals")) < 10:
+            self.set_spam()
         stakeholder_profile = ("batch_proposer", count, int(networkMod.token_threshold(type=self.type)))
         self.batch_proposers = [
             p[0] for p in networkMod.stakeholders(settings.context, stakeholder_type=stakeholder_profile)
