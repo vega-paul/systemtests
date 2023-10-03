@@ -17,7 +17,7 @@ def get_current_volume_discounts(max_wait=10):
             if "currentVolumeDiscountProgram" not in dict_resp:
                 time.sleep(0.2)
                 continue
-            return dict_resp
+            return dict_resp["currentVolumeDiscountProgram"]
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
                 # if there are no active volume discount programs or
