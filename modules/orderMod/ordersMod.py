@@ -1718,7 +1718,9 @@ def Get_Order_ByRef(ref_id, timeout=30, assert_response=True):
                 tmout=time.time() + 1,
                 ref=ref_id,
             )
-            raise AssertionError(f"Unable to retrieve ListOrdersRequest within {timeout=} seconds {ref_id=} {order=}. Scanning for events related to this order ref:\nTransaction Results:\n{order_transactions}\nOrder events:\n{order_events}")
+            raise AssertionError(
+                f"Unable to retrieve ListOrdersRequest within {timeout=} seconds {ref_id=} {order=}. Scanning for events related to this order ref:\nTransaction Results:\n{order_transactions}\nOrder events:\n{order_events}"
+            )
     return order
 
 
