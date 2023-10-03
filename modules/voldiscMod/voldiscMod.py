@@ -14,7 +14,7 @@ def get_current_volume_discounts(max_wait=10):
             response = api.GetCurrentVolumeDiscountProgram(request)
             dict_resp = MessageToDict(response)
             # check for empty
-            if not dict_resp:
+            if "currentVolumeDiscountProgram" not in dict_resp:
                 time.sleep(0.2)
                 continue
             return dict_resp
