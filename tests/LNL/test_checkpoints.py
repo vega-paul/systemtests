@@ -188,6 +188,15 @@ def check_network_params(network_params):
         # "network parameter": "reason(issue/some comment)"
         # example:
         # "network.checkpoint.networkEndOfLifeDate": "https://github.com/vegaprotocol/vega/issues/6189",
+
+        "market.liquidity.providers.fee.distributionTimeStep": "XXXX",
+        "market.liquidityV2.bondPenaltyParameter": "XXXX",
+        "market.liquidityV2.earlyExitPenalty": "XXXX",
+        "market.liquidityV2.maximumLiquidityFeeFactorLevel": "XXXX",
+        "market.liquidityV2.sla.nonPerformanceBondPenaltyMax": "XXXX",
+        "market.liquidityV2.sla.nonPerformanceBondPenaltySlope": "XXXX",
+        "market.liquidityV2.stakeToCcyVolume": "XXXX",
+        "spot.market.trading.enabled": "XXXX",
     }
 
     allow_unexplained_params = [
@@ -228,6 +237,35 @@ def check_network_params(network_params):
         "governance.proposal.referralProgram.minProposerBalance",
         "governance.proposal.referralProgram.minVoterBalance",
         # END: https://github.com/vegaprotocol/vega/pull/9015
+        # START: https://github.com/vegaprotocol/vega/pull/9312
+        "governance.proposal.VolumeDiscountProgram.maxClose",
+        "governance.proposal.VolumeDiscountProgram.maxEnact",
+        "governance.proposal.VolumeDiscountProgram.minClose",
+        "governance.proposal.VolumeDiscountProgram.minEnact",
+        "governance.proposal.VolumeDiscountProgram.minProposerBalance",
+        "governance.proposal.VolumeDiscountProgram.minVoterBalance",
+        "governance.proposal.VolumeDiscountProgram.requiredMajority",
+        "governance.proposal.VolumeDiscountProgram.requiredParticipation",  
+        "volumeDiscountProgram.maxBenefitTiers",
+        "volumeDiscountProgram.maxVolumeDiscountFactor", 
+        # END: https://github.com/vegaprotocol/vega/pull/9312
+        "referralProgram.maxReferralRewardProportion", # https://github.com/vegaprotocol/vega/pull/9268
+        "referralProgram.maxReferralTiers", # https://github.com/vegaprotocol/vega/pull/9199
+        "rewards.activityStreak.benefitTiers", # https://github.com/vegaprotocol/vega/pull/9503
+        "rewards.activityStreak.inactivityLimit", # https://github.com/vegaprotocol/vega/pull/9490
+        # START: https://github.com/vegaprotocol/vega/pull/9033
+        "rewards.activityStreak.minQuantumOpenVolume",
+        "rewards.activityStreak.minQuantumTradeVolume",
+        # END: https://github.com/vegaprotocol/vega/pull/9033
+        "rewards.team.minEpochsInTeam", # https://github.com/vegaprotocol/vega/pull/9145
+        "rewards.vesting.benefitTiers", # https://github.com/vegaprotocol/vega/pull/9503
+        # START: https://github.com/vegaprotocol/vega/pull/9604
+        "spam.protection.applyReferral.min.funds",
+        "spam.protection.balanceSnapshotFrequency",
+        "spam.protection.max.applyReferralCode",
+        "spam.protection.max.createReferralSet",
+        "spam.protection.max.updateReferralSet",
+        # END: https://github.com/vegaprotocol/vega/pull/9604
     ]
 
     # With that done, we can compare, and keep a list of the different params
