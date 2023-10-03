@@ -857,7 +857,7 @@ def test_validate_team_details(setup_referral_set: teamsMod.ReferralSet, name, u
 
 @pytest.mark.full
 @pytest.mark.teams
-def test_referral_set_referrer_below_min_stake(market, traders, setup_referral_set: teamsMod.ReferralSet, proposer):
+def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referral_set: teamsMod.ReferralSet, proposer):
     """
     If a referrer removes sufficient stake to not meet the required tokens, the referral set should not be eligible for the following referral benefits:
         - the referrer should not be rewarded for any referee taker fees (0083-RFPR-018).
@@ -884,7 +884,7 @@ def test_referral_set_referrer_below_min_stake(market, traders, setup_referral_s
 
     # create referral set with one referee
     setup_referral_set.create_referral_code()
-    setup_referral_set.referee = traders[0]
+    setup_referral_set.referee = new_traders[0]
     setup_referral_set.apply_referral_code()
 
     # enter trades referee is the taker
@@ -895,7 +895,7 @@ def test_referral_set_referrer_below_min_stake(market, traders, setup_referral_s
         size=500,
         price=1000,
         side="Buy",
-        trader=traders[1],
+        trader=new_traders[1],
         tforce="GTC",
     )
     ord_ref2, ord_id2 = ordersMod.limit_order_submit(
@@ -919,7 +919,7 @@ def test_referral_set_referrer_below_min_stake(market, traders, setup_referral_s
         size=400,
         price=1000,
         side="Buy",
-        trader=traders[1],
+        trader=new_traders[1],
         tforce="GTC",
     )
     ord_ref4, ord_id4 = ordersMod.limit_order_submit(
@@ -973,7 +973,7 @@ def test_referral_set_referrer_below_min_stake(market, traders, setup_referral_s
         size=50,
         price=1000,
         side="Buy",
-        trader=traders[1],
+        trader=new_traders[1],
         tforce="GTC",
     )
     ord_ref6, ord_id6 = ordersMod.limit_order_submit(
