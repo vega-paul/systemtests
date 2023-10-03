@@ -189,14 +189,14 @@ def check_network_params(network_params):
         # example:
         # "network.checkpoint.networkEndOfLifeDate": "https://github.com/vegaprotocol/vega/issues/6189",
 
-        "market.liquidity.providers.fee.distributionTimeStep": "XXXX",
-        "market.liquidityV2.bondPenaltyParameter": "XXXX",
-        "market.liquidityV2.earlyExitPenalty": "XXXX",
-        "market.liquidityV2.maximumLiquidityFeeFactorLevel": "XXXX",
-        "market.liquidityV2.sla.nonPerformanceBondPenaltyMax": "XXXX",
-        "market.liquidityV2.sla.nonPerformanceBondPenaltySlope": "XXXX",
-        "market.liquidityV2.stakeToCcyVolume": "XXXX",
-        "spot.market.trading.enabled": "XXXX",
+        "market.liquidity.providers.fee.distributionTimeStep": "https://github.com/vegaprotocol/vega/pull/9238",
+        "market.liquidityV2.bondPenaltyParameter": "https://github.com/vegaprotocol/vega/pull/9238",
+        "market.liquidityV2.earlyExitPenalty": "https://github.com/vegaprotocol/vega/pull/9238",
+        "market.liquidityV2.maximumLiquidityFeeFactorLevel": "https://github.com/vegaprotocol/vega/pull/9238",
+        "market.liquidityV2.sla.nonPerformanceBondPenaltyMax": "https://github.com/vegaprotocol/vega/pull/9238",
+        "market.liquidityV2.sla.nonPerformanceBondPenaltySlope": "https://github.com/vegaprotocol/vega/pull/9238",
+        "market.liquidityV2.stakeToCcyVolume": "https://github.com/vegaprotocol/vega/pull/9238",
+        "spot.market.trading.enabled": "https://github.com/vegaprotocol/vega/pull/9238",
     }
 
     allow_unexplained_params = [
