@@ -188,7 +188,6 @@ def check_network_params(network_params):
         # "network parameter": "reason(issue/some comment)"
         # example:
         # "network.checkpoint.networkEndOfLifeDate": "https://github.com/vegaprotocol/vega/issues/6189",
-
         "market.liquidity.providers.fee.distributionTimeStep": "https://github.com/vegaprotocol/vega/pull/9238",
         "market.liquidityV2.bondPenaltyParameter": "https://github.com/vegaprotocol/vega/pull/9238",
         "market.liquidityV2.earlyExitPenalty": "https://github.com/vegaprotocol/vega/pull/9238",
@@ -245,20 +244,20 @@ def check_network_params(network_params):
         "governance.proposal.VolumeDiscountProgram.minProposerBalance",
         "governance.proposal.VolumeDiscountProgram.minVoterBalance",
         "governance.proposal.VolumeDiscountProgram.requiredMajority",
-        "governance.proposal.VolumeDiscountProgram.requiredParticipation",  
+        "governance.proposal.VolumeDiscountProgram.requiredParticipation",
         "volumeDiscountProgram.maxBenefitTiers",
-        "volumeDiscountProgram.maxVolumeDiscountFactor", 
+        "volumeDiscountProgram.maxVolumeDiscountFactor",
         # END: https://github.com/vegaprotocol/vega/pull/9312
-        "referralProgram.maxReferralRewardProportion", # https://github.com/vegaprotocol/vega/pull/9268
-        "referralProgram.maxReferralTiers", # https://github.com/vegaprotocol/vega/pull/9199
-        "rewards.activityStreak.benefitTiers", # https://github.com/vegaprotocol/vega/pull/9503
-        "rewards.activityStreak.inactivityLimit", # https://github.com/vegaprotocol/vega/pull/9490
+        "referralProgram.maxReferralRewardProportion",  # https://github.com/vegaprotocol/vega/pull/9268
+        "referralProgram.maxReferralTiers",  # https://github.com/vegaprotocol/vega/pull/9199
+        "rewards.activityStreak.benefitTiers",  # https://github.com/vegaprotocol/vega/pull/9503
+        "rewards.activityStreak.inactivityLimit",  # https://github.com/vegaprotocol/vega/pull/9490
         # START: https://github.com/vegaprotocol/vega/pull/9033
         "rewards.activityStreak.minQuantumOpenVolume",
         "rewards.activityStreak.minQuantumTradeVolume",
         # END: https://github.com/vegaprotocol/vega/pull/9033
-        "rewards.team.minEpochsInTeam", # https://github.com/vegaprotocol/vega/pull/9145
-        "rewards.vesting.benefitTiers", # https://github.com/vegaprotocol/vega/pull/9503
+        "rewards.team.minEpochsInTeam",  # https://github.com/vegaprotocol/vega/pull/9145
+        "rewards.vesting.benefitTiers",  # https://github.com/vegaprotocol/vega/pull/9503
         # START: https://github.com/vegaprotocol/vega/pull/9604
         "spam.protection.applyReferral.min.funds",
         "spam.protection.balanceSnapshotFrequency",
