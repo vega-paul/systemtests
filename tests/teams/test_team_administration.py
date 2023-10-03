@@ -911,6 +911,11 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
         ordersMod.wait_for_order_status(order_ref=ord_ref, status="STATUS_FILLED")
 
     utils.pause_until_new_epoch()
+    referral_stats = setup_referral_set.get_referral_set_stats_by_id()
+    assert (
+        int(referral_stats["referralSetRunningNotionalTakerVolume"]) > 0
+    ), f"Test prerequisite, need take volume so that discounts and rewards are applied next trade"
+
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
     ord_ref3, ord_id3 = ordersMod.limit_order_submit(
@@ -933,8 +938,6 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
     )
     for ord_ref in [ord_ref3, ord_ref4]:
         ordersMod.wait_for_order_status(order_ref=ord_ref, status="STATUS_FILLED")
-
-    utils.pause_until_new_epoch()
 
     # check for referrer reward payout
     referrer_reward_payout_search_list = [
