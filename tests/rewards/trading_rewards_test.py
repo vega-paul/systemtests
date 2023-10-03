@@ -139,7 +139,7 @@ def test_trading_rewards_with_funded_reward_accounts_but_no_trading_activity(con
     # Reset networkMod param to something reasonable
 
     transfer = transferMod.Transfers()
-    transfer.recurring = False
+    transfer.recurring = True
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
 
     utils.reset_epoch(context, "30s")
