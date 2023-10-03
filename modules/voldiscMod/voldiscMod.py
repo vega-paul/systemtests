@@ -1,5 +1,8 @@
 import grpc
 import time
+import utils
+import settings
+import json
 from modules.apiMod import apiMod
 from data_node.api.v2 import trading_data_pb2 as trd_v2
 from google.protobuf.json_format import MessageToDict
@@ -30,3 +33,27 @@ def get_current_volume_discounts(max_wait=10):
                 raise e
 
     assert False, "Failed to get current volume discount program"
+
+
+def get_volume_discount_program_event(
+    event_name="VolumeDiscountProgramStarted",
+    search_list=[],
+    expect_not_found=False,
+):
+    lower_event_name = event_name[0].lower() + event_name[1:]
+    if len(search_list) == 0:
+        search_list = [lower_event_name]
+
+    events = utils.scan_events(
+        settings.busEventTypeDict.get(event_name)["Name"],
+        search_list=search_list,
+    )
+
+    if expect_not_found:
+        assert len(events) == 0
+        return
+
+    assert len(events) > 0
+
+    event = json.loads(events[0])
+    return event[lower_event_name]

@@ -148,31 +148,6 @@ def test_active_update_volume_discounts_not_affected_by_net_params_changes(propo
     discount_factor = voldiscMod.get_current_volume_discounts()
     assert original_vdp == discount_factor
 
-
-def get_volume_discount_program_event(
-    event_name="VolumeDiscountProgramStarted",
-    search_list=[],
-    expect_not_found=False,
-):
-    lower_event_name = event_name[0].lower() + event_name[1:]
-    if len(search_list) == 0:
-        search_list = [lower_event_name]
-
-    events = utils.scan_events(
-        settings.busEventTypeDict.get(event_name)["Name"],
-        search_list=search_list,
-    )
-
-    if expect_not_found:
-        assert len(events) == 0
-        return
-
-    assert len(events) > 0
-
-    event = json.loads(events[0])
-    return event[lower_event_name]
-
-
 @pytest.mark.full
 @pytest.mark.teams
 def test_active_update_volume_discounts_enactment_time():
@@ -213,7 +188,7 @@ def test_active_update_volume_discounts_enactment_time():
         )
 
     utils.pause_until_new_epoch()
-    volume_discount_started_event = get_volume_discount_program_event(event_name="VolumeDiscountProgramStarted")
+    volume_discount_started_event = voldiscMod.get_volume_discount_program_event(event_name="VolumeDiscountProgramStarted")
     assert (
         str(update_volume_discount_program.end_of_program_timestamp)
         == volume_discount_started_event["program"]["endOfProgramTimestamp"]
@@ -234,7 +209,7 @@ def test_active_update_volume_discounts_enactment_time():
 
     utils.pause_until_new_epoch()
     # program should be updated at a epoch boundary
-    volume_discount_updated_event = get_volume_discount_program_event(
+    volume_discount_updated_event = voldiscMod.get_volume_discount_program_event(
         event_name="VolumeDiscountProgramUpdated",
     )
     assert (
@@ -243,4 +218,4 @@ def test_active_update_volume_discounts_enactment_time():
     )
 
     utils.pause_until_new_epoch()
-    get_volume_discount_program_event(event_name="VolumeDiscountProgramEnded")
+    voldiscMod.get_volume_discount_program_event(event_name="VolumeDiscountProgramEnded")
