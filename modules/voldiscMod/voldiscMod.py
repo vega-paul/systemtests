@@ -38,7 +38,6 @@ def get_current_volume_discounts(max_wait=10):
 def get_volume_discount_program_event(
     event_name="VolumeDiscountProgramStarted",
     search_list=[],
-    expect_not_found=False,
 ):
     lower_event_name = event_name[0].lower() + event_name[1:]
     if len(search_list) == 0:
@@ -48,11 +47,7 @@ def get_volume_discount_program_event(
         settings.busEventTypeDict.get(event_name)["Name"],
         search_list=search_list,
     )
-
-    if expect_not_found:
-        assert len(events) == 0
-        return
-
+    
     assert len(events) > 0
 
     event = json.loads(events[0])
