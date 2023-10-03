@@ -18,6 +18,7 @@ from modules.transferMod.transferMod import Transfers
 from modules.utils import utils
 from settings import busEventTypeDict, GLOBAL_REWARDS_ACCOUNT_NUMBER
 from modules.apiMod.apiMod import get_api
+from data_node.api.v2 import trading_data_pb2 as trd_v2
 from google.protobuf.json_format import MessageToDict
 from modules.acctsMod import accountsMod
 from timeit import default_timer as get_time
@@ -1005,6 +1006,7 @@ def check_reward_payouts_from_events(
     asset_id=None,
     percentage_reward=None,
     expected_events=None,
+    return_events=False,
 ):
     search_list = [
         f'"party":"{party_id}',
@@ -1019,6 +1021,7 @@ def check_reward_payouts_from_events(
         search_list=search_list,
     )
 
+    events = []
     # Assert the data
     if expected_events == 0:
         assert reward_payouts == [], f"Expected no events BUT received {reward_payouts}"
@@ -1037,6 +1040,10 @@ def check_reward_payouts_from_events(
                 ), f"unexpected payout for {party_id} {amount} != {reward_payout['rewardPayout']['amount']}"
             if percentage_reward is not None:
                 assert reward_payout["rewardPayout"]["percentOfTotalReward"] == str(percentage_reward)
+            events.append(reward_payout)
+
+        if return_events:
+            return events
 
 
 def check_reward_payouts_from_events_no_epoch(
