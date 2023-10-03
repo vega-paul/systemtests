@@ -30,7 +30,7 @@ from modules.oraclesMod import oracleMod
 from vega.commands.v1 import validator_commands_pb2 as validator_cmd
 
 # Mark all tests in this module as being networkMod tests.
-from settings import initial_state_network_params
+from settings import network_params
 
 pytestmark = pytest.mark.protocol_upgrade
 FUTURE_VERSION_BASE_TAG = "vega-v99.99.0+dev"
@@ -1355,7 +1355,7 @@ def test_active_and_pending_delegations_persist(context):
     stakeholder_profile = ("valid_proposer", 3, int(governMod.token_threshold()))
     proposers = [r[0] for r in networkMod.stakeholders(context, stakeholder_type=stakeholder_profile)]
     networkMod.ensure_available_stake_and_undelegated(proposers)
-    min_stake_for_proposals = int(context[initial_state_network_params]["spam.protection.delegation.min.tokens"])
+    min_stake_for_proposals = int(context[network_params]["spam.protection.delegation.min.tokens"])
     delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
     networkMod.pool_delegations(context, delegation_profile, proposers)
 

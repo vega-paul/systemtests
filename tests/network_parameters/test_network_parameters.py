@@ -30,7 +30,7 @@ def setup(context, proposer):
 
 
 @pytest.mark.network_infra
-@pytest.mark.initial_state_network_params
+@pytest.mark.network_params
 @pytest.mark.troubleshoot
 def test_network_parameters_queried(context):
     """
@@ -70,7 +70,7 @@ def restore_genesis():
 
 
 @pytest.mark.network_infra
-@pytest.mark.initial_state_network_params
+@pytest.mark.network_params
 def test_network_parameters_overridden_by_checkpoint(context, restore_genesis):
     """
     All network parameter set in genesis.json can be queried and the values returned are the correct ones
@@ -100,7 +100,7 @@ def test_network_parameters_overridden_by_checkpoint(context, restore_genesis):
 
 
 @pytest.mark.network_infra
-@pytest.mark.initial_state_network_params
+@pytest.mark.network_params
 def test_network_parameters_blockchains_ethereumConfig(context):
     param_string = "blockchains.ethereumConfig"
     network_parameters = GetNetworkParams().get("networkParameters")
@@ -156,7 +156,7 @@ def test_network_parameters_blockchains_ethereumConfig(context):
     ],
 )
 @pytest.mark.network_infra
-@pytest.mark.initial_state_network_params
+@pytest.mark.network_params
 def test_network_parameters_blockchains_ethereum_config_restricted(context, key_to_replace, value_to_replace):
     """
     For blockchains.ethereumConfig set in genesis.json a governance proposal to change this parameter
@@ -197,7 +197,7 @@ def test_network_parameters_blockchains_ethereum_config_restricted(context, key_
     ],
 )
 @pytest.mark.network_infra
-@pytest.mark.initial_state_network_params
+@pytest.mark.network_params
 def test_network_parameters_market_margin_scaling_factors(
     context,
     search_level_param,
@@ -254,7 +254,7 @@ def test_network_parameters_market_margin_scaling_factors(
 
 
 @pytest.mark.network_infra
-@pytest.mark.initial_state_network_params
+@pytest.mark.network_params
 def test_network_parameters_market_monitor_price_default_param(context):
     """
     For market.monitor.price.defaultParameters set in genesis.json
@@ -352,7 +352,7 @@ def test_network_parameters_market_monitor_price_default_param(context):
     assert rejected_proposal_probability.error_details == "".join(error_details_string)
 
 
-@pytest.mark.initial_state_network_params
+@pytest.mark.network_params
 def test_network_parameter_tau_change(context):
     """
         Volume implied by the liquidity provision order is that given by 0034-PROB-liquidity_measure.feature
@@ -373,7 +373,7 @@ def test_network_parameter_tau_change(context):
 
 
 @pytest.mark.full
-@pytest.mark.initial_state_network_params
+@pytest.mark.network_params
 def test_network_parameters_parameter_data_types(context):
     """
     For each of the remaining parameter whether set in genesis.json or in a governance proposal
@@ -729,7 +729,7 @@ def test_network_parameters_parameter_data_types(context):
 
 
 @pytest.mark.full
-@pytest.mark.initial_state_network_params
+@pytest.mark.network_params
 def test_network_parameters_parameter_ranges(context):
     """
     All network parameter ranges, as specified in the defaults file,
@@ -1085,7 +1085,7 @@ def test_network_parameters_parameter_ranges(context):
 
 
 @pytest.mark.full
-@pytest.mark.initial_state_network_params
+@pytest.mark.network_params
 def test_market_triggering_ratio_update_affects_auction_entry(context, proposer, traders):
     """
     0035-LIQM-010

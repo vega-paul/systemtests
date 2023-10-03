@@ -27,7 +27,7 @@ def test_lnl_create_long_epoch(context):
     stakeholder_type = (
         "valid_proposer",
         2,
-        int(context[initial_state_network_params]["governance.proposal.updateMarket.minProposerBalance"]),
+        int(context[network_params]["governance.proposal.updateMarket.minProposerBalance"]),
     )
     responses = networkMod.stakeholders(context, stakeholder_type, force_new=True)
     utils.pause_until_new_epoch()  # ensures future proposals find stakeholders balances
@@ -68,7 +68,7 @@ def test_lnl_create_long_epoch(context):
     # setup_assets()
 
     # delegations to nodes
-    min_stake_for_proposals = context[initial_state_network_params]["spam.protection.delegation.min.tokens"]
+    min_stake_for_proposals = context[network_params]["spam.protection.delegation.min.tokens"]
     delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
     delegation_hashs = networkMod.pool_delegations(context, delegation_profile, proposers, a_sync=True)
     logging.info(f"Delegation hashs returned from core {delegation_hashs}")

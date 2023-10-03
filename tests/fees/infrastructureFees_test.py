@@ -6,7 +6,7 @@ from modules.orderMod import ordersMod
 from modules.assetsMod import astsMod
 from modules.rewardMod import rewardMod
 from modules.utils import utils
-from settings import initial_state_network_params
+from settings import network_params
 
 
 @pytest.mark.skip(reason="To be covered in another test")
@@ -64,7 +64,7 @@ def test_multiple_assets_infrastructure_fees(
         stakeholder_type = (
             "valid_proposer",
             1,
-            int(context[initial_state_network_params]["governance.proposal.asset.minProposerBalance"]),
+            int(context[network_params]["governance.proposal.asset.minProposerBalance"]),
         )
         available_stakeholders = networkMod.stakeholders(context, stakeholder_type, force_new=False)
         logging.info("Create asset - stakeholders now available")

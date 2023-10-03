@@ -419,7 +419,7 @@ class Network:
             )
             # iterate over hcl nps using core list
             nps = clean_params[clean_params.find("network_parameters") + 20 :]
-            context[initial_state_network_params] = {
+            context[network_params] = {
                 d["key"]: extract_from_capsule_config(nps, d)
                 for d in networkMod.GetNetworkParams()["networkParameters"]
             }

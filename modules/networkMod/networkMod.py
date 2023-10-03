@@ -36,7 +36,7 @@ from modules.govMod import governMod
 from settings import (
     get_context,
     get_base_url,
-    initial_state_network_params,
+    network_params,
     busEventTypeDict,
     VALIDATOR_CONSTANTS,
     USE_CACHE,
@@ -1432,7 +1432,7 @@ def all_nodes_self_delegate(context, initial_only=False, tokens=None, already_sc
     pool = utils.return_pool(workers=len(node_details))
 
     if tokens is None:
-        tokens = str(context[initial_state_network_params]["spam.protection.delegation.min.tokens"])
+        tokens = str(context[network_params]["spam.protection.delegation.min.tokens"])
     elif not already_scaled:
         token = network.Token()
         tokens = token.erc20_token_formatter(tokens)
@@ -2135,7 +2135,7 @@ def set_stake_holder(
     token = network.Token()
     if no_tokens is None or no_tokens == 0:
         logging.info(f"Tokens not supplied - will default spam minimum for proposals")
-        np = context[initial_state_network_params]
+        np = context[network_params]
         no_tokens = int(np["spam.protection.proposal.min.tokens"])
     else:
         if not already_scaled:
@@ -2931,7 +2931,7 @@ def delegate_stake_for_default_proposers():
     stakeholder_profile = ("valid_proposer", 2, int(token_threshold()))
     proposers = [r[0] for r in stakeholders(context, stakeholder_type=stakeholder_profile)]
     ensure_available_stake_and_undelegated(proposers)
-    min_stake_for_proposals = int(context[initial_state_network_params]["spam.protection.delegation.min.tokens"])
+    min_stake_for_proposals = int(context[network_params]["spam.protection.delegation.min.tokens"])
     delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
     pool_delegations(context, delegation_profile, proposers)
     return proposers

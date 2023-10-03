@@ -1211,7 +1211,7 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
         # if epoch reset needed - do this first
         if "validators.epoch.length" in context[param_key]:
             batch.add_np(
-                key="validators.epoch.length", value=context[initial_state_network_params]["validators.epoch.length"]
+                key="validators.epoch.length", value=context[network_params]["validators.epoch.length"]
             )
 
         epoch = networkMod.getEpochData().epoch.seq
@@ -1233,7 +1233,7 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
         for key in context[param_key]:
             if key not in exception_list:
                 current_val = networkMod.return_network_param(key)
-                default_val = context[initial_state_network_params][key]
+                default_val = context[network_params][key]
                 if default_val != current_val:
                     logging.info(f"Resetting param {key} to {default_val} currently {current_val}")
                     batch.add_np(key=key, value=default_val)

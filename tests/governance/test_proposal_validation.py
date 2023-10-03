@@ -146,7 +146,7 @@ def test_vote_yyn_proposal_pass(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
     )
     proposal.propose(proposer, state="Enacted", voter_profile=[proposer, voter, voter2], vote_profile=["Y", "Y", "N"])
 
@@ -215,7 +215,7 @@ def test_vote_twice_y_same_user(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
     )
     proposal.propose(proposer, state="Enacted", voter_profile=[proposer, proposer], vote_profile=["Y", "Y"])
 
@@ -267,7 +267,7 @@ def test_proposal_vote_y_taintKey(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
     )
     proposal.propose(proposer, state="Open")
 
@@ -314,7 +314,7 @@ def test_vote_add_stake_before_vote_close(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
         closeTimeOffset=30,
         enactTimeOffset=32,
     )
@@ -346,7 +346,7 @@ def test_vote_yn_No_funds_proposal(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
         closeTimeOffset=20,
         enactTimeOffset=22,
     )
@@ -377,7 +377,7 @@ def test_InvalidEnactTime(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
         closeTimeOffset=20,
         enactTimeOffset=19,
     )
@@ -398,7 +398,7 @@ def test_InvalidAuctionDuration(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
         closeTimeOffset=20,
         enactTimeOffset=31536021,
     )
@@ -420,7 +420,7 @@ def test_Vote_No_Stake_OpenProposal(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
         closeTimeOffset=20,
         enactTimeOffset=22,
     )
@@ -457,7 +457,7 @@ def test_Vote_No_Stake_AddFunds(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
         closeTimeOffset=60,
         enactTimeOffset=62,
     )
@@ -506,7 +506,7 @@ def test_ProposeMarketWithdrawTokens(context, fix_staking_bridge_instance):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
         closeTimeOffset=40,
         enactTimeOffset=42,
     )
@@ -538,7 +538,7 @@ def test_VoteInvalidProposalID(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
     )
     proposal.propose(proposer, state="Open")
     proposal.id = "P9999999999-9999999999"
@@ -560,7 +560,7 @@ def test_VoteEnactedMarket(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
     )
     proposal.propose(proposer, state="Enacted", voter_profile=[proposer, voter, voter2], vote_profile=["Y", "Y", "N"])
     wait_for_proposal_state(prop_id=proposal.id, state="STATE_ENACTED")
@@ -583,7 +583,7 @@ def test_VoteDeclinedMarket(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
         closeTimeOffset=15,
         enactTimeOffset=15,
     )
@@ -606,7 +606,7 @@ def test_NewMarketClosedProposal(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
         closeTimeOffset=10,
         enactTimeOffset=12,
     )
@@ -627,7 +627,7 @@ def test_close_time_too_soon(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
         closeTimeOffset=1,
         enactTimeOffset=10,
     )
@@ -646,7 +646,7 @@ def test_RejectProposalMarketExpired(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
         closeTimeOffset=-10,
         enactTimeOffset=-10,
     )
@@ -679,7 +679,7 @@ def test_Vote_WithdrawAllDuringVote(context, fix_staking_bridge_instance):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
         closeTimeOffset=30,
         enactTimeOffset=32,
     )
@@ -711,7 +711,7 @@ def test_Vote_votingClosed(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
         closeTimeOffset=20,
         enactTimeOffset=25,
     )
@@ -746,7 +746,7 @@ def test_WithdrawYesVoteFundsDuringVote(context, fix_staking_bridge_instance):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
         closeTimeOffset=35,
         enactTimeOffset=37,
     )
@@ -781,7 +781,7 @@ def test_recent_vote_counts(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[initial_state_network_params]["spam.protection.max.votes"],
+        valChange=context[network_params]["spam.protection.max.votes"],
         closeTimeOffset=15,
         enactTimeOffset=15,
     )
@@ -935,7 +935,7 @@ def test_network_proposals_minClose_minEnact_param_change_impact(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.pow.difficulty",
-        valChange=context[initial_state_network_params]["spam.pow.difficulty"],
+        valChange=context[network_params]["spam.pow.difficulty"],
         closeTimeOffset=closing_offset,
         enactTimeOffset=enactment_offset,
     )
@@ -974,7 +974,7 @@ def test_network_proposals_minClose_minEnact_param_change_impact(context):
         proposal = NetworkParam(
             context,
             keyChange="spam.pow.difficulty",
-            valChange=context[initial_state_network_params]["spam.pow.difficulty"],
+            valChange=context[network_params]["spam.pow.difficulty"],
             closeTimeOffset=new_minClose - 5,
             enactTimeOffset=new_minEnact - 5,
         )
@@ -1025,7 +1025,7 @@ def test_network_proposals_maxClose_maxEnact_param_change_impact(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.pow.difficulty",
-        valChange=context[initial_state_network_params]["spam.pow.difficulty"],
+        valChange=context[network_params]["spam.pow.difficulty"],
         closeTimeOffset=30,
         enactTimeOffset=enactment_offset,
     )
@@ -1089,7 +1089,7 @@ def test_network_proposals_minVoterBalance_param_change_impact(context):
         proposal = NetworkParam(
             context,
             keyChange="spam.pow.difficulty",
-            valChange=context[initial_state_network_params]["spam.pow.difficulty"],
+            valChange=context[network_params]["spam.pow.difficulty"],
         )
         # voter now has 1 less than min voter balance so we expect this proposal to fail
 
@@ -1149,7 +1149,7 @@ def test_network_proposals_minProposerBalance_param_change_impact(context):
         proposal = NetworkParam(
             context,
             keyChange="spam.pow.difficulty",
-            valChange=context[initial_state_network_params]["spam.pow.difficulty"],
+            valChange=context[network_params]["spam.pow.difficulty"],
         )
         # voter now has 1 less than min voter balance so we expect this proposal to fail
 

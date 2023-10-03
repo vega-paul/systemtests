@@ -191,7 +191,7 @@ def test_validator_delegated_without_self_stake_or_self_delegate(context):
     node_details = networkMod.get_node_details()
     # parties delegations to nodes
     min_stake_for_delegations = int(
-        context[settings.initial_state_network_params]["spam.protection.delegation.min.tokens"]
+        context[settings.network_params]["spam.protection.delegation.min.tokens"]
     )
     stake_holder_profiles = [("delegator", 1, min_stake_for_delegations * i) for i in range(1, 5)]
     stakeholders = networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
