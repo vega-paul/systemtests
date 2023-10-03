@@ -12,7 +12,12 @@ def get_current_volume_discounts(max_wait=10):
     while timeout >= time.time():
         try:
             response = api.GetCurrentVolumeDiscountProgram(request)
-            return MessageToDict(response)
+            dict_resp = MessageToDict(response)
+            # check for empty
+            if not dict_resp:
+                time.sleep(0.2)
+                continue
+            return dict_resp
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
                 # if there are no active volume discount programs or
