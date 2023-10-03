@@ -355,3 +355,5 @@
 - [2854](https://github.com/vegaprotocol/system-tests/issues/2854) - fix test `test_liquidity_providers_accounts_during_protocol_upgrade`
 - [2884](https://github.com/vegaprotocol/system-tests/issues/2884) - increase epoch length `test_lp_fee_account_in_net_history`
 - [2863](https://github.com/vegaprotocol/system-tests/pull/2863) - add test for `0056-REWA-091 0056-REWA-092`
+- [249](https://github.com/vegaprotocol/OctoberACs/issues/249) - Add test for `0084-VDPR-015`
+- [250](https://github.com/vegaprotocol/OctoberACs/issues/250) - Add test for `0084-VDPR-016`
