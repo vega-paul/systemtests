@@ -17,7 +17,7 @@ server {
 }
 
 client {
-	cpu_total_compute = 30000
+	cpu_total_compute = 40000
 	memory_total_mb = 35000
 }
 
