@@ -280,6 +280,7 @@ def wait_for_current_referral_program_to_end(update_referral_program=None, max_w
         False
     ), f"Referral program not ended within expected timeout {max_wait}, retrieved referral program is {curr_referral_program}"
 
+
 def get_current_referral_program(expected_id=None, max_wait=10):
     request = trd_v2.GetCurrentReferralProgramRequest()
     start = time.time()
