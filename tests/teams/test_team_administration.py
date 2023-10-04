@@ -7,6 +7,7 @@ import json
 import copy
 
 import pytest
+from modules.orderMod import ordersMod
 import settings
 
 from modules.marketTrad import marketsTrading
@@ -14,7 +15,6 @@ from modules.teamsMod import teamsMod
 from modules.networkMod import networkMod
 from modules.govMod import governMod
 from modules.utils import utils
-import settings
 
 referer_min_stake = 10000000000000000000
 
@@ -146,13 +146,7 @@ def referral_program(proposer):
     batch.submit()
 
     # create a program with default values
-    end_time_offset = 70
-    referral_program_proposal = governMod.CreateReferralProgram(
-        benefit_tiers=settings.referral_program_default_benefit_tiers, program_end_time_offset=end_time_offset
-    )
-
-    expected_end_time = time.time() + settings.PROPOSAL_BASE_TIME + end_time_offset
-    logging.info(f"Expected end time for program is - {expected_end_time}")
+    referral_program_proposal = governMod.CreateReferralProgram()
     referral_program_proposal.propose(proposer)
 
     referral_program_details = teamsMod.get_current_referral_program()
@@ -160,7 +154,7 @@ def referral_program(proposer):
     program_end = int(referral_program_details["currentReferralProgram"]["endOfProgramTimestamp"])
     logging.info(f"program details - {referral_program_details}")
 
-    assert program_end > time.time(), f"expected program to end at {program_end}, actual {time.time()}"
+    assert program_end > time.time(), f"program ended too soon {program_end=}, actual {time.time()}"
 
     return referral_program_proposal
 
@@ -859,3 +853,178 @@ def test_validate_team_details(setup_referral_set: teamsMod.ReferralSet, name, u
 
     with pytest.raises(TypeError, match=error_details):
         setup_referral_set.create_referral_code()
+
+
+@pytest.mark.full
+@pytest.mark.teams
+def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referral_set: teamsMod.ReferralSet, proposer):
+    """
+    If a referrer removes sufficient stake to not meet the required tokens, the referral set should not be eligible for the following referral benefits:
+        - the referrer should not be rewarded for any referee taker fees (0083-RFPR-018).
+        - all referees should not receive any discount on their taker fees (0083-RFPR-019).
+
+    If the referrer of a referral set currently not eligible for benefits re-stakes enough tokens,
+    their team will become eligible for benefits from the start of the next epoch (0083-RFPR-020).
+    """
+    benefit_tier = [
+        {
+            "minimum_running_notional_taker_volume": "10",
+            "minimum_epochs": "1",
+            "referral_reward_factor": "0.001",
+            "referral_discount_factor": "0.002",
+        },
+    ]
+    staking_tier = [
+        {
+            "minimum_staked_tokens": "1",
+            "referral_reward_multiplier": "2",
+        },
+    ]
+    referral_program_proposal = governMod.CreateReferralProgram(
+        benefit_tiers=benefit_tier, staking_tiers=staking_tier, program_window_length=1
+    )
+    referral_program_proposal.propose(proposer)
+
+    # create referral set with one referee
+    setup_referral_set.create_referral_code()
+    setup_referral_set.referee = new_traders[0]
+    setup_referral_set.apply_referral_code()
+
+    # enter trades referee is the taker
+    # to create a benchmark for volume notional
+    cross_orders(market, new_traders[1], setup_referral_set.referee, 500)
+
+    utils.pause_until_new_epoch()
+    # enter trades to check for discount/rewards
+    # cross orders referee is the taker
+    ord_id1, ord_id2 = cross_orders(market, new_traders[1], setup_referral_set.referee, 400)
+
+    # check for referrer reward payout
+    referrer_reward_payout_search_list = [
+        market,
+        settings.txferTypeDict["ReferralRewardReceived"]["Name"],
+        settings.get_context()["pubkeys"][setup_referral_set.referer],
+        settings.accTypeDict["PendingFeeReferralReward"]["Name"],
+        settings.accTypeDict["General"]["Name"],
+    ]
+    referrer_reward_payout = utils.scan_events(
+        evts=settings.busEventTypeDict["Txfer"]["Name"], search_list=referrer_reward_payout_search_list
+    )
+    assert len(referrer_reward_payout) == 1, f"Expecting one reward payout for referrer {referrer_reward_payout=}"
+
+    # check trades api for referee discount applied
+    discount_applied_on_trade(ord_id1, ord_id2)
+
+    utils.pause_until_new_epoch()
+    # remove referrer stake so that its below min
+    partyId = settings.context["pubkeys"][setup_referral_set.referer]
+    networkMod.remove_stake_from_bridge(settings.context, partyId)
+
+    # enter trades to check for discount/rewards
+    # cross orders referee is the taker
+    ord_id3, ord_id4 = cross_orders(market, new_traders[1], setup_referral_set.referee, 50)
+
+    # check ledger for no reward payout for referrer in current epoch
+    curr_epoch1 = networkMod.getEpochData().epoch.seq
+    utils.pause_until_new_epoch()
+    referrer_reward_payout = utils.scan_events(
+        evts=settings.busEventTypeDict["Txfer"]["Name"], search_list=referrer_reward_payout_search_list
+    )
+
+    assert (
+        len(referrer_reward_payout) >= 1
+    ), f"Expecting one previous reward payout for referrer {referrer_reward_payout=}"
+    for reward_payout in referrer_reward_payout:
+        payout_epoch = utils.get_epoch_for_event(reward_payout)
+        assert curr_epoch1 >= payout_epoch, f"didnt expect payout in current epoch {referrer_reward_payout=}"
+
+    # check trades api for referee no discount applied
+    discount_applied_on_trade(ord_id3, ord_id4, False)
+
+    # add stake for referrer
+    partyId = settings.context["pubkeys"][setup_referral_set.referer]
+    networkMod.set_stake_holder(
+        context=settings.context,
+        no_tokens=1000,
+        pub_wallet=partyId,
+        already_scaled=False,
+    )
+
+    utils.pause_until_new_epoch()
+    # build notional volume
+    # cross orders referee is the taker
+    cross_orders(market, new_traders[1], setup_referral_set.referee, 200)
+
+    utils.pause_until_new_epoch()
+    # enter trades to check for discount/rewards
+    # cross orders referee is the taker
+    ord_id5, ord_id6 = cross_orders(market, new_traders[1], setup_referral_set.referee, 100)
+
+    curr_epoch2 = networkMod.getEpochData().epoch.seq
+
+    # check for referrer reward payout
+    referrer_reward_payout_search_list = [
+        market,
+        settings.txferTypeDict["ReferralRewardReceived"]["Name"],
+        settings.get_context()["pubkeys"][setup_referral_set.referer],
+        settings.accTypeDict["PendingFeeReferralReward"]["Name"],
+        settings.accTypeDict["General"]["Name"],
+    ]
+    referrer_reward_payout = utils.scan_events(
+        evts=settings.busEventTypeDict["Txfer"]["Name"], search_list=referrer_reward_payout_search_list
+    )
+    assert len(referrer_reward_payout) == 2, f"Expecting two reward payout for referrer {referrer_reward_payout=}"
+
+    payout_epoch_1 = utils.get_epoch_for_event(referrer_reward_payout[0])
+    payout_epoch_2 = utils.get_epoch_for_event(referrer_reward_payout[1])
+
+    # did we get a reward in current epoch
+    assert curr_epoch2 in [
+        payout_epoch_1,
+        payout_epoch_2,
+    ], f"reward payout not in current epoch {referrer_reward_payout=}"
+
+    # check trades api for referee discount applied
+    discount_applied_on_trade(ord_id5, ord_id6)
+
+
+def discount_applied_on_trade(ord_id1, ord_id2, discount_expected=True):
+    trade_details = marketsTrading.wait_for_trade_with_orders(ord_id1=ord_id1, ord_id2=ord_id2)
+
+    maker_fee_discount = int(trade_details["sellerFee"]["makerFeeReferrerDiscount"])
+    infra_fee_discount = int(trade_details["sellerFee"]["infrastructureFeeReferrerDiscount"])
+    lp_fee_discount = int(trade_details["sellerFee"]["liquidityFeeReferrerDiscount"])
+
+    if discount_expected:
+        assert maker_fee_discount > 0, f"expecting maker fee discount applied {trade_details=}"
+        assert infra_fee_discount > 0, f"expecting infrastructure fee discount applied {trade_details=}"
+        assert lp_fee_discount > 0, f"expecting liquidity fee discount applied {trade_details=}"
+    else:
+        assert maker_fee_discount == 0, f"expecting no maker fee discount applied {trade_details=}"
+        assert infra_fee_discount == 0, f"expecting no infrastructure fee discount applied {trade_details=}"
+        assert lp_fee_discount == 0, f"expecting no liquidity fee discount applied {trade_details=}"
+
+
+def cross_orders(market, maker_trader, taker_trader, size=100):
+    ord_ref1, ord_id1 = ordersMod.limit_order_submit(
+        settings.context,
+        market=market,
+        size=size,
+        price=1000,
+        side="Buy",
+        trader=maker_trader,
+        tforce="GTC",
+    )
+    ord_ref2, ord_id2 = ordersMod.limit_order_submit(
+        settings.context,
+        market=market,
+        size=size,
+        price=1000,
+        side="Sell",
+        trader=taker_trader,
+        tforce="GTC",
+    )
+    for ord_ref in [ord_ref1, ord_ref2]:
+        ordersMod.wait_for_order_status(order_ref=ord_ref, status="STATUS_FILLED")
+
+    return ord_id1, ord_id2
