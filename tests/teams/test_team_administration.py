@@ -870,14 +870,14 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
         {
             "minimum_running_notional_taker_volume": "10",
             "minimum_epochs": "1",
-            "referral_reward_factor": "0.01",
-            "referral_discount_factor": "0.02",
+            "referral_reward_factor": "0.001",
+            "referral_discount_factor": "0.002",
         },
     ]
     staking_tier = [
         {
             "minimum_staked_tokens": "1",
-            "referral_reward_multiplier": "1",
+            "referral_reward_multiplier": "2",
         },
     ]
     referral_program_proposal = governMod.CreateReferralProgram(
