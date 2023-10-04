@@ -159,6 +159,7 @@
 - [2028](https://github.com/vegaprotocol/system-tests/pull/2028) - fix: reset market cancels for all traders. No more cancel traders in context.
 - [2160](https://github.com/vegaprotocol/system-tests/pull/2160) - fix: Fix tests which fail due to change in auction timestamps behaviour.
 - [2205](https://github.com/vegaprotocol/system-tests/issues/2205) - Fix: wait long enough for market to terminate
+- [2909](https://github.com/vegaprotocol/system-tests/issues/2909) - Fix: iterate over restored markets rather than assume a number of restored markets.
 
 ### Tests
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
