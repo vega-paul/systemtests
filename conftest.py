@@ -23,6 +23,7 @@ from modules.assetsMod import astsMod
 from modules import govMod
 from modules.networkMod import networkMod
 from modules.vegacapsule import network
+from modules.nullchain import nullchain
 
 api = apiMod.get_api()
 
@@ -311,6 +312,10 @@ def check_scanner_for_errors(popen):
             break
         else:
             logging.info(f"No log file found at: {begin_block_log_file}.")
+
+            # TODO hack, if nullchain make some blocks happen
+            nullchain.move_forward(10)
+
             time.sleep(0.1)
             continue
     logging.info(
