@@ -33,6 +33,7 @@ from modules.vegacapsule import network, vega_commands
 from modules.vegacapsule.network import Network
 from modules.walletMod import walletsMod
 from modules.govMod import governMod
+from modules.nullchain import nullchain
 from settings import (
     get_context,
     get_base_url,
@@ -611,6 +612,7 @@ def GetNetworkParams():
                 "after": end_cursor,
             }
         req = api.trd_v2.ListNetworkParametersRequest(pagination=pagination)
+        logging.info(f"res: {req}")
         resp = api.grpc_stub_trd_data_v2.ListNetworkParameters(req)
 
         parameters = [
@@ -1240,6 +1242,7 @@ def confirm_stake_linkings(
         s += 1
         time.sleep(0.1)
         if s % 5 == 0:
+            nullchain.move_forward(2)
             logging.info(f"Found {found_status=}. Will log again in {0.5}s - retrying GetStake...")
 
     if not confirmed_with_datanode:
