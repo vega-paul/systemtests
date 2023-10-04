@@ -424,7 +424,6 @@ class Network:
                 if np["key"] in clean_params:
                     default_val = extract_from_capsule_config(nps, np["key"])
                     if default_val is not None:
-
                         di.append({"key": np["key"], "value": default_val})
 
             context[network_params] = {d["key"]: d["value"] for d in di}
