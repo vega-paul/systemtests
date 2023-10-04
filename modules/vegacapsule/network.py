@@ -401,7 +401,7 @@ class Network:
 
         def extract_from_capsule_config(param_str, find_param):
             if find_param == "blockchains.ethereumConfig":
-                return None
+                return networkMod.return_network_param("blockchains.ethereumConfig")
             param_list = param_str.split('"')[1::2]
             try:
                 key_pos = [i for i, x in enumerate(param_list) if x == find_param][0]
@@ -424,6 +424,7 @@ class Network:
                 if np["key"] in clean_params:
                     default_val = extract_from_capsule_config(nps, np["key"])
                     if default_val is not None:
+
                         di.append({"key": np["key"], "value": default_val})
 
             context[network_params] = {d["key"]: d["value"] for d in di}

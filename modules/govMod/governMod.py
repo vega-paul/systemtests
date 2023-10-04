@@ -436,7 +436,7 @@ class Proposal:
 
                 try:
                     param_default = network_defaults[self.keyChange]
-                except ValueError:
+                except KeyError:
                     raise AssertionError(
                         f"Cant update network parameter {self.keyChange}- genesis value not loaded - please update"
                     )
