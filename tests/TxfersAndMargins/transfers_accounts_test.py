@@ -347,7 +347,7 @@ def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_par
         transfer_resp = transfers.transfer_oneoff(different_keys=True)
         expected_bal = transfer_amount
     else:
-        transfer_resp = transfers.transfer_oneoff(different_traders=True)
+        transfer_resp = transfers.transfer_oneoff(different_traders=True, confirm=False)
         assert (
             "this public key is not allowed to be used" in transfer_resp
         ), f"Expected error in transfer response but received {transfer_resp}"
@@ -444,7 +444,7 @@ def test_transfer_margin_to_general_oneoff(context, order_param, min_transfer_am
     else:
         deliver_on = None
 
-    response = transfers.transfer_oneoff(deliver_on)
+    response = transfers.transfer_oneoff(deliver_on, confirm=False)
     assert "transfer.from_account_type (is not a valid value)" in response
 
     if order_param[0] == "Delayed":
@@ -538,7 +538,7 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
     else:
         deliver_on = None
 
-    response = transfers.transfer_oneoff(deliver_on)
+    response = transfers.transfer_oneoff(deliver_on, confirm=False)
     assert "could not transfer funds, less than minimal amount requested to transfer" in response
 
     if order_param[0] == "Delayed":
@@ -723,7 +723,7 @@ def test_oneoff_transfer_with_maxUserTransfersPerEpoch(context, min_transfer_amo
     # decreased NP , ensure newvalue is immediately in force
     logging.info("Submitting three one-off transfers - max allowed is 1")
     utils.pause_until_new_epoch()
-    responses = [transfers_oneoff.transfer_oneoff() for i in range(3)]
+    responses = [transfers_oneoff.transfer_oneoff(confirm=False) for i in range(3)]
     assert (
         sum(
             "party has already submitted the maximum number of transactions of this type per epoch" in response
@@ -738,7 +738,7 @@ def test_oneoff_transfer_with_maxUserTransfersPerEpoch(context, min_transfer_amo
     governMod.param_change(context, "spam.protection.maxUserTransfersPerEpoch", "5")
     utils.pause_until_new_epoch()
     logging.info("Submitting 10 one-off transfers - max allowed is 5")
-    responses = [transfers_oneoff.transfer_oneoff() for i in range(10)]
+    responses = [transfers_oneoff.transfer_oneoff(confirm=False) for i in range(10)]
     assert (
         sum(
             "party has already submitted the maximum number of transactions of this type per epoch" in response
@@ -1261,7 +1261,7 @@ def test_oneoff_transfer_with_changed_minTransferQuantumMultiple_value(context):
         transfer_amount=str(transfer_amount),
         transfer_asset=context["AssetID"],
     )
-    resp = transfers.transfer_oneoff()
+    resp = transfers.transfer_oneoff(confirm=False)
     assert (
         "the network could not process the transaction: could not transfer funds, less than minimal amount requested to transfer"
         in resp
@@ -1278,7 +1278,7 @@ def test_oneoff_transfer_with_changed_minTransferQuantumMultiple_value(context):
         transfer_amount=str(transfer_amount),
         transfer_asset=context["AssetID"],
     )
-    resp = transfers.transfer_oneoff()
+    resp = transfers.transfer_oneoff(confirm=False)
     assert (
         "the network could not process the transaction: could not transfer funds, less than minimal amount requested to transfer"
         in resp
@@ -1698,7 +1698,7 @@ def test_transfer_to_and_from_the_insurance_account(
         transfer_amount=str(transfer_amount),
     )
 
-    transfer_response = transfers.transfer_oneoff()
+    transfer_response = transfers.transfer_oneoff(confirm=False)
     assert error in transfer_response
 
 
@@ -1732,7 +1732,7 @@ def test_reject_invalid_transfer(context, invalid_type, min_transfer_amount):
         transfer_amount=str(min_transfer_amount),
     )
 
-    transfer_response = transfers.transfer_oneoff()
+    transfer_response = transfers.transfer_oneoff(confirm=False)
     assert "txHash" not in transfer_response
     assert "error" in transfer_response
     assert "account type is not valid for one off transfer" in transfer_response
@@ -1778,7 +1778,7 @@ def test_oneoff_transfer_with_changed_fee_factor(context):
         transfer_amount=str(transfer_amount),
     )
 
-    transfer_resp = transfers.transfer_oneoff()
+    transfer_resp = transfers.transfer_oneoff(confirm=False)
     assert (
         "the network could not process the transaction: could not transfer funds, account does not exist"
         in transfer_resp
@@ -1794,7 +1794,7 @@ def test_oneoff_transfer_with_changed_fee_factor(context):
         transfer_amount=str(transfer_amount),
     )
 
-    transfer_resp = transfers.transfer_oneoff()
+    transfer_resp = transfers.transfer_oneoff(confirm=False)
     assert (
         "the network could not process the transaction: could not transfer funds, not enough funds to transfer"
         in transfer_resp
