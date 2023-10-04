@@ -141,6 +141,11 @@ EOT
         "spam.protection.voting.min.tokens": "1000000000000000000",
         "spam.protection.minMultisigUpdates": "1000000000000000000",
         "spam.pow.difficulty": "4",
+       "spam.protection.minimumWithdrawalQuantumMultiple": "10",
+        "spam.protection.max.applyReferralCode":"5",
+        "spam.protection.max.updateReferralSet":"3",
+        "spam.protection.max.createReferralSet":"3",
+        "spam.protection.applyReferral.min.funds":"1000000000000000000",
         "validators.delegation.minAmount": "1000000000000000000",
         "validators.epoch.length": "5s",
         "validators.vote.required": "0.67",
@@ -224,7 +229,6 @@ EOT
         "referralProgram.minStakedVegaTokens": "1000000000000000000",
         "governance.proposal.VolumeDiscountProgram.minClose": "1s",
       	"governance.proposal.VolumeDiscountProgram.minEnact": "1s",
-      	"spam.protection.applyReferral.min.funds": "1000",
       	"spam.protection.balanceSnapshotFrequency": "1s"
 	  },
 	  "network_limits": {
