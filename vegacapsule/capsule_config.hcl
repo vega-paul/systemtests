@@ -141,7 +141,7 @@ EOT
         "spam.protection.voting.min.tokens": "1000000000000000000",
         "spam.protection.minMultisigUpdates": "1000000000000000000",
         "spam.pow.difficulty": "4",
-       "spam.protection.minimumWithdrawalQuantumMultiple": "10",
+        "spam.protection.minimumWithdrawalQuantumMultiple": "10",
         "spam.protection.max.applyReferralCode":"5",
         "spam.protection.max.updateReferralSet":"3",
         "spam.protection.max.createReferralSet":"3",
