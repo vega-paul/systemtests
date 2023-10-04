@@ -1804,3 +1804,50 @@ def test_perpetual_market_in_checkpoint(context, proposer, traders, asset):
     ordersMod.wait_for_order_volume_remaining(
         orders[1][0], marketsTrading.apply_position_precision(market=market.id, size=1)
     )
+
+
+@pytest.mark.network_infra
+@pytest.mark.perpetuals
+def test_pending_perpetual_market_in_checkpoint(context, proposer, traders, asset):
+    """
+    0073-PERP-105 - A perpetual market in opening auction is restored from checkpoint.
+    """
+    # Set up a perpetual market
+    # Set interest rate to 0 so that we can arrange stable account balances over upgrade to compare. Other values are
+    # arbitrary non-zero
+    perp_config = governMod.PerpConfig(
+        margin_funding_factor="0.1", interest_rate="0", clamp_lower_bound="-0.8", clamp_upper_bound="0.7"
+    )
+    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, market_config=perp_config)
+    market.propose(proposer, state="Enacted")
+    market.data_sources.eth_send_settlement_data(price=950)
+
+    # Work out what the beginning balances are
+    start_balances = accountsMod.get_balances(traders[:4], asset=asset)
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "size": 2,
+            "price": 1100,
+            "side": "Sell",
+            "trader": traders[3],
+            "tforce": "GTC",
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(orders[0][0], "STATUS_ACTIVE")
+    accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
+    new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
+    new_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
+    pre_cp_market_info = marketsTrading.get_market(market.id)
+    assert pre_cp_market_info["state"] == "STATE_PENDING"
+    assert pre_cp_market_info["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
+
+    network.Network.restart_network_from_checkpoint()
+
+    expected_general_balances = [a + b for a, b in zip(new_general_balances, new_margin_balances)]
+    accountsMod.check_account_balances(traders[:4], expected_general_balances, wait=10, asset=asset)
+    market_after = marketsTrading.get_market(marketId=market.id)
+    assert market_after, f"Did not find market {market} after checkpoint restore."
+    assert market_after["state"] == "STATE_PENDING"
+    assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"

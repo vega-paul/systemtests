@@ -809,6 +809,18 @@ txferTypeDict = {
         "Val": vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY,
         "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY),
     },
+    "SLABondPenalty": {
+        "Val": vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY,
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY),
+    },
+    "ReferralRewardPaid": {
+        "Val": vega_pb2.TRANSFER_TYPE_FEE_REFERRER_REWARD_PAY,
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_FEE_REFERRER_REWARD_PAY),
+    },
+    "ReferralRewardReceived": {
+        "Val": vega_pb2.TRANSFER_TYPE_FEE_REFERRER_REWARD_DISTRIBUTE,
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_FEE_REFERRER_REWARD_DISTRIBUTE),
+    },
 }
 
 proposalVoteDict = {

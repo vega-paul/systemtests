@@ -131,10 +131,11 @@ def get_balances(traders: list, type="General", asset=None, market=None, pubkeys
     if asset:
         assert len(asset) == 64 and isinstance(asset, str), f"asset value: {asset}"
     for trader in traders:
-        assert len(trader) == 10 and isinstance(trader, str), f"trader value: {trader}"
-        trader_accounts = get_api_accounts(
-            party_id=get_context()["pubkeys"][trader], asset=asset, market=market, type=type
-        )
+        # Check calling code passed in a wallet id not a pubkey... then convert to pubkey, unless calling code is
+        # asking for a "network" account.
+        assert (len(trader) == 10 and isinstance(trader, str)) or (trader == "network"), f"trader value: {trader}"
+        party_id = trader if trader == "network" else get_context()["pubkeys"][trader]
+        trader_accounts = get_api_accounts(party_id=party_id, asset=asset, market=market, type=type)
         try:
             accounts = trader_accounts["accounts"]
             if len(accounts) == 0:

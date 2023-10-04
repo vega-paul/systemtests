@@ -240,6 +240,49 @@ class ReferralSet:
 
         return response_dict["teamReferees"]
 
+    def get_referral_set_stats_by_id(self):
+        request = trd_v2.GetReferralSetStatsRequest(referral_set_id=self.referral_set_id)
+        return self._get_referral_set_stats(request)
+
+    def _get_referral_set_stats(self, request, wait=5):
+        timeout = time.time() + wait
+        while time.time() < timeout:
+            try:
+                response = apiMod.get_api().grpc_stub_trd_data_v2.GetReferralSetStats(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+            response_dict = MessageToDict(response)
+            logging.info(f"get_referees_in_team {response_dict}")
+            if "stats" in response_dict:
+                break
+            time.sleep(0.2)
+
+        return response_dict["stats"]
+
+
+def wait_for_current_referral_program_to_end(update_referral_program=None, max_wait=10):
+    start = time.time()
+    while time.time() - start <= max_wait:
+        curr_referral_program = get_current_referral_program(update_referral_program.id)
+        if "endedAt" in curr_referral_program["currentReferralProgram"].keys():
+            if int(curr_referral_program["currentReferralProgram"]["endedAt"]) > int(
+                curr_referral_program["currentReferralProgram"]["endOfProgramTimestamp"]
+            ):
+                return
+            else:
+                time.sleep(1)
+        else:
+            time.sleep(1)
+
+    assert (
+        False
+    ), f"Referral program not ended within expected timeout {max_wait}, retrieved referral program is {curr_referral_program}"
+
 
 def get_current_referral_program(expected_id=None, max_wait=10):
     request = trd_v2.GetCurrentReferralProgramRequest()
@@ -271,23 +314,32 @@ def get_current_referral_program(expected_id=None, max_wait=10):
     assert False, f"Referral program id not found, expected {expected_id} , retrieved {referral_program_id}"
 
 
-def wait_for_current_referral_program_to_end(update_referral_program=None, max_wait=10):
+def get_current_referral_fee_stats_by_asset_market(
+    market=None, assetId="AssetID", epoch_seq=None, error_on_no_response=True
+):
+    asset = settings.context[assetId]
+    request = trd_v2.GetReferralFeeStatsRequest(asset_id=asset, market_id=market, epoch_seq=epoch_seq)
+    return _get_current_referral_fee_stats(request, error_on_no_response=error_on_no_response)
+
+
+def _get_current_referral_fee_stats(request, max_wait=10, error_on_no_response=True):
     start = time.time()
     while time.time() - start <= max_wait:
-        curr_referral_program = get_current_referral_program(update_referral_program.id)
-        if "endedAt" in curr_referral_program["currentReferralProgram"].keys():
-            if int(curr_referral_program["currentReferralProgram"]["endedAt"]) > int(
-                curr_referral_program["currentReferralProgram"]["endOfProgramTimestamp"]
-            ):
-                return
+        try:
+            response = apiMod.get_api().grpc_stub_trd_data_v2.GetReferralFeeStats(request)
+            response_dict = MessageToDict(response)
+            if "feeStats" in response_dict:
+                return response_dict
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
             else:
-                time.sleep(1)
-        else:
-            time.sleep(1)
+                raise e
+        except Exception as e:
+            raise e
+        time.sleep(0.2)
 
-    assert (
-        False
-    ), f"Referral program not ended within expected timeout {max_wait}, retrieved referral program is {curr_referral_program}"
+    assert error_on_no_response, f"Referral fee stats not found for the request - {request=}"
 
 
 def assert_current_referral_program_details(update_referral_program=None):
