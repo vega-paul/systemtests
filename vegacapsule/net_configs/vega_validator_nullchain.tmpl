@@ -44,8 +44,8 @@
   Port = 2{{ printf "%02d" (add .NodeNumber 10) }}2
   Enabled = true
 
-# [Broker]
-# 	Level = "Info"
-# 	[Broker.Socket]
-# 		Port = 3{{ printf "%02d" .NodeNumber }}5
-# 		Enabled = true
+[Broker]
+ Level = "Info"
+	[Broker.Socket]
+    Port = 33{{ printf "%02d" .NodeNumber }}5
+    Enabled = true
