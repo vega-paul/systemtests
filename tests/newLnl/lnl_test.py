@@ -1701,7 +1701,6 @@ def test_perpetual_after_voting_not_passed_not_in_checkpoint(context, proposer, 
     assert found
 
 
-
 @pytest.mark.network_infra
 @pytest.mark.perpetuals
 def test_perpetual_after_voting_in_checkpoint(context, proposer, traders, asset):
