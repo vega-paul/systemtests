@@ -397,7 +397,7 @@ class WalletClientV2(object):
             r = self._request(data)
             if "is already in use, retry later" in r.text:
                 # randomise wait time to cope with worker pools
-                wait = round(random.uniform(0.01,0.09),2)
+                wait = round(random.uniform(0.01, 0.09), 2)
                 time.sleep(wait)
                 logging.info("client.send_transaction locked, retrying...")
                 continue
