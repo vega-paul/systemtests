@@ -181,7 +181,7 @@ def test_active_update_volume_discounts_enactment_time():
     update_volume_discount_program.propose(volume_proposer, state="Enacted")
 
     # newly enacted program should not be applied yet
-    discount_program = voldiscMod.get_current_volume_discounts(max_wait=5)
+    discount_program = voldiscMod.get_current_volume_discounts(max_wait=5, expect_not_found=True)
     if discount_program is not None:
         assert str(update_volume_discount_program.end_of_program_timestamp) != discount_program["endOfProgramTimestamp"]
 

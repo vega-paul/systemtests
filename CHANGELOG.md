@@ -160,6 +160,7 @@
 - [2160](https://github.com/vegaprotocol/system-tests/pull/2160) - fix: Fix tests which fail due to change in auction timestamps behaviour.
 - [2205](https://github.com/vegaprotocol/system-tests/issues/2205) - Fix: wait long enough for market to terminate
 - [2909](https://github.com/vegaprotocol/system-tests/issues/2909) - Fix: iterate over restored markets rather than assume a number of restored markets.
+- [2908](https://github.com/vegaprotocol/system-tests/issues/2908) - Fix: make test pass when runs with other tests - other discount programs has been created.
 
 ### Tests
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
@@ -363,6 +364,8 @@
 - [2863](https://github.com/vegaprotocol/system-tests/pull/2863) - add test for `0056-REWA-091 0056-REWA-092`
 - [249](https://github.com/vegaprotocol/OctoberACs/issues/249) - Add test for `0084-VDPR-015`
 - [250](https://github.com/vegaprotocol/OctoberACs/issues/250) - Add test for `0084-VDPR-016`
-- [250](https://github.com/vegaprotocol/OctoberACs/issues/374) - Add test for `0073-LIMN-106`
 - [2850](https://github.com/vegaprotocol/system-tests/pull/2850) - add test for `0083-RFPR-018 0083-RFPR-019`
 - [111](https://github.com/vegaprotocol/OctoberACs/issues/111) - - add test for `0083-RFPR-020`
+- [383](https://github.com/vegaprotocol/OctoberACs/issues/383) - Add test for `0073-LIMN-105`
+- [374](https://github.com/vegaprotocol/OctoberACs/issues/374) - Add test for `0073-LIMN-106`
+- [377](https://github.com/vegaprotocol/OctoberACs/issues/377) - Add test for `0073-LIMN-109`
