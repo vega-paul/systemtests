@@ -116,6 +116,7 @@
 - [140](https://github.com/vegaprotocol/OctoberACs/issues/140) - Add test for `0084-VDPR-009`
 - [141](https://github.com/vegaprotocol/OctoberACs/issues/141) - Add test for `0084-VDPR-010`
 - [142](https://github.com/vegaprotocol/OctoberACs/issues/142) - Add test for `0084-VDPR-011`
+- [2744](https://github.com/vegaprotocol/system-tests/pull/2744) - Add tests relating to margin changes in `perps` markets
 
 ### 🔨 Chores
 - [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo
