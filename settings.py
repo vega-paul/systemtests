@@ -153,9 +153,9 @@ def get_base_urls():
         # The mainnet port definition. To see more details read the documentation in the
         # vegacapsule/readme.md file.
         ports_definition = {
-            "data_grpc_node": 6313,
-            "data_gql_node": 6613,
-            "data_rest_url": 7313,
+            "data_grpc_node": 6314,
+            "data_gql_node": 6614,
+            "data_rest_url": 7314,
             "core_grpc_node": 3000,
             "core_rest_url": 3300,
             "tendermint_node": 26000,
@@ -807,6 +807,18 @@ txferTypeDict = {
     "SLABondPenalty": {
         "Val": vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY,
         "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY),
+    },
+    "SLABondPenalty": {
+        "Val": vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY,
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY),
+    },
+    "ReferralRewardPaid": {
+        "Val": vega_pb2.TRANSFER_TYPE_FEE_REFERRER_REWARD_PAY,
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_FEE_REFERRER_REWARD_PAY),
+    },
+    "ReferralRewardReceived": {
+        "Val": vega_pb2.TRANSFER_TYPE_FEE_REFERRER_REWARD_DISTRIBUTE,
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_FEE_REFERRER_REWARD_DISTRIBUTE),
     },
 }
 

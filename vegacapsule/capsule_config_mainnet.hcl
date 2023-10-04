@@ -45,7 +45,7 @@ EOT
       }
       resources {
         cpu = 1000
-        memory = 2048
+        memory = 3072
       }
       
       volume_mounts = ["${network_home_path}:${network_home_path}"]
@@ -56,7 +56,7 @@ EOT
   genesis_template_file = "./net_configs/mainnet/genesis.json"
 
   node_set "validators" {
-    count = 13
+    count = 14
     mode = "validator"
 
     visor_binary = "visor"

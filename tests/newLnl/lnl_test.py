@@ -1690,7 +1690,8 @@ def test_perpetual_during_voting_not_in_checkpoint(context, proposer, traders, a
     restored_markets = marketsTrading.list_markets()
     assert "markets" in restored_markets
     assert "edges" in restored_markets["markets"]
-    assert 0 == len(restored_markets["markets"]["edges"])
+    for entry in restored_markets["markets"]["edges"]:
+        assert market.id != entry["node"]["id"]
 
 
 @pytest.mark.network_infra
