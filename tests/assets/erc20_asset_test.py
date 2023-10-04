@@ -16,7 +16,8 @@ from modules.govMod import governMod
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.vegacapsule import network
-from settings import busEventTypeDict
+from modules.rewardMod import rewardMod
+from settings import busEventTypeDict, GLOBAL_REWARDS_ACCOUNT_NUMBER
 
 import secrets
 from eth_account import Account
@@ -78,6 +79,63 @@ def test_propose_new_erc20_token(context, proposer, traders):
     # Now deposit some tokens for this asset
     erc20_asset.deposit_asset(vega_pubkey=trader1_pubkey, amount=trader_deposit)
     erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey)
+
+
+@pytest.mark.full
+@pytest.mark.erc20
+def test_deposit_to_global_rewards_account(context, proposer, traders, get_quantum_multiple):
+    """
+    It is possible to deposit funds from Ethereum directly into the global rewards account by specifying
+    the 0 Vega address. (0013-ACCT-027)
+    """
+    trader_deposit = 100000
+    trader1_pubkey = context["pubkeys"][traders[0]]
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000000, override_asset_precision=18)
+    erc20_asset = governMod.ERC20Asset(
+        name="Test Asset",
+        sym="TEST",
+        contract_address=None,
+        withdraw_threshold=as_withdraw_thresh,
+        lifetime_limit=as_life_limit,
+        decimals=18,
+    )
+
+    # Create the token in ganache
+    erc20_asset.deploy_contract()
+
+    erc20_asset.propose(proposer)
+    erc20_asset.list_asset()
+
+    eth_acc = governMod.get_w3().eth.accounts[0]
+    amount = astsMod.scale_to_asset_decimal_places(asset=erc20_asset.vega_asset_id, amount=trader_deposit)
+
+    # Take market global rewards account balance
+    global_rewards_account_balance_before = rewardMod.get_api_asset_reward_pool(
+        asset_id=erc20_asset.vega_asset_id,
+        expected_value=0,
+    )
+
+    bridge = governMod.ERC20Bridge()
+    bridge.erc20_deposit_workflow(
+        erc20_asset.token,
+        wallet_public_key=GLOBAL_REWARDS_ACCOUNT_NUMBER,
+        test_eth_account=eth_acc,
+        no_of_tokens_to_mint_override=amount,
+    )
+
+    accountsMod.wait_for_balances_greater(
+        ["network"],
+        [0],
+        type="Reward",
+        asset=erc20_asset.vega_asset_id,
+    )
+
+    # Take market global rewards account details after the deposit
+    global_rewards_account_after = rewardMod.get_api_asset_reward_pool(
+        asset_id=erc20_asset.vega_asset_id,
+        expected_value=amount,
+    )
 
 
 @pytest.mark.full

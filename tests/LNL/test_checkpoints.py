@@ -188,6 +188,14 @@ def check_network_params(network_params):
         # "network parameter": "reason(issue/some comment)"
         # example:
         # "network.checkpoint.networkEndOfLifeDate": "https://github.com/vegaprotocol/vega/issues/6189",
+        "market.liquidity.providers.fee.distributionTimeStep": "https://github.com/vegaprotocol/vega/pull/9238",
+        "market.liquidityV2.bondPenaltyParameter": "https://github.com/vegaprotocol/vega/pull/9238",
+        "market.liquidityV2.earlyExitPenalty": "https://github.com/vegaprotocol/vega/pull/9238",
+        "market.liquidityV2.maximumLiquidityFeeFactorLevel": "https://github.com/vegaprotocol/vega/pull/9238",
+        "market.liquidityV2.sla.nonPerformanceBondPenaltyMax": "https://github.com/vegaprotocol/vega/pull/9238",
+        "market.liquidityV2.sla.nonPerformanceBondPenaltySlope": "https://github.com/vegaprotocol/vega/pull/9238",
+        "market.liquidityV2.stakeToCcyVolume": "https://github.com/vegaprotocol/vega/pull/9238",
+        "spot.market.trading.enabled": "https://github.com/vegaprotocol/vega/pull/9238",
     }
 
     allow_unexplained_params = [
@@ -228,6 +236,35 @@ def check_network_params(network_params):
         "governance.proposal.referralProgram.minProposerBalance",
         "governance.proposal.referralProgram.minVoterBalance",
         # END: https://github.com/vegaprotocol/vega/pull/9015
+        # START: https://github.com/vegaprotocol/vega/pull/9312
+        "governance.proposal.VolumeDiscountProgram.maxClose",
+        "governance.proposal.VolumeDiscountProgram.maxEnact",
+        "governance.proposal.VolumeDiscountProgram.minClose",
+        "governance.proposal.VolumeDiscountProgram.minEnact",
+        "governance.proposal.VolumeDiscountProgram.minProposerBalance",
+        "governance.proposal.VolumeDiscountProgram.minVoterBalance",
+        "governance.proposal.VolumeDiscountProgram.requiredMajority",
+        "governance.proposal.VolumeDiscountProgram.requiredParticipation",
+        "volumeDiscountProgram.maxBenefitTiers",
+        "volumeDiscountProgram.maxVolumeDiscountFactor",
+        # END: https://github.com/vegaprotocol/vega/pull/9312
+        "referralProgram.maxReferralRewardProportion",  # https://github.com/vegaprotocol/vega/pull/9268
+        "referralProgram.maxReferralTiers",  # https://github.com/vegaprotocol/vega/pull/9199
+        "rewards.activityStreak.benefitTiers",  # https://github.com/vegaprotocol/vega/pull/9503
+        "rewards.activityStreak.inactivityLimit",  # https://github.com/vegaprotocol/vega/pull/9490
+        # START: https://github.com/vegaprotocol/vega/pull/9033
+        "rewards.activityStreak.minQuantumOpenVolume",
+        "rewards.activityStreak.minQuantumTradeVolume",
+        # END: https://github.com/vegaprotocol/vega/pull/9033
+        "rewards.team.minEpochsInTeam",  # https://github.com/vegaprotocol/vega/pull/9145
+        "rewards.vesting.benefitTiers",  # https://github.com/vegaprotocol/vega/pull/9503
+        # START: https://github.com/vegaprotocol/vega/pull/9604
+        "spam.protection.applyReferral.min.funds",
+        "spam.protection.balanceSnapshotFrequency",
+        "spam.protection.max.applyReferralCode",
+        "spam.protection.max.createReferralSet",
+        "spam.protection.max.updateReferralSet",
+        # END: https://github.com/vegaprotocol/vega/pull/9604
     ]
 
     # With that done, we can compare, and keep a list of the different params
@@ -298,7 +335,7 @@ def check_active_delegates(delegates, broken_party_totals):
     active_delegates = delegates["active"]
     logging.info("Checking delegates.")
     # Request only the data for this epoch.
-    live_delegates = networkMod.get_api_delegations(epoch_seq=epoch_num, fetch_all_pages=True)["delegations"]
+    live_delegates = networkMod.get_api_delegations_with_pagination(epoch_seq=epoch_num)["delegations"]
 
     # Log how many we found. Assert that was correct later, since the logging about what we did find might be helpful.
     logging.info(f"Delegates found on networkMod: {len(live_delegates)}")
@@ -309,7 +346,7 @@ def check_active_delegates(delegates, broken_party_totals):
     for delegation in active_delegates:
         logging.info(f"Checking {delegation}")
         # For each delegation, make a direct request to check it matches exactly.
-        found = networkMod.get_api_delegations(
+        found = networkMod.get_api_delegations_with_pagination(
             party=delegation["party"], node_id=delegation["node"], epoch_seq=epoch_num
         )["delegations"]
         assert len(found) == 1, "Should only find one delegation per node, per epoch"
@@ -330,7 +367,9 @@ def check_active_delegates(delegates, broken_party_totals):
             if party in broken_party_totals:
                 logging.info("Party delegation affected by staking duplication.")
                 stake_available = broken_party_totals[party]
-                delegations = networkMod.get_api_delegations(party=party, epoch_seq=epoch_num)["delegations"]
+                delegations = networkMod.get_api_delegations_with_pagination(party=party, epoch_seq=epoch_num)[
+                    "delegations"
+                ]
                 total_delegated = sum([int(d["amount"]) for d in delegations])
                 if total_delegated == stake_available:
                     logging.info(
@@ -526,7 +565,7 @@ def check_validators(validators_in_checkpoint):
     tmint_val_in_cp = [
         v for v in validators_in_checkpoint if v["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
     ]
-    assert len(tmint_val_in_cp) == 13, f"Did not find 13 tendermint validators."
+    assert len(tmint_val_in_cp) == 14, f"Did not find 14 tendermint validators."
     tmint_names_in_cp = [v["validatorUpdate"]["name"] for v in tmint_val_in_cp]
     logging.info(f"Found the following tendermint validators in checkpoint: {tmint_names_in_cp}")
     current_epoch = networkMod.getEpochData().epoch.seq
