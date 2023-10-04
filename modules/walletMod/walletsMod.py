@@ -1,5 +1,3 @@
-import time
-
 import requests
 import string
 from typing import Any, Dict, List
@@ -840,18 +838,6 @@ def count_zeros(b):
                 break
             break
     return ret
-
-
-def submit_transaction_to_vega_direct(transaction=None):
-    # Create the SubmitTransaction request
-    request = core_proto.SubmitTransactionRequest(
-        tx=transaction, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
-    )
-
-    # Submit the transaction with NO proof of work details
-    resp = api.grpc_stub_trd_core.SubmitTransaction(request)
-    logging.info(f"Resp is {resp}")
-    return resp
 
 
 def prepare_transaction_to_submit(

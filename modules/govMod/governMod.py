@@ -22,6 +22,7 @@ from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
 
 from modules.oraclesMod import oracleMod
+from modules.transMod.transactionMod import Transaction
 from vega import (
     governance_pb2 as gov,
     markets_pb2 as mrkt,
@@ -3413,48 +3414,9 @@ voted_max_times_err_msg = "party has already voted the maximum number of times p
 
 
 def just_submit_vote_without_wallet(context: dict, proposal_id: str, voter: Voter):
-    # Retrieve and store key data that's required for the proof of work calculation
-    block_height, block_hash, chain_id = networkMod.get_key_node_details()
-
-    # Create a random transaction ID and calculate nonce to reuse
-    tx_id = utils.get_new_transaction_identifier()
-    logging.info(f"Transaction ID is {tx_id}")
-    pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
-    # Perform proof of work calculations to get the nonce value
-    nonce, _ = walletsMod.proof_of_work(
-        blockHash=block_hash,
-        txID=tx_id,
-        difficulty=pow_difficulty,
-        hashFunction="sha3_24_rounds",
-    )
-
-    # Log in to wallet ready to sign transactions
-    wallet_name = voter.wallet_name
-    pub_key = voter.public_key
-    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
-    r = wcli.login(wallet_name, good_wallet_pass())
-    assert r.status_code == 200
-
-    input_data, input_data_serialised = walletsMod.prepare_transaction_to_submit(
-        proposal_id=proposal_id,
-        block_height=block_height,
-        chain_id=chain_id,
-    )
-
-    # Generate the signature for the input data
-    base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
-    r = wcli.signtx(base64_input_data, pub_key)
-    hex_signature = json.loads(r.text)["hexSignature"]
-
-    resp = walletsMod.submit_transaction(
-        input_data=input_data,
-        signature=hex_signature,
-        pub_key=pub_key,
-        tx_id=tx_id,
-        nonce=nonce,
-    )
-
-    return resp
+    transaction = Transaction(voter.wallet_name, txn_type_to_prepare="VOTE", id=proposal_id)
+    transaction.build_submit_to_core()
+    return transaction.resp
 
 
 def submit_and_confirm_votes(num_of_votes, proposal_id, voter, vote_yn):

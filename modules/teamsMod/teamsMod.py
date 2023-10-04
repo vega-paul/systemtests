@@ -3,8 +3,11 @@ import json
 import time
 
 import grpc
+import pytest
+
 from modules import exceptionHandler
 from modules.apiMod import apiMod
+from modules.govMod import governMod
 from modules.networkMod import networkMod
 
 import settings
@@ -336,3 +339,12 @@ def assert_current_referral_program_details(update_referral_program=None):
 def wait_for_referral_balance_snapshot():
     bal_snapshot_frequency = int(networkMod.return_network_param("spam.protection.balanceSnapshotFrequency")[:-1])
     time.sleep(bal_snapshot_frequency)
+
+
+def get_referral_code_from_event(txhash):
+    ev = utils.scan_events(
+        settings.busEventTypeDict.get("CreateReferralSet")["Name"],
+        tx_hash=txhash,
+    )
+    assert len(ev) > 0
+    return json.loads(ev[0])["referralSetCreated"]["setId"]

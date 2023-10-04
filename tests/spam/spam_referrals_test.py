@@ -1,6 +1,12 @@
+import pytest
+
+import settings
+from modules.networkMod import networkMod
 from modules.nullchain import nullchain
+from decimal import Decimal
 
-
+from modules.teamsMod.teamsMod import get_referral_code_from_event
+from modules.transMod.transactionMod import Transaction
 
 """
 A party staking less than referralProgram.minStakedVegaTokens should have any CreateReferralSet transactions pre-block rejected (0062-SPAM-026).
@@ -18,15 +24,53 @@ A party who has more than 50% of their ApplyReferralCode transactions post-block
 """
 
 
-def return_referralProgram_minStakedVegaTokens
+@pytest.fixture(autouse=True)
+def setup(return_referralProgram_minStakedVegaTokens):
+    stake_holder_profiles = [
+        ("spam_referrals_less_minStakedVegaTokens", 1, return_referralProgram_minStakedVegaTokens - 1),
+        ("spam_referrals", 1, return_referralProgram_minStakedVegaTokens),
+    ]
+    networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles, deposit=False)
 
-def check_pre_block_rejected():
-    submission =
 
-def test_reject_lt_referralProgram_minStakedTokens():
+@pytest.fixture()
+def return_referralProgram_minStakedVegaTokens():
+    return Decimal(networkMod.return_network_param("referralProgram.minStakedVegaTokens"))
+
+
+@pytest.mark.full
+@pytest.mark.spam
+@pytest.mark.referrals
+def test_reject_create_referral_set_pre_block():
     """
     A party staking less than referralProgram.minStakedTokens should have any CreateReferralSet transactions pre-block rejected (0062-SPAM-026).
     """
+    wallet = settings.context["spam_referrals_less_minStakedVegaTokens"][0][0]
+    transaction = Transaction(wallet, txn_type_to_prepare="REFERRAL_SET")
+    transaction.build_submit_to_core()
+    assert (
+        transaction.resp.data
+        == "party has insufficient associated governance tokens in their staking account to submit createReferralSet request"
+    )
 
 
+@pytest.mark.full
+@pytest.mark.spam
+@pytest.mark.referrals
+def test_reject_update_referral_set_pre_block():
+    """
+    A party staking less than referralProgram.minStakedVegaTokens should have any UpdateReferral transactions pre-block rejected (0062-SPAM-027).
+    """
+    wallet = settings.context["spam_referrals"][0][0]
+    transaction = Transaction(wallet, txn_type_to_prepare="CREATE_REFERRAL_SET")
+    transaction.build_submit_to_core()
 
+    set_id = get_referral_code_from_event(transaction.resp.tx_hash)
+
+    wallet = settings.context["spam_referrals_less_minStakedVegaTokens"][0][0]
+    transaction = Transaction(wallet, txn_type_to_prepare="UPDATE_REFERRAL_SET", id=set_id)
+    transaction.build_submit_to_core()
+    assert (
+        transaction.resp.data
+        == "party has insufficient associated governance tokens in their staking account to submit updateReferralSet request"
+    )
