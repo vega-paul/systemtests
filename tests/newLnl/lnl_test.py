@@ -1680,12 +1680,14 @@ def test_perpetual_after_voting_in_checkpoint(context, proposer, traders, asset)
         enactTimeOffset=day * 2,
     )
     market.propose(proposer, state="Passed")
-    # submit liquidity
     pre_cp_market_info = marketsTrading.get_market(market.id)
+    # market should be in pending state now (vote passed, enactment time in the
+    # future)
     assert pre_cp_market_info["state"] == "STATE_PENDING"
 
     network.Network.restart_network_from_checkpoint()
 
+    # the proposal should result in a restored market
     restored_markets = marketsTrading.list_markets()
     assert "markets" in restored_markets
     assert "edges" in restored_markets["markets"]
