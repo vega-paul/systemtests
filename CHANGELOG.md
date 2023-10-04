@@ -370,3 +370,4 @@
 - [374](https://github.com/vegaprotocol/OctoberACs/issues/374) - Add test for `0073-LIMN-106`
 - [377](https://github.com/vegaprotocol/OctoberACs/issues/377) - Add test for `0073-LIMN-109`
 - [2870](https://github.com/vegaprotocol/system-tests/issues/2870) - default check for `one-off transfer=True`
+- [2913](https://github.com/vegaprotocol/system-tests/issues/2913) - random wait time for `signtx_v2` when there is an `already in use` error response
