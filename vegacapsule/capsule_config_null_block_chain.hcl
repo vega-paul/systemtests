@@ -24,7 +24,7 @@ Name = "DV"
 
 [API]
   [API.GRPC]
-    Hosts = ["127.0.0.1:3022"]
+    Hosts = ["127.0.0.1:3002"]
 EOT
   }
 
