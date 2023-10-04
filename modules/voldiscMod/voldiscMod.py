@@ -9,7 +9,7 @@ from data_node.api.v2 import trading_data_pb2 as trd_v2
 from google.protobuf.json_format import MessageToDict
 
 
-def get_current_volume_discounts(max_wait=10):
+def get_current_volume_discounts(max_wait=10, expect_not_found=False):
     request = trd_v2.GetCurrentVolumeDiscountProgramRequest()
     api = apiMod.get_api().grpc_stub_trd_data_v2
     timeout = time.time() + max_wait
@@ -33,6 +33,9 @@ def get_current_volume_discounts(max_wait=10):
             else:
                 raise e
 
+    if expect_not_found:
+        return None
+        
     assert False, "Failed to get current volume discount program"
 
 
@@ -51,5 +54,5 @@ def get_volume_discount_program_event(
 
     assert len(events) > 0
 
-    event = json.loads(events[0])
+    event = json.loads(events[-1])
     return event[lower_event_name]
