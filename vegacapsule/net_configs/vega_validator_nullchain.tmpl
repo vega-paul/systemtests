@@ -27,6 +27,9 @@
 	BlockchainQueueAllowlist = ["{{ .FaucetPublicKey }}"]
 	{{end}}
 
+[Ethereum]
+  RPCEndpoint = "{{.ETHEndpoint}}"
+
 [Processor]
 	[Processor.Ratelimit]
 		Requests = 10000
