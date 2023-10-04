@@ -262,6 +262,24 @@ class ReferralSet:
         return response_dict["stats"]
 
 
+def wait_for_current_referral_program_to_end(update_referral_program=None, max_wait=10):
+    start = time.time()
+    while time.time() - start <= max_wait:
+        curr_referral_program = get_current_referral_program(update_referral_program.id)
+        if "endedAt" in curr_referral_program["currentReferralProgram"].keys():
+            if int(curr_referral_program["currentReferralProgram"]["endedAt"]) > int(
+                curr_referral_program["currentReferralProgram"]["endOfProgramTimestamp"]
+            ):
+                return
+            else:
+                time.sleep(1)
+        else:
+            time.sleep(1)
+
+    assert (
+        False
+    ), f"Referral program not ended within expected timeout {max_wait}, retrieved referral program is {curr_referral_program}"
+
 def get_current_referral_program(expected_id=None, max_wait=10):
     request = trd_v2.GetCurrentReferralProgramRequest()
     start = time.time()
