@@ -705,6 +705,58 @@ def get_api_protocol_upgrade():
     return upgrade_proposals
 
 
+def get_api_delegations_with_pagination(party=None, epoch_seq=None, node_id=None):
+    logging.info(f"{party=} {epoch_seq=} {node_id=}")
+    if epoch_seq is not None:
+        epoch_seq = str(epoch_seq)
+
+    result = []
+    has_next_page = False
+    end_cursor = None
+    try:
+        while len(result) == 0 or has_next_page:
+            pagination = None
+            if end_cursor is not None and has_next_page:
+                pagination = {
+                    "after": end_cursor,
+                }
+
+            if party is not None or epoch_seq is not None or node_id is not None:
+                request = api.trd_v2.ListDelegationsRequest(
+                    party_id=party, epoch_id=epoch_seq, node_id=node_id, pagination=pagination
+                )
+            else:
+                request = api.trd_v2.ListDelegationsRequest(pagination=pagination)
+            response = api.grpc_stub_trd_data_v2.ListDelegations(request)
+
+            assert response is not None
+            if response.delegations.page_info is not None:
+                has_next_page = response.delegations.page_info.has_next_page
+                end_cursor = response.delegations.page_info.end_cursor
+            else:
+                end_cursor = None
+                has_next_page = False
+
+            delegations = [
+                MessageToDict(edge.node, including_default_value_fields=True) for edge in response.delegations.edges
+            ]
+
+            if len(delegations) < 1:
+                break
+
+            result.extend(delegations)
+
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+
+    return {"delegations": result}
+
+
 def get_api_delegations(party=None, epoch_seq=None, node_id=None, wait=5):
     logging.info(f"{party=} {epoch_seq=} {node_id=}")
     if epoch_seq is not None:
