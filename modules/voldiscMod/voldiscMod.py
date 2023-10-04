@@ -35,7 +35,7 @@ def get_current_volume_discounts(max_wait=10, expect_not_found=False):
 
     if expect_not_found:
         return None
-        
+
     assert False, "Failed to get current volume discount program"
 
 
