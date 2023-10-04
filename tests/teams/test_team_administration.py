@@ -780,7 +780,6 @@ def test_referee_in_referral_set_apply_referral_code(
     referral_set2.apply_referral_code()
     failed_tx = utils.find_failed_transaction_by_hash(referral_set1.wallet_response["txHash"])
 
-    time.sleep(5)
     referral_set2_details = referral_set2.get_referral_set_by_referee()
     logging.info(f"the referral set details are {referral_set2_details=}")
 
