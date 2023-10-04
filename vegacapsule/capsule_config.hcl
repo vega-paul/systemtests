@@ -233,7 +233,19 @@ EOT
       	"spam.protection.balanceSnapshotFrequency": "1s",
         "spam.protection.maxUserTransfersPerEpoch":"20",
         "spam.pow.increaseDifficulty":"0",
-        "volumeDiscountProgram.maxBenefitTiers":"10"
+        "spam.pow.numberOfPastBlocks":"100",
+        "volumeDiscountProgram.maxBenefitTiers":"10",
+        "market.liquidity.probabilityOfTrading.tau.scaling":"1",
+        "market.liquidity.minimum.probabilityOfTrading.lpOrders":"1e-8",
+        "governance.proposal.freeform.minProposerBalance":"1",
+        "governance.proposal.freeform.minVoterBalance":"1",
+        "governance.proposal.freeform.maxClose":"8760h0m0s",
+        "governance.proposal.freeform.requiredMajority":"0.66",
+        "governance.proposal.updateMarket.requiredMajorityLP":"0.66",
+        "governance.proposal.updateMarket.requiredParticipationLP":"0.00001",
+        "governance.proposal.updateMarket.minProposerEquityLikeShare":"0.66",
+        "market.liquidityProvision.minLpStakeQuantumMultiple":"1",
+        "network.validators.incumbentBonus":"1"
 	  },
 	  "network_limits": {
 		"propose_asset_enabled": true,
