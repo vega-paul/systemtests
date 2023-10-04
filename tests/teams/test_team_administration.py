@@ -865,19 +865,26 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
 
     If the referrer of a referral set currently not eligible for benefits re-stakes enough tokens,
     their team will become eligible for benefits from the start of the next epoch (0083-RFPR-020).
+
+    Referee discounts are correctly calculated and applied for each taker fee component during continuous trading. (0029-FEES-023)
+        - infrastructure_referral_fee_discount
+        - liquidity_fee_referral_discount
+        - maker_fee_referral_discount
     """
+    discount_factor = 0.002
+    reward_factor = 0.004
     benefit_tier = [
         {
             "minimum_running_notional_taker_volume": "10",
             "minimum_epochs": "1",
-            "referral_reward_factor": "0.001",
-            "referral_discount_factor": "0.002",
+            "referral_reward_factor": str(reward_factor),
+            "referral_discount_factor": str(discount_factor),
         },
     ]
     staking_tier = [
         {
             "minimum_staked_tokens": "1",
-            "referral_reward_multiplier": "2",
+            "referral_reward_multiplier": "1",
         },
     ]
     referral_program_proposal = governMod.CreateReferralProgram(
@@ -895,9 +902,18 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
     cross_orders(market, new_traders[1], setup_referral_set.referee, 500)
 
     utils.pause_until_new_epoch()
+
+    #
+    # DISCOUNT AND REWARD APPLIED 0083-RFPR-018
+    #
+
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
     ord_id1, ord_id2 = cross_orders(market, new_traders[1], setup_referral_set.referee, 400)
+
+    # check trades api for referee discount applied
+    # calculate the discount 0029-FEES-023
+    discount_applied_on_trade(ord_id1, ord_id2, discount=discount_factor)
 
     # check for referrer reward payout
     referrer_reward_payout_search_list = [
@@ -912,10 +928,12 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
     )
     assert len(referrer_reward_payout) == 1, f"Expecting one reward payout for referrer {referrer_reward_payout=}"
 
-    # check trades api for referee discount applied
-    discount_applied_on_trade(ord_id1, ord_id2)
-
     utils.pause_until_new_epoch()
+
+    #
+    # 0083-RFPR-019
+    #
+
     # remove referrer stake so that its below min
     partyId = settings.context["pubkeys"][setup_referral_set.referer]
     networkMod.remove_stake_from_bridge(settings.context, partyId)
@@ -923,6 +941,9 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
     ord_id3, ord_id4 = cross_orders(market, new_traders[1], setup_referral_set.referee, 50)
+
+    # check trades api for referee no discount applied
+    discount_applied_on_trade(ord_id3, ord_id4, False)
 
     # check ledger for no reward payout for referrer in current epoch
     curr_epoch1 = networkMod.getEpochData().epoch.seq
@@ -937,9 +958,6 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
     for reward_payout in referrer_reward_payout:
         payout_epoch = utils.get_epoch_for_event(reward_payout)
         assert curr_epoch1 >= payout_epoch, f"didnt expect payout in current epoch {referrer_reward_payout=}"
-
-    # check trades api for referee no discount applied
-    discount_applied_on_trade(ord_id3, ord_id4, False)
 
     # add stake for referrer
     partyId = settings.context["pubkeys"][setup_referral_set.referer]
@@ -961,6 +979,9 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
     ord_id5, ord_id6 = cross_orders(market, new_traders[1], setup_referral_set.referee, 100)
 
     curr_epoch2 = networkMod.getEpochData().epoch.seq
+
+    # check trades api for referee discount applied
+    discount_applied_on_trade(ord_id5, ord_id6, discount=discount_factor)
 
     # check for referrer reward payout
     referrer_reward_payout_search_list = [
@@ -984,11 +1005,8 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
         payout_epoch_2,
     ], f"reward payout not in current epoch {referrer_reward_payout=}"
 
-    # check trades api for referee discount applied
-    discount_applied_on_trade(ord_id5, ord_id6)
 
-
-def discount_applied_on_trade(ord_id1, ord_id2, discount_expected=True):
+def discount_applied_on_trade(ord_id1, ord_id2, discount_expected=True, discount=0.0):
     trade_details = marketsTrading.wait_for_trade_with_orders(ord_id1=ord_id1, ord_id2=ord_id2)
 
     maker_fee_discount = int(trade_details["sellerFee"]["makerFeeReferrerDiscount"])
@@ -996,9 +1014,21 @@ def discount_applied_on_trade(ord_id1, ord_id2, discount_expected=True):
     lp_fee_discount = int(trade_details["sellerFee"]["liquidityFeeReferrerDiscount"])
 
     if discount_expected:
+        maker_fee = int(trade_details["sellerFee"]["makerFee"])
+        infra_fee = int(trade_details["sellerFee"]["infrastructureFee"])
+        lp_fee = int(trade_details["sellerFee"]["liquidityFee"])
+        dp = str(discount)[::-1].find(".")
+
         assert maker_fee_discount > 0, f"expecting maker fee discount applied {trade_details=}"
+        assert round(maker_fee_discount / maker_fee, dp) == discount, f"maker fee discount differs {trade_details=}"
+
         assert infra_fee_discount > 0, f"expecting infrastructure fee discount applied {trade_details=}"
+        assert round(infra_fee_discount / infra_fee, dp) == discount, f"infra fee discount differs {trade_details=}"
+
         assert lp_fee_discount > 0, f"expecting liquidity fee discount applied {trade_details=}"
+        assert (
+            round(lp_fee_discount / lp_fee, dp) == discount
+        ), f"liquidity provider fee discount differs {trade_details=}"
     else:
         assert maker_fee_discount == 0, f"expecting no maker fee discount applied {trade_details=}"
         assert infra_fee_discount == 0, f"expecting no infrastructure fee discount applied {trade_details=}"
