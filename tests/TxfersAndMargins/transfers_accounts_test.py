@@ -8,6 +8,7 @@ import settings
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
+from modules.oraclesMod import oracleMod
 from modules.orderMod import ordersMod
 from modules.rewardMod import rewardMod
 from modules.transferMod import transferMod
@@ -1700,6 +1701,105 @@ def test_transfer_to_and_from_the_insurance_account(
 
     transfer_response = transfers.transfer_oneoff(confirm=False)
     assert error in transfer_response
+
+
+@pytest.mark.full
+@pytest.mark.transfers
+def test_transfer_to_insurance_account_closed_markets(
+    context,
+    proposer,
+    traders,
+):
+    """
+    When all markets of a risk universe expire and/or are closed, the insurance pool account has its outstanding funds redistributed
+    to the global insurance pool account for the appropriate asset (if it doesn't exist create it) and other insurance pools using
+    the same asset. (0013-ACCT-032)
+    """
+
+    assetId = context["AssetID"]
+
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec()
+    data_sources.ethereum_settle_spec(filter_value="5")
+
+    market = governMod.Market(context, proposer, data_sources=data_sources)
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+
+    ordersMod.limit_order_submit(
+        context,
+        market=market.id,
+        size=2,
+        price=1,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+        confirm_order=True,
+    )
+
+    ordersMod.limit_order_submit(
+        context,
+        market=market.id,
+        size=2,
+        price=2,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTC",
+    )
+
+    utils.pause_until_new_epoch()
+
+    # Take market insurance account and global insurance account details
+    market_insurance_accounts_before = accountsMod.get_market_accounts(
+        market_id=market.id,
+        acct_type="Insurance",
+        asset_id=assetId,
+    )
+
+    assert market_insurance_accounts_before["marketId"] == market.id
+    assert market_insurance_accounts_before["asset"] == assetId
+    assert market_insurance_accounts_before["type"] == "ACCOUNT_TYPE_INSURANCE"
+
+    accountsMod.wait_for_balances_greater(
+        [market_insurance_accounts_before["owner"]], [0], type="Insurance", asset=assetId, market=market.id
+    )
+
+    insurance_account_balance_before = market_insurance_accounts_before["balance"]
+    global_insurance_amount_before = accountsMod.get_global_insurance_account_balance(asset_id=assetId)
+
+    # Terminate and settle the market
+    data_sources.eth_send_termination_value(True)
+    marketsTrading.wait_for_market_terminated(market.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(market.id)
+
+    settle_price = 30
+    data_sources.eth_send_settlement_data(price=settle_price)
+
+    marketsTrading.wait_for_market_settled(market.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(market.id, including_settlement=True)
+
+    # Examine market insurance account balance and global insurance amount after market is settled
+    market_insurance_accounts_after = accountsMod.get_market_accounts(
+        market_id=market.id,
+        acct_type="Insurance",
+        asset_id=assetId,
+    )
+
+    assert market_insurance_accounts_after["marketId"] == market.id
+    assert market_insurance_accounts_after["asset"] == assetId
+    assert market_insurance_accounts_after["type"] == "ACCOUNT_TYPE_INSURANCE"
+
+    accountsMod.wait_for_balances_to_equal(
+        [market_insurance_accounts_after["owner"]],
+        [0],
+        "Insurance",
+        assetId,
+        market.id,
+    )
+
+    # Market insurance account balance should be added to the global insurrance account balance
+    global_insurance_amount_after = accountsMod.get_global_insurance_account_balance(asset_id=assetId)
+    assert global_insurance_amount_after == global_insurance_amount_before + int(insurance_account_balance_before)
 
 
 @pytest.mark.full
