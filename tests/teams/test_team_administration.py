@@ -377,6 +377,112 @@ def test_referral_program_start_and_end(proposer):
 
 @pytest.mark.full
 @pytest.mark.teams
+def test_referral_program_updates(context, proposer):
+    """
+    If a referral program is already active and a proposal enactment_datetime is reached, the referral program is updated at the next epoch change.
+        1. Propose program A with enactment_timestamp 1st Jan and end_of_program_timestamp 31st Dec (0083-RFPR-009).
+        2. Proposal for program A accepted and begins first epoch after 1st Jan (0083-RFPR-010).
+        3. Propose program B with enactment_timestamp 1st June and end_of_program_timestamp 31st Aug (0083-RFPR-011).
+        4. Proposal for program B accepted and overrides program A the first epoch after 1st June (0083-RFPR-012).
+        5. Program is closed first epoch after 31st Aug, there should be no active proposals (0083-RFPR-013).
+    """
+    # First check and make sure there aren't any active referral programs
+    teamsMod.check_and_close_existing_referral_program(proposer=proposer)
+
+    # Then create a new referral program and let it be active
+    new_referral_program = governMod.CreateReferralProgram()
+    new_referral_program.propose(proposer)
+
+    new_referral_program_enactment_epoch = teamsMod.get_referral_program_enactment_epoch(
+        referral_program_id=new_referral_program.id, referral_program_ref=new_referral_program.ref
+    )
+
+    # Check and make sure the referral program has started and is on going
+    referral_program_started_epoch = teamsMod.get_epoch_for_referral_program_event(
+        referral_program_id=new_referral_program.id
+    )
+
+    assert referral_program_started_epoch == new_referral_program_enactment_epoch + 1
+
+    # Check and make sure that the referral program is active
+    is_new_referral_program_active = teamsMod.check_if_referral_program_is_active(
+        referral_program_id=new_referral_program.id
+    )
+    assert is_new_referral_program_active, f"Referral program {new_referral_program.id} is not active"
+
+    # Now that a referral program is active
+    # Create another referral program to update current one
+    benefit_tiers = copy.deepcopy(settings.referral_program_default_benefit_tiers)
+    staking_tiers = copy.deepcopy(settings.referral_program_default_staking_tiers)
+
+    # Make some changes to the default to benefit and staking tiers
+    benefit_tiers[0]["minimum_running_notional_taker_volume"] = "15000"
+    benefit_tiers[1]["minimum_epochs"] = "6"
+    benefit_tiers[2]["referral_reward_factor"] = "0.004"
+
+    staking_tiers[0]["minimum_staked_tokens"] = "101"
+    staking_tiers[1]["referral_reward_multiplier"] = "1.5"
+
+    # Reset the epoch to 5s
+    utils.reset_epoch(settings.context, epoch_len="5s")
+    # Retrieve and store the epoch length for calculations
+    epoch_len = int(networkMod.return_network_param("validators.epoch.length")[:-1])
+
+    # Wait for a new epoch for the referral program start and end epochs to be predictable
+    utils.pause_until_new_epoch()
+
+    # Update the referral program so that the referral program ends in the epoch after the enactment epoch
+    close_time_offset = epoch_len + 1
+    enact_time_offset = epoch_len + 2
+    program_end_time_offset = enact_time_offset + epoch_len + 2
+
+    # Now update the referral program with the above values
+    update_referral_program = governMod.CreateReferralProgram(
+        benefit_tiers=benefit_tiers,
+        staking_tiers=staking_tiers,
+        closeTimeOffSec=close_time_offset,
+        enactTimeOffSec=enact_time_offset,
+        program_end_time_offset=program_end_time_offset,
+    )
+    update_referral_program.propose(proposer)
+
+    # Make sure the updated referral program is active
+    teamsMod.wait_for_referral_program_status_update()
+
+    # Now that the updated referral program is active , assert and make sure the benefit and staking tiers are updated
+    teamsMod.assert_current_referral_program_details(update_referral_program=update_referral_program)
+
+    # Retrieve and store the referral program enacted event
+    update_referral_program_enactment_epoch = teamsMod.get_referral_program_enactment_epoch(
+        referral_program_id=update_referral_program.id, referral_program_ref=update_referral_program.ref
+    )
+
+    # Ensure there is an event for the Referral Program Update
+    updated_referral_program_updated_epoch = teamsMod.get_epoch_for_referral_program_event(
+        event_type="ReferralProgramUpdated", referral_program_id=update_referral_program.id
+    )
+
+    assert updated_referral_program_updated_epoch == update_referral_program_enactment_epoch + 1
+    # Make sure the updated referral program is ended
+    teamsMod.wait_for_referral_program_status_update(expected_status="Ended")
+
+    # Retrieve and store the updated referral program end epoch
+    updated_referral_program_ended_epoch = teamsMod.get_epoch_for_referral_program_event(
+        event_type="ReferralProgramEnded", referral_program_id=update_referral_program.id
+    )
+
+    assert updated_referral_program_ended_epoch == updated_referral_program_updated_epoch + 1
+
+    # Then make sure there isn't any active referral programs in play
+    is_updated_referral_program_active = teamsMod.check_if_referral_program_is_active(
+        referral_program_id=update_referral_program.id
+    )
+
+    assert not is_updated_referral_program_active, f"Expect no referral program to be active"
+
+
+@pytest.mark.full
+@pytest.mark.teams
 def test_create_referral_set_without_team(context):
     """
     If a party is not currently a referrer, the party can create a referral set, by submitting a signed
