@@ -64,7 +64,7 @@ def generate_referer(stake_threshold="equal", new=False):
     elif stake_threshold == "low":
         stake = get_referralProgram_minStakedVegaTokens() - 1
     stake_holder_profiles = [
-        (f"{stake_threshold}_referer", 1, get_referralProgram_minStakedVegaTokens()),
+        (f"{stake_threshold}_referer", 1, stake),
     ]
     return networkMod.stakeholders(
         settings.context, stakeholder_type=stake_holder_profiles, asset_to_deposit="spam_asset", force_new=new
@@ -100,7 +100,7 @@ def test_reject_create_referral_set_pre_block():
     A party staking less than referralProgram.minStakedTokens should have any CreateReferralSet transactions pre-block rejected (0062-SPAM-026).
     """
     referer = generate_referer(stake_threshold="low")
-    transaction = Transaction(referer, txn_type_to_prepare="REFERRAL_SET")
+    transaction = Transaction(referer, txn_type_to_prepare="CREATE_REFERRAL_SET")
     transaction.build_submit_to_core()
     assert (
         transaction.resp.data
@@ -115,7 +115,7 @@ def test_reject_update_referral_set_pre_block():
     """
     A party staking less than referralProgram.minStakedVegaTokens should have any UpdateReferral transactions pre-block rejected (0062-SPAM-027).
     """
-    transaction = Transaction(generate_referee(), txn_type_to_prepare="CREATE_REFERRAL_SET")
+    transaction = Transaction(generate_referer(new=True), txn_type_to_prepare="CREATE_REFERRAL_SET")
     transaction.build_submit_to_core()
 
     set_id = get_referral_code_from_event(transaction.resp.tx_hash)
@@ -314,7 +314,7 @@ def test_UpdateReferralSet_multi_block_epoch():
     """
     utils.reset_epoch(settings.context, "10s")
     max = get_spam_protection_max_CreateReferralSet()
-    wallet = generate_referee()
+    wallet = generate_referee(new=True)
     transaction = Transaction(wallet, txn_type_to_prepare="CREATE_REFERRAL_SET")
     transaction.build_submit_to_core()
     set_id = get_referral_code_from_event(transaction.resp.tx_hash)

@@ -148,15 +148,3 @@ def get_transaction_event_blocks(txhash: list):
             block = int(json.loads(ev[0])["id"].split("-")[0])
             blocks.append(block)
     return blocks
-
-
-# def submit_transaction_to_vega_direct(transaction=None):
-#     # Create the SubmitTransaction request
-#     request = core_proto.SubmitTransactionRequest(
-#         tx=transaction, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
-#     )
-#
-#     # Submit the transaction with NO proof of work detailsd to
-#     resp = api.grpc_stub_trd_core.SubmitTransaction(request)
-#     logging.info(f"Resp is {resp}")
-#     return resp
