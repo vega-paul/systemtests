@@ -22,6 +22,7 @@ from web3 import Web3
 import uuid
 
 # Below values should keep default values for local testing(e.g. with pyCharm)
+NULL_BLOCK_CHAIN = os.getenv("NULL_BLOCK_CHAIN", "").lower() == "true"
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 ENV = os.getenv("SYSTEM_TESTS_ENV", "127.0.0.1")
 NON_VALIDATORS = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))

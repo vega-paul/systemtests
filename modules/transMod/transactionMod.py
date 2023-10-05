@@ -8,10 +8,12 @@ from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.utils import tendermint, utils
 from modules.walletMod import walletsMod
-from modules.walletMod.walletsMod import api
+from modules.apiMod.apiMod import get_api
 from settings import get_base_url, good_wallet_pass, proposalVoteDict, sideDict, tifDict, orderTypeDict
 import vega.commands.v1.transaction_pb2 as transaction_proto
 import vega.commands.v1.commands_pb2 as commands_protos
+
+api = get_api()
 
 
 class Transaction:
@@ -76,6 +78,10 @@ class Transaction:
         self.transaction_type = "update_referral_set"
         self.transaction = {"id": self.id}
 
+    def apply_referral_code_submission_transaction(self):
+        self.transaction_type = "apply_referral_code"
+        self.transaction = {"id": self.id}
+
     def prepare_transaction_to_submit(self):
         if self.txn_type_to_prepare == "VOTE":
             self.create_vote_submission_transaction()
@@ -85,6 +91,9 @@ class Transaction:
             self.create_referral_set_submission_transaction()
         elif self.txn_type_to_prepare == "UPDATE_REFERRAL_SET":
             self.update_referral_set_submission_transaction()
+        elif self.txn_type_to_prepare == "APPLY_REFERRAL_CODE":
+            self.apply_referral_code_submission_transaction()
+
         self.transaction_info = {self.transaction_type: self.transaction}
 
         # Create the input data
@@ -126,13 +135,13 @@ class Transaction:
         logging.info(f"Transaction submitted to core {self.resp=}")
 
 
-def submit_transaction_to_vega_direct(transaction=None):
-    # Create the SubmitTransaction request
-    request = core_proto.SubmitTransactionRequest(
-        tx=transaction, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
-    )
-
-    # Submit the transaction with NO proof of work details
-    resp = api.grpc_stub_trd_core.SubmitTransaction(request)
-    logging.info(f"Resp is {resp}")
-    return resp
+# def submit_transaction_to_vega_direct(transaction=None):
+#     # Create the SubmitTransaction request
+#     request = core_proto.SubmitTransactionRequest(
+#         tx=transaction, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
+#     )
+#
+#     # Submit the transaction with NO proof of work details
+#     resp = api.grpc_stub_trd_core.SubmitTransaction(request)
+#     logging.info(f"Resp is {resp}")
+#     return resp

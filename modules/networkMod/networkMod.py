@@ -1819,6 +1819,7 @@ def stakeholders(
     asset_to_deposit="AssetID",
     deposit=None,
     deposit_amount=100000000,
+    add_deposit_precision=True,
 ):
     """
     When deposit is None, will deposit for new stakeholders, or as needed for existing stakeholders.
@@ -1909,7 +1910,9 @@ def stakeholders(
         )
         pool_instance.close()
         pool_instance.join()
-        _process_stake_worker_tasks(context, stake_worker_tasks, processing_list, asset_to_deposit)
+        _process_stake_worker_tasks(
+            context, stake_worker_tasks, processing_list, asset_to_deposit, add_deposit_precision
+        )
         logging.info(f"Process [Stakeholders] - completed - {processing_list}")
         return [(id[0], id[1], id[2], id[3]) for id in stake_worker_tasks]
     else:
@@ -1935,7 +1938,7 @@ def get_default_stakeholder_build_list(stakeholder_type, deposit_amount):
     return holder_list
 
 
-def _process_stake_worker_tasks(context, stake_worker_tasks, processing_list, asset_to_deposit):
+def _process_stake_worker_tasks(context, stake_worker_tasks, processing_list, asset_to_deposit, add_deposit_precision):
     parties_need_balances = []
     for idx, return_tuple in enumerate(stake_worker_tasks):
         processed = processing_list[idx]
@@ -1955,7 +1958,9 @@ def _process_stake_worker_tasks(context, stake_worker_tasks, processing_list, as
         context.setdefault("pubkey:eth_address", []).append({pubKey: eth_account})
     if len(parties_need_balances) > 0:
         logging.info(f"Process [Stakeholders] - deposit balances for asset - {parties_need_balances}")
-        deposit_balances = astsMod.deposit_assets(context, parties_need_balances, asset=asset_to_deposit)
+        astsMod.deposit_assets(
+            context, parties_need_balances, asset=asset_to_deposit, add_precision=add_deposit_precision
+        )
 
 
 def top_up_asset_balance(stakeholders, asset, min_required=None, top_up_amount=100000000):

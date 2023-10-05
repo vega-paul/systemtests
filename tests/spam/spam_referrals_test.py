@@ -1,12 +1,15 @@
 import pytest
 
 import settings
+from modules.govMod import governMod
+from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.nullchain import nullchain
 from decimal import Decimal
 
 from modules.teamsMod.teamsMod import get_referral_code_from_event
 from modules.transMod.transactionMod import Transaction
+from modules.utils import utils
 
 """
 A party staking less than referralProgram.minStakedVegaTokens should have any CreateReferralSet transactions pre-block rejected (0062-SPAM-026).
@@ -24,18 +27,34 @@ A party who has more than 50% of their ApplyReferralCode transactions post-block
 """
 
 
+@pytest.fixture()
+def get_referralProgram_minStakedVegaTokens():
+    return int(networkMod.return_network_param("referralProgram.minStakedVegaTokens"))
+
+
 @pytest.fixture(autouse=True)
-def setup(return_referralProgram_minStakedVegaTokens):
+def setup(get_referralProgram_minStakedVegaTokens):
     stake_holder_profiles = [
-        ("spam_referrals_less_minStakedVegaTokens", 1, return_referralProgram_minStakedVegaTokens - 1),
-        ("spam_referrals", 1, return_referralProgram_minStakedVegaTokens),
+        ("spam_referrals_less_minStakedVegaTokens", 1, get_referralProgram_minStakedVegaTokens - 1),
+        ("spam_referrals", 1, get_referralProgram_minStakedVegaTokens),
     ]
     networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles, deposit=False)
+    fund = return_spam_protection_applyReferral_min_funds()
+    marketsTrading.traders(
+        settings.context, trader_type="party_less_min_referral_funds", deposit_amount=fund - 1, new_trader_set=True
+    )
 
 
-@pytest.fixture()
-def return_referralProgram_minStakedVegaTokens():
-    return Decimal(networkMod.return_network_param("referralProgram.minStakedVegaTokens"))
+def return_spam_protection_balanceSnapshotFrequency():
+    return networkMod.return_network_param("spam.protection.balanceSnapshotFrequency")
+
+
+def return_spam_protection_applyReferral_min_funds():
+    return int(networkMod.return_network_param("spam.protection.applyReferral.min.funds"))
+
+
+def set_spam_protection_balanceSnapshotFrequency(val):
+    governMod.param_change(settings.context, keyChange="spam.protection.balanceSnapshotFrequency", valChange=val)
 
 
 @pytest.mark.full
@@ -73,4 +92,48 @@ def test_reject_update_referral_set_pre_block():
     assert (
         transaction.resp.data
         == "party has insufficient associated governance tokens in their staking account to submit updateReferralSet request"
+    )
+
+
+@pytest.mark.full
+@pytest.mark.spam
+@pytest.mark.referrals
+@pytest.mark.parametrize("spam_protection_balanceSnapshotFrequency", ["1s", "30s"])
+def test_reject_apply_referral_codes(spam_protection_balanceSnapshotFrequency, get_referralProgram_minStakedVegaTokens):
+    """
+    Given longer than spam.protection.balanceSnapshotFrequency has elapsed since a party deposited or transferred funds,
+     a party who has less then spam.protection.applyReferral.min.funds in their accounts should have any
+     ApplyReferralCode transactions pre-block rejected. All assets count towards this threshold and balances should be
+      scaled appropriately by the assets quantum. (0062-SPAM-028).
+    """
+    stake_holder_profiles = [("spam_referrals_below_apply_referral", 1, get_referralProgram_minStakedVegaTokens)]
+
+    networkMod.stakeholders(
+        settings.context,
+        force_new=True,
+        stakeholder_type=stake_holder_profiles,
+        deposit=True,
+        add_deposit_precision=False,
+        deposit_amount=return_spam_protection_applyReferral_min_funds() - 1,
+    )
+    governMod.param_change(
+        settings.context,
+        keyChange="spam.protection.balanceSnapshotFrequency",
+        valChange=spam_protection_balanceSnapshotFrequency,
+    )
+    wallet = settings.context["spam_referrals_below_apply_referral"][0][0]
+    party_less_min = settings.context["spam_referrals_below_apply_referral"][0][1]
+
+    transaction = Transaction(wallet, txn_type_to_prepare="CREATE_REFERRAL_SET")
+    transaction.build_submit_to_core()
+    set_id = get_referral_code_from_event(transaction.resp.tx_hash)
+
+    transaction = Transaction(wallet, txn_type_to_prepare="APPLY_REFERRAL_CODE", id=set_id)
+    transaction.build_submit_to_core()
+    avail = (
+        0 if spam_protection_balanceSnapshotFrequency == "1s" else return_spam_protection_applyReferral_min_funds() - 1
+    )
+    assert (
+        transaction.resp.data
+        == f'party "{party_less_min}" does not have sufficient balance to apply referral code, required balance 1000000000000000000 available balance {avail}'
     )
