@@ -3634,5 +3634,3 @@ class CreateReferralProgram(Proposal):
             "proposalSubmission": MessageToDict(subm, including_default_value_fields=True),
         }
         logging.info(f"Generated submission is {req}")
-
-        return subm
