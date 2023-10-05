@@ -978,7 +978,7 @@ def test_opening_auction_opens_after_enactment(context, proposer):
     Here we test part 2.
     """
 
-    enactTimeOffset = 55
+    enactTimeOffset = 60
     _market = governMod.Market(context, proposer, enactTimeOffset=enactTimeOffset, sla_submit=False)
     _market.propose(proposer, state="Passed")
 

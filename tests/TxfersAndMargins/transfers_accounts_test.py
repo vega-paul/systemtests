@@ -8,6 +8,7 @@ import settings
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
+from modules.oraclesMod import oracleMod
 from modules.orderMod import ordersMod
 from modules.rewardMod import rewardMod
 from modules.transferMod import transferMod
@@ -347,7 +348,7 @@ def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_par
         transfer_resp = transfers.transfer_oneoff(different_keys=True)
         expected_bal = transfer_amount
     else:
-        transfer_resp = transfers.transfer_oneoff(different_traders=True)
+        transfer_resp = transfers.transfer_oneoff(different_traders=True, confirm=False)
         assert (
             "this public key is not allowed to be used" in transfer_resp
         ), f"Expected error in transfer response but received {transfer_resp}"
@@ -444,7 +445,7 @@ def test_transfer_margin_to_general_oneoff(context, order_param, min_transfer_am
     else:
         deliver_on = None
 
-    response = transfers.transfer_oneoff(deliver_on)
+    response = transfers.transfer_oneoff(deliver_on, confirm=False)
     assert "transfer.from_account_type (is not a valid value)" in response
 
     if order_param[0] == "Delayed":
@@ -538,7 +539,7 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
     else:
         deliver_on = None
 
-    response = transfers.transfer_oneoff(deliver_on)
+    response = transfers.transfer_oneoff(deliver_on, confirm=False)
     assert "could not transfer funds, less than minimal amount requested to transfer" in response
 
     if order_param[0] == "Delayed":
@@ -723,7 +724,7 @@ def test_oneoff_transfer_with_maxUserTransfersPerEpoch(context, min_transfer_amo
     # decreased NP , ensure newvalue is immediately in force
     logging.info("Submitting three one-off transfers - max allowed is 1")
     utils.pause_until_new_epoch()
-    responses = [transfers_oneoff.transfer_oneoff() for i in range(3)]
+    responses = [transfers_oneoff.transfer_oneoff(confirm=False) for i in range(3)]
     assert (
         sum(
             "party has already submitted the maximum number of transactions of this type per epoch" in response
@@ -738,7 +739,7 @@ def test_oneoff_transfer_with_maxUserTransfersPerEpoch(context, min_transfer_amo
     governMod.param_change(context, "spam.protection.maxUserTransfersPerEpoch", "5")
     utils.pause_until_new_epoch()
     logging.info("Submitting 10 one-off transfers - max allowed is 5")
-    responses = [transfers_oneoff.transfer_oneoff() for i in range(10)]
+    responses = [transfers_oneoff.transfer_oneoff(confirm=False) for i in range(10)]
     assert (
         sum(
             "party has already submitted the maximum number of transactions of this type per epoch" in response
@@ -1261,7 +1262,7 @@ def test_oneoff_transfer_with_changed_minTransferQuantumMultiple_value(context):
         transfer_amount=str(transfer_amount),
         transfer_asset=context["AssetID"],
     )
-    resp = transfers.transfer_oneoff()
+    resp = transfers.transfer_oneoff(confirm=False)
     assert (
         "the network could not process the transaction: could not transfer funds, less than minimal amount requested to transfer"
         in resp
@@ -1278,7 +1279,7 @@ def test_oneoff_transfer_with_changed_minTransferQuantumMultiple_value(context):
         transfer_amount=str(transfer_amount),
         transfer_asset=context["AssetID"],
     )
-    resp = transfers.transfer_oneoff()
+    resp = transfers.transfer_oneoff(confirm=False)
     assert (
         "the network could not process the transaction: could not transfer funds, less than minimal amount requested to transfer"
         in resp
@@ -1698,8 +1699,107 @@ def test_transfer_to_and_from_the_insurance_account(
         transfer_amount=str(transfer_amount),
     )
 
-    transfer_response = transfers.transfer_oneoff()
+    transfer_response = transfers.transfer_oneoff(confirm=False)
     assert error in transfer_response
+
+
+@pytest.mark.full
+@pytest.mark.transfers
+def test_transfer_to_insurance_account_closed_markets(
+    context,
+    proposer,
+    traders,
+):
+    """
+    When all markets of a risk universe expire and/or are closed, the insurance pool account has its outstanding funds redistributed
+    to the global insurance pool account for the appropriate asset (if it doesn't exist create it) and other insurance pools using
+    the same asset. (0013-ACCT-032)
+    """
+
+    assetId = context["AssetID"]
+
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec()
+    data_sources.ethereum_settle_spec(filter_value="5")
+
+    market = governMod.Market(context, proposer, data_sources=data_sources)
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+
+    ordersMod.limit_order_submit(
+        context,
+        market=market.id,
+        size=2,
+        price=1,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+        confirm_order=True,
+    )
+
+    ordersMod.limit_order_submit(
+        context,
+        market=market.id,
+        size=2,
+        price=2,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTC",
+    )
+
+    utils.pause_until_new_epoch()
+
+    # Take market insurance account and global insurance account details
+    market_insurance_accounts_before = accountsMod.get_market_accounts(
+        market_id=market.id,
+        acct_type="Insurance",
+        asset_id=assetId,
+    )
+
+    assert market_insurance_accounts_before["marketId"] == market.id
+    assert market_insurance_accounts_before["asset"] == assetId
+    assert market_insurance_accounts_before["type"] == "ACCOUNT_TYPE_INSURANCE"
+
+    accountsMod.wait_for_balances_greater(
+        [market_insurance_accounts_before["owner"]], [0], type="Insurance", asset=assetId, market=market.id
+    )
+
+    insurance_account_balance_before = market_insurance_accounts_before["balance"]
+    global_insurance_amount_before = accountsMod.get_global_insurance_account_balance(asset_id=assetId)
+
+    # Terminate and settle the market
+    data_sources.eth_send_termination_value(True)
+    marketsTrading.wait_for_market_terminated(market.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(market.id)
+
+    settle_price = 30
+    data_sources.eth_send_settlement_data(price=settle_price)
+
+    marketsTrading.wait_for_market_settled(market.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(market.id, including_settlement=True)
+
+    # Examine market insurance account balance and global insurance amount after market is settled
+    market_insurance_accounts_after = accountsMod.get_market_accounts(
+        market_id=market.id,
+        acct_type="Insurance",
+        asset_id=assetId,
+    )
+
+    assert market_insurance_accounts_after["marketId"] == market.id
+    assert market_insurance_accounts_after["asset"] == assetId
+    assert market_insurance_accounts_after["type"] == "ACCOUNT_TYPE_INSURANCE"
+
+    accountsMod.wait_for_balances_to_equal(
+        [market_insurance_accounts_after["owner"]],
+        [0],
+        "Insurance",
+        assetId,
+        market.id,
+    )
+
+    # Market insurance account balance should be added to the global insurrance account balance
+    global_insurance_amount_after = accountsMod.get_global_insurance_account_balance(asset_id=assetId)
+    assert global_insurance_amount_after == global_insurance_amount_before + int(insurance_account_balance_before)
 
 
 @pytest.mark.full
@@ -1732,7 +1832,7 @@ def test_reject_invalid_transfer(context, invalid_type, min_transfer_amount):
         transfer_amount=str(min_transfer_amount),
     )
 
-    transfer_response = transfers.transfer_oneoff()
+    transfer_response = transfers.transfer_oneoff(confirm=False)
     assert "txHash" not in transfer_response
     assert "error" in transfer_response
     assert "account type is not valid for one off transfer" in transfer_response
@@ -1778,7 +1878,7 @@ def test_oneoff_transfer_with_changed_fee_factor(context):
         transfer_amount=str(transfer_amount),
     )
 
-    transfer_resp = transfers.transfer_oneoff()
+    transfer_resp = transfers.transfer_oneoff(confirm=False)
     assert (
         "the network could not process the transaction: could not transfer funds, account does not exist"
         in transfer_resp
@@ -1794,7 +1894,7 @@ def test_oneoff_transfer_with_changed_fee_factor(context):
         transfer_amount=str(transfer_amount),
     )
 
-    transfer_resp = transfers.transfer_oneoff()
+    transfer_resp = transfers.transfer_oneoff(confirm=False)
     assert (
         "the network could not process the transaction: could not transfer funds, not enough funds to transfer"
         in transfer_resp
