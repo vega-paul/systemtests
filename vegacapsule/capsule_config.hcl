@@ -245,7 +245,8 @@ EOT
         "governance.proposal.updateMarket.requiredParticipationLP":"0.00001",
         "governance.proposal.updateMarket.minProposerEquityLikeShare":"0.66",
         "market.liquidityProvision.minLpStakeQuantumMultiple":"1",
-        "network.validators.incumbentBonus":"1"
+        "network.validators.incumbentBonus":"1",
+        "rewards.marketCreationQuantumMultiple":"10000000"
 	  },
 	  "network_limits": {
 		"propose_asset_enabled": true,

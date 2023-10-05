@@ -1215,6 +1215,8 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
         epoch = networkMod.getEpochData().epoch.seq
         logging.info(f"Network Param reset - starting ({epoch=}")
 
+        reset_dependent_parameters(context, param_key)  # utilise any resets above
+
         # It's possible for network parameters to be overridden using Jenkins params
         # And they are stored in the env variable - SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES
         # So first loop through those network params and assert that those vales are reset if required
@@ -1247,8 +1249,6 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
 
         else:
             logging.info(f"param_key param set empty - nothing to reset")
-
-        reset_dependent_parameters(context, param_key)  # utilise any resets above
 
         logging.info(f"Network Param reset - completed")
     else:
@@ -2039,7 +2039,7 @@ def check_for_slow_block_times(st_block=None):
 
 
 class BatchProposals:
-    def __init__(self, type="NetworkParam", func=governMod.just_propose_param, reset_params_running=False):
+    def __init__(self, type="NetworkParam", func=governMod.just_propose_param_raw, reset_params_running=False):
         self.param_set = []
         self.context = settings.get_context()
         self.type = type
