@@ -405,6 +405,7 @@ def get_referral_code_from_event(txhash):
     assert len(ev) > 0
     return json.loads(ev[0])["referralSetCreated"]["setId"]
 
+
 def check_and_close_existing_referral_program(proposer=None):
     curr_referral_program_id = get_current_referral_program_id()
     # If the endedAt element is returned , then it means there aren't any referral programs active
@@ -493,4 +494,3 @@ def wait_for_referral_program_status_update(expected_status="Active", max_wait=1
     assert (
         False
     ), f"Referral program status not updated, expected status {expected_status} after waiting for {max_wait} secs - {curr_referral_program}"
-
