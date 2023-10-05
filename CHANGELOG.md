@@ -366,10 +366,14 @@
 - [249](https://github.com/vegaprotocol/OctoberACs/issues/249) - Add test for `0084-VDPR-015`
 - [250](https://github.com/vegaprotocol/OctoberACs/issues/250) - Add test for `0084-VDPR-016`
 - [2850](https://github.com/vegaprotocol/system-tests/pull/2850) - add test for `0083-RFPR-018 0083-RFPR-019`
-- [111](https://github.com/vegaprotocol/OctoberACs/issues/111) - - add test for `0083-RFPR-020`
+- [111](https://github.com/vegaprotocol/OctoberACs/issues/111) - add test for `0083-RFPR-020`
 - [383](https://github.com/vegaprotocol/OctoberACs/issues/383) - Add test for `0073-LIMN-105`
 - [374](https://github.com/vegaprotocol/OctoberACs/issues/374) - Add test for `0073-LIMN-106`
 - [377](https://github.com/vegaprotocol/OctoberACs/issues/377) - Add test for `0073-LIMN-109`
+- [136](https://github.com/vegaprotocol/OctoberACs/issues/136) - Add test for `0084-VDPR-005`
+- [137](https://github.com/vegaprotocol/OctoberACs/issues/137) - Add test for `0084-VDPR-006`
 - [2870](https://github.com/vegaprotocol/system-tests/issues/2870) - default check for `one-off transfer=True`
 - [2913](https://github.com/vegaprotocol/system-tests/issues/2913) - random wait time for `signtx_v2` when there is an `already in use` error response
 - [2860](https://github.com/vegaprotocol/system-tests/pull/2860) - Adding tests for `0051-PROD-007/8/9`
+- [2907](https://github.com/vegaprotocol/system-tests/pull/2907) - Add tests for `0083-RFPR-009 0083-RFPR-010 0083-RFPR-011 0083-RFPR-012 0083-RFPR-013`
+- [2924](https://github.com/vegaprotocol/system-tests/pull/2924) - add test for `0029-FEES-023 0029-FEES-025`

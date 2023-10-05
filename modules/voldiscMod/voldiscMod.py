@@ -56,3 +56,13 @@ def get_volume_discount_program_event(
 
     event = json.loads(events[-1])
     return event[lower_event_name]
+
+
+def get_single_event(event_name, program_id):
+    lines = utils.scan_events(
+        settings.busEventTypeDict.get(event_name)["Name"],
+        search_list=[program_id],
+    )
+    assert len(lines) == 1
+
+    return json.loads(lines[0])
