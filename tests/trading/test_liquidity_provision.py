@@ -14,7 +14,7 @@ from modules.utils import utils
 import settings
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture(autouse=True, scope="module")
 def setup(context):
     governMod.market(context, create_new=True, prefix="market_test_liquidity_provision")
     settings.context = context

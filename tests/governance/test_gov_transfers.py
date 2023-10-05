@@ -24,7 +24,7 @@ from modules.utils import utils
 random_key = secrets.token_hex(64)
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture(autouse=True, scope="module")
 def setup_governance_asset():
     astsMod.create_asset(settings.context, asset_name="gov_transfer_asset")
     prev_spam = networkMod.get_network_param("spam.protection.max.proposals").network_parameter.value

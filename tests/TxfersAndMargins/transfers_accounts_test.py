@@ -33,7 +33,7 @@ def transfers_asset_setup(context):
     astsMod.create_asset(context=context)
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture(autouse=True, scope="module")
 def transfers_setup(context):
     marketsTrading.traders(
         context, count=1, deposit=False, deposit_amount=0, new_trader_set=True, trader_type="no_balance_trader"

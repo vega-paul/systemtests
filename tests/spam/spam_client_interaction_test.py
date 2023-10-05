@@ -17,7 +17,7 @@ spam_break_rules_msg = "the transaction per block limit has been reached"
 network_params = "app_state.network_parameters"
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture(autouse=True, scope="module")
 def client_interaction_setup(market, traders):
     # Create a new stakeholder for spam client interaction tests
     networkMod.stakeholders(

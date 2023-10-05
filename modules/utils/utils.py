@@ -2115,10 +2115,12 @@ class BatchProposals:
         assert self.count > 0
         governMod.param_change(settings.context, "spam.protection.max.proposals", str(self.count))
 
-    def create_proposers(self, count=10):
+    def create_proposers(self, count=0):
         self.count = count
+        if self.count == 0:
+            self.count = len(self.param_set)
         self.set_spam()
-        stakeholder_profile = ("batch_proposer", count, int(networkMod.token_threshold(type=self.type)))
+        stakeholder_profile = ("batch_proposer", self.count, int(networkMod.token_threshold(type=self.type)))
         self.batch_proposers = [
             p[0] for p in networkMod.stakeholders(settings.context, stakeholder_type=stakeholder_profile)
         ]
