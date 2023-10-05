@@ -912,12 +912,12 @@ def test_update_market_commitmentMinTimeFraction(context, proposer, new_traders)
     # filter to a specific entry
     bond_penalty_event_current_epoch = utils.get_bond_penalty_ledger_events(market.id, lp.sla_provider, current_epoch)
     bond_penalty_entry_current_epoch = utils.get_entry_from_ledger_event(
-        bond_penalty_event_current_epoch,
-        market.id,
-        lp.sla_provider,
-        txferTypeDict.get("SLABondPenalty")["Name"],
-        accTypeDict.get("Bond")["Name"],
-        accTypeDict.get("Insurance")["Name"],
+        events=bond_penalty_event_current_epoch,
+        from_market=market.id,
+        from_trader=lp.sla_provider,
+        transfer_type=txferTypeDict.get("SLABondPenalty")["Name"],
+        from_account_type=accTypeDict.get("Bond")["Name"],
+        to_account_type=accTypeDict.get("Insurance")["Name"],
     )
     penalty_amount_current_epoch = int(bond_penalty_entry_current_epoch["amount"])
 

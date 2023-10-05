@@ -1307,31 +1307,52 @@ def get_bond_slashing_ledger_events(market_id, lp_trader):
     return bond_penalty_ledger
 
 
-def get_entry_from_ledger_event(events, from_market, from_trader, transfer_type, from_account_type, to_account_type):
+def get_entry_from_ledger_event(
+    events, transfer_type, from_account_type, to_account_type, from_market=None, from_trader=None
+):
     """
     From a single ledger event, retrieve a specific entry, using all the criteria above
     """
     found_entry = []
+    match_criteria = {
+        "transfer_type": {"expected": transfer_type, "actual": ""},
+        "from_account_type": {"expected": from_account_type, "actual": ""},
+        "to_account_type": {"expected": to_account_type, "actual": ""},
+    }
+    if from_market:
+        match_criteria.update({"from_market": {"expected": from_market, "actual": ""}})
+    if from_trader:
+        match_criteria.update(
+            {"from_trader": {"expected": settings.get_context()["pubkeys"][from_trader], "actual": ""}}
+        )
 
     for event in events:
         json_event = json.loads(event)
         for entries in json_event["ledgerMovements"]["ledgerMovements"]:
             for entry in entries["entries"]:
-                entry_from_account_type = entry["fromAccount"]["type"]
-                if "marketId" in entry["fromAccount"]:
-                    entry_from_market = entry["fromAccount"]["marketId"]
-                else:
-                    continue
-                entry_from_owner = entry["fromAccount"]["owner"]
-                entry_to_account_type = entry["toAccount"]["type"]
-                entry_type = entry["type"]
-                if (
-                    entry_from_account_type == from_account_type
-                    and entry_to_account_type == to_account_type
-                    and entry_from_market == from_market
-                    and entry_type == transfer_type
-                    and entry_from_owner == settings.get_context()["pubkeys"][from_trader]
-                ):
+                match_criteria["from_account_type"]["actual"] = entry["fromAccount"]["type"]
+                match_criteria["to_account_type"]["actual"] = entry["toAccount"]["type"]
+                match_criteria["transfer_type"]["actual"] = entry["type"]
+
+                if from_market:
+                    if "marketId" in entry["fromAccount"]:
+                        match_criteria["from_market"]["actual"] = entry["fromAccount"]["marketId"]
+                    else:
+                        match_criteria["from_market"]["actual"] = ""
+
+                if from_trader:
+                    if "owner" in entry["fromAccount"]:
+                        match_criteria["from_trader"]["actual"] = entry["fromAccount"]["owner"]
+                    else:
+                        match_criteria["from_trader"]["actual"] = ""
+
+                found = True
+                for criteria in match_criteria:
+                    if match_criteria[criteria]["expected"] != match_criteria[criteria]["actual"]:
+                        found = False
+                        break
+
+                if found:
                     found_entry.append(entry)
 
     # should never have a duplicate entry
