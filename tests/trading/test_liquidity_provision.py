@@ -286,12 +286,12 @@ def test_bond_penalty_parameter(
     )
     assert len(lp1_margin_ledger) == 1
     lp1_margin_low_entry = utils.get_entry_from_ledger_event(
-        lp1_margin_ledger,
-        market,
-        lp1.sla_provider,
-        settings.txferTypeDict["MarginLow"]["Name"],
-        settings.accTypeDict["Bond"]["Name"],
-        settings.accTypeDict["Margin"]["Name"],
+        events=lp1_margin_ledger,
+        from_market=market,
+        from_trader=lp1.sla_provider,
+        transfer_type=settings.txferTypeDict["MarginLow"]["Name"],
+        from_account_type=settings.accTypeDict["Bond"]["Name"],
+        to_account_type=settings.accTypeDict["Margin"]["Name"],
     )
     lp1_shortfall = int(lp1_margin_low_entry["amount"])
     assert lp1_shortfall > 0, f"margin shortfall must be more than 0, {lp1_margin_low_entry}"
@@ -307,12 +307,12 @@ def test_bond_penalty_parameter(
     ), f"expecting one bond slashing event for {lp1.sla_provider}, {lp1_bond_slash_ledger_event}"
     logging.info(f"ledger event for bond slashing - {lp1_bond_slash_ledger_event}")
     lp1_bond_slashing_entry = utils.get_entry_from_ledger_event(
-        lp1_bond_slash_ledger_event,
-        market,
-        lp1.sla_provider,
-        settings.txferTypeDict["BondSlashing"]["Name"],
-        settings.accTypeDict["Bond"]["Name"],
-        settings.accTypeDict["Insurance"]["Name"],
+        events=lp1_bond_slash_ledger_event,
+        from_market=market,
+        from_trader=lp1.sla_provider,
+        transfer_type=settings.txferTypeDict["BondSlashing"]["Name"],
+        from_account_type=settings.accTypeDict["Bond"]["Name"],
+        to_account_type=settings.accTypeDict["Insurance"]["Name"],
     )
     lp1_bond_slash_amount = int(lp1_bond_slashing_entry["amount"])
     assert (
@@ -358,12 +358,12 @@ def test_bond_penalty_parameter(
     )
     assert len(margin_ledger) == 1
     margin_low_entry = utils.get_entry_from_ledger_event(
-        margin_ledger,
-        market,
-        lp2.sla_provider,
-        settings.txferTypeDict["MarginLow"]["Name"],
-        settings.accTypeDict["Bond"]["Name"],
-        settings.accTypeDict["Margin"]["Name"],
+        events=margin_ledger,
+        from_market=market,
+        from_trader=lp2.sla_provider,
+        transfer_type=settings.txferTypeDict["MarginLow"]["Name"],
+        from_account_type=settings.accTypeDict["Bond"]["Name"],
+        to_account_type=settings.accTypeDict["Margin"]["Name"],
     )
     lp2_shortfall = int(margin_low_entry["amount"])
     assert lp2_shortfall > 0, f"margin shortfall must be more than 0, {margin_low_entry}"
@@ -379,12 +379,12 @@ def test_bond_penalty_parameter(
     ), f"expecting one bond slashing event for {lp2.sla_provider}, {lp2_bond_slash_ledger_event}"
     logging.info(f"ledger event for bond slashing - {lp2_bond_slash_ledger_event}")
     lp2_bond_slashing_entry = utils.get_entry_from_ledger_event(
-        lp2_bond_slash_ledger_event,
-        market,
-        lp2.sla_provider,
-        settings.txferTypeDict["BondSlashing"]["Name"],
-        settings.accTypeDict["Bond"]["Name"],
-        settings.accTypeDict["Insurance"]["Name"],
+        events=lp2_bond_slash_ledger_event,
+        from_market=market,
+        from_trader=lp2.sla_provider,
+        transfer_type=settings.txferTypeDict["BondSlashing"]["Name"],
+        from_account_type=settings.accTypeDict["Bond"]["Name"],
+        to_account_type=settings.accTypeDict["Insurance"]["Name"],
     )
     lp2_bond_slash_amount = int(lp2_bond_slashing_entry["amount"])
     assert (

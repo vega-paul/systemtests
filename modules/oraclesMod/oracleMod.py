@@ -533,7 +533,7 @@ class DataSource:
                 self.settle_contract_address,
                 self.settle_block,
             ) = networkMod.deploy_ethereum_oracle_test_contract(eth_contract_name, eth_initial_contract_price)
-        else:
+        elif self.settle_abi is None:
             # share term contract attributes with settle
             assert self.term_abi is not None, "Contract name not supplied and term attributes are missing"
             self.settle_abi = self.term_abi
@@ -1078,6 +1078,55 @@ def assert_chain_event_exists(validator_pub_key=None, initial_block_height=None)
         time.sleep(0.5)
 
     assert False, f"unable to find a chain event for {validator_pub_key} since {initial_block_height}"
+
+
+def assert_datasource_frequency(market_id, every):
+    # lets check we've getting an oracle spec match being set up ~ every 5 seconds
+    _, settlement_ds = networkMod.get_data_sources(market_id)
+
+    # Ethereum time we count triggers from
+    initial = int(settlement_ds["data"]["external"]["ethOracle"]["trigger"]["timeTrigger"]["initial"])
+    logging.info(f"ethereum trigger started at {initial} for every {every}s")
+
+    # poll until we have at least 4 pieces of oracle data so that we can check the frequencies
+    tmout = time.time() + (every * 4) + 10
+    while time.time() < tmout:
+        oracle_data = list_oracle_data(settlement_ds["id"])
+        if len(oracle_data) > 3:
+            break
+        time.sleep(0.5)
+    assert len(oracle_data) > 3, f"expected more oracle data by now: {oracle_data}"
+
+    # get all the metadata from each event
+
+    eth_data = []
+    for data in oracle_data:
+        meta_data = data.external_data.data.meta_data
+        data = {md.name: int(md.value) for md in meta_data}
+        logging.info(f"oracle metadata: {data}")
+        assert data.get("eth-block-time"), f"could not find eth-block-time in metadata"
+        assert data.get("eth-block-height"), f"could not find eth-block-height in metadata"
+        eth_data.append(data)
+
+    # sort by ethereum-block heights
+    eth_data.sort(key=lambda x: x["eth-block-height"])
+
+    # API gives them newest first, we want to iterate oldest first
+    last_data = eth_data[0]
+    for data in eth_data[1:]:
+        trigger1 = (last_data["eth-block-time"] - initial) // every
+        trigger2 = (data["eth-block-time"] - initial) // every
+
+        # the event was fired for Ethereum block n, we also want to test Ethereum block n-1
+        # to make sure that the trigger wasn't a block late
+        block = settings.get_w3().eth.get_block(int(data["eth-block-height"]) - 1)
+        mid_trigger = (int(block.timestamp) - initial) // every
+        logging.info(f"mid eth-block: {block}")
+        logging.info(f"trigger1: {trigger1} trigger2: {trigger2} mid_trigger: {mid_trigger}")
+
+        assert trigger1 == mid_trigger, f"eth call triggered too soon"
+        assert trigger1 + 1 == trigger2, f"eth call triggered too late"
+        last_data = data
 
 
 def wait_for_oracle_spec_state(spec_id=None, expected_state=dspb.DataSourceSpec.STATUS_ACTIVE, timeout=5):

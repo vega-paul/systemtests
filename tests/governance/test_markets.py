@@ -82,15 +82,45 @@ def test_NoInstrumentCode(context):
 @pytest.mark.full
 def test_product_no_settlement_asset(context):
     """
-    A product of any type cannot be created without specifying at least one settlement asset (0051-PROD-001)
+    A product of any type cannot be created without specifying at least one settlement asset (0051-PROD-001, 0051-PROD-007)
     """
     proposer = context["valid_proposer_traders"][0]
-    market = Market(context, proposer=proposer, product="Future_test")
+    market = Market(
+        context,
+        proposer=proposer,
+        product="Future",
+        assetId=None,
+        auto_select_asset=False,
+    )
     market.propose(proposer, state="Declined", wallet_exception_expected=True)
     assert (
         "proposal_submission.terms.change.new_market.changes.instrument.product.future.settlement_asset"
         in market.wallet_response
     )
+    proposer = context["valid_proposer_traders"][0]
+    market = Market(
+        context,
+        proposer=proposer,
+        product="Perpetual",
+        assetId=None,
+        auto_select_asset=False,
+    )
+    market.propose(proposer, state="Declined", wallet_exception_expected=True)
+    assert (
+        "proposal_submission.terms.change.new_market.changes.instrument.product.perps.settlement_asset"
+        in market.wallet_response
+    )
+
+
+@pytest.mark.markets
+@pytest.mark.full
+def test_cannot_update_settlement_asset():
+    """
+    0051-PROD-003
+    It is not possible to change settlement asset via governance.
+    """
+    proto = gov.UpdateFutureProduct
+    assert "settlement_asset" not in dir(proto)
 
 
 @pytest.mark.markets
@@ -110,6 +140,28 @@ def test_product_invalid_settlement_asset(context, roll_epoch):
     # Set the asset id to some invalid value and use that asset as the settlement asset
     asset_id = INVALID_TEST_ASSET_ID
     market = Market(context, proposer=proposer, assetId=asset_id, product="Future")
+    market.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert "asset does not exist" in market.error_details
+    assert "asset does not exist" in market.tx_error
+
+
+@pytest.mark.markets
+@pytest.mark.full
+def test_perpetual_product_invalid_settlement_asset(context, roll_epoch):
+    """
+    The settlement asset or assets must exist at the time when the product is created (0051-PROD-008)
+    """
+    proposer = context["valid_proposer_traders"][0]
+    asset = governMod.Asset(name="asset_product_declined")
+    asset.propose(proposer, state="Declined", no_vote=True)
+
+    market = Market(context, proposer=proposer, assetId=asset.id, product="Perpetual")
+    market.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert "assets is not enabled" in market.error_details
+    assert "assets is not enabled" in market.tx_error
+    # Set the asset id to some invalid value and use that asset as the settlement asset
+    asset_id = INVALID_TEST_ASSET_ID
+    market = Market(context, proposer=proposer, assetId=asset_id, product="Perpetual")
     market.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert "asset does not exist" in market.error_details
     assert "asset does not exist" in market.tx_error
@@ -1005,6 +1057,11 @@ def test_first_child_is_only_successor_overlapping_proposals(context, proposer, 
     child2.vote()
     marketsTrading.wait_for_market_state(child1.id, "STATE_PENDING")
     marketsTrading.wait_for_market_state(child2.id, "STATE_PENDING")
+
+    # Submit SLA so that auction can be left later if everything else is satisfied.
+    child1.submit_sla()
+    child2.submit_sla()
+
     child3 = Market(
         context,
         proposer=proposer,
@@ -1389,7 +1446,7 @@ def test_lp_fee_account_in_net_history(
     # Need a longer epoch length to ensure the
     # ACCOUNT_TYPE_LP_LIQUIDITY_FEES is not distributed before the new dn has caught up
     context = settings.get_context()
-    utils.reset_epoch(context, "5m")
+    utils.reset_epoch(context, "8m")
     governMod.param_change(
         context,
         proposer=proposer,

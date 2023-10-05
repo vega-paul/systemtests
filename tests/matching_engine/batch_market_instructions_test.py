@@ -10,6 +10,7 @@ from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from settings import *
+from tests.matching_engine.auction_trading_test import issue_9552_workaround_auction_check
 from tests.trading.position_resolution_test import get_party_balance
 
 
@@ -199,8 +200,8 @@ def test_batch_price_auction_enters_mid_batch(context, marketId):
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 
-    marketsTrading.wait_for_market_data_update(
-        market_id=market_id, param="auctionStart", exp_value=str(expected_auction_start)
+    skip_at_end = issue_9552_workaround_auction_check(
+        market_id=_market.id, expected_auction_start=expected_auction_start
     )
 
     logging.info(f"Market Created is {market_id}")
@@ -270,6 +271,9 @@ def test_batch_price_auction_enters_mid_batch(context, marketId):
     order_state = ordersMod.Get_Order_ByRef(ord_ref2)
     assert order_state["status"] == "STATUS_REJECTED"
     assert order_state["reason"] == "ORDER_ERROR_CANNOT_SEND_GFN_ORDER_DURING_AN_AUCTION"
+
+    if skip_at_end:
+        pytest.skip("Marking test as skipped due to https://github.com/vegaprotocol/vega/issues/9574")
 
 
 @pytest.mark.full

@@ -48,19 +48,25 @@ def test_perpetual_market_funding_payments(
      - funding payment
      - external (spot) price TWAP
      - internal (mark) price TWAP
+
+    0043-MKTL-009 - happy path lifecycle for a perpetual
     """
 
     market = governMod.market(
         context=context,
         product="Perpetual",
-        price_monitoring_triggers={"horizon": 1, "probability": "0.99", "auctionExtension": 10},
+        price_monitoring_triggers={
+            "horizon": 1,
+            "probability": "0.99",
+            "auctionExtension": 10,
+        },
         reset=True,
         return_proposal_object=True,
     )
 
     # check we are continuous and that we've started a funding period
     marketsTrading.market_check(marketId=market.id, reqd_state="TRADING_MODE_CONTINUOUS")
-    wait_for_funding_period_end(market.id)
+    marketsTrading.wait_for_funding_period_end(market.id)
 
     # cause a trade to generate a internal data-point and two traders with +/- positions
     traders = marketsTrading.traders(
@@ -90,12 +96,12 @@ def test_perpetual_market_funding_payments(
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     # check that data-points arrive
-    wait_for_first_data_point(market.id, "external")
-    wait_for_first_data_point(market.id, "internal")
+    marketsTrading.wait_for_first_funding_period_data_point(market.id, "external")
+    marketsTrading.wait_for_first_funding_period_data_point(market.id, "internal")
 
     # assert payments for continuous
     logging.info("0053-PERP-007 checking periodic settlement in CONTINUOUS trading")
-    assert_funding_payments(market.id, context["pubkeys"][traders[0]], context["pubkeys"][traders[1]])
+    marketsTrading.assert_funding_payments(market.id, context["pubkeys"][traders[0]], context["pubkeys"][traders[1]])
 
     # kick it into liquidity auction
     logging.info("moving market into a liquidity auction")
@@ -106,7 +112,7 @@ def test_perpetual_market_funding_payments(
 
     # assert more payments
     logging.info("0053-PERP-008 checking periodic settlement in LIQUIDITY AUCTION trading")
-    assert_funding_payments(market.id, context["pubkeys"][traders[0]], context["pubkeys"][traders[1]])
+    marketsTrading.assert_funding_payments(market.id, context["pubkeys"][traders[0]], context["pubkeys"][traders[1]])
 
     # kick is into continuous -> price auction
     logging.info("moving market into continuous trading, then a price monitoring auction")
@@ -126,7 +132,7 @@ def test_perpetual_market_funding_payments(
     assert market_data["trigger"] == "AUCTION_TRIGGER_PRICE"
 
     logging.info("0053-PERP-009 checking periodic settlement in LIQUIDITY AUCTION trading")
-    assert_funding_payments(market.id, context["pubkeys"][traders[0]], context["pubkeys"][traders[1]])
+    marketsTrading.assert_funding_payments(market.id, context["pubkeys"][traders[0]], context["pubkeys"][traders[1]])
 
     logging.info("and after all that, terminate the perpetual market")
     proposal = governMod.UpdateMarketStateProposal(market.id, update_type="Terminate", submit_price=True)
@@ -201,7 +207,7 @@ def test_perpetual_market_current_funding_period(
 
     trade_at(950)
     # check that data-points arrive
-    wait_for_funding_period_end(market.id)
+    marketsTrading.wait_for_funding_period_end(market.id)
 
     # Confirm starting values
     perp_data = marketsTrading.get_market_data(market.id)["productData"]["perpetualData"]
@@ -241,7 +247,7 @@ def wait_for_internal_twap_to_hit(
         amount=end_price, override_asset_precision=override_asset_precision
     )
     last_price = None
-    seq = get_current_funding_period_id(market_id)
+    seq = marketsTrading.get_current_funding_period_id(market_id)
     while time.time() < start + timeout:
         perp_data = marketsTrading.get_market_data(market_id)["productData"]["perpetualData"]
         int_twap_price = int(perp_data["internalTwap"])
@@ -272,7 +278,7 @@ def wait_for_internal_twap_to_hit(
         assert abs(funding_rate - funding_payment / ext_twap_price) < Decimal("0.0000000000000001")
 
         if changing_price == end_price:
-            assert get_current_funding_period_id(market_id) == seq + 1
+            assert marketsTrading.get_current_funding_period_id(market_id) == seq + 1
             return
 
         last_price = changing_price
@@ -329,6 +335,7 @@ def test_no_periodic_settlement_in_opening_auction(context, proposer):
 def test_perpetual_cannot_update_settlement_asset():
     """
     0053-PERP-004
+    0051-PROD-009
     It is not possible to change settlement asset via governance.
     """
     proto = gov.UpdatePerpetualProduct
@@ -357,7 +364,7 @@ def test_update_perp_market(context, proposer, traders):
     updated_market.propose(proposer, state="Rejected", proposal_exception_expected=True)
 
     # update market to change data-sources
-    new_funding_interval = 2 * int(get_perpetual_settlement_interval(market.id))
+    new_funding_interval = 2 * int(marketsTrading.get_perpetual_settlement_interval(market.id))
     new_data_sources = oracleMod.DataSource()
     new_data_sources.internal_time_trigger_spec(every=new_funding_interval)
 
@@ -392,110 +399,12 @@ def test_update_perp_market(context, proposer, traders):
     )
 
     logging.info("checking that the settlement interval of the perpetual market has changed")
-    funding_interval = get_perpetual_settlement_interval(market.id)
+    funding_interval = marketsTrading.get_perpetual_settlement_interval(market.id)
     assert funding_interval == new_funding_interval, f"time-trigger did not update in data-node"
 
-    funding_period = wait_for_funding_period_end(market.id)
+    funding_period = marketsTrading.wait_for_funding_period_end(market.id)
     logging.info(f"funding period just ended: {funding_period}")
     interval = int(funding_period["end"]) - int(funding_period["start"])
 
     # note the interval from the data-source is in seconds, but in the funding API gives it in nanoseconds
     assert interval >= (new_funding_interval * 1000000000)
-
-
-def get_perpetual_settlement_interval(market_id):
-    """
-    Return the settlement schedule interval in seconds
-    # TODO might be nicer as a method on a PerpetualMarket object
-    """
-    instrument = marketsTrading.get_market(marketId=market_id)["tradableInstrument"]["instrument"]
-    perp = instrument.get("perpetual")
-    assert perp, f"expected market to be a perpetual but it was not"
-
-    logging.info(f"perpetual details: {perp}")
-    interval = perp["dataSourceSpecForSettlementSchedule"]["data"]["internal"]["timeTrigger"]["triggers"][0]["every"]
-    logging.info(f"found settlement schedule interval: {interval}")
-    return int(interval)
-
-
-def wait_for_first_data_point(market_id, source=None):
-    data_points = []
-    wait = time.time() + 30
-    while time.time() < wait:
-        resp = marketsTrading.list_market_funding_period_data_points(market_id, source=source)
-        data_points = resp["fundingPeriodDataPoints"]["edges"]
-        if len(data_points) > 0:
-            return data_points
-        time.sleep(0.5)
-    assert len(data_points) > 0, f"expected any data-point by now, it did not arrive"
-
-
-def get_current_funding_period_id(market_id):
-    """
-    Return the current funding period sequence id. Returns -1 if no funding periods have yet passed.
-    """
-    seq = -1
-    current = marketsTrading.list_market_funding_periods(market_id)
-    if len(current["fundingPeriods"]["edges"]) != 0:
-        seq = int(current["fundingPeriods"]["edges"][0]["node"]["seq"])
-    return seq
-
-
-def wait_for_funding_period_end(market_id):
-    """
-    Wait until the current funding period ends, and returns it
-    """
-    # Get current seq. Record as -1 if none seen yet, so any seq will be higher.
-    seq = get_current_funding_period_id(market_id)
-
-    # we'll wait the data-source interval plus some tolerance
-    now = time.time() + get_perpetual_settlement_interval(market_id) + 10
-    while time.time() < now:
-        resp = marketsTrading.list_market_funding_periods(market_id)
-
-        if len(resp["fundingPeriods"]["edges"]) != 0:
-            if seq < int(resp["fundingPeriods"]["edges"][0]["node"]["seq"]):
-                return resp["fundingPeriods"]["edges"][1]["node"]
-
-        time.sleep(0.5)
-    assert False, f"next funding period did not appear"
-
-
-def assert_funding_payments(market_id, win_party, lose_party):
-    """
-    Check that at the end of the current finding period of the given market, a funding payment value is
-    calculated and visible via the APIs, and that the given lose/win parties have win/lose ledger entires
-    for the payment when the funding period ends.
-    """
-    # now wait for the funding period to end and that we have non-zero funding payment
-    funding_period = wait_for_funding_period_end(market_id)
-    assert str(funding_period["fundingPayment"]) != "0"
-    assert str(funding_period["fundingRate"]) != "0"
-    assert str(funding_period["internalTwap"]) != "0"
-    assert str(funding_period["externalTwap"]) != "0"
-    assert str(funding_period["start"]) != "0"
-    assert str(funding_period["end"]) != "0"
-
-    # check that a funding-rate is seen in the market data
-    market_data = marketsTrading.get_market_data(market_id)
-    funding_rate = market_data["productData"]["perpetualData"]["fundingRate"]
-    assert str(funding_rate) not in {"", "0"}, f"expected a non-zero funding rate in market data, got {funding_rate}"
-
-    mid_period = (int(funding_period["start"]) + int(funding_period["end"])) / 2
-    logging.info(f"checking that {win_party} had a won payment taken in this funding period")
-    entries = accountsMod.list_ledger_entries(
-        market_id=market_id,
-        to_party_id=win_party,
-        transfer_type="PerpetualsFundingWin",
-        from_timestamp=mid_period,
-    )
-    assert len(entries) == 1
-
-    logging.info(f"checking that {lose_party} had a loss payment taken in this funding period")
-    entries = accountsMod.list_ledger_entries(
-        market_id=market_id,
-        from_party_id=lose_party,
-        transfer_type="PerpetualsFundingLoss",
-        from_timestamp=mid_period,
-    )
-    assert len(entries) == 1

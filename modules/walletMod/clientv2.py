@@ -1,5 +1,6 @@
 import os
 import base64
+import random
 import requests
 import time
 from google.protobuf.json_format import MessageToDict
@@ -395,7 +396,9 @@ class WalletClientV2(object):
         while time.time() < now + 1:
             r = self._request(data)
             if "is already in use, retry later" in r.text:
-                time.sleep(0.05)
+                # randomise wait time to cope with worker pools
+                wait = round(random.uniform(0.01, 0.09), 2)
+                time.sleep(wait)
                 logging.info("client.send_transaction locked, retrying...")
                 continue
             break

@@ -17,7 +17,7 @@ from logging.handlers import QueueHandler, QueueListener
 import multiprocessing.pool
 import psycopg2
 import time
-from typing import List
+from typing import List, Optional
 import threading
 import settings
 import uuid
@@ -791,6 +791,15 @@ def scan_events(
                                 ):
                                     continue
                                 add_row = True
+                            if event_type == "BUS_EVENT_TYPE_FUNDING_PERIOD_DATA_POINT":
+                                if not row_check(row, marketId):
+                                    continue
+                                if len(search_list) > 0 and not all(
+                                    [search_string in row for search_string in search_list]
+                                ):
+                                    continue
+                                add_row = True
+                                lets_return = True
                             if event_type == "BUS_EVENT_TYPE_BEGIN_BLOCK":
                                 if len(search_list) != 0 and not all(
                                     [search_string in row for search_string in search_list]
@@ -813,6 +822,23 @@ def scan_events(
                                 if row_check(row, tx_hash):
                                     add_row = True
                                     lets_return = True
+                            if (
+                                event_type == "BUS_EVENT_TYPE_REFERRAL_PROGRAM_STARTED"
+                                or event_type == "BUS_EVENT_TYPE_REFERRAL_PROGRAM_UPDATED"
+                                or event_type == "BUS_EVENT_TYPE_REFERRAL_PROGRAM_ENDED"
+                            ):
+                                if row_check(row, prop):
+                                    add_row = True
+                                    lets_return = True
+
+                            if event_type in [
+                                "BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_STARTED",
+                                "BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_UPDATED",
+                                "BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_ENDED",
+                            ]:
+                                if len(search_list) > 0:
+                                    if all([str(search_string) in row for search_string in search_list]):
+                                        add_row = True
 
                         if add_row:
                             events_selected.append(row)
@@ -855,7 +881,7 @@ def get_epoch_for_event(event):
     epoch_num = int(epoch["seq"])
     epoch_first_block = int(epoch["timestamps"]["firstBlock"])
     epoch_last_block = int(epoch["timestamps"]["lastBlock"])
-    if event_block_height > epoch_first_block:
+    if event_block_height >= epoch_first_block:
         if epoch_last_block == 0:
             return epoch_num
         else:
@@ -864,9 +890,22 @@ def get_epoch_for_event(event):
         epoch_num -= 1
         epoch = networkMod.get_api_epoch_data(id=epoch_num)
         epoch_first_block = int(epoch["timestamps"]["firstBlock"])
-        if event_block_height > epoch_first_block:
+        if event_block_height >= epoch_first_block:
             return epoch_num
     raise AssertionError(f"Could not find epoch for event")
+
+
+def block_height_from_event_id(event_id):
+    """Returns the block height from an event id"""
+    return int(event_id.split("-")[0])
+
+
+def get_epoch_data_for_event(event: dict):
+    """Similar to above but returns epoch object, and doesn't look at multiple epochs"""
+    height = block_height_from_event_id(event["id"])
+    req = api.trd_v2.GetEpochRequest(block=height)
+    resp = api.grpc_stub_trd_data_v2.GetEpoch(req)
+    return resp.epoch
 
 
 def get_vegatime_for_block_height(height):
@@ -1281,31 +1320,52 @@ def get_bond_slashing_ledger_events(market_id, lp_trader):
     return bond_penalty_ledger
 
 
-def get_entry_from_ledger_event(events, from_market, from_trader, transfer_type, from_account_type, to_account_type):
+def get_entry_from_ledger_event(
+    events, transfer_type, from_account_type, to_account_type, from_market=None, from_trader=None
+):
     """
     From a single ledger event, retrieve a specific entry, using all the criteria above
     """
     found_entry = []
+    match_criteria = {
+        "transfer_type": {"expected": transfer_type, "actual": ""},
+        "from_account_type": {"expected": from_account_type, "actual": ""},
+        "to_account_type": {"expected": to_account_type, "actual": ""},
+    }
+    if from_market:
+        match_criteria.update({"from_market": {"expected": from_market, "actual": ""}})
+    if from_trader:
+        match_criteria.update(
+            {"from_trader": {"expected": settings.get_context()["pubkeys"][from_trader], "actual": ""}}
+        )
 
     for event in events:
         json_event = json.loads(event)
         for entries in json_event["ledgerMovements"]["ledgerMovements"]:
             for entry in entries["entries"]:
-                entry_from_account_type = entry["fromAccount"]["type"]
-                if "marketId" in entry["fromAccount"]:
-                    entry_from_market = entry["fromAccount"]["marketId"]
-                else:
-                    continue
-                entry_from_owner = entry["fromAccount"]["owner"]
-                entry_to_account_type = entry["toAccount"]["type"]
-                entry_type = entry["type"]
-                if (
-                    entry_from_account_type == from_account_type
-                    and entry_to_account_type == to_account_type
-                    and entry_from_market == from_market
-                    and entry_type == transfer_type
-                    and entry_from_owner == settings.get_context()["pubkeys"][from_trader]
-                ):
+                match_criteria["from_account_type"]["actual"] = entry["fromAccount"]["type"]
+                match_criteria["to_account_type"]["actual"] = entry["toAccount"]["type"]
+                match_criteria["transfer_type"]["actual"] = entry["type"]
+
+                if from_market:
+                    if "marketId" in entry["fromAccount"]:
+                        match_criteria["from_market"]["actual"] = entry["fromAccount"]["marketId"]
+                    else:
+                        match_criteria["from_market"]["actual"] = ""
+
+                if from_trader:
+                    if "owner" in entry["fromAccount"]:
+                        match_criteria["from_trader"]["actual"] = entry["fromAccount"]["owner"]
+                    else:
+                        match_criteria["from_trader"]["actual"] = ""
+
+                found = True
+                for criteria in match_criteria:
+                    if match_criteria[criteria]["expected"] != match_criteria[criteria]["actual"]:
+                        found = False
+                        break
+
+                if found:
                     found_entry.append(entry)
 
     # should never have a duplicate entry
@@ -2012,12 +2072,35 @@ def check_for_slow_block_times(st_block=None):
         )
 
 
+def assert_funding_period_data_point_event(
+    market: governMod.Market, price: int, source: str, twap: Optional[int] = None
+):
+    search_list = [
+        '"dataPointType":"{source}"'.format(source=source),
+        '"price":"{price:d}"'.format(price=int(price * 1e18)),  # not sure where 1e18 comes from
+    ]
+
+    if twap is not None:
+        search_list.append(
+            '"twap":"{price:d}"'.format(price=int(price * 1e18)),  # not sure where 1e18 comes from
+        )
+
+    events = scan_events(
+        "BUS_EVENT_TYPE_FUNDING_PERIOD_DATA_POINT",
+        marketId=market.id,
+        search_list=search_list,
+        tmout=time.time() + 30,
+    )
+    assert len(events) > 0, "Could not find funding period data point"
+
+
 class BatchProposals:
     def __init__(self, type="NetworkParam", func=governMod.just_propose_param):
         self.param_set = []
         self.context = settings.context
         self.type = type
         self.func = func
+        self.count = 0
 
     def add_np(self, key, value, state="Enacted", proposal_exception_expected=False):
         self.param_set.append(
@@ -2033,7 +2116,18 @@ class BatchProposals:
         )
 
     def add_market(
-        self, proposer, state, data_sources, enactTimeOffset, submit_only, sla_submit, sla_provider, return_market_id
+        self,
+        proposer,
+        state,
+        data_sources,
+        enactTimeOffset,
+        submit_only,
+        sla_submit=True,
+        sla_provider=None,
+        return_market_id=False,
+        proposal_exception_expected=None,
+        wallet_exception_expected=None,
+        reset=False,
     ):
         self.param_set.append(
             {
@@ -2045,13 +2139,18 @@ class BatchProposals:
                 "return_market_id": return_market_id,
                 "sla_submit": sla_submit,
                 "sla_provider": sla_provider,
+                "wallet_exception_expected": wallet_exception_expected,
+                "proposal_exception_expected": proposal_exception_expected,
+                "reset": reset,
             },
         )
 
     def set_spam(self):
-        governMod.param_change(settings.context, "spam.protection.max.proposals", str(len(self.param_set)))
+        assert self.count > 0
+        governMod.param_change(settings.context, "spam.protection.max.proposals", str(self.count))
 
     def create_proposers(self, count=10):
+        self.count = count
         self.set_spam()
         stakeholder_profile = ("batch_proposer", count, int(networkMod.token_threshold(type=self.type)))
         self.batch_proposers = [
@@ -2060,6 +2159,7 @@ class BatchProposals:
 
     def submit(self):
         if len(self.param_set) > 0:
+            self.context["allow_trx_retries"] = True
             proposer_params = []
 
             max_proposers = len(self.batch_proposers)
@@ -2072,3 +2172,5 @@ class BatchProposals:
                 proposer_params.append(param_dict)
 
             self.results = submit_to_pool(self.context, self.func, profile_dict=proposer_params)
+
+        self.context["allow_trx_retries"] = False

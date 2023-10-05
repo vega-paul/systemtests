@@ -1524,7 +1524,6 @@ class Market(Proposal):
         price_mon_triggers=None,
         liq_mon_triggers=None,
         maturity=None,
-        liqProv=None,
         product="Future",
         dec=5,
         pos_dec=5,
@@ -1557,12 +1556,12 @@ class Market(Proposal):
         sla_performance_hysteresis_epochs=1,  # issue with setting to 0
         sla_competition_factor="1",
         market_config=None,  # Like PerpConfig. TODO: Progressively move more params into product config objects.
+        auto_select_asset: bool = True,
     ):
         super().__init__()
         self.liq_prov_hash = None
         self.quadratic_slippage_factor = quadratic_slippage_factor
         self.linear_slippage_factor = linear_slippage_factor
-        self.liqProv = liqProv
         self.context = context
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
@@ -1599,7 +1598,7 @@ class Market(Proposal):
         self.rmod_tau = rmod_tau
         self.dec = dec
         self.pos_dec = pos_dec
-        if self.assetId is None:
+        if self.assetId is None and auto_select_asset:
             # Utility function grabs default asset from context, or creates if necessary.
             self.assetId = astsMod.create_asset(context)
 
@@ -1624,16 +1623,6 @@ class Market(Proposal):
             self.fut = create_future_product(
                 self.context,
                 self.assetId,
-                self.ins_quote,
-                settl_spec=self.settle_spec,
-                term_spec=self.term_spec,
-                binding_spec=self.binding_spec,
-            )
-            self.tags.append("product:futures")
-        elif self.product == "Future_test":
-            self.fut = create_future_product(
-                self.context,
-                None,
                 self.ins_quote,
                 settl_spec=self.settle_spec,
                 term_spec=self.term_spec,
@@ -1691,7 +1680,7 @@ class Market(Proposal):
     def _init_ins_name(self, ins_name, product):
         """Returns a default ins name if not overridden, given the supplied product type."""
         if ins_name is None:
-            if product in ["Future", "Future_test"]:
+            if product == "Future":
                 ins_name = "Futures System-Tests Market"
             elif product == "Perpetual":
                 ins_name = "Perpetuals System-Tests Market"
@@ -1915,6 +1904,7 @@ class UpdateVolumeDiscountProgram(Proposal):
         self.end_of_program_offset = end_of_program_offset
         self.window_length = window_length
         self.benefit_tiers = benefit_tiers
+        self.end_of_program_timestamp = None
 
     def generate_submission(self):
         benefit_tiers = [
@@ -1926,12 +1916,13 @@ class UpdateVolumeDiscountProgram(Proposal):
         ]
 
         timegm = calendar.timegm(time.gmtime())
+        self.end_of_program_timestamp = timegm + int(self.end_of_program_offset)
 
         sub = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 update_volume_discount_program=gov.UpdateVolumeDiscountProgram(
                     changes=vega.VolumeDiscountProgram(
-                        end_of_program_timestamp=timegm + int(self.end_of_program_offset),
+                        end_of_program_timestamp=self.end_of_program_timestamp,
                         window_length=self.window_length,
                         benefit_tiers=benefit_tiers,
                     )
@@ -3154,6 +3145,7 @@ def just_propose_market(
     sla_submit=False,
     sla_provider=None,
     return_market_id=False,
+    reset=False,
     **kwargs,
 ):
     _market = Market(
@@ -3172,6 +3164,9 @@ def just_propose_market(
         submit_only=submit_only,
         **kwargs,
     )
+    if reset:
+        ordersMod.reset_market(context, _market.id)
+
     if return_market_id:
         return _market.id
     return _market.wallet_response

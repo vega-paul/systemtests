@@ -13,11 +13,13 @@ from modules.marketTrad import marketsTrading
 from modules.marketTrad.marketsTrading import (
     wait_for_market_terminated,
     wait_for_market_settled,
+    wait_for_market_closed,
 )
 from modules.networkMod import networkMod
 from modules.oraclesMod import oracleMod
 from modules.oraclesMod.oracleMod import list_oracle_data
 from modules.orderMod import ordersMod
+from modules.vegacapsule.network import Network
 from vega import data_source_pb2 as dspb
 from google.protobuf.struct_pb2 import Value
 from modules.utils import utils
@@ -1270,3 +1272,167 @@ def test_ethereum_oracles_query_fields(proposer, asset, traders):
     assert oracle_data_result["data"][0]["value"] == "23"
     assert oracle_data_result["signers"] == None
     assert oracle_data_result["metaData"] == None
+
+
+@pytest.mark.future
+@pytest.mark.parametrize(
+    "mismatch_type_error",
+    [
+        ("outputs", "failed to unpack contract call result"),
+    ],
+)
+def test_ethereum_oracle_invalid_input_output_types(proposer, mismatch_type_error):
+    """
+    0082-ETHD-014
+    Any mismatch between expected fields/field types and received fields/field types should emit an error event
+
+    0082-ETHD-025
+    Network wide contract error should be reported via oracle data events
+    """
+    mismatch_type = mismatch_type_error[0]
+    mismatch_error = mismatch_type_error[1]
+
+    # set up a perpetual market where we do not set an initial price
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec()
+    data_sources.ethereum_settle_spec()
+
+    # find the echo ABI call
+    found = False
+    logging.info(f"settle abi: {data_sources.settle_abi}")
+    for i, call in enumerate(data_sources.settle_abi):
+        logging.info(f"call: {call}")
+        if call.get("name") == "echo":
+            # we're going to tell call in the ABI and in the normalisers that the type is a stirng
+            # when it is actually a uint256! mismatch type can either be "inputs" or "outputs".
+            data_sources.settle_abi[i][mismatch_type][0]["type"] = "string"
+            data_sources.settle_abi[i][mismatch_type][0]["internalType"] = "string"
+            found = True
+    assert found, f"could not fine 'echo' call in contract ABI"
+
+    # reset the data source with an ABI that mismatches the contract and propose the market
+    call_value = Value(number_value=2) if mismatch_type == "outputs" else Value(string_value="hello")
+    data_sources.ethereum_settle_spec(
+        eth_call_method="echo",
+        eth_call_args=[call_value],
+    )
+    market = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    market.propose(proposer)
+
+    # scan for an error event
+    _, settlement_ds = networkMod.get_data_sources(market.id)
+    oracle_data_events = utils.scan_events(
+        settings.busEventTypeDict.get("OracleData")["Name"],
+        search_list=[data_sources.settle_key_name, settlement_ds["id"]],
+        rows_reqd=1,
+    )
+    assert len(oracle_data_events) > 0
+    assert mismatch_error in oracle_data_events[0]
+
+    # check we can see it with the API too
+    oracle_data = list_oracle_data(settlement_ds["id"])
+    assert len(oracle_data) > 0
+    assert (
+        mismatch_error in oracle_data[0].external_data.data.error
+    ), f"expected error {mismatch_error} in {oracle_data.data.external_data.error}"
+
+    # data-source is broken, let check we can at least propose close it
+    # market termination
+    proposal = governMod.UpdateMarketStateProposal(market.id, update_type="Terminate", submit_price=True)
+    proposal.propose(proposer, state="Enacted")
+    wait_for_market_closed(market.id)
+
+
+@pytest.mark.full
+@pytest.mark.future
+def test_ethereum_oracle_validate_frequency(proposer):
+    """
+    0082-ETHD-012
+    Validations for min / max frequency of listening for events / read a smart contract
+    """
+
+    # market with a data-source that will send in some data every 5 seconds
+    every = 5
+    data_sources = oracleMod.DataSource()
+    data_sources.ethereum_term_spec()
+    data_sources.ethereum_settle_spec(eth_call_trigger_every=every)
+    data_sources.eth_send_settlement_data(price=1000)
+    market = governMod.Market(settings.context, proposer, data_sources=data_sources)
+    market.propose(proposer)
+    ordersMod.reset_market(settings.context, market.id)
+
+    # lets check we've getting an oracle spec match being set up ~ every 5 seconds
+    oracleMod.assert_datasource_frequency(market.id, every)
+
+    data_sources.eth_send_termination_value(True)
+    wait_for_market_settled(market.id)
+    termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
+    assert termination_ds["status"] == "STATUS_DEACTIVATED"
+    assert settlement_ds["status"] == "STATUS_DEACTIVATED"
+
+
+@pytest.mark.network_infra
+@pytest.mark.ethereum_oracles
+def test_ethereum_oracles_operate_correctly_post_restart(proposer, asset, traders):
+    """
+    Oracle data sources should be stored in checkpoints and should be restored when restarting a network from checkpoints.
+    Therefore enacted markets with termination or settlement ethereum data sources are able to terminate
+    and settle correctly post restart. (0082-ETHD-040).
+    """
+
+    # Create a functioning market (normal trading) with respective data sources
+    context = settings.context
+    settle_price = 23
+    randomstring = utils.stringRand(5)
+    ds = oracleMod.DataSource()
+    ds.ethereum_settle_spec(
+        key_name="oracle.test.settlement" + randomstring,
+        filter_value="6",
+        eth_block_trigger_time_increment=1,
+    )
+    ds.ethereum_term_spec(
+        key_name="oracle.test.termination" + randomstring,
+        eth_call_trigger_every=2,
+        eth_block_trigger_time_increment=1,
+    )
+
+    market = governMod.Market(
+        context=context,
+        proposer=proposer,
+        data_sources=ds,
+    )
+
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+
+    marketsTrading.wait_for_market_state(market.id, "STATE_ACTIVE")
+
+    # Restart from checkpoint
+    Network.restart_network_from_checkpoint()
+
+    termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # Market is back in opening auction.
+    marketsTrading.wait_for_market_state(market.id, "STATE_PENDING")
+
+    market.liquidity_provider.submit_sla()
+    ordersMod.reset_market(context, market.id)
+
+    marketsTrading.wait_for_market_state(market.id, "STATE_ACTIVE")
+
+    # Settle and terminate the market
+    ds.eth_send_termination_value(True)
+    wait_for_market_terminated(market.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(market.id)
+
+    ds.eth_send_settlement_data(price=settle_price, terminate=True)
+    wait_for_market_settled(market.id, timeout=15)
+    marketsTrading.wait_for_oracle_spec_deactivation(market.id, including_settlement=True)
+
+    termination_ds_inactv, settlement_ds_inactv = networkMod.get_data_sources(market.id)
+    assert termination_ds_inactv["status"] == "STATUS_DEACTIVATED"
+    assert settlement_ds_inactv["status"] == "STATUS_DEACTIVATED"
+
+    marketsTrading.wait_for_market_state(market.id, "STATE_SETTLED")

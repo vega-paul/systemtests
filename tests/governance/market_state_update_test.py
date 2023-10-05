@@ -417,20 +417,29 @@ def test_terminate_future_market_no_price(market, proposer):
     )
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9082")
 @pytest.mark.parametrize(
-    "market_type",
-    ["market"],
+    "market_type, settle_price",
+    [("market", 500), ("market", 1010)],
 )
-def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, traders, spot_traders):
+def test_auction_uncrosses_at_termination_settle_price(market_type, settle_price, proposer, traders, spot_traders):
     """
     Enacting a market closure governance proposal on a market which is in auction (of any type except the opening
     auction) uncrosses that auction at the current uncrossing price, generates the trades and then proceeds to close it
      using the final price (if applicable to the market type). (0028-GOVE-136)
     """
+
+    traders = marketsTrading.traders(
+        settings.context,
+        count=2,
+        deposit=None,
+        update_balance=False,
+        asset_to_deposit="AssetID",
+        deposit_amount=100_000_000,
+        trader_type="test_traders",
+        new_trader_set=True,
+    )
     # Move market state to auction
     if market_type == "market":
-        traders = traders[:-3]
         market = governMod.market(
             settings.context,
             create_new=True,
@@ -440,7 +449,8 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
         market_settlement_asset = marketsTrading.get_product(market)["settlementAsset"]
         starting_balances = accountsMod.get_balances(traders, asset=market_settlement_asset)
 
-        ordersMod.limit_order_submit(
+        # orders for settlement<trade price
+        r1, i1 = ordersMod.limit_order_submit(
             settings.context,
             market=market,
             size=5,
@@ -449,7 +459,7 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
             trader=traders[0],
             tforce="GTC",
         )
-        ordersMod.limit_order_submit(
+        r2, i2 = ordersMod.limit_order_submit(
             settings.context,
             market=market,
             size=5,
@@ -502,27 +512,44 @@ def test_auction_uncrosses_at_termination_settle_price(market_type, proposer, tr
     # now terminate - proceeds to close it using the final price - n/a for spot markets
 
     proposal_state_update = governMod.UpdateMarketStateProposal(
-        market, update_type="Terminate", settle_price=500, submit_price=market_type == "market", already_scaled=False
+        market,
+        update_type="Terminate",
+        settle_price=int(settle_price),
+        submit_price=market_type == "market",
+        already_scaled=False,
     )
     proposal_state_update.propose(proposer)
     marketsTrading.wait_for_market_closed(market)
 
+    trade = marketsTrading.wait_for_trade(marketId=market, ord1=i1, ord2=i2, wait_time=10, return_trade=True)
     # calculate trade outcomes, scale values and convert to int
-    seller_pay_fees = 150 + 50
+    assert trade["buyerFee"]["infrastructureFee"] == trade["sellerFee"]["infrastructureFee"]
+    seller_pay_fees = 0
     seller_pay_maker = 0
-    trade_price = 1000
-    settlement_price = 500
-    buy_side_diff = (trade_price - settlement_price) + seller_pay_maker
-    sell_side_diff = abs(settlement_price - trade_price) - seller_pay_fees - seller_pay_maker
+    trade_size = int(int(trade["size"]) / (10**5))
+    trade_price = int(int(trade["price"]) / (10**5))
+    settlement_price = int(settle_price)
+    infra_fees = int(trade["buyerFee"]["infrastructureFee"]) / (10**18)
+    base_price_diff = abs(trade_price - settlement_price)
+
+    if settlement_price > trade_price:
+        buy_side_diff = ((base_price_diff * trade_size) + seller_pay_maker) - infra_fees
+        sell_side_diff = ((base_price_diff * trade_size) - seller_pay_fees) + infra_fees
+    else:
+        buy_side_diff = ((base_price_diff * trade_size) + seller_pay_maker) + infra_fees
+        sell_side_diff = ((base_price_diff * trade_size) - seller_pay_fees) - infra_fees
 
     buy_side_diff = astsMod.scale_to_asset_decimal_places(asset=market_settlement_asset, amount=buy_side_diff)
     sell_side_diff = astsMod.scale_to_asset_decimal_places(asset=market_settlement_asset, amount=sell_side_diff)
 
-    buy_end_balance, sell_end_balance = accountsMod.get_balances(traders, asset=market_settlement_asset, type="General")
-
-    accountsMod.check_account_balances(
-        traders, starting_balances, [-2480000000, +975000000], wait=30, asset=market_settlement_asset
-    )
+    if settlement_price > trade_price:
+        accountsMod.check_account_balances(
+            traders, starting_balances, [+buy_side_diff, -sell_side_diff], wait=30, asset=market_settlement_asset
+        )
+    else:
+        accountsMod.check_account_balances(
+            traders, starting_balances, [-buy_side_diff, +sell_side_diff], wait=30, asset=market_settlement_asset
+        )
 
 
 @pytest.mark.future

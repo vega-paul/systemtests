@@ -43,7 +43,7 @@ class FailureMode(Enum):
 
 # how many blocks to replay the chain after restarting from a snapshot
 REPLAY_LENGTH = 50
-MAX_WAIT_TO_START = 5
+MAX_WAIT_FOR_BLOCK = 5
 
 
 def get_diff(good, bad):
@@ -61,9 +61,10 @@ class VegaTool:
     Wrapper for using the `vega tools` utitlity for reading/writing snapshot and checkpoint files.
     """
 
-    def __init__(self, vega_home, vega_bin):
+    def __init__(self, vega_home, tm_home, vega_bin):
         self.vega_home = vega_home
         self.vega_bin = vega_bin
+        self.tm_home = tm_home
 
     def _get_checkpoints(self):
         """
@@ -166,6 +167,27 @@ class VegaTool:
         except Exception as e:
             print(f"WARNING: unable to write checkpoint file: {height} {out_file} {e}")
             return False
+
+    def get_last_processed_block(self):
+        """
+        Return the block height of the last processed block in tendermint's block store.
+        """
+        res = subprocess.check_output(
+            [
+                self.vega_bin,
+                "tools",
+                "snapshot",
+                "--output",
+                "json",
+                "--db-path",
+                os.path.join(self.vega_home, "state", "node", "snapshots"),
+                "--tendermint-home",
+                self.tm_home,
+            ]
+        )
+        last_block = json.loads(res).get("lastProcessedBlock", 0)
+        print("last block in tendermint's block store", last_block)
+        return int(last_block)
 
 
 class Vega:
@@ -445,6 +467,9 @@ class ReplayWatcher:
         # whether we've seen enough and everything is ok
         self.finished = False
 
+        # set the target end of chain block height
+        self.chain_end_block = vega_tools.get_last_processed_block()
+
     def _reset(self):
         """
         Set all watch state to zero so that we can play again
@@ -489,16 +514,23 @@ class ReplayWatcher:
             return True
 
         if self.current_block_height == 0:
-            if now > self.last_change_time + MAX_WAIT_TO_START:
-                print(f"Stopping: node stuck at block height 0 for {MAX_WAIT_TO_START} seconds.")
+            if now > self.last_change_time + MAX_WAIT_FOR_BLOCK:
+                print(f"Stopping: node stuck at block height 0 for {MAX_WAIT_FOR_BLOCK} seconds.")
                 return False
             # Continue waiting for initial load.
             return True
 
         self.last_block_height = self.current_block_height
-        if now > self.last_change_time + 1:
-            print(f"Finished: replay from height {restore_from} has reached the end of the chain.")
+
+        if self.current_block_height >= self.chain_end_block:
+            print(f"Finished: replay from height {restore_from} has reached the end block {self.chain_end_block}.")
             self.finished = True
+            return True
+
+        if now > self.last_change_time + MAX_WAIT_FOR_BLOCK:
+            print(f"Stopping: node has been stuck on block {self.current_block_height} for too long.")
+            self.finished = False
+            return False
 
         return True
 
@@ -655,7 +687,7 @@ def main():
 
     # setup the crew
     vega = Vega(args.vghome, args.tmhome, args.vega_binary)
-    vega_tool = VegaTool(args.vghome, args.vega_binary)
+    vega_tool = VegaTool(args.vghome, args.tmhome, args.vega_binary)
     watcher = ReplayWatcher(vega, vega_tool)
 
     vega.show_version()

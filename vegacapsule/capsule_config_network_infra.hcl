@@ -22,15 +22,10 @@ EOT
     token_passphrase_path = "${network_home_path}/../api-token-passphrase-file"
     template = <<-EOT
 Name = "DV"
-Level = "Info"
-TokenExpiry = "168h0m0s"
-Port = 1789
-Host = "0.0.0.0"
 
 [API]
   [API.GRPC]
     Hosts = ["127.0.0.1:3052"]
-    Retries = 5
 EOT
   }
 
@@ -80,7 +75,7 @@ EOT
         cpu = 1000
         // The `memory` parameter is used only to determine if postgresql task can be allocated on the nomad node.
         // It does not determine how much memory can be used when the `memory_max` parameter is present
-        memory = 2048
+        memory = 3072
         // The `memory_max` parameter is used to define how much memory can be used by the task before it is killed
         // with the OOM error (ref: https://developer.hashicorp.com/nomad/docs/job-specification/resources#memory_max)
         memory_max = 16000

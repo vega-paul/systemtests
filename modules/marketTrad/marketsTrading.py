@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import math
 import time
 from decimal import Decimal
 from functools import reduce
 from typing import Tuple
+from dataclasses import dataclass
 
 import grpc
 import requests
@@ -15,6 +18,7 @@ from modules import exceptionHandler
 from modules.networkMod import networkMod
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
+from modules.acctsMod import accountsMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from data_node.api.v2 import trading_data_pb2 as trd_v2
@@ -2058,7 +2062,7 @@ def traders(
         )
     # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
 
-    assert asset_to_deposit is None or len(asset_to_deposit) <= 20, f"Are you using an asset_id here?"
+    assert asset_to_deposit is None or len(asset_to_deposit) <= 63, f"Are you using an asset_id here?"
     new_trader_set = new_trader_set
     deposit = deposit and not USE_CACHE
 
@@ -2168,11 +2172,13 @@ def wait_for_trade_with_orders(ord_id1, ord_id2, timeout=10):
     """
     Waits for a trade to take place between the two provided order ids.
     """
-    now = time.time()
     logging.info(f"Looking for trade between orders: {ord_id1}, {ord_id2}")
     orders = [[ordersMod.get_order_by_id(o)["reference"]] for o in [ord_id1, ord_id2]]
-    while time.time() < now + timeout:
-        api_trades = get_trade_for_orders(orders, expected_orders=False)
+    now = time.time()
+    while time.time() <= now + timeout:
+        api_trades = get_trade_for_orders(
+            orders, expected_orders=False
+        )  # warning -this may return multiple trades if orders have non-unique references
         api_trades = [t for t in api_trades if sorted([t["sellOrder"], t["buyOrder"]]) == sorted([ord_id1, ord_id2])]
         if len(api_trades) > 0:
             break
@@ -2327,21 +2333,6 @@ def list_market_funding_periods(market_id=None, timeout=5):
     raise AssertionError(f"Unable to ListFundingPeriods within {timeout}")
 
 
-def get_perpetual_settlement_interval(market_id):
-    """
-    Return the settlement schedule interval in seconds
-    # TODO might be nicer as a method on a PerpetualMarket object
-    """
-    instrument = get_market(marketId=market_id)["tradableInstrument"]["instrument"]
-    perp = instrument.get("perpetual")
-    assert perp, f"expected market to be a perpetual but it was not"
-
-    logging.info(f"perpetual details: {perp}")
-    interval = perp["dataSourceSpecForSettlementSchedule"]["data"]["internal"]["timeTrigger"]["triggers"][0]["every"]
-    logging.info(f"found settlement schedule interval: {interval}")
-    return int(interval)
-
-
 def list_market_funding_period_data_points(market_id=None, source=None, timeout=5):
     assert source in {"internal", "external", None}
 
@@ -2372,3 +2363,150 @@ def terminate_perpetual_market(market_id=None, proposer=None):
     proposal = governMod.UpdateMarketStateProposal(market_id, update_type="Terminate", submit_price=True)
     proposal.propose(proposer, state="Enacted")
     wait_for_market_state(market_id, "STATE_CLOSED")
+
+
+def get_perpetual_settlement_interval(market_id):
+    """
+    Return the settlement schedule interval in seconds
+    # TODO might be nicer as a method on a PerpetualMarket object
+    """
+    instrument = get_market(marketId=market_id)["tradableInstrument"]["instrument"]
+    perp = instrument.get("perpetual")
+    assert perp, f"expected market to be a perpetual but it was not"
+
+    logging.info(f"perpetual details: {perp}")
+    interval = perp["dataSourceSpecForSettlementSchedule"]["data"]["internal"]["timeTrigger"]["triggers"][0]["every"]
+    logging.info(f"found settlement schedule interval: {interval}")
+    return int(interval)
+
+
+def wait_for_first_funding_period_data_point(market_id, source=None):
+    data_points = []
+    wait = time.time() + 30
+    while time.time() < wait:
+        resp = list_market_funding_period_data_points(market_id, source=source)
+        data_points = resp["fundingPeriodDataPoints"]["edges"]
+        if len(data_points) > 0:
+            return data_points
+        time.sleep(0.5)
+    assert len(data_points) > 0, f"expected any data-point by now, it did not arrive"
+
+
+def assert_funding_payments(market_id, win_party, lose_party):
+    """
+    Check that at the end of the current finding period of the given market, a funding payment value is
+    calculated and visible via the APIs, and that the given lose/win parties have win/lose ledger entires
+    for the payment when the funding period ends.
+    """
+    # now wait for the funding period to end and that we have non-zero funding payment
+    funding_period = wait_for_funding_period_end(market_id)
+    assert str(funding_period["fundingPayment"]) != "0"
+    assert str(funding_period["fundingRate"]) != "0"
+    assert str(funding_period["internalTwap"]) != "0"
+    assert str(funding_period["externalTwap"]) != "0"
+    assert str(funding_period["start"]) != "0"
+    assert str(funding_period["end"]) != "0"
+
+    # check that a funding-rate is seen in the market data
+    market_data = get_market_data(market_id)
+    funding_rate = market_data["productData"]["perpetualData"]["fundingRate"]
+    assert str(funding_rate) not in {"", "0"}, f"expected a non-zero funding rate in market data, got {funding_rate}"
+
+    mid_period = (int(funding_period["start"]) + int(funding_period["end"])) / 2
+    logging.info(f"checking that {win_party} had a won payment taken in this funding period")
+    entries = accountsMod.list_ledger_entries(
+        market_id=market_id,
+        to_party_id=win_party,
+        transfer_type="PerpetualsFundingWin",
+        from_timestamp=mid_period,
+    )
+    assert len(entries) == 1
+
+    logging.info(f"checking that {lose_party} had a loss payment taken in this funding period")
+    entries = accountsMod.list_ledger_entries(
+        market_id=market_id,
+        from_party_id=lose_party,
+        transfer_type="PerpetualsFundingLoss",
+        from_timestamp=mid_period,
+    )
+    assert len(entries) == 1
+
+
+def wait_for_funding_period_end(market_id):
+    """
+    Wait until the current funding period ends, and returns it
+    """
+    # Get current seq. Record as -1 if none seen yet, so any seq will be higher.
+    seq = get_current_funding_period_id(market_id)
+
+    # we'll wait the data-source interval plus some tolerance
+    now = time.time() + get_perpetual_settlement_interval(market_id) + 10
+    while time.time() < now:
+        resp = list_market_funding_periods(market_id)
+
+        if len(resp["fundingPeriods"]["edges"]) != 0:
+            if seq < int(resp["fundingPeriods"]["edges"][0]["node"]["seq"]):
+                return resp["fundingPeriods"]["edges"][1]["node"]
+
+        time.sleep(0.5)
+    assert False, f"next funding period did not appear"
+
+
+def wait_for_first_data_point(market_id, source=None):
+    data_points = []
+    wait = time.time() + 30
+    while time.time() < wait:
+        resp = list_market_funding_period_data_points(market_id, source=source)
+        data_points = resp["fundingPeriodDataPoints"]["edges"]
+        if len(data_points) > 0:
+            return data_points
+        time.sleep(0.5)
+    assert len(data_points) > 0, f"expected any data-point by now, it did not arrive"
+
+
+def get_current_funding_period_id(market_id):
+    """
+    Return the current funding period sequence id. Returns -1 if no funding periods have yet passed.
+    """
+    seq = -1
+    current = list_market_funding_periods(market_id)
+    if len(current["fundingPeriods"]["edges"]) != 0:
+        seq = int(current["fundingPeriods"]["edges"][0]["node"]["seq"])
+    return seq
+
+
+@dataclass
+class PriceLevel:
+    price: int
+    volume: int
+    orders: int
+
+    @staticmethod
+    def from_dict(d: dict) -> PriceLevel:
+        return PriceLevel(
+            int(d["price"]),
+            int(d["volume"]),
+            int(d["numberOfOrders"]),
+        )
+
+
+@dataclass
+class MarketDepth:
+    decimals: int
+    position_decimals: int
+    bids: list[PriceLevel]
+    asks: list[PriceLevel]
+
+    @classmethod
+    def from_dict(cls, decimals: int, position_decimals: int, d: dict) -> MarketDepth:
+        bids = [PriceLevel.from_dict(l) for l in d["buy"]]
+        asks = [PriceLevel.from_dict(l) for l in d["sell"]]
+        return cls(decimals, position_decimals, bids, asks)
+
+    @property
+    def best_bid(self) -> int:
+        return self.bids[0].price // pow(10, self.decimals)
+
+    @property
+    def best_ask(self) -> int:
+        return self.asks[0].price // pow(10, self.decimals)

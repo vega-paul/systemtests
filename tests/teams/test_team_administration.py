@@ -7,6 +7,7 @@ import json
 import copy
 
 import pytest
+from modules.orderMod import ordersMod
 import settings
 
 from modules.marketTrad import marketsTrading
@@ -14,7 +15,6 @@ from modules.teamsMod import teamsMod
 from modules.networkMod import networkMod
 from modules.govMod import governMod
 from modules.utils import utils
-import settings
 
 referer_min_stake = 10000000000000000000
 
@@ -146,13 +146,7 @@ def referral_program(proposer):
     batch.submit()
 
     # create a program with default values
-    end_time_offset = 70
-    referral_program_proposal = governMod.CreateReferralProgram(
-        benefit_tiers=settings.referral_program_default_benefit_tiers, program_end_time_offset=end_time_offset
-    )
-
-    expected_end_time = time.time() + settings.PROPOSAL_BASE_TIME + end_time_offset
-    logging.info(f"Expected end time for program is - {expected_end_time}")
+    referral_program_proposal = governMod.CreateReferralProgram()
     referral_program_proposal.propose(proposer)
 
     referral_program_details = teamsMod.get_current_referral_program()
@@ -160,7 +154,7 @@ def referral_program(proposer):
     program_end = int(referral_program_details["currentReferralProgram"]["endOfProgramTimestamp"])
     logging.info(f"program details - {referral_program_details}")
 
-    assert program_end > time.time(), f"expected program to end at {program_end}, actual {time.time()}"
+    assert program_end > time.time(), f"program ended too soon {program_end=}, actual {time.time()}"
 
     return referral_program_proposal
 
@@ -314,6 +308,179 @@ def test_update_referral_program_proposal_rejections(context, proposer):
         update_referral_program.propose(proposer, proposal_exception_expected=True)
 
 
+def test_referral_program_start_and_end(proposer):
+    """
+    A referral program should be started the first epoch change after the enactment_datetime is reached (0083-RFPR-007).
+    A referral program should be closed the first epoch change after the end_of_program_timestamp is reached (0083-RFPR-008).
+    """
+    # First create a referral program and let it be active
+    update_referral_program = governMod.CreateReferralProgram()
+    update_referral_program.propose(proposer)
+
+    # Reset the epoch to 5 seconds
+    utils.reset_epoch(settings.context, epoch_len="5s")
+    # Retrieve and store the epoch length for calculations
+    epoch_len = int(networkMod.return_network_param("validators.epoch.length")[:-1])
+
+    # Wait for a fresh epoch to begin the test
+    utils.pause_until_new_epoch()
+    # Update the referral program so that the referral program ends 1 epoch len and 1 secs after that
+    close_time_offset = epoch_len + 1
+    enact_time_offset = epoch_len + 2
+    program_end_time_offset = enact_time_offset + epoch_len + 2
+    update_referral_program = governMod.CreateReferralProgram(
+        closeTimeOffSec=close_time_offset,
+        enactTimeOffSec=enact_time_offset,
+        program_end_time_offset=program_end_time_offset,
+    )
+    update_referral_program.propose(proposer)
+
+    # Need to get 3 events
+    # First get the proposal enactment event and retrieve the epoch number
+    proposal_enact_event = utils.scan_events(
+        settings.busEventTypeDict.get("Proposal")["Name"],
+        state="STATE_ENACTED",
+        prop=update_referral_program.id,
+        ref=update_referral_program.ref,
+    )
+    assert len(proposal_enact_event) == 1
+    proposal_enact_epoch = utils.get_epoch_for_event(proposal_enact_event[0])
+
+    # Then get the referral program updated event and retrieve the epoch number
+    referral_program_updated_event = utils.scan_events(
+        settings.busEventTypeDict.get("ReferralProgramUpdated")["Name"],
+        prop=update_referral_program.id,
+    )
+    assert len(referral_program_updated_event) == 1
+    referral_program_updated_epoch = utils.get_epoch_for_event(referral_program_updated_event[0])
+
+    # Check and ensure that the referral program is started in the epoch after the proposal enactment event
+    assert (
+        referral_program_updated_epoch == proposal_enact_epoch + 1
+    ), f"Proposal enact epoch {proposal_enact_epoch} vs referral program update epoch {referral_program_updated_epoch}"
+
+    # Wait for the referral program to end
+    teamsMod.wait_for_current_referral_program_to_end(
+        update_referral_program=update_referral_program, max_wait=program_end_time_offset + 5
+    )
+
+    referral_program_ended_event = utils.scan_events(
+        settings.busEventTypeDict.get("ReferralProgramEnded")["Name"],
+        prop=update_referral_program.id,
+    )
+    assert len(referral_program_ended_event) == 1
+    referral_program_ended_epoch = utils.get_epoch_for_event(referral_program_ended_event[0])
+
+    # Check and ensure that the referral program is ended in the epoch after the referral program update epoch
+    assert referral_program_ended_epoch == referral_program_updated_epoch + 1
+
+
+@pytest.mark.full
+@pytest.mark.teams
+def test_referral_program_updates(context, proposer):
+    """
+    If a referral program is already active and a proposal enactment_datetime is reached, the referral program is updated at the next epoch change.
+        1. Propose program A with enactment_timestamp 1st Jan and end_of_program_timestamp 31st Dec (0083-RFPR-009).
+        2. Proposal for program A accepted and begins first epoch after 1st Jan (0083-RFPR-010).
+        3. Propose program B with enactment_timestamp 1st June and end_of_program_timestamp 31st Aug (0083-RFPR-011).
+        4. Proposal for program B accepted and overrides program A the first epoch after 1st June (0083-RFPR-012).
+        5. Program is closed first epoch after 31st Aug, there should be no active proposals (0083-RFPR-013).
+    """
+    # First check and make sure there aren't any active referral programs
+    teamsMod.check_and_close_existing_referral_program(proposer=proposer)
+
+    # Then create a new referral program and let it be active
+    new_referral_program = governMod.CreateReferralProgram()
+    new_referral_program.propose(proposer)
+
+    new_referral_program_enactment_epoch = teamsMod.get_referral_program_enactment_epoch(
+        referral_program_id=new_referral_program.id, referral_program_ref=new_referral_program.ref
+    )
+
+    # Check and make sure the referral program has started and is on going
+    referral_program_started_epoch = teamsMod.get_epoch_for_referral_program_event(
+        referral_program_id=new_referral_program.id
+    )
+
+    assert referral_program_started_epoch == new_referral_program_enactment_epoch + 1
+
+    # Check and make sure that the referral program is active
+    is_new_referral_program_active = teamsMod.check_if_referral_program_is_active(
+        referral_program_id=new_referral_program.id
+    )
+    assert is_new_referral_program_active, f"Referral program {new_referral_program.id} is not active"
+
+    # Now that a referral program is active
+    # Create another referral program to update current one
+    benefit_tiers = copy.deepcopy(settings.referral_program_default_benefit_tiers)
+    staking_tiers = copy.deepcopy(settings.referral_program_default_staking_tiers)
+
+    # Make some changes to the default to benefit and staking tiers
+    benefit_tiers[0]["minimum_running_notional_taker_volume"] = "15000"
+    benefit_tiers[1]["minimum_epochs"] = "6"
+    benefit_tiers[2]["referral_reward_factor"] = "0.004"
+
+    staking_tiers[0]["minimum_staked_tokens"] = "101"
+    staking_tiers[1]["referral_reward_multiplier"] = "1.5"
+
+    # Reset the epoch to 5s
+    utils.reset_epoch(settings.context, epoch_len="5s")
+    # Retrieve and store the epoch length for calculations
+    epoch_len = int(networkMod.return_network_param("validators.epoch.length")[:-1])
+
+    # Wait for a new epoch for the referral program start and end epochs to be predictable
+    utils.pause_until_new_epoch()
+
+    # Update the referral program so that the referral program ends in the epoch after the enactment epoch
+    close_time_offset = epoch_len + 1
+    enact_time_offset = epoch_len + 2
+    program_end_time_offset = enact_time_offset + epoch_len + 2
+
+    # Now update the referral program with the above values
+    update_referral_program = governMod.CreateReferralProgram(
+        benefit_tiers=benefit_tiers,
+        staking_tiers=staking_tiers,
+        closeTimeOffSec=close_time_offset,
+        enactTimeOffSec=enact_time_offset,
+        program_end_time_offset=program_end_time_offset,
+    )
+    update_referral_program.propose(proposer)
+
+    # Make sure the updated referral program is active
+    teamsMod.wait_for_referral_program_status_update()
+
+    # Now that the updated referral program is active , assert and make sure the benefit and staking tiers are updated
+    teamsMod.assert_current_referral_program_details(update_referral_program=update_referral_program)
+
+    # Retrieve and store the referral program enacted event
+    update_referral_program_enactment_epoch = teamsMod.get_referral_program_enactment_epoch(
+        referral_program_id=update_referral_program.id, referral_program_ref=update_referral_program.ref
+    )
+
+    # Ensure there is an event for the Referral Program Update
+    updated_referral_program_updated_epoch = teamsMod.get_epoch_for_referral_program_event(
+        event_type="ReferralProgramUpdated", referral_program_id=update_referral_program.id
+    )
+
+    assert updated_referral_program_updated_epoch == update_referral_program_enactment_epoch + 1
+    # Make sure the updated referral program is ended
+    teamsMod.wait_for_referral_program_status_update(expected_status="Ended")
+
+    # Retrieve and store the updated referral program end epoch
+    updated_referral_program_ended_epoch = teamsMod.get_epoch_for_referral_program_event(
+        event_type="ReferralProgramEnded", referral_program_id=update_referral_program.id
+    )
+
+    assert updated_referral_program_ended_epoch == updated_referral_program_updated_epoch + 1
+
+    # Then make sure there isn't any active referral programs in play
+    is_updated_referral_program_active = teamsMod.check_if_referral_program_is_active(
+        referral_program_id=update_referral_program.id
+    )
+
+    assert not is_updated_referral_program_active, f"Expect no referral program to be active"
+
+
 @pytest.mark.full
 @pytest.mark.teams
 def test_create_referral_set_without_team(context):
@@ -346,7 +513,12 @@ def test_create_referral_set_without_team(context):
     context["threshold_referee"] = [x[0] for x in context["threshold_referee"]]
 
     # Then create a set of referees - these are normal traders
-    referees = marketsTrading.traders(context, count=2, trader_type="referee", deposit=False)
+    referees = marketsTrading.traders(context, count=2, trader_type="referee", deposit=True)
+
+    # Once the referees are created , their balances are checked against snapshots of account balances taken
+    # at a frequency determined by the network parameter spam.protection.balanceSnapshotFrequency
+    # So wait for that period of time for the balance snapshot to be taken
+    teamsMod.wait_for_referral_balance_snapshot()
 
     #  New referrer and referee
     # Should be able to create a referral code and the referee should be able to apply the created referral code
@@ -373,9 +545,7 @@ def test_create_referral_set_without_team(context):
     # Min staking requirements for creating a new referral code - referralProgram.minStakedVegaTokens
     # A party with stake less than network param referralProgram.minStakedVegaTokens can not create a referral code
     referral_set.referer = context["less_stake_referer"][0]
-    referral_set.expected_error_message = (
-        f"not eligible for referral rewards, staking balance required of {referer_min_stake}"
-    )
+    referral_set.expected_error_message = f"the network blocked the transaction through the spam protection: party has insufficient associated governance tokens in their staking account to submit createReferralSet request"
     referral_set.create_referral_code()
 
 
@@ -432,7 +602,7 @@ def test_update_referral_set(context):
 
 @pytest.mark.full
 @pytest.mark.teams
-def test_referee_submit_signed_referral_code_with_open_team(setup_referral_set_with_team, referees_no_deposit):
+def test_referee_submit_signed_referral_code_with_open_team(setup_referral_set_with_team, referees_with_deposit):
     """
     0083-RFPR-025
     If a party is not currently a referee, if they submit a signed ApplyReferralCode transaction then:
@@ -443,7 +613,7 @@ def test_referee_submit_signed_referral_code_with_open_team(setup_referral_set_w
     referral_set: teamsMod.ReferralSet = setup_referral_set_with_team
 
     # Then create a referee
-    referral_set.referee = referees_no_deposit[0]
+    referral_set.referee = referees_with_deposit[0]
 
     # referee will not exist yet
     referee_does_not_exist = referral_set.get_referees_by_referrer()
@@ -470,7 +640,7 @@ def test_referee_submit_signed_referral_code_with_open_team(setup_referral_set_w
 
 @pytest.mark.full
 @pytest.mark.teams
-def test_referee_submit_signed_referral_code_with_closed_team(setup_referral_set_with_team, referees_no_deposit):
+def test_referee_submit_signed_referral_code_with_closed_team(setup_referral_set_with_team, referees_with_deposit):
     """
     0083-RFPR-025
     If a party is not currently a referee, if they submit a signed ApplyReferralCode transaction then:
@@ -492,7 +662,7 @@ def test_referee_submit_signed_referral_code_with_closed_team(setup_referral_set
     referral_set.update_team()
 
     # Then create a referee
-    referral_set.referee = referees_no_deposit[0]
+    referral_set.referee = referees_with_deposit[0]
     referral_set.expected_error_message = '"couldn\'t join team: team ID \\"%s\\" is closed"' % team_id
     referral_set.apply_referral_code()
 
@@ -532,7 +702,7 @@ def test_referee_in_referral_set_apply_referral_code(
     referrer_has_min_stake,
     setup_two_referral_set,
     setup_referral_set_with_team,
-    referees_no_deposit,
+    referees_with_deposit,
 ):
     """
     0083-RFPR-026
@@ -542,7 +712,7 @@ def test_referee_in_referral_set_apply_referral_code(
        2 the party will be added to the associated team (if one exists and the team is not closed).
     """
     global referer_min_stake
-    referee1 = referees_no_deposit[0]
+    referee1 = referees_with_deposit[0]
 
     # create 3 referral set objects with same referee
     # but dont apply referral code just yet
@@ -598,7 +768,7 @@ def test_referee_in_referral_set_apply_referral_code(
     ), f"not the referee we should expect - {referee1} for this team {referees_in_team}"
 
     # add referee2 to referral_set1
-    referee2 = referees_no_deposit[1]
+    referee2 = referees_with_deposit[1]
     referral_set1.referee = referee2
     referral_set1.apply_referral_code()
 
@@ -789,3 +959,329 @@ def test_validate_team_details(setup_referral_set: teamsMod.ReferralSet, name, u
 
     with pytest.raises(TypeError, match=error_details):
         setup_referral_set.create_referral_code()
+
+
+@pytest.mark.full
+@pytest.mark.teams
+def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referral_set: teamsMod.ReferralSet, proposer):
+    """
+    If a referrer removes sufficient stake to not meet the required tokens, the referral set should not be eligible for the following referral benefits:
+        - the referrer should not be rewarded for any referee taker fees (0083-RFPR-018).
+        - all referees should not receive any discount on their taker fees (0083-RFPR-019).
+
+    If the referrer of a referral set currently not eligible for benefits re-stakes enough tokens,
+    their team will become eligible for benefits from the start of the next epoch (0083-RFPR-020).
+    """
+    benefit_tier = [
+        {
+            "minimum_running_notional_taker_volume": "10",
+            "minimum_epochs": "1",
+            "referral_reward_factor": "0.001",
+            "referral_discount_factor": "0.002",
+        },
+    ]
+    staking_tier = [
+        {
+            "minimum_staked_tokens": "1",
+            "referral_reward_multiplier": "2",
+        },
+    ]
+    referral_program_proposal = governMod.CreateReferralProgram(
+        benefit_tiers=benefit_tier, staking_tiers=staking_tier, program_window_length=1
+    )
+    referral_program_proposal.propose(proposer)
+
+    # create referral set with one referee
+    setup_referral_set.create_referral_code()
+    setup_referral_set.referee = new_traders[0]
+    setup_referral_set.apply_referral_code()
+
+    # enter trades referee is the taker
+    # to create a benchmark for volume notional
+    cross_orders(market, new_traders[1], setup_referral_set.referee, 500)
+
+    utils.pause_until_new_epoch()
+
+    #
+    # DISCOUNT AND REWARD APPLIED 0083-RFPR-018
+    #
+
+    # enter trades to check for discount/rewards
+    # cross orders referee is the taker
+    ord_id1, ord_id2 = cross_orders(market, new_traders[1], setup_referral_set.referee, 400)
+
+    # check trades api for referee discount applied
+    discount_applied_on_trade(ord_id1, ord_id2)
+
+    # check for referrer reward payout
+    referrer_reward_payout_search_list = [
+        market,
+        settings.txferTypeDict["ReferralRewardReceived"]["Name"],
+        settings.get_context()["pubkeys"][setup_referral_set.referer],
+        settings.accTypeDict["PendingFeeReferralReward"]["Name"],
+        settings.accTypeDict["General"]["Name"],
+    ]
+    referrer_reward_payout = utils.scan_events(
+        evts=settings.busEventTypeDict["Txfer"]["Name"], search_list=referrer_reward_payout_search_list
+    )
+    assert len(referrer_reward_payout) == 1, f"Expecting one reward payout for referrer {referrer_reward_payout=}"
+
+    utils.pause_until_new_epoch()
+
+    #
+    # 0083-RFPR-019
+    #
+
+    # remove referrer stake so that its below min
+    partyId = settings.context["pubkeys"][setup_referral_set.referer]
+    networkMod.remove_stake_from_bridge(settings.context, partyId)
+
+    # enter trades to check for discount/rewards
+    # cross orders referee is the taker
+    ord_id3, ord_id4 = cross_orders(market, new_traders[1], setup_referral_set.referee, 50)
+
+    # check trades api for referee no discount applied
+    discount_applied_on_trade(ord_id3, ord_id4, False)
+
+    # check ledger for no reward payout for referrer in current epoch
+    curr_epoch1 = networkMod.getEpochData().epoch.seq
+    utils.pause_until_new_epoch()
+    referrer_reward_payout = utils.scan_events(
+        evts=settings.busEventTypeDict["Txfer"]["Name"], search_list=referrer_reward_payout_search_list
+    )
+
+    assert (
+        len(referrer_reward_payout) >= 1
+    ), f"Expecting one previous reward payout for referrer {referrer_reward_payout=}"
+    for reward_payout in referrer_reward_payout:
+        payout_epoch = utils.get_epoch_for_event(reward_payout)
+        assert curr_epoch1 >= payout_epoch, f"didnt expect payout in current epoch {referrer_reward_payout=}"
+
+    # add stake for referrer
+    partyId = settings.context["pubkeys"][setup_referral_set.referer]
+    networkMod.set_stake_holder(
+        context=settings.context,
+        no_tokens=1000,
+        pub_wallet=partyId,
+        already_scaled=False,
+    )
+
+    utils.pause_until_new_epoch()
+    # build notional volume
+    # cross orders referee is the taker
+    cross_orders(market, new_traders[1], setup_referral_set.referee, 200)
+
+    utils.pause_until_new_epoch()
+    # enter trades to check for discount/rewards
+    # cross orders referee is the taker
+    ord_id5, ord_id6 = cross_orders(market, new_traders[1], setup_referral_set.referee, 100)
+
+    curr_epoch2 = networkMod.getEpochData().epoch.seq
+
+    # check trades api for referee discount applied
+    discount_applied_on_trade(ord_id5, ord_id6)
+
+    # check for referrer reward payout
+    referrer_reward_payout_search_list = [
+        market,
+        settings.txferTypeDict["ReferralRewardReceived"]["Name"],
+        settings.get_context()["pubkeys"][setup_referral_set.referer],
+        settings.accTypeDict["PendingFeeReferralReward"]["Name"],
+        settings.accTypeDict["General"]["Name"],
+    ]
+    referrer_reward_payout = utils.scan_events(
+        evts=settings.busEventTypeDict["Txfer"]["Name"], search_list=referrer_reward_payout_search_list
+    )
+    assert len(referrer_reward_payout) == 2, f"Expecting two reward payout for referrer {referrer_reward_payout=}"
+
+    payout_epoch_1 = utils.get_epoch_for_event(referrer_reward_payout[0])
+    payout_epoch_2 = utils.get_epoch_for_event(referrer_reward_payout[1])
+
+    # did we get a reward in current epoch
+    assert curr_epoch2 in [
+        payout_epoch_1,
+        payout_epoch_2,
+    ], f"reward payout not in current epoch {referrer_reward_payout=}"
+
+
+@pytest.mark.full
+@pytest.mark.referral
+def test_referral_program_discount_and_rewards(market, new_traders, setup_referral_set: teamsMod.ReferralSet, proposer):
+    """
+    Referee discounts are correctly calculated and applied for each taker fee component during continuous trading. (0029-FEES-023)
+        - infrastructure_referral_fee_discount
+        - liquidity_fee_referral_discount
+        - maker_fee_referral_discount
+
+    Referrer rewards are correctly calculated and transferred for each fee component during continuous trading. (0029-FEES-025)
+        - infrastructure_fee_referral_reward
+        - liquidity_fee_referral_reward
+        - maker_fee_referral_reward
+    """
+    discount_factor = 0.002
+    reward_factor = 0.004
+    referral_reward_multiplier = 2
+    # reward factor decimal place
+    dp = 3
+    benefit_tier = [
+        {
+            "minimum_running_notional_taker_volume": "100",
+            "minimum_epochs": "1",
+            "referral_reward_factor": str(reward_factor),
+            "referral_discount_factor": str(discount_factor),
+        },
+    ]
+    staking_tier = [
+        {
+            "minimum_staked_tokens": "1",
+            "referral_reward_multiplier": str(referral_reward_multiplier),
+        },
+    ]
+    referral_program_proposal = governMod.CreateReferralProgram(
+        benefit_tiers=benefit_tier, staking_tiers=staking_tier, program_window_length=1
+    )
+    referral_program_proposal.propose(proposer)
+
+    # create referral set with one referee
+    setup_referral_set.create_referral_code()
+    setup_referral_set.referee = new_traders[0]
+    setup_referral_set.apply_referral_code()
+
+    # enter trades referee is the taker
+    # to create a benchmark for volume notional
+    cross_orders(market, new_traders[1], setup_referral_set.referee, 500)
+
+    utils.pause_until_new_epoch()
+
+    #
+    # REFEREE IS TAKER - discount and rewards applied
+    #
+
+    # enter trades to check for discount/rewards
+    # cross orders referee is the taker
+    ord_id1, ord_id2 = cross_orders(market, new_traders[1], setup_referral_set.referee, 400)
+
+    # check trades api for referee discount applied
+    # calculate the discount 0029-FEES-023
+    trade_details = discount_applied_on_trade(ord_id1, ord_id2, discount_factor=discount_factor)
+
+    # check for referrer reward payout
+    referrer_reward_payout_search_list = [
+        market,
+        settings.txferTypeDict["ReferralRewardReceived"]["Name"],
+        settings.get_context()["pubkeys"][setup_referral_set.referer],
+        settings.accTypeDict["PendingFeeReferralReward"]["Name"],
+        settings.accTypeDict["General"]["Name"],
+    ]
+    referrer_reward_payout = utils.scan_events(
+        evts=settings.busEventTypeDict["Txfer"]["Name"], search_list=referrer_reward_payout_search_list
+    )
+    assert len(referrer_reward_payout) == 1, f"Expecting one reward payout for referrer {referrer_reward_payout=}"
+
+    payout_entry = utils.get_entry_from_ledger_event(
+        referrer_reward_payout,
+        transfer_type="TRANSFER_TYPE_FEE_REFERRER_REWARD_DISTRIBUTE",
+        from_account_type="ACCOUNT_TYPE_PENDING_FEE_REFERRAL_REWARD",
+        to_account_type="ACCOUNT_TYPE_GENERAL",
+    )
+
+    # Calculate referrer reward factor
+    payout_amount = int(payout_entry["amount"])
+    maker_fee = int(trade_details["sellerFee"]["makerFee"])
+    infra_fee = int(trade_details["sellerFee"]["infrastructureFee"])
+    lp_fee = int(trade_details["sellerFee"]["liquidityFee"])
+    total_fee = maker_fee + infra_fee + lp_fee
+    assert round(payout_amount / total_fee, dp) == (
+        reward_factor * referral_reward_multiplier
+    ), f"reward factor does not match {payout_entry=} - {trade_details}"
+
+    #
+    # REFERRER IS THE TAKER - No reward or discount applied
+    #
+    utils.pause_until_new_epoch()
+
+    # enter trades to check for discount/rewards
+    # cross orders referer is the taker
+    ord_id3, ord_id4 = cross_orders(market, new_traders[1], setup_referral_set.referer, 300)
+
+    curr_epoch = networkMod.getEpochData().epoch.seq
+
+    discount_applied_on_trade(ord_id3, ord_id4, False)
+
+    referrer_reward_payout_search_list = [
+        market,
+        settings.txferTypeDict["ReferralRewardReceived"]["Name"],
+        settings.get_context()["pubkeys"][setup_referral_set.referer],
+        settings.accTypeDict["PendingFeeReferralReward"]["Name"],
+        settings.accTypeDict["General"]["Name"],
+    ]
+    referrer_reward_payout = utils.scan_events(
+        evts=settings.busEventTypeDict["Txfer"]["Name"], search_list=referrer_reward_payout_search_list
+    )
+
+    # check referrer is not rewarded for the trade
+    for reward_payout in referrer_reward_payout:
+        payout_epoch = utils.get_epoch_for_event(reward_payout)
+        assert (
+            curr_epoch > payout_epoch
+        ), f"referrer is not expected to get a rewarded for his own trade {reward_payout=}"
+
+
+def discount_applied_on_trade(ord_id1, ord_id2, discount_expected=True, discount_factor=0.0):
+    trade_details = marketsTrading.wait_for_trade_with_orders(ord_id1=ord_id1, ord_id2=ord_id2)
+
+    maker_fee_discount = int(trade_details["sellerFee"]["makerFeeReferrerDiscount"])
+    infra_fee_discount = int(trade_details["sellerFee"]["infrastructureFeeReferrerDiscount"])
+    lp_fee_discount = int(trade_details["sellerFee"]["liquidityFeeReferrerDiscount"])
+
+    if discount_expected:
+        maker_fee = int(trade_details["sellerFee"]["makerFee"])
+        infra_fee = int(trade_details["sellerFee"]["infrastructureFee"])
+        lp_fee = int(trade_details["sellerFee"]["liquidityFee"])
+        dp = str(discount_factor)[::-1].find(".")
+
+        assert maker_fee_discount > 0, f"expecting maker fee discount applied {trade_details=}"
+        assert infra_fee_discount > 0, f"expecting infrastructure fee discount applied {trade_details=}"
+        assert lp_fee_discount > 0, f"expecting liquidity fee discount applied {trade_details=}"
+
+        if discount_factor > 0.0:
+            assert (
+                round(maker_fee_discount / maker_fee, dp) == discount_factor
+            ), f"maker fee discount differs {trade_details=}"
+            assert (
+                round(infra_fee_discount / infra_fee, dp) == discount_factor
+            ), f"infra fee discount differs {trade_details=}"
+            assert (
+                round(lp_fee_discount / lp_fee, dp) == discount_factor
+            ), f"liquidity provider fee discount differs {trade_details=}"
+    else:
+        assert maker_fee_discount == 0, f"expecting no maker fee discount applied {trade_details=}"
+        assert infra_fee_discount == 0, f"expecting no infrastructure fee discount applied {trade_details=}"
+        assert lp_fee_discount == 0, f"expecting no liquidity fee discount applied {trade_details=}"
+
+    return trade_details
+
+
+def cross_orders(market, maker_trader, taker_trader, size=100):
+    ord_ref1, ord_id1 = ordersMod.limit_order_submit(
+        settings.context,
+        market=market,
+        size=size,
+        price=1000,
+        side="Buy",
+        trader=maker_trader,
+        tforce="GTC",
+    )
+    ord_ref2, ord_id2 = ordersMod.limit_order_submit(
+        settings.context,
+        market=market,
+        size=size,
+        price=1000,
+        side="Sell",
+        trader=taker_trader,
+        tforce="GTC",
+    )
+    for ord_ref in [ord_ref1, ord_ref2]:
+        ordersMod.wait_for_order_status(order_ref=ord_ref, status="STATUS_FILLED")
+
+    return ord_id1, ord_id2

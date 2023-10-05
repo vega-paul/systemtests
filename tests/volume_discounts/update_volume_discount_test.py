@@ -4,13 +4,15 @@ Test set for a core node's teams functionality
 import logging
 from datetime import datetime, timedelta
 import calendar
+import json
+import time
 
 import pytest
-
-from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.govMod import governMod
+from modules.utils import utils
 from settings import PROPOSAL_BASE_TIME
+from modules.voldiscMod import voldiscMod
 import settings
 
 
@@ -96,8 +98,7 @@ def test_update_volume_discount_proposal_validation(proposer):
 
 @pytest.mark.full
 @pytest.mark.teams
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9460")
-def test_active_update_volume_discounts_not_affected_byt_net_params_changes(proposer):
+def test_active_update_volume_discounts_not_affected_by_net_params_changes(proposer):
     """
     Updating any of the following network parameters whilst there is an active volume discount
     program will not modify or cancel the active program in any way. The updated parameters will
@@ -109,10 +110,109 @@ def test_active_update_volume_discounts_not_affected_byt_net_params_changes(prop
     update_volume_discount_program = governMod.UpdateVolumeDiscountProgram(
         context=settings.context,
         window_length=1,
-        benefit_tiers=[("1000", "0.1"), ("2000", "0.2")],
+        benefit_tiers=[("1000", "0.1"), ("2000", "0.2"), ("3000", "0.3")],
     )
 
+    min_proposal_token = governMod.token_threshold(type="UpdateVolumeDiscountProgram")
+    stake_holder_profiles = [
+        ("proposer", 3, min_proposal_token),
+    ]
+    networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)
+    # ensure the proposal passes
+    volume_proposer = networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)[0][0]
+
     update_volume_discount_program.propose(
-        proposer,
+        volume_proposer,
         state="Enacted",
     )
+
+    original_vdp = voldiscMod.get_current_volume_discounts()
+
+    governMod.param_change(
+        context=settings.context,
+        proposer=proposer,
+        keyChange="volumeDiscountProgram.maxBenefitTiers",
+        valChange="2",
+    )
+    # after update to max benefit tiers
+    max_benefit_tiers = voldiscMod.get_current_volume_discounts()
+    assert original_vdp == max_benefit_tiers
+
+    governMod.param_change(
+        context=settings.context,
+        proposer=proposer,
+        keyChange="volumeDiscountProgram.maxVolumeDiscountFactor",
+        valChange="0.25",
+    )
+    # After updating volume discount factor
+    discount_factor = voldiscMod.get_current_volume_discounts()
+    assert original_vdp == discount_factor
+
+
+@pytest.mark.full
+@pytest.mark.teams
+def test_active_update_volume_discounts_enactment_time():
+    """
+    If a volume discount program is already active and a proposal enactment_datetime is reached, the volume discount
+    program is updated at the next epoch change.
+        - Propose program A with enactment_timestamp ET1 and end_of_program_timestamp CT1 (0084-VDPR-007).
+        - Proposal for program A accepted and begins first epoch after ET1 (0084-VDPR-008).
+        - Propose program B with enactment_timestamp ET2 (ET2 > ET1 && ET2 < CT1) and end_of_program_timestamp CT1 (CT1 < CT2) (0084-VDPR-009).
+        - Proposal for program B accepted and overrides program A the first epoch after ET2 (0084-VDPR-010).
+        - Program is closed first epoch after CT2, there should be no active proposals (0084-VDPR-011).
+    """
+
+    min_proposal_token = governMod.token_threshold(type="UpdateVolumeDiscountProgram")
+
+    stake_holder_profiles = [
+        ("proposer", 1, min_proposal_token),
+    ]
+
+    volume_proposer = networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)[0][0]
+
+    utils.reset_epoch(settings.context, epoch_len="20s")
+
+    update_volume_discount_program = governMod.UpdateVolumeDiscountProgram(
+        context=settings.context,
+        enactTimeOffSec=PROPOSAL_BASE_TIME + 6,
+        end_of_program_offset=PROPOSAL_BASE_TIME + 40,
+    )
+
+    update_volume_discount_program.propose(volume_proposer, state="Enacted")
+
+    # newly enacted program should not be applied yet
+    discount_program = voldiscMod.get_current_volume_discounts(max_wait=5, expect_not_found=True)
+    if discount_program is not None:
+        assert str(update_volume_discount_program.end_of_program_timestamp) != discount_program["endOfProgramTimestamp"]
+
+    utils.pause_until_new_epoch()
+    volume_discount_started_event = voldiscMod.get_volume_discount_program_event(
+        event_name="VolumeDiscountProgramStarted"
+    )
+    assert (
+        str(update_volume_discount_program.end_of_program_timestamp)
+        == volume_discount_started_event["program"]["endOfProgramTimestamp"]
+    )
+
+    update_volume_discount_program = governMod.UpdateVolumeDiscountProgram(
+        context=settings.context,
+        end_of_program_offset=PROPOSAL_BASE_TIME + 15,
+    )
+
+    update_volume_discount_program.propose(volume_proposer, state="Enacted")
+
+    discount_program = voldiscMod.get_current_volume_discounts(max_wait=5)
+    assert str(update_volume_discount_program.end_of_program_timestamp) != discount_program["endOfProgramTimestamp"]
+
+    utils.pause_until_new_epoch()
+    # program should be updated at a epoch boundary
+    volume_discount_updated_event = voldiscMod.get_volume_discount_program_event(
+        event_name="VolumeDiscountProgramUpdated",
+    )
+    assert (
+        str(update_volume_discount_program.end_of_program_timestamp)
+        == volume_discount_updated_event["program"]["endOfProgramTimestamp"]
+    )
+
+    utils.pause_until_new_epoch()
+    voldiscMod.get_volume_discount_program_event(event_name="VolumeDiscountProgramEnded")

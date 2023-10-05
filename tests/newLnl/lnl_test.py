@@ -208,8 +208,7 @@ def test_restored_pending_market_can_leave_pending(
     assert market_before["state"] == "STATE_PENDING"
     # Now restart
     network.Network.restart_network_from_checkpoint()
-    # submit default liquidity and pricing orders to move market to continuous
-    market.liquidity_provider.submit_sla()
+
     # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
     order_profile_dict = [
         {
@@ -249,6 +248,8 @@ def test_restored_pending_market_can_leave_pending(
     market_before = marketsTrading.get_market(marketId=market.id)
     assert time.time() < now + 100, "Network didn't restart fast enough to do this test. Will need to allow more time."
     assert market_before["state"] == "STATE_PENDING"
+    # submit default liquidity to move market to continuous
+    market.liquidity_provider.submit_sla()
     ordersMod.find_and_verify_order_event(context, market.id, ordRef=orders[0][0], status="Active", trader=trader)
     marketsTrading.wait_for_market_state(
         market.id, expected_state="STATE_ACTIVE", timeout=((now + 80) - time.time()) + 5
@@ -1017,31 +1018,19 @@ def test_terminated_market_before_checkpoint_is_not_resurrected(context, propose
     accountsMod.wait_for_balance_not(start_balances[1], traders[1], asset=asset)
     accountsMod.wait_for_balance_not(start_balances[2], traders[2], asset=asset)
     accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
-    new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
 
-    asset_name = "AssetID"
-    # supply current market oracle to insurance market allowing termination of both markets from one trx
-    ins_market, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
-        context, proposer, asset_name, data_sources=market.data_sources
-    )
-    pre_restart_insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Insurance", asset=asset)
-    logging.info(f"{pre_restart_insurance_pool_bal=} {ins_pre_restart_insurance_pool_bal=}")
+    pre_restart_insurance_pool_bal = accountsMod.fund_insurance_account_by_transfer(market.id, asset, proposer)
+    logging.info(f"{pre_restart_insurance_pool_bal=}")
 
-    # running two markets here so capture pre restart pool bals for both
-    pre_restart_liquidity_fee_pool_bal = accountsMod.GetMarketAcctBal(
-        marketId=market.id, acctype="Liquidity", asset=asset
+    #  capture pre restart pool bals
+    pre_restart_liquidity_fee_pool_bal = accountsMod.wait_for_market_acc_balance(
+        marketId=market.id, acctype="Liquidity", asset=asset, operator=">", balance=0
     )
-    ins_pre_restart_liquidity_fee_pool_bal = accountsMod.GetMarketAcctBal(
-        marketId=ins_market.id, acctype="Liquidity", asset=asset
-    )
-    logging.info(f"{pre_restart_liquidity_fee_pool_bal=} {ins_pre_restart_liquidity_fee_pool_bal=}")
+    logging.info(f"{pre_restart_liquidity_fee_pool_bal=}")
 
     assert (
         pre_restart_liquidity_fee_pool_bal > 0
     ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {market.id=}"
-    assert (
-        ins_pre_restart_liquidity_fee_pool_bal > 0
-    ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market.id=}"
 
     pre_restart_global_insurance_balance = accountsMod.get_global_insurance_account_balance(asset)
     pre_restart_treasury_balance = accountsMod.get_network_treasury(asset)
@@ -1055,10 +1044,8 @@ def test_terminated_market_before_checkpoint_is_not_resurrected(context, propose
     # insurance pool for non-terminated markets will end up in the global insurance pool)
 
     term_lp_fee_pool = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=asset)
-    term_ins_lp_fee_pool = accountsMod.GetMarketAcctBal(marketId=ins_market.id, acctype="Liquidity", asset=asset)
 
     term_insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Insurance", asset=asset)
-    term_ins_insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=ins_market.id, acctype="Insurance", asset=asset)
 
     pre_cp_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     pre_cp_market_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
@@ -1083,8 +1070,8 @@ def test_terminated_market_before_checkpoint_is_not_resurrected(context, propose
     post_restart_global_insurance_balance = accountsMod.get_global_insurance_account_balance(asset)
     post_restart_treasury_balance = accountsMod.get_network_treasury(asset)
 
-    assert post_restart_global_insurance_balance == term_ins_insurance_pool_bal + term_insurance_pool_bal
-    assert post_restart_treasury_balance == term_ins_lp_fee_pool + term_lp_fee_pool
+    assert post_restart_global_insurance_balance == pre_restart_global_insurance_balance + term_insurance_pool_bal
+    assert post_restart_treasury_balance == +term_lp_fee_pool
 
 
 @pytest.mark.insurance_fund
@@ -1170,28 +1157,18 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
     new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
 
     asset_name = "AssetID"
-    # supply current market oracle to insurance market allowing termination of both markets from one trx
-    ins_market, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
-        context, proposer, asset_name, data_sources=market.data_sources
-    )
-    pre_restart_insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Insurance", asset=asset)
-    logging.info(f"{pre_restart_insurance_pool_bal=} {ins_pre_restart_insurance_pool_bal=}")
+    pre_restart_insurance_pool_bal = accountsMod.fund_insurance_account_by_transfer(market.id, asset, proposer)
+    logging.info(f"{pre_restart_insurance_pool_bal=}")
 
     # running two markets here so capture pre restart pool bals for both
     pre_restart_liquidity_fee_pool_bal = accountsMod.GetMarketAcctBal(
         marketId=market.id, acctype="Liquidity", asset=asset
     )
-    ins_pre_restart_liquidity_fee_pool_bal = accountsMod.GetMarketAcctBal(
-        marketId=ins_market.id, acctype="Liquidity", asset=asset
-    )
-    logging.info(f"{pre_restart_liquidity_fee_pool_bal=} {ins_pre_restart_liquidity_fee_pool_bal=}")
+    logging.info(f"{pre_restart_liquidity_fee_pool_bal=}")
 
     assert (
         pre_restart_liquidity_fee_pool_bal > 0
     ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {market.id=}"
-    assert (
-        ins_pre_restart_liquidity_fee_pool_bal > 0
-    ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market.id=}"
 
     pre_restart_global_insurance_balance = accountsMod.get_global_insurance_account_balance(asset)
     pre_restart_treasury_balance = accountsMod.get_network_treasury(asset)
@@ -1208,7 +1185,6 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
     accountsMod.wait_for_balance_not(new_general_balances[2], traders[2], asset=asset)
     accountsMod.wait_for_balance_not(new_general_balances[3], traders[3], asset=asset)
 
-    marketsTrading.wait_for_market_settled(ins_market.id)
     marketsTrading.wait_for_market_settled(market.id)
 
     # If the market was settled before the checkpoint is created, then the insurance pool will have been
@@ -1218,12 +1194,7 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
         marketId=None, asset=asset, operator=">", balance=0, acctype="Global_Insurance"
     )
 
-    assert (
-        settled_global_insurance_balance
-        == pre_restart_liquidity_fee_pool_bal
-        + ins_pre_restart_liquidity_fee_pool_bal
-        + ins_pre_restart_insurance_pool_bal
-    )
+    assert settled_global_insurance_balance == pre_restart_liquidity_fee_pool_bal + pre_restart_insurance_pool_bal
 
     pre_cp_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     pre_cp_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
@@ -1246,7 +1217,6 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
     # Asset liquidity fees transfer to network treasury
 
     post_restart_global_insurance_balance = accountsMod.get_global_insurance_account_balance(asset)
-
     assert post_restart_global_insurance_balance == settled_global_insurance_balance
 
 
@@ -1386,7 +1356,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
 
     assert time.time() < int(trading_stamp), "Took too long arranging test. Consider using longer oracle timeout"
     while time.time() < int(trading_stamp) + 5:
-        logging.info(f"Waiting for trading termination time to pass during checkpoint")
+        logging.info(f"Waiting for trading termination time to pass during checkpoint {trading_stamp=} {time.time()=}")
         time.sleep(1)
 
     network.Network.start_network_from_checkpoint(checkpoint_file)
@@ -1395,7 +1365,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     marketsTrading.wait_for_market_state(market.id, expected_state="STATE_CANCELLED")
 
     # Prove we can't submit liquidity
-    market.liquidity_provider.submit_sla(error_msg="Invalid Market ID")
+    market.liquidity_provider.submit_sla(error_msg="Invalid Market ID", confirm=False)
 
     data_sources.send_message({data_sources.settle_key_name: "130"}, exception_expected=True)
 
@@ -1688,7 +1658,86 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
 
 
 @pytest.mark.network_infra
-@pytest.mark.perpetuals
+@pytest.mark.perpetual
+def test_perpetual_after_voting_in_checkpoint(context, proposer, traders, asset):
+    """
+    0073-LIMN-109 - A perpetual after voting is restored from checkpoint if that checkpoint is restored after the vote closed.
+    """
+    # Set up a perpetual market with relatively long enactment period (opening
+    # auction)
+    perp_config = governMod.PerpConfig(
+        margin_funding_factor="0.1",
+        interest_rate="0",
+        clamp_lower_bound="-0.8",
+        clamp_upper_bound="0.7",
+    )
+    day = 24 * 3600
+    market = governMod.Market(
+        context=context,
+        product="Perpetual",
+        proposer=proposer,
+        market_config=perp_config,
+        enactTimeOffset=day * 2,
+    )
+    market.propose(proposer, state="Passed")
+    pre_cp_market_info = marketsTrading.get_market(market.id)
+    # market should be in pending state now (vote passed, enactment time in the
+    # future)
+    assert pre_cp_market_info["state"] == "STATE_PENDING"
+
+    network.Network.restart_network_from_checkpoint()
+
+    # the proposal should result in a restored market
+    restored_markets = marketsTrading.list_markets()
+    assert "markets" in restored_markets
+    assert "edges" in restored_markets["markets"]
+    found = False
+    for entry in restored_markets["markets"]["edges"]:
+        if market.id == entry["node"]["id"]:
+            found = True
+            break
+    assert found
+
+
+@pytest.mark.network_infra
+@pytest.mark.perpetual
+def test_perpetual_during_voting_not_in_checkpoint(context, proposer, traders, asset):
+    """
+    0073-LIMN-106 - A perpetual during voting is not restored from checkpoint if that checkpoint is restored after the vote closed.
+    """
+    # Set up a perpetual market with relatively long voting period
+    perp_config = governMod.PerpConfig(
+        margin_funding_factor="0.1",
+        interest_rate="0",
+        clamp_lower_bound="-0.8",
+        clamp_upper_bound="0.7",
+    )
+    day = 24 * 3600
+    market = governMod.Market(
+        context=context,
+        product="Perpetual",
+        proposer=proposer,
+        market_config=perp_config,
+        closeTimeOffset=day,
+        enactTimeOffset=day * 2,
+    )
+    market.propose(proposer, state="Open")
+    # submit liquidity
+    LiquidityProvider(market_id=market.id).submit_sla()
+    pre_cp_market_info = marketsTrading.get_market(market.id)
+    assert pre_cp_market_info["state"] == "STATE_PROPOSED"
+
+    network.Network.restart_network_from_checkpoint()
+
+    restored_markets = marketsTrading.list_markets()
+    assert "markets" in restored_markets
+    assert "edges" in restored_markets["markets"]
+    for entry in restored_markets["markets"]["edges"]:
+        assert market.id != entry["node"]["id"]
+
+
+@pytest.mark.network_infra
+@pytest.mark.perpetual
 def test_perpetual_market_in_checkpoint(context, proposer, traders, asset):
     """
     0053-PERP-022 - A perpetual market which is active and has open orders, after checkpoint restart, is in opening auction. All margin accounts are transferred to general accounts.
@@ -1797,3 +1846,50 @@ def test_perpetual_market_in_checkpoint(context, proposer, traders, asset):
     ordersMod.wait_for_order_volume_remaining(
         orders[1][0], marketsTrading.apply_position_precision(market=market.id, size=1)
     )
+
+
+@pytest.mark.network_infra
+@pytest.mark.perpetuals
+def test_pending_perpetual_market_in_checkpoint(context, proposer, traders, asset):
+    """
+    0073-PERP-105 - A perpetual market in opening auction is restored from checkpoint.
+    """
+    # Set up a perpetual market
+    # Set interest rate to 0 so that we can arrange stable account balances over upgrade to compare. Other values are
+    # arbitrary non-zero
+    perp_config = governMod.PerpConfig(
+        margin_funding_factor="0.1", interest_rate="0", clamp_lower_bound="-0.8", clamp_upper_bound="0.7"
+    )
+    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, market_config=perp_config)
+    market.propose(proposer, state="Enacted")
+    market.data_sources.eth_send_settlement_data(price=950)
+
+    # Work out what the beginning balances are
+    start_balances = accountsMod.get_balances(traders[:4], asset=asset)
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "size": 2,
+            "price": 1100,
+            "side": "Sell",
+            "trader": traders[3],
+            "tforce": "GTC",
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(orders[0][0], "STATUS_ACTIVE")
+    accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
+    new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
+    new_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
+    pre_cp_market_info = marketsTrading.get_market(market.id)
+    assert pre_cp_market_info["state"] == "STATE_PENDING"
+    assert pre_cp_market_info["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
+
+    network.Network.restart_network_from_checkpoint()
+
+    expected_general_balances = [a + b for a, b in zip(new_general_balances, new_margin_balances)]
+    accountsMod.check_account_balances(traders[:4], expected_general_balances, wait=10, asset=asset)
+    market_after = marketsTrading.get_market(marketId=market.id)
+    assert market_after, f"Did not find market {market} after checkpoint restore."
+    assert market_after["state"] == "STATE_PENDING"
+    assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"

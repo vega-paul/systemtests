@@ -448,6 +448,7 @@ class LiquidityProvider:
         sell_price=None,
         order_size=None,
         error_msg=None,
+        confirm=True,
         already_scaled=False,
         use_previous_lp=False,
     ):
@@ -468,10 +469,10 @@ class LiquidityProvider:
                 new_trader_set=True,
             )[0]
 
-        self.new_provision(error_msg)
+        self.new_provision(error_msg, confirm)
 
-        if error_msg is not None:
-            assert self.get_lps_by_market_reference()["status"] == "STATUS_ACTIVE"
+        if error_msg:
+            return
 
         if not submit_orders:
             return
