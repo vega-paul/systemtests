@@ -14,6 +14,7 @@ from modules.marketTrad import marketsTrading
 from modules.teamsMod import teamsMod
 from modules.networkMod import networkMod
 from modules.govMod import governMod
+from modules.voldiscMod import voldiscMod
 from modules.utils import utils
 
 referer_min_stake = 10000000000000000000
@@ -1225,6 +1226,48 @@ def test_referral_program_discount_and_rewards(market, new_traders, setup_referr
         assert (
             curr_epoch > payout_epoch
         ), f"referrer is not expected to get a rewarded for his own trade {reward_payout=}"
+
+
+@pytest.mark.full
+@pytest.mark.teams
+def test_volume_discount_rewards(market, new_traders):
+    """
+    Volume discount rewards are correctly calculated and transferred for each taker fee component during continuous trading. (0029-FEES-027)
+        - infrastructure_fee_volume_discount
+        - liquidity_fee_volume_discount
+        - maker_fee_volume_discount
+    """
+
+    min_proposal_token = governMod.token_threshold(type="UpdateVolumeDiscountProgram")
+
+    stake_holder_profiles = [
+        ("proposer", 1, min_proposal_token),
+    ]
+
+    volume_proposer = networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)[0][0]
+
+    update_volume_discount_program = governMod.UpdateVolumeDiscountProgram(
+        context=settings.context,
+        enactTimeOffSec=settings.PROPOSAL_BASE_TIME + 6,
+        end_of_program_offset=settings.PROPOSAL_BASE_TIME + 1000,
+    )
+    update_volume_discount_program.propose(volume_proposer)
+
+    utils.reset_epoch(settings.context, epoch_len="30s")
+
+    cross_orders(market, new_traders[1], setup_referral_set.referee, 3000)
+    utils.pause_until_new_epoch()
+    cross_orders(market, new_traders[1], setup_referral_set.referee, 3050)
+    utils.pause_until_new_epoch()
+
+    ord_id1, ord_id2 = cross_orders(market, new_traders[1], setup_referral_set.referee, 2000)
+
+    trade_details = marketsTrading.wait_for_trade_with_orders(ord_id1=ord_id1, ord_id2=ord_id2)
+    discount_program = voldiscMod.get_current_volume_discounts(max_wait=5)
+
+    maker_fee_discount = int(trade_details["sellerFee"]["makerFeeReferrerDiscount"])
+    infra_fee_discount = int(trade_details["sellerFee"]["infrastructureFeeReferrerDiscount"])
+    lp_fee_discount = int(trade_details["sellerFee"]["liquidityFeeReferrerDiscount"])
 
 
 def discount_applied_on_trade(ord_id1, ord_id2, discount_expected=True, discount_factor=0.0):
