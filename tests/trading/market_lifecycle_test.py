@@ -384,7 +384,7 @@ def check_perp_fields(perp_config, perp_data):
 
 @pytest.mark.network_history
 @pytest.mark.markets
-@pytest.mark.perpetuals
+@pytest.mark.perpetual
 @pytest.mark.full
 def test_perpetual_markets_in_net_history(context, proposer, traders, clean_up_restored_datanodes):
     """
