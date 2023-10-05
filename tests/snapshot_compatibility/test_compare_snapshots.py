@@ -782,13 +782,12 @@ def check_matching_book(original: dict, new: dict, skip: Optional[list] = None):
         original_matching_book["buy"] = sorted(original_matching_book["buy"], key=lambda set: set["id"])
         new_matching_book["buy"] = sorted(new_matching_book["buy"], key=lambda set: set["id"])
 
-
-        # We cannot expect there is even one order in new snapshot even if there were some orders in 
+        # We cannot expect there is even one order in new snapshot even if there were some orders in
         # the mainnet snapshot because a lot of things may happen on the network
-        # 
-        # After v0.73.0 is released to mainnet We need to revisit this issue:  
-        #       https://github.com/vegaprotocol/devops-infra/issues/2067 
-        # 
+        #
+        # After v0.73.0 is released to mainnet We need to revisit this issue:
+        #       https://github.com/vegaprotocol/devops-infra/issues/2067
+        #
         # price, size, remaining, updatedAt differs
         # There are some buy orders
         # if len(original_matching_book["buy"]) > 1:
