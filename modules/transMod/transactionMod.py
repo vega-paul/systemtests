@@ -3,10 +3,9 @@ import base64
 import json
 
 import settings
-from api.v1 import core_pb2 as core_proto
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
-from modules.utils import tendermint, utils
+from modules.utils import utils
 from modules.walletMod import walletsMod
 from modules.apiMod.apiMod import get_api
 from settings import get_base_url, good_wallet_pass, proposalVoteDict, sideDict, tifDict, orderTypeDict
