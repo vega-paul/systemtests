@@ -68,6 +68,10 @@ def get_spam_protection_max_CreateReferralSet():
     return int(networkMod.return_network_param("spam.protection.max.createReferralSet"))
 
 
+def get_spam_protection_max_UpdateReferralSet():
+    return int(networkMod.return_network_param("spam.protection.max.updateReferralSet"))
+
+
 def get_spam_protection_applyReferral_min_funds():
     return int(networkMod.return_network_param("spam.protection.applyReferral.min.funds"))
 
@@ -230,7 +234,7 @@ def test_ApplyReferralCode_single_block_epoch():
     retry = 1
     while not succeeded and retry <= max_retries:
         utils.pause_until_new_epoch()
-        logging.info(f"test_CreateReferralSet_single_block_epoch try # {retry}")
+        logging.info(f"test_ApplyReferralCode_single_block_epoch try # {retry}")
         start_seq = networkMod.getEpochData().epoch.seq
         results = [(pool.apply_async(transaction_apply.build_submit_to_core, ())) for _ in range(max + 1)]
         trx_results = [w.get() for w in results]
@@ -238,7 +242,7 @@ def test_ApplyReferralCode_single_block_epoch():
         assert len(trx_results) == max + 1
         blocks = transactionMod.get_transaction_event_blocks([t.tx_hash for t in trx_results])
         if len(set(blocks)) == 1:
-            if len(blocks) == max:  # if only three blocks found then max+1 was pre-blocked rejected
+            if len(blocks) == max:  # if only max blocks found then max+1 was pre-blocked rejected
                 # check max+1 trx rejected in same epoch
                 if networkMod.getEpochData().epoch.seq == start_seq:
                     succeeded = True
@@ -297,7 +301,7 @@ def test_UpdateReferralSet_multi_block_epoch():
     in an epoch should have any future UpdateReferralSet transactions in that epoch pre-block rejected (0062-SPAM-030).
     """
     utils.reset_epoch(settings.context, "10s")
-    max = get_spam_protection_max_CreateReferralSet()
+    max = get_spam_protection_max_UpdateReferralSet()
     wallet = generate_referee(new=True)
     transaction = Transaction(wallet, txn_type_to_prepare="CREATE_REFERRAL_SET")
     transaction.build_submit_to_core()
@@ -326,6 +330,47 @@ def test_UpdateReferralSet_multi_block_epoch():
                 succeeded = True
                 e = time.time()
                 print(e - s)
+
+        retry += 1
+    assert succeeded, f"Failed to meet block scenario"
+    pool.close()
+    pool.join()
+
+
+@pytest.mark.full
+@pytest.mark.spam
+@pytest.mark.referrals
+def test_UpdateReferralSet_single_block_epoch():
+    """
+    A party who has submitted more than spam.protection.max.updateReferralSet transactions in the current epoch plus in
+    the current block, should have their transactions submitted in the current block post-block rejected (0062-SPAM-034).
+    """
+    utils.reset_epoch(settings.context, "10s")
+    max = get_spam_protection_max_UpdateReferralSet()
+    wallet = generate_referee(new=True)
+    transaction = Transaction(wallet, txn_type_to_prepare="CREATE_REFERRAL_SET")
+    transaction.build_submit_to_core()
+    set_id = get_referral_code_from_event(transaction.resp.tx_hash)
+    transaction_update = Transaction(wallet, txn_type_to_prepare="UPDATE_REFERRAL_SET", id=set_id)
+
+    pool = utils.return_pool(workers=max + 1)
+    succeeded = False
+    max_retries = 5
+    retry = 1
+    while not succeeded and retry <= max_retries:
+        utils.pause_until_new_epoch()
+        logging.info(f"test_UpdateReferralSet_single_block_epoch try # {retry}")
+        start_seq = networkMod.getEpochData().epoch.seq
+        results = [(pool.apply_async(transaction_update.build_submit_to_core, ())) for _ in range(max + 1)]
+        trx_results = [w.get() for w in results]
+
+        assert len(trx_results) == max + 1
+        blocks = transactionMod.get_transaction_event_blocks([t.tx_hash for t in trx_results])
+        if len(set(blocks)) == 1:
+            if len(blocks) == max:  # if only max blocks found then max+1 was pre-blocked rejected
+                # check max+1 trx rejected in same epoch
+                if networkMod.getEpochData().epoch.seq == start_seq:
+                    succeeded = True
 
         retry += 1
     assert succeeded, f"Failed to meet block scenario"
