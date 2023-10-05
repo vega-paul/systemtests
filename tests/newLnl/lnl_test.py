@@ -1653,7 +1653,7 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
 
 
 @pytest.mark.network_infra
-@pytest.mark.perpetuals
+@pytest.mark.perpetual
 def test_perpetual_after_voting_in_checkpoint(context, proposer, traders, asset):
     """
     0073-LIMN-109 - A perpetual after voting is restored from checkpoint if that checkpoint is restored after the vote closed.
@@ -1695,7 +1695,7 @@ def test_perpetual_after_voting_in_checkpoint(context, proposer, traders, asset)
 
 
 @pytest.mark.network_infra
-@pytest.mark.perpetuals
+@pytest.mark.perpetual
 def test_perpetual_during_voting_not_in_checkpoint(context, proposer, traders, asset):
     """
     0073-LIMN-106 - A perpetual during voting is not restored from checkpoint if that checkpoint is restored after the vote closed.
@@ -1732,7 +1732,7 @@ def test_perpetual_during_voting_not_in_checkpoint(context, proposer, traders, a
 
 
 @pytest.mark.network_infra
-@pytest.mark.perpetuals
+@pytest.mark.perpetual
 def test_perpetual_market_in_checkpoint(context, proposer, traders, asset):
     """
     0053-PERP-022 - A perpetual market which is active and has open orders, after checkpoint restart, is in opening auction. All margin accounts are transferred to general accounts.
