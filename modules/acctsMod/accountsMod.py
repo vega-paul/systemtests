@@ -142,8 +142,9 @@ def get_balances(traders: list, type="General", asset=None, market=None, pubkeys
                 logging.info(f"Found no account of that type for {trader=}")
                 balances.append(0)
                 continue
-            assert len(accounts) == 1, f"Found {accounts}"
-            balance = int(accounts[0]["balance"])
+            balance = 0
+            for acc in accounts:
+                balance += int(acc["balance"])
             balances.append(balance)
         except KeyError:
             logging.info(f"Found no accounts of any type for {trader=}")

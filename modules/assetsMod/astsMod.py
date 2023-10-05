@@ -79,13 +79,14 @@ def deposit_asset(
     add_precision=True,
     eth_index=0,
     asset_name=None,
+    quantum=None,
 ):
     if context is None:
         context = get_context()
 
     if asset_name is not None:
         if not asset_name in context:
-            asset_id = create_asset(context, asset_name)
+            asset_id = create_asset(context, asset_name, quantum=quantum)
         else:
             asset_id = context[asset_name]
     asset = get_asset_by_id(asset_id)

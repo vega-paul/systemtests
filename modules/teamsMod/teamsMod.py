@@ -1,7 +1,6 @@
 import logging
 import json
 import time
-
 import grpc
 import pytest
 

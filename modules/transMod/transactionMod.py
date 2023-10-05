@@ -1,7 +1,8 @@
+import hashlib
 import logging
 import base64
 import json
-
+import time
 import settings
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
@@ -133,9 +134,20 @@ class Transaction:
         )
         logging.info(f"Transaction submitted to core {self.resp=}")
 
+    def deterministic_id(self):
+        m = hashlib.sha3_256()
+        m.update(bytes.fromhex(self.hex_signature))
+        return m.digest().hex()
 
 
-
+def get_transaction_event_blocks(txhash: list):
+    blocks = []
+    for hash in txhash:
+        ev = utils.get_transaction_result(hash, timeout=5)
+        if len(ev) > 0:
+            block = int(json.loads(ev[0])["id"].split("-")[0])
+            blocks.append(block)
+    return blocks
 
 
 # def submit_transaction_to_vega_direct(transaction=None):
@@ -144,7 +156,7 @@ class Transaction:
 #         tx=transaction, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
 #     )
 #
-#     # Submit the transaction with NO proof of work details
+#     # Submit the transaction with NO proof of work detailsd to
 #     resp = api.grpc_stub_trd_core.SubmitTransaction(request)
 #     logging.info(f"Resp is {resp}")
 #     return resp
