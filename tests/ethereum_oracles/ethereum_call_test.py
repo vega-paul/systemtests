@@ -19,6 +19,7 @@ from modules.networkMod import networkMod
 from modules.oraclesMod import oracleMod
 from modules.oraclesMod.oracleMod import list_oracle_data
 from modules.orderMod import ordersMod
+from modules.vegacapsule.network import Network
 from vega import data_source_pb2 as dspb
 from google.protobuf.struct_pb2 import Value
 from modules.utils import utils
@@ -1368,3 +1369,70 @@ def test_ethereum_oracle_validate_frequency(proposer):
     termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
     assert termination_ds["status"] == "STATUS_DEACTIVATED"
     assert settlement_ds["status"] == "STATUS_DEACTIVATED"
+
+
+@pytest.mark.network_infra
+@pytest.mark.ethereum_oracles
+def test_ethereum_oracles_operate_correctly_post_restart(proposer, asset, traders):
+    """
+    Oracle data sources should be stored in checkpoints and should be restored when restarting a network from checkpoints.
+    Therefore enacted markets with termination or settlement ethereum data sources are able to terminate
+    and settle correctly post restart. (0082-ETHD-040).
+    """
+
+    # Create a functioning market (normal trading) with respective data sources
+    context = settings.context
+    settle_price = 23
+    randomstring = utils.stringRand(5)
+    ds = oracleMod.DataSource()
+    ds.ethereum_settle_spec(
+        key_name="oracle.test.settlement" + randomstring,
+        filter_value="6",
+        eth_block_trigger_time_increment=1,
+    )
+    ds.ethereum_term_spec(
+        key_name="oracle.test.termination" + randomstring,
+        eth_call_trigger_every=2,
+        eth_block_trigger_time_increment=1,
+    )
+
+    market = governMod.Market(
+        context=context,
+        proposer=proposer,
+        data_sources=ds,
+    )
+
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+
+    marketsTrading.wait_for_market_state(market.id, "STATE_ACTIVE")
+
+    # Restart from checkpoint
+    Network.restart_network_from_checkpoint()
+
+    termination_ds, settlement_ds = networkMod.get_data_sources(market.id)
+    assert termination_ds["status"] == "STATUS_ACTIVE"
+    assert settlement_ds["status"] == "STATUS_ACTIVE"
+
+    # Market is back in opening auction.
+    marketsTrading.wait_for_market_state(market.id, "STATE_PENDING")
+
+    market.liquidity_provider.submit_sla()
+    ordersMod.reset_market(context, market.id)
+
+    marketsTrading.wait_for_market_state(market.id, "STATE_ACTIVE")
+
+    # Settle and terminate the market
+    ds.eth_send_termination_value(True)
+    wait_for_market_terminated(market.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(market.id)
+
+    ds.eth_send_settlement_data(price=settle_price, terminate=True)
+    wait_for_market_settled(market.id, timeout=15)
+    marketsTrading.wait_for_oracle_spec_deactivation(market.id, including_settlement=True)
+
+    termination_ds_inactv, settlement_ds_inactv = networkMod.get_data_sources(market.id)
+    assert termination_ds_inactv["status"] == "STATUS_DEACTIVATED"
+    assert settlement_ds_inactv["status"] == "STATUS_DEACTIVATED"
+
+    marketsTrading.wait_for_market_state(market.id, "STATE_SETTLED")

@@ -1659,6 +1659,48 @@ def test_lp_rewards_actioned_after_checkpoint(test_market, all_traders, request)
 
 @pytest.mark.network_infra
 @pytest.mark.perpetuals
+def test_perpetual_after_voting_in_checkpoint(context, proposer, traders, asset):
+    """
+    0073-LIMN-109 - A perpetual after voting is restored from checkpoint if that checkpoint is restored after the vote closed.
+    """
+    # Set up a perpetual market with relatively long enactment period (opening
+    # auction)
+    perp_config = governMod.PerpConfig(
+        margin_funding_factor="0.1",
+        interest_rate="0",
+        clamp_lower_bound="-0.8",
+        clamp_upper_bound="0.7",
+    )
+    day = 24 * 3600
+    market = governMod.Market(
+        context=context,
+        product="Perpetual",
+        proposer=proposer,
+        market_config=perp_config,
+        enactTimeOffset=day * 2,
+    )
+    market.propose(proposer, state="Passed")
+    pre_cp_market_info = marketsTrading.get_market(market.id)
+    # market should be in pending state now (vote passed, enactment time in the
+    # future)
+    assert pre_cp_market_info["state"] == "STATE_PENDING"
+
+    network.Network.restart_network_from_checkpoint()
+
+    # the proposal should result in a restored market
+    restored_markets = marketsTrading.list_markets()
+    assert "markets" in restored_markets
+    assert "edges" in restored_markets["markets"]
+    found = False
+    for entry in restored_markets["markets"]["edges"]:
+        if market.id == entry["node"]["id"]:
+            found = True
+            break
+    assert found
+
+
+@pytest.mark.network_infra
+@pytest.mark.perpetuals
 def test_perpetual_during_voting_not_in_checkpoint(context, proposer, traders, asset):
     """
     0073-LIMN-106 - A perpetual during voting is not restored from checkpoint if that checkpoint is restored after the vote closed.

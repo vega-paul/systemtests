@@ -17,7 +17,7 @@ from logging.handlers import QueueHandler, QueueListener
 import multiprocessing.pool
 import psycopg2
 import time
-from typing import List
+from typing import List, Optional
 import threading
 import settings
 import uuid
@@ -791,6 +791,15 @@ def scan_events(
                                 ):
                                     continue
                                 add_row = True
+                            if event_type == "BUS_EVENT_TYPE_FUNDING_PERIOD_DATA_POINT":
+                                if not row_check(row, marketId):
+                                    continue
+                                if len(search_list) > 0 and not all(
+                                    [search_string in row for search_string in search_list]
+                                ):
+                                    continue
+                                add_row = True
+                                lets_return = True
                             if event_type == "BUS_EVENT_TYPE_BEGIN_BLOCK":
                                 if len(search_list) != 0 and not all(
                                     [search_string in row for search_string in search_list]
@@ -2027,6 +2036,28 @@ def check_for_slow_block_times(st_block=None):
         logging.exception(
             f"Unable to detect slow block times due to exception. Recording exception in failure message instead"
         )
+
+
+def assert_funding_period_data_point_event(
+    market: governMod.Market, price: int, source: str, twap: Optional[int] = None
+):
+    search_list = [
+        '"dataPointType":"{source}"'.format(source=source),
+        '"price":"{price:d}"'.format(price=int(price * 1e18)),  # not sure where 1e18 comes from
+    ]
+
+    if twap is not None:
+        search_list.append(
+            '"twap":"{price:d}"'.format(price=int(price * 1e18)),  # not sure where 1e18 comes from
+        )
+
+    events = scan_events(
+        "BUS_EVENT_TYPE_FUNDING_PERIOD_DATA_POINT",
+        marketId=market.id,
+        search_list=search_list,
+        tmout=time.time() + 30,
+    )
+    assert len(events) > 0, "Could not find funding period data point"
 
 
 class BatchProposals:

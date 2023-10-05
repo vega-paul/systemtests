@@ -139,7 +139,7 @@ def test_trading_rewards_with_funded_reward_accounts_but_no_trading_activity(con
     # Reset networkMod param to something reasonable
 
     transfer = transferMod.Transfers()
-    transfer.recurring = False
+    transfer.recurring = True
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
 
     utils.reset_epoch(context, "30s")
@@ -195,7 +195,7 @@ def test_trading_rewards_with_funded_reward_accounts_but_no_trading_activity(con
     transfer.transfer_to_reward_account()
 
     # Transfers to the Liquidity Provision Fees Received Rewards Accounts
-    transfer_amount = 145
+    transfer.transfer_amount = 145
     transfer.transfer_to_account_type = accTypeDict.get("Reward_LPFees")["Name"]
     transfer.transfer_to_reward_account()
 
@@ -1908,7 +1908,7 @@ def test_reward_accounts_cannot_be_topped_up_with_one_off_transfers(context, che
             transfer_asset=context["AssetID"],
         )
         rejected_transfer.transfer_to_account_type = accTypeDict.get(pool)["Name"]
-        failed = rejected_transfer.transfer_oneoff()
+        failed = rejected_transfer.transfer_oneoff(confirm=False)
         assert (
             "transfers to metric-based reward accounts must be recurring transfers that specify a distribution metric"
             in failed
