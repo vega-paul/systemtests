@@ -1557,6 +1557,7 @@ class Market(Proposal):
         sla_performance_hysteresis_epochs=1,  # issue with setting to 0
         sla_competition_factor="1",
         market_config=None,  # Like PerpConfig. TODO: Progressively move more params into product config objects.
+        auto_select_asset: bool = True,
     ):
         super().__init__()
         self.liq_prov_hash = None
@@ -1598,7 +1599,7 @@ class Market(Proposal):
         self.rmod_tau = rmod_tau
         self.dec = dec
         self.pos_dec = pos_dec
-        if self.assetId is None:
+        if self.assetId is None and auto_select_asset:
             # Utility function grabs default asset from context, or creates if necessary.
             self.assetId = astsMod.create_asset(context)
 
@@ -1623,16 +1624,6 @@ class Market(Proposal):
             self.fut = create_future_product(
                 self.context,
                 self.assetId,
-                self.ins_quote,
-                settl_spec=self.settle_spec,
-                term_spec=self.term_spec,
-                binding_spec=self.binding_spec,
-            )
-            self.tags.append("product:futures")
-        elif self.product == "Future_test":
-            self.fut = create_future_product(
-                self.context,
-                None,
                 self.ins_quote,
                 settl_spec=self.settle_spec,
                 term_spec=self.term_spec,
@@ -1690,7 +1681,7 @@ class Market(Proposal):
     def _init_ins_name(self, ins_name, product):
         """Returns a default ins name if not overridden, given the supplied product type."""
         if ins_name is None:
-            if product in ["Future", "Future_test"]:
+            if product == "Future":
                 ins_name = "Futures System-Tests Market"
             elif product == "Perpetual":
                 ins_name = "Perpetuals System-Tests Market"
