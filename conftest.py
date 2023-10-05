@@ -456,6 +456,9 @@ def all_module_setup_teardown(request, context):
     module_start_time = time.time()
     context["current_test_name"] = request.node.name[:90]
     yield
+    # reset all network params to network startup values from context
+    if not "LNL" in request.node.fspath.dirname:
+        utils.reset_network_params(context, param_key=network_params, clear_context=False)
     module_finish_time = time.time()
     st_end = f"Teardown Top Level Root Module {request.node.name} {round(module_finish_time - module_start_time, 2)}s"
     logging.info("*" * len(st_end))
