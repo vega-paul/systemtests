@@ -895,6 +895,19 @@ def get_epoch_for_event(event):
     raise AssertionError(f"Could not find epoch for event")
 
 
+def block_height_from_event_id(event_id):
+    """Returns the block height from an event id"""
+    return int(event_id.split("-")[0])
+
+
+def get_epoch_data_for_event(event: dict):
+    """Similar to above but returns epoch object, and doesn't look at multiple epochs"""
+    height = block_height_from_event_id(event["id"])
+    req = api.trd_v2.GetEpochRequest(block=height)
+    resp = api.grpc_stub_trd_data_v2.GetEpoch(req)
+    return resp.epoch
+
+
 def get_vegatime_for_block_height(height):
     """Returns the vegatime time of the block at the given height."""
     block_event = scan_events(
