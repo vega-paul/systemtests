@@ -134,6 +134,10 @@ class Transaction:
         logging.info(f"Transaction submitted to core {self.resp=}")
 
 
+
+
+
+
 # def submit_transaction_to_vega_direct(transaction=None):
 #     # Create the SubmitTransaction request
 #     request = core_proto.SubmitTransactionRequest(
