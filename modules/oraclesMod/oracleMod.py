@@ -1084,6 +1084,10 @@ def assert_datasource_frequency(market_id, every):
     # lets check we've getting an oracle spec match being set up ~ every 5 seconds
     _, settlement_ds = networkMod.get_data_sources(market_id)
 
+    # Ethereum time we count triggers from
+    initial = int(settlement_ds["data"]["external"]["ethOracle"]["trigger"]["timeTrigger"]["initial"])
+    logging.info(f"ethereum trigger started at {initial} for every {every}s")
+
     # poll until we have at least 4 pieces of oracle data so that we can check the frequencies
     tmout = time.time() + (every * 4) + 10
     while time.time() < tmout:
@@ -1093,17 +1097,35 @@ def assert_datasource_frequency(market_id, every):
         time.sleep(0.5)
     assert len(oracle_data) > 3, f"expected more oracle data by now: {oracle_data}"
 
-    last_data = None
+    # get all the metadata from each event
+
+    eth_data = []
     for data in oracle_data:
         meta_data = data.external_data.data.meta_data
         data = {md.name: int(md.value) for md in meta_data}
+        logging.info(f"oracle metadata: {data}")
         assert data.get("eth-block-time"), f"could not find eth-block-time in metadata"
         assert data.get("eth-block-height"), f"could not find eth-block-height in metadata"
+        eth_data.append(data)
 
-        if last_data is not None:
-            delta = last_data["eth-block-time"] - data["eth-block-time"]
-            assert delta == every, f"expected {every}s between eth calls, got {delta}"
+    # sort by ethereum-block heights
+    eth_data.sort(key=lambda x: x["eth-block-height"])
 
+    # API gives them newest first, we want to iterate oldest first
+    last_data = eth_data[0]
+    for data in eth_data[1:]:
+        trigger1 = (last_data["eth-block-time"] - initial) // every
+        trigger2 = (data["eth-block-time"] - initial) // every
+
+        # the event was fired for Ethereum block n, we also want to test Ethereum block n-1
+        # to make sure that the trigger wasn't a block late
+        block = settings.get_w3().eth.get_block(int(data["eth-block-height"]) - 1)
+        mid_trigger = (int(block.timestamp) - initial) // every
+        logging.info(f"mid eth-block: {block}")
+        logging.info(f"trigger1: {trigger1} trigger2: {trigger2} mid_trigger: {mid_trigger}")
+
+        assert trigger1 == mid_trigger, f"eth call triggered too soon"
+        assert trigger1 + 1 == trigger2, f"eth call triggered too late"
         last_data = data
 
 
