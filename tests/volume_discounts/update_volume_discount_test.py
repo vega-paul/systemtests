@@ -8,8 +8,10 @@ import json
 import time
 
 import pytest
+from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.govMod import governMod
+from modules.orderMod import ordersMod
 from modules.utils import utils
 from settings import PROPOSAL_BASE_TIME
 from modules.voldiscMod import voldiscMod
@@ -216,3 +218,61 @@ def test_active_update_volume_discounts_enactment_time():
 
     utils.pause_until_new_epoch()
     voldiscMod.get_volume_discount_program_event(event_name="VolumeDiscountProgramEnded")
+
+
+@pytest.mark.full
+@pytest.mark.volumediscount
+def test_volume_discount_fees(market, new_traders):
+    """
+    Volume discount rewards are correctly calculated and transferred for each taker fee component during continuous trading. (0029-FEES-027)
+        - infrastructure_fee_volume_discount
+        - liquidity_fee_volume_discount
+        - maker_fee_volume_discount
+    """
+    min_proposal_token = governMod.token_threshold(type="UpdateVolumeDiscountProgram")
+
+    stake_holder_profiles = [
+        ("proposer", 1, min_proposal_token),
+    ]
+
+    volume_proposer = networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)[0][0]
+
+    utils.reset_epoch(settings.context, epoch_len="30s")
+
+    # default benefits tier max discount
+    volume_discount = 0.003
+    # volume discount is to 3 dp
+    dp = 3
+    update_volume_discount_program = governMod.UpdateVolumeDiscountProgram(
+        context=settings.context,
+        enactTimeOffSec=settings.PROPOSAL_BASE_TIME + 6,
+        end_of_program_offset=settings.PROPOSAL_BASE_TIME + 1000,
+    )
+    update_volume_discount_program.propose(volume_proposer)
+
+    utils.pause_until_new_epoch()
+
+    ordersMod.cross_orders(market, new_traders[1], new_traders[0], 3000)
+    utils.pause_until_new_epoch()
+
+    ord_id1, ord_id2 = ordersMod.cross_orders(market, new_traders[1], new_traders[0], 2000)
+
+    trade_details = marketsTrading.wait_for_trade_with_orders(ord_id1=ord_id1, ord_id2=ord_id2)
+
+    maker_fee_discount = int(trade_details["sellerFee"]["makerFeeVolumeDiscount"])
+    infra_fee_discount = int(trade_details["sellerFee"]["infrastructureFeeVolumeDiscount"])
+    lp_fee_discount = int(trade_details["sellerFee"]["liquidityFeeVolumeDiscount"])
+
+    maker_fee = int(trade_details["sellerFee"]["makerFee"])
+    infra_fee = int(trade_details["sellerFee"]["infrastructureFee"])
+    lp_fee = int(trade_details["sellerFee"]["liquidityFee"])
+
+    assert (
+        round(maker_fee_discount / maker_fee, dp) == volume_discount
+    ), f"volume discount for maker fee does not match {trade_details}"
+    assert (
+        round(infra_fee_discount / infra_fee, dp) == volume_discount
+    ), f"volume discount for infra fee does not match {trade_details}"
+    assert (
+        round(lp_fee_discount / lp_fee, dp) == volume_discount
+    ), f"volume discount for lp fee does not match {trade_details}"
