@@ -17,7 +17,7 @@ import settings
 
 
 @pytest.mark.full
-@pytest.mark.teams
+@pytest.mark.volumediscount
 def test_update_volume_discount_proposal_validation(proposer):
     """
     If an UpdateVolumeDiscount proposal does not fulfil one or more of the following conditions, the proposal
@@ -97,7 +97,7 @@ def test_update_volume_discount_proposal_validation(proposer):
 
 
 @pytest.mark.full
-@pytest.mark.teams
+@pytest.mark.volumediscount
 def test_active_update_volume_discounts_not_affected_by_net_params_changes(proposer):
     """
     Updating any of the following network parameters whilst there is an active volume discount
@@ -150,7 +150,7 @@ def test_active_update_volume_discounts_not_affected_by_net_params_changes(propo
 
 
 @pytest.mark.full
-@pytest.mark.teams
+@pytest.mark.volumediscount
 def test_active_update_volume_discounts_enactment_time():
     """
     If a volume discount program is already active and a proposal enactment_datetime is reached, the volume discount
