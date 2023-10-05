@@ -17,7 +17,7 @@ from logging.handlers import QueueHandler, QueueListener
 import multiprocessing.pool
 import psycopg2
 import time
-from typing import List
+from typing import List, Optional
 import threading
 import settings
 import uuid
@@ -791,6 +791,15 @@ def scan_events(
                                 ):
                                     continue
                                 add_row = True
+                            if event_type == "BUS_EVENT_TYPE_FUNDING_PERIOD_DATA_POINT":
+                                if not row_check(row, marketId):
+                                    continue
+                                if len(search_list) > 0 and not all(
+                                    [search_string in row for search_string in search_list]
+                                ):
+                                    continue
+                                add_row = True
+                                lets_return = True
                             if event_type == "BUS_EVENT_TYPE_BEGIN_BLOCK":
                                 if len(search_list) != 0 and not all(
                                     [search_string in row for search_string in search_list]
@@ -1206,16 +1215,17 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
     teardown param changes and reset back to original setting
     """
     if param_key in context:
-        batch = BatchProposals(reset_params_running=True)
+        if type(context[param_key]) != dict:
+            raise AssertionError(f"context param for checking is not a dict {context[param_key]}")
         epoch_param = "validators.epoch.length"
         # if epoch reset needed - do this first
         if "validators.epoch.length" in context[param_key]:
-            batch.add_np(key="validators.epoch.length", value=context[network_params]["validators.epoch.length"])
+            reset_epoch(context, context[param_key][epoch_param])
 
         epoch = networkMod.getEpochData().epoch.seq
         logging.info(f"Network Param reset - starting ({epoch=}")
 
-        reset_dependent_parameters(context, param_key)  # utilise any resets above
+        reset_dependent_parameters(context, param_key)
 
         # It's possible for network parameters to be overridden using Jenkins params
         # And they are stored in the env variable - SYSTEM_TESTS_NETWORK_PARAM_OVERRIDES
@@ -1226,30 +1236,20 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
                 current_val = networkMod.return_network_param(key)
                 if current_val != val:
                     logging.info(f"Resetting overriden param {key} to {val} was {current_val}")
-                    batch.add_np(key=key, value=val)
+                    governMod.param_change(context, key, val)
                 # Now add the key to the exception list so that the same keys aren't reset again in the below loop
                 exception_list.append(key)
 
-        for key in context[param_key]:
+        already_reset_epoch = False
+        for key, val in context[param_key].items():
             if key not in exception_list:
+                logging.debug(f"Comparing param {key} : {val}")
                 current_val = networkMod.return_network_param(key)
-                default_val = context[network_params][key]
-                if default_val != current_val:
-                    logging.info(f"Resetting param {key} to {default_val} currently {current_val}")
-                    batch.add_np(key=key, value=default_val)
-
-        if len(batch.param_set) > 0:
-            # remove any dupes
-            batch.param_set = [dict(t) for t in {tuple(d.items()) for d in batch.param_set}]
-            batch.create_proposers()
-            batch.submit()
-
+                if current_val != val:
+                    logging.info(f"Resetting param {key} to {val} was {current_val}")
+                    governMod.param_change(context, key, val)
         if clear_context:
-            context[param_key] = []
-
-        else:
-            logging.info(f"param_key param set empty - nothing to reset")
-
+            context[param_key] = {}
         logging.info(f"Network Param reset - completed")
     else:
         logging.info(f"param_key param set empty - nothing to reset")
@@ -2038,14 +2038,35 @@ def check_for_slow_block_times(st_block=None):
         )
 
 
+def assert_funding_period_data_point_event(
+    market: governMod.Market, price: int, source: str, twap: Optional[int] = None
+):
+    search_list = [
+        '"dataPointType":"{source}"'.format(source=source),
+        '"price":"{price:d}"'.format(price=int(price * 1e18)),  # not sure where 1e18 comes from
+    ]
+
+    if twap is not None:
+        search_list.append(
+            '"twap":"{price:d}"'.format(price=int(price * 1e18)),  # not sure where 1e18 comes from
+        )
+
+    events = scan_events(
+        "BUS_EVENT_TYPE_FUNDING_PERIOD_DATA_POINT",
+        marketId=market.id,
+        search_list=search_list,
+        tmout=time.time() + 30,
+    )
+    assert len(events) > 0, "Could not find funding period data point"
+
+
 class BatchProposals:
-    def __init__(self, type="NetworkParam", func=governMod.just_propose_param_raw, reset_params_running=False):
+    def __init__(self, type="NetworkParam", func=governMod.just_propose_param):
         self.param_set = []
-        self.context = settings.get_context()
+        self.context = settings.context
         self.type = type
         self.func = func
         self.count = 0
-        self.reset_params_running = reset_params_running
 
     def add_np(self, key, value, state="Enacted", proposal_exception_expected=False):
         self.param_set.append(
@@ -2092,17 +2113,11 @@ class BatchProposals:
 
     def set_spam(self):
         assert self.count > 0
-        if int(networkMod.return_network_param("spam.protection.max.proposals")) < self.count:
-            governMod.param_change(
-                settings.context,
-                "spam.protection.max.proposals",
-                str(self.count),
-            )
+        governMod.param_change(settings.context, "spam.protection.max.proposals", str(self.count))
 
     def create_proposers(self, count=10):
-        self.count = min(count, len(self.param_set))
-        if int(networkMod.return_network_param("spam.protection.max.proposals")) < self.count:
-            self.set_spam()
+        self.count = count
+        self.set_spam()
         stakeholder_profile = ("batch_proposer", count, int(networkMod.token_threshold(type=self.type)))
         self.batch_proposers = [
             p[0] for p in networkMod.stakeholders(settings.context, stakeholder_type=stakeholder_profile)
@@ -2113,10 +2128,6 @@ class BatchProposals:
             self.context["allow_trx_retries"] = True
             proposer_params = []
 
-            if self.type == "NetworkParam":
-                if not self.reset_params_running:
-                    settings.context.setdefault(test_level_param_changes, [])
-
             max_proposers = len(self.batch_proposers)
             proposer_seq = 0
             for param_dict in self.param_set:
@@ -2126,9 +2137,6 @@ class BatchProposals:
                 proposer_seq += 1
                 proposer_params.append(param_dict)
 
-                if not self.reset_params_running and self.type == "NetworkParam":
-                    settings.context[test_level_param_changes].append(param_dict["keyChange"])
-
             self.results = submit_to_pool(self.context, self.func, profile_dict=proposer_params)
-        self.context = settings.get_context()
+
         self.context["allow_trx_retries"] = False

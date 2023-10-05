@@ -113,7 +113,6 @@ class Proposal:
     def __init__(self):
         self.spam_expected = False
         self.keyChange = None
-        self.valChange = None
         self.context = None
         self.reset_param = True
         self.tx_error_msg = None
@@ -428,24 +427,18 @@ class Proposal:
     def save_param_change(self):
         # if proposal is network param update then save in context for tear down reset if necessary
         # do not save param if resetting param to new value
-
         if type(self).__name__ == "NetworkParam":
             if self.reset_param:
-                # save param in list if different to default
+                # determine if np or network limit
                 network_defaults = self.context[network_params]
-
-                try:
-                    param_default = network_defaults[self.keyChange]
-                except KeyError:
-                    raise AssertionError(
-                        f"Cant update network parameter {self.keyChange}- genesis value not loaded - please update"
-                    )
-                settings.context.setdefault(test_level_param_changes, [])
-                if param_default != self.valChange and self.keyChange not in settings.context[test_level_param_changes]:
-                    logging.info(f"Recording param change for future reset {self.keyChange}")
-                    settings.context[test_level_param_changes].append(self.keyChange)
+                param_default = network_defaults[self.keyChange]
+                context_key = test_level_param_changes
+                self.context.setdefault(test_level_param_changes, {})
+                if not any(self.keyChange in d for d in self.context.setdefault(context_key)):
+                    param_dict = {self.keyChange: param_default}
+                    logging.info(f"Storing old value in context for {self.keyChange}: {param_default}")
+                    self.context[context_key].update(param_dict)
                     return
-
             else:
                 logging.info(f"Test has been configured to not reset param {self.keyChange}")
 
