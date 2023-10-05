@@ -14,7 +14,6 @@ from modules.marketTrad import marketsTrading
 from modules.teamsMod import teamsMod
 from modules.networkMod import networkMod
 from modules.govMod import governMod
-from modules.voldiscMod import voldiscMod
 from modules.utils import utils
 
 referer_min_stake = 10000000000000000000
