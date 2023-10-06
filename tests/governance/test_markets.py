@@ -21,6 +21,10 @@ from settings import busEventTypeDict, INVALID_TEST_ASSET_ID
 from modules.apiMod import apiMod
 from modules.lnlMod import lnlMod
 
+from vega import (
+    governance_pb2 as gov,
+)
+
 
 context = None
 
