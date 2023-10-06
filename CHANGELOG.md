@@ -359,6 +359,7 @@
 - [239](https://github.com/vegaprotocol/OctoberACs/issues/239) - add test `0083-RFPR-042`
 - [240](https://github.com/vegaprotocol/OctoberACs/issues/240) - add test `0083-RFPR-043`
 - [112](https://github.com/vegaprotocol/OctoberACs/issues/112) - add test `0083-RFPR-021`
+- [2868](https://github.com/vegaprotocol/system-tests/pull/2868) - add tests for reward vesting `net_params`: `0085-RVST-001, 0085-RVST-002, 0085-RVST-003`
 - [2848](https://github.com/vegaprotocol/system-tests/issues/2848) - add logging and fix `deposit_internal_asset`
 - [2853](https://github.com/vegaprotocol/system-tests/issues/2853) - fix test `test_open_data_source`
 - [2861](https://github.com/vegaprotocol/system-tests/pull/2861) - Add test for perpetual markets - `0053-PERP-019`
