@@ -23,7 +23,7 @@ import json
 import sys
 import glob
 import difflib
-import socket
+import filecmp
 
 from enum import Enum
 
@@ -235,6 +235,18 @@ class Vega:
         self.errlog = None
 
         self._set_configs()
+
+    def enable_event_file(self):
+        """
+        Turn on writing and eventlog-replay file for the node.
+        """
+        cfg = self.read_vega_config()
+
+        cfg["Broker"]["File"]["Enabled"] = True
+        cfg["Broker"]["File"]["File"] = os.path.join(self.vghome, "eventlog-replay.evt")
+        cfg["Admin"]["Server"] = dict()
+
+        self.write_vega_config(cfg)
 
     def show_version(self):
         """
@@ -580,11 +592,35 @@ def print_summary(visual, failing_blocks):
     print("".join(visual))
 
 
+def run_event_file_diff(vghome):
+    """
+    Compare the event-file generated during the test run with the one generated during chain replay.
+    If they are identical then the test passed and we return True, otherwise we return false.
+    """
+    print("\n=== Starting event-file diff")
+    original = os.path.join(vghome, "eventlog.evt")
+    replayed = os.path.join(vghome, "eventlog-replay.evt")
+    if not os.path.exists(original):
+        print("WARNING: unable to diff event-files, could not find one for the original run")
+        return True
+
+    if not os.path.exists(replayed):
+        print("WARNING: chain replay did not create event-files, cannot test diff")
+        return True
+
+    # TODO we can definitely do better here and write a vega tool to unmarshal the events in the file and do
+    # a human readable diff, but lets just get something that works first.
+    if not filecmp.cmp(original, replayed, shallow=False):
+        print("Differences found between:", original, replayed)
+        return False
+    return True
+
+
 def run_soak_test(watcher, vega_tool):
     """
     Run the soak tests by looping over and attempting to restore from every snapshot that we can find
     """
-
+    print("\n=== Starting snapshot soak test")
     heights = vega_tool.get_snapshot_heights()
     print(f"Found {len(heights)} snapshots in local store")
 
@@ -694,6 +730,8 @@ def main():
 
     if args.replay:
         print("Replaying chain for initial snapshot generation...")
+
+        vega.enable_event_file()
         res = watcher.replay(0)
 
         if res.success:
@@ -718,7 +756,12 @@ def main():
         print(res.fail_reason)
         sys.exit(1)
 
-    if not run_soak_test(watcher, vega_tool):
+    event_diff_res = run_event_file_diff(args.vghome)
+    soak_test_res = run_soak_test(watcher, vega_tool)
+
+    print("\nEvent-file-diff stage successful:", event_diff_res)
+    print("Snapshot-soak stage successful:", soak_test_res)
+    if not all([event_diff_res, soak_test_res]):
         sys.exit(1)
 
 

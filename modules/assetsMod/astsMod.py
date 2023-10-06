@@ -79,13 +79,14 @@ def deposit_asset(
     add_precision=True,
     eth_index=0,
     asset_name=None,
+    quantum=None,
 ):
     if context is None:
         context = get_context()
 
     if asset_name is not None:
         if not asset_name in context:
-            asset_id = create_asset(context, asset_name)
+            asset_id = create_asset(context, asset_name, quantum=quantum)
         else:
             asset_id = context[asset_name]
     asset = get_asset_by_id(asset_id)
@@ -421,15 +422,19 @@ def create_asset(context, asset_name="AssetID", state="Enacted", stakeholder_typ
     return assetId
 
 
-def deposit_assets(context, partys, asset="AssetID"):
+def deposit_assets(context, partys, asset="AssetID", add_precision=True):
     if not asset in context:
-        logging.info(f"Deposit [Asset] - not found in context so creating {asset} asset")
+        logging.info(f"Deposit [Asset] - not found in context so creating {asset} asset {add_precision=}")
         create_asset(context, asset_name=asset)
     bals = accountsMod.get_balances([party[0] for party in partys], asset=context[asset])
     reqd_partys = []
     deposit_worker_tasks = []
     for idx, p in enumerate(partys):
-        if bals[idx] < scale_to_asset_decimal_places(asset=context[asset], amount=p[1]):
+        if add_precision:
+            scaled_amount = scale_to_asset_decimal_places(asset=context[asset], amount=p[1])
+        else:
+            scaled_amount = p[1]
+        if bals[idx] < scaled_amount:
             reqd_partys.append(p)
         else:
             logging.info(f"Deposit [Asset] - deposit rejected - {p[0]} already has adequate balance")
@@ -443,7 +448,7 @@ def deposit_assets(context, partys, asset="AssetID"):
         deposit_worker_tasks = pool_instance.starmap(
             deposit_asset,
             [
-                (context, None, tuple[0], context["pubkeys"][tuple[0]], context[asset], tuple[1], True, idx)
+                (context, None, tuple[0], context["pubkeys"][tuple[0]], context[asset], tuple[1], add_precision, idx)
                 for idx, tuple in enumerate(reqd_partys)
             ],
         )
