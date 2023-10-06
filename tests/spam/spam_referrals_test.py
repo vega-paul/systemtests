@@ -129,6 +129,7 @@ def test_reject_apply_referral_codes(spam_protection_balanceSnapshotFrequency):
       scaled appropriately by the assets quantum. (0062-SPAM-028).
     """
 
+    assert get_spam_protection_applyReferral_min_funds() == 1000000000000000000
     referee = generate_referee(asset_threshold="low", new=True)
     referer = generate_referer(new=True)
     referee_pk = utils.trader_lookup(referee)

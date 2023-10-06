@@ -18,6 +18,7 @@
 		"ReplayAttackThreshold": 30
 	  },
 	  "network_parameters": {
+	    "blockchains.ethereumConfig": "{\"network_id\": \"{{ .NetworkID }}\", \"chain_id\": \"{{ .ChainID }}\", \"collateral_bridge_contract\": { \"address\": \"{{.GetEthContractAddr "erc20_bridge_1"}}\" }, \"confirmations\": 1, \"staking_bridge_contract\": { \"address\": \"{{.GetEthContractAddr "staking_bridge"}}\", \"deployment_block_height\": 0}, \"token_vesting_contract\": { \"address\": \"{{.GetEthContractAddr "erc20_vesting"}}\", \"deployment_block_height\": 0 }, \"multisig_control_contract\": { \"address\": \"{{.GetEthContractAddr "MultisigControl"}}\", \"deployment_block_height\": 0 }}",
         "governance.proposal.asset.minClose": "1s",
         "governance.proposal.asset.minEnact": "1s",
         "governance.proposal.asset.requiredParticipation": "0.00000015",
@@ -83,6 +84,7 @@
         "reward.staking.delegation.minimumValidatorStake": "0",
         "reward.staking.delegation.minValidators": "3",
         "reward.staking.delegation.optimalStakeMultiplier": "3.0",
+        "reward.asset": "{{.GetVegaContractID "VEGA"}}",
         "spam.pow.numberOfTxPerBlock": "100",
         "spam.protection.delegation.min.tokens": "1000000000000000000",
         "spam.protection.max.delegations": "3",
@@ -93,10 +95,10 @@
         "spam.protection.minMultisigUpdates": "1000000000000000000",
         "spam.pow.difficulty": "4",
         "spam.protection.minimumWithdrawalQuantumMultiple": "10",
-        "spam.protection.applyReferral.min.funds":"1000000000000000000",
         "spam.protection.max.applyReferralCode":"5",
         "spam.protection.max.updateReferralSet":"3",
         "spam.protection.max.createReferralSet":"3",
+        "spam.protection.applyReferral.min.funds":"1000000000000000000",
         "validators.delegation.minAmount": "1000000000000000000",
         "validators.epoch.length": "5s",
         "validators.vote.required": "0.67",
@@ -122,7 +124,7 @@
         "network.validators.multisig.numberOfSigners": "5",
         "network.markPriceUpdateMaximumFrequency": "0s",
         "network.transaction.defaultgas": "1",
-        "snapshot.interval.length": "22",
+        "snapshot.interval.length": "47",
         "limits.assets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
         "limits.markets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
         "limits.markets.proposeSpotEnabled": "1",
@@ -143,7 +145,6 @@
         "referralProgram.minStakedVegaTokens": "1000000000000000000",
         "governance.proposal.VolumeDiscountProgram.minClose": "1s",
       	"governance.proposal.VolumeDiscountProgram.minEnact": "1s",
-      	"spam.protection.applyReferral.min.funds": "1000",
       	"spam.protection.balanceSnapshotFrequency": "1s"
 	  },
 	  "network_limits": {
