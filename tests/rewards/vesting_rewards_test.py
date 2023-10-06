@@ -56,28 +56,30 @@ def account_events(context, trader, type):
     return [json.loads(event) for event in events]
 
 
-def epoch_at(event):
-    height = int(event["id"].split("-")[0])
-    req = api.trd_v2.GetEpochRequest(block=height)
-    resp = api.grpc_stub_trd_data_v2.GetEpoch(req)
-    return int(resp.epoch.seq)
-
-
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_reward_vesting_network_params(context, market, asset, check_epoch_30s):
     """
     Checks that changing network parameters relating to reward vesting works as expected
-    0085-RVST-001, 0085-RVST-002, 0085-RVST-003
-    """
-    default_params = {
-        "rewards.vesting.baseRate": "0.01",
-        "rewards.vesting.minimumTransfer": "0.01",
-        "rewards.vesting.benefitTiers": """{"tiers": [{"minimum_quantum_balance": "1000", "reward_multiplier": "1.05"}]}""",
-    }
 
-    for key, value in default_params.items():
-        governMod.param_change(context, key, value)
+    When rewards.vesting.baseTransfer is updated, the new value should be applied to rewards vesting at the end of the current epoch.
+    0085-RVST-001
+
+    When rewards.vesting.minimumTransfer is updated, the new value should be applied to rewards vesting at the end of the current epoch.
+    0085-RVST-002
+
+    When rewards.vesting.rewardPayoutTiers is updated, the new value should be applied when distributing rewards at the end of the current epoch.
+    0085-RVST-003
+    """
+    batch = utils.BatchProposals()
+    batch.add_np("rewards.vesting.baseRate", "0.01")
+    batch.add_np("rewards.vesting.minimumTransfer", "0.01")
+    batch.add_np(
+        "rewards.vesting.benefitTiers",
+        """{"tiers": [{"minimum_quantum_balance": "1000", "reward_multiplier": "1.05"}]}""",
+    )
+    batch.create_proposers(3)
+    batch.submit()
 
     utils.pause_until_new_epoch()
 
@@ -95,7 +97,6 @@ def test_reward_vesting_network_params(context, market, asset, check_epoch_30s):
     transfers = []
     for account_type in ["Reward_MakerPaidFees", "Reward_MakerReceivedFees", "Reward_LPFees", "Reward_MarketProposer"]:
         transfer = transferMod.Transfers(
-            # transfer_submitter=submitter,
             transfer_to_account="0000000000000000000000000000000000000000000000000000000000000000",
             transfer_to_account_type=account_type,
             transfer_amount=100,
@@ -130,7 +131,6 @@ def test_reward_vesting_network_params(context, market, asset, check_epoch_30s):
     governMod.param_change(context, "rewards.vesting.baseRate", "0.0000001")
     governMod.param_change(context, "rewards.vesting.minimumTransfer", "4")
     utils.pause_until_new_epoch()
-    utils.pause_until_new_epoch()
 
     # Fish out changes in the vesting/vested reward accounts of our buyer
     vesting_events = account_events(context, buyer1, "Vesting")
@@ -138,12 +138,12 @@ def test_reward_vesting_network_params(context, market, asset, check_epoch_30s):
 
     reward_balances: dict[int, RewardInfo] = {}
     for event in vesting_events:
-        epoch = epoch_at(event)
+        epoch = int(utils.get_epoch_data_for_event(event, 30).seq)
         reward_balances.setdefault(epoch, RewardInfo(0, 0, None))
         reward_balances[epoch].vesting = int(event["account"]["balance"])
 
     for event in vested_events:
-        epoch = epoch_at(event)
+        epoch = int(utils.get_epoch_data_for_event(event, 30).seq)
         reward_balances.setdefault(epoch, RewardInfo(0, 0, None))
         reward_balances[epoch].vested = int(event["account"]["balance"])
 
@@ -156,13 +156,6 @@ def test_reward_vesting_network_params(context, market, asset, check_epoch_30s):
         else:
             prev_bal = reward_balances[prev_epoch]
             bal.prev = prev_bal
-            print(
-                epoch,
-                bal.vesting,
-                bal.vested,
-                bal.vested_this_epoch,
-                bal.factor,
-            )
         prev_epoch = epoch
 
     # So initally we should have got 100% of the reward pool (100 quantums of 10e18)
