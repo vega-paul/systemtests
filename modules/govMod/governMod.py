@@ -23,6 +23,7 @@ from google.protobuf.json_format import MessageToJson, MessageToDict
 
 from modules.oraclesMod import oracleMod
 from modules.transMod.transactionMod import Transaction
+from modules.voldiscMod import voldiscMod
 from vega import (
     governance_pb2 as gov,
     markets_pb2 as mrkt,
@@ -1934,7 +1935,50 @@ class UpdateVolumeDiscountProgram(Proposal):
                 description="Update volume discount program",
             ),
         )
+        self.sub = sub
         return sub
+
+    @property
+    def is_active(self):
+        # active until first epoch change after the end_of_program_timestamp is reached
+        return self.end_of_program_timestamp > time.time()
+
+    def wait_for_ended(self, wait_time: int = 10):
+        # active until first epoch change after the end_of_program_timestamp is reached
+        ended_event = utils.scan_events(
+            "BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_ENDED",
+            search_list=[self.id],
+            tmout=time.time() + wait_time,
+            rows_reqd=1,
+        )
+        assert len(ended_event) > 0, f"program not ended?"
+
+    def tier_txt(self):
+        return '"minimumRunningNotionalTakerVolume":"{mrntv0}","volumeDiscountFactor":"{vdf0}"}},{{"minimumRunningNotionalTakerVolume":"{mrntv1}","volumeDiscountFactor":"{vdf1}"}},{{"minimumRunningNotionalTakerVolume":"{mrntv2}","volumeDiscountFactor":"{vdf2}"'.format(
+            mrntv0=self.benefit_tiers[0][0],
+            vdf0=self.benefit_tiers[0][1],
+            mrntv1=self.benefit_tiers[1][0],
+            vdf1=self.benefit_tiers[1][1],
+            mrntv2=self.benefit_tiers[2][0],
+            vdf2=self.benefit_tiers[2][1],
+        )
+
+    def wait_for_updated(self, version=None):
+        if version is None:
+            search_list = [self.id, self.tier_txt()]
+        else:
+            search_list = ['"version":"{version}"'.format(version=version)]
+        event = utils.scan_events(
+            "BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_UPDATED", search_list=search_list, rows_reqd=1
+        )
+        return len(event[0]) > 0, "program not updated?"
+
+    def wait_for_started(self):
+        event = utils.scan_events(
+            "BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_STARTED", search_list=[self.id, self.tier_txt()], rows_reqd=1
+        )
+        assert len(event[0]) > 0, "program not started?"
+        self.initial_version = json.loads(event[0])["volumeDiscountProgramStarted"]["program"]["version"]
 
 
 class BuiltinAssetProposal(BaseAssetProposal):
