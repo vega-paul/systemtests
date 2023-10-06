@@ -21,6 +21,10 @@ from settings import busEventTypeDict, INVALID_TEST_ASSET_ID
 from modules.apiMod import apiMod
 from modules.lnlMod import lnlMod
 
+from vega import (
+    governance_pb2 as gov,
+)
+
 
 context = None
 
@@ -1512,3 +1516,50 @@ def test_lp_fee_account_in_net_history(
     assert start_epoch == current_epoch, "precondition for test, must be in one epoch"
     assert market1_agg_lp_fees_acct_balance[0] == market1_new_dn_agg_lp_fees_acct_balance[0]
     assert market2_agg_lp_fees_acct_balance[0] == market2_new_dn_agg_lp_fees_acct_balance[0]
+
+
+@pytest.mark.full
+@pytest.mark.successor_market
+@pytest.mark.future
+@pytest.mark.parametrize(
+    "same_asset, child_product_type, should_pass",
+    [
+        (True, "Future", True),
+        (False, "Future", False),
+        (True, "Perpetual", False),
+        (False, "Perpetual", False),
+    ],
+)
+def test_parent_and_child_markets_have_same_settlement_and_margin_assets(
+    context, proposer, asset, same_asset, child_product_type, should_pass
+):
+    """
+    0081-SUCM-002 - The product type, settlement asset and margin asset must match between parent and successor;
+    if not proposal is rejected (futures to perpetuals):
+    """
+    asset_id = asset
+    parent = Market(context, proposer, assetId=asset_id)
+    parent.propose(proposer)
+    ordersMod.reset_market(context, parent.id)
+
+    if not same_asset:
+        market_asset = Asset()
+        market_asset.propose(proposer)
+        asset_id = market_asset.id
+
+    child = Market(
+        context,
+        proposer,
+        parent_market_id=parent.id,
+        insurance_pool_fraction=0.5,
+        assetId=asset_id,
+        product=child_product_type,
+    )
+
+    if should_pass:
+        child.propose(proposer, state="Passed")
+        api_successor = marketsTrading.get_market(child.id)
+        assert api_successor["parentMarketId"] == parent.id
+    else:
+        child.propose(proposer, state="Rejected", proposal_exception_expected=True)
+        assert child.rejection_reason == "PROPOSAL_ERROR_INVALID_SUCCESSOR_MARKET"

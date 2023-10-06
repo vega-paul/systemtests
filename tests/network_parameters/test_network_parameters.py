@@ -25,7 +25,7 @@ def setup(context, proposer):
     batch_params.add_np("spam.protection.max.votes", "1000")
     batch_params.add_np("spam.protection.proposal.min.tokens", "2")
     batch_params.add_np("spam.protection.max.proposals", "1000")
-    batch_params.create_proposers()
+    batch_params.create_proposers(count=3)
     batch_params.submit()
 
 
