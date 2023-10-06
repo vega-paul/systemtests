@@ -7,6 +7,8 @@ import json
 import copy
 
 import pytest
+
+from modules.assetsMod import astsMod
 from modules.orderMod import ordersMod
 import settings
 
@@ -17,6 +19,11 @@ from modules.govMod import governMod
 from modules.utils import utils
 
 referer_min_stake = 10000000000000000000
+
+
+@pytest.fixture(autouse=True, scope="module")
+def setup():
+    astsMod.create_asset(settings.context, "teams_asset", quantum=1)
 
 
 @pytest.fixture()
@@ -30,7 +37,7 @@ def setup_referral_set():
     # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
     stake_holder_profiles = [(referrer, 1, referer_min_stake)]
 
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, asset_to_deposit="teams_asset")
     context[referrer] = [x[0] for x in context[referrer]]
 
     # New referrer
@@ -69,7 +76,7 @@ def setup_two_referral_set():
     referrer = f"referrer_{utils.stringRand(10)}"
     # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
     stake_holder_profiles = [(referrer, stakeholder_count, referer_min_stake)]
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, asset_to_deposit="teams_asset")
     context[referrer] = [x[0] for x in context[referrer]]
 
     referral_set_list = []
@@ -507,13 +514,15 @@ def test_create_referral_set_without_team(context):
         ("threshold_referee", 1, referer_min_stake),
     ]
 
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, asset_to_deposit="teams_asset")
     context["threshold_referer"] = [x[0] for x in context["threshold_referer"]]
     context["less_stake_referer"] = [x[0] for x in context["less_stake_referer"]]
     context["threshold_referee"] = [x[0] for x in context["threshold_referee"]]
 
     # Then create a set of referees - these are normal traders
-    referees = marketsTrading.traders(context, count=2, trader_type="referee", deposit=True)
+    referees = marketsTrading.traders(
+        context, count=2, trader_type="referee", deposit=True, asset_to_deposit="teams_asset"
+    )
 
     # Once the referees are created , their balances are checked against snapshots of account balances taken
     # at a frequency determined by the network parameter spam.protection.balanceSnapshotFrequency
@@ -570,7 +579,7 @@ def test_update_referral_set(context):
 
     # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
     stake_holder_profiles = [("referer", 1, referer_min_stake)]
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, asset_to_deposit="teams_asset")
     context["referer"] = [x[0] for x in context["referer"]]
 
     # Then create a set of referees - these are normal traders
