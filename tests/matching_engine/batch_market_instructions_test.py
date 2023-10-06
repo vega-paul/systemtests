@@ -22,8 +22,6 @@ def marketId(context):
 @pytest.fixture(autouse=True, scope="module")
 def continuous_setup(context):
     marketsTrading.traders(context, count=4, deposit=True, new_trader_set=True)
-    marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type="whales")
-    governMod.market(context, create_new=True)
 
 
 @pytest.mark.full

@@ -18,11 +18,6 @@ def marketId(context):
     return context["MarketID"]
 
 
-@pytest.fixture(autouse=True, scope="module")
-def continuous_setup(context):
-    governMod.market(context)
-
-
 @pytest.mark.full
 @pytest.mark.matching_engine
 def test_FilledIOCMarketPartialOrder(context, market, marketId, traders):
