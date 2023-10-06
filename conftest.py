@@ -475,6 +475,9 @@ def all_module_setup_teardown(request, context):
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
 @pytest.fixture(scope="function", autouse=True)
 def all_test_setup_teardown(request, context, report_acs):
+    logging.info(f"Restarting scanners to limit memory usage: https://github.com/vegaprotocol/system-tests/issues/2828")
+    restart_scanners()
+
     function_start_block = networkMod.get_api_statistics().statistics.block_height
     st = f"Setup Function {request.node.name} (block #{function_start_block})"
     logging.info("*" * len(st))
