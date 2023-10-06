@@ -15,7 +15,7 @@ def move_forward(seconds: int):
         nullchain_url = get_base_url()["nullchain_url"]
         resp = requests.post(f"{nullchain_url}/api/v1/forwardtime", json={"forward": f"{seconds}s"})
 
-        if resp.status_code != 200: 
+        if resp.status_code != 200:
             logging.error(f"Failed to move null chain network forward. Status code {resp.status_code}: {resp.content}")
     else:
         logging.error("Failed to move null chain forward. NULL_BLOCK_CHAIN disabled in the settings")
