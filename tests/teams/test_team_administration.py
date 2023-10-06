@@ -27,6 +27,21 @@ def setup():
 
 
 @pytest.fixture()
+def teams_traders(context):
+    return marketsTrading.traders(context, count=2, new_trader_set=True, deposit=True, asset_to_deposit="teams_asset")
+
+
+@pytest.fixture()
+def referees_with_deposit(context):
+    referree_type = f"referee_apply_code_twice_" + utils.stringRand(10)
+    referees = marketsTrading.traders(
+        settings.context, count=5, trader_type=referree_type, deposit=True, asset_to_deposit="teams_asset"
+    )
+    teamsMod.wait_for_referral_balance_snapshot()
+    return referees
+
+
+@pytest.fixture()
 def setup_referral_set():
     context = settings.get_context()
     # First set the network param to 10 tokens
@@ -972,7 +987,9 @@ def test_validate_team_details(setup_referral_set: teamsMod.ReferralSet, name, u
 
 @pytest.mark.full
 @pytest.mark.teams
-def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referral_set: teamsMod.ReferralSet, proposer):
+def test_referral_set_referrer_below_min_stake(
+    market, teams_traders, setup_referral_set: teamsMod.ReferralSet, proposer
+):
     """
     If a referrer removes sufficient stake to not meet the required tokens, the referral set should not be eligible for the following referral benefits:
         - the referrer should not be rewarded for any referee taker fees (0083-RFPR-018).
@@ -1002,12 +1019,12 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
 
     # create referral set with one referee
     setup_referral_set.create_referral_code()
-    setup_referral_set.referee = new_traders[0]
+    setup_referral_set.referee = teams_traders[0]
     setup_referral_set.apply_referral_code()
 
     # enter trades referee is the taker
     # to create a benchmark for volume notional
-    ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referee, 500)
+    ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 500)
 
     utils.pause_until_new_epoch()
 
@@ -1017,7 +1034,7 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
 
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
-    ord_id1, ord_id2 = ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referee, 400)
+    ord_id1, ord_id2 = ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 400)
 
     # check trades api for referee discount applied
     discount_applied_on_trade(ord_id1, ord_id2)
@@ -1047,7 +1064,7 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
 
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
-    ord_id3, ord_id4 = ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referee, 50)
+    ord_id3, ord_id4 = ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 50)
 
     # check trades api for referee no discount applied
     discount_applied_on_trade(ord_id3, ord_id4, False)
@@ -1078,12 +1095,12 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
     utils.pause_until_new_epoch()
     # build notional volume
     # cross orders referee is the taker
-    ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referee, 200)
+    ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 200)
 
     utils.pause_until_new_epoch()
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
-    ord_id5, ord_id6 = ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referee, 100)
+    ord_id5, ord_id6 = ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 100)
 
     curr_epoch2 = networkMod.getEpochData().epoch.seq
 
@@ -1115,7 +1132,9 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
 
 @pytest.mark.full
 @pytest.mark.referral
-def test_referral_program_discount_and_rewards(market, new_traders, setup_referral_set: teamsMod.ReferralSet, proposer):
+def test_referral_program_discount_and_rewards(
+    market, teams_traders, setup_referral_set: teamsMod.ReferralSet, proposer
+):
     """
     Referee discounts are correctly calculated and applied for each taker fee component during continuous trading. (0029-FEES-023)
         - infrastructure_referral_fee_discount
@@ -1153,12 +1172,12 @@ def test_referral_program_discount_and_rewards(market, new_traders, setup_referr
 
     # create referral set with one referee
     setup_referral_set.create_referral_code()
-    setup_referral_set.referee = new_traders[0]
+    setup_referral_set.referee = teams_traders[0]
     setup_referral_set.apply_referral_code()
 
     # enter trades referee is the taker
     # to create a benchmark for volume notional
-    ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referee, 500)
+    ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 500)
 
     utils.pause_until_new_epoch()
 
@@ -1168,7 +1187,7 @@ def test_referral_program_discount_and_rewards(market, new_traders, setup_referr
 
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
-    ord_id1, ord_id2 = ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referee, 400)
+    ord_id1, ord_id2 = ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 400)
 
     # check trades api for referee discount applied
     # calculate the discount 0029-FEES-023
@@ -1211,7 +1230,7 @@ def test_referral_program_discount_and_rewards(market, new_traders, setup_referr
 
     # enter trades to check for discount/rewards
     # cross orders referer is the taker
-    ord_id3, ord_id4 = ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referer, 300)
+    ord_id3, ord_id4 = ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referer, 300)
 
     curr_epoch = networkMod.getEpochData().epoch.seq
 
