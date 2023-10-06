@@ -82,7 +82,7 @@ def set_spam_protection_balanceSnapshotFrequency(val):
 
 @pytest.mark.full
 @pytest.mark.spam
-@pytest.mark.referrals
+@pytest.mark.teams
 def test_reject_create_referral_set_pre_block():
     """
     A party staking less than referralProgram.minStakedTokens should have any CreateReferralSet transactions pre-block rejected (0062-SPAM-026).
@@ -98,7 +98,7 @@ def test_reject_create_referral_set_pre_block():
 
 @pytest.mark.full
 @pytest.mark.spam
-@pytest.mark.referrals
+@pytest.mark.teams
 def test_reject_update_referral_set_pre_block():
     """
     A party staking less than referralProgram.minStakedVegaTokens should have any UpdateReferral transactions pre-block rejected (0062-SPAM-027).
@@ -119,7 +119,7 @@ def test_reject_update_referral_set_pre_block():
 
 @pytest.mark.full
 @pytest.mark.spam
-@pytest.mark.referrals
+@pytest.mark.teams
 @pytest.mark.parametrize("spam_protection_balanceSnapshotFrequency", ["0s", "60s"])
 def test_reject_apply_referral_codes(spam_protection_balanceSnapshotFrequency):
     """
@@ -171,7 +171,7 @@ def test_reject_apply_referral_codes(spam_protection_balanceSnapshotFrequency):
 
 @pytest.mark.full
 @pytest.mark.spam
-@pytest.mark.referrals
+@pytest.mark.teams
 def test_CreateReferralSet_single_block_epoch():
     """
     A party who has submitted more than spam.protection.max.CreateReferralSet transactions in the current epoch plus in
@@ -208,7 +208,7 @@ def test_CreateReferralSet_single_block_epoch():
 
 @pytest.mark.full
 @pytest.mark.spam
-@pytest.mark.referrals
+@pytest.mark.teams
 def test_ApplyReferralCode_single_block_epoch():
     """
     A party who has submitted more than spam.protection.max.applyReferralCode transactions in the current epoch plus
@@ -255,7 +255,7 @@ def test_ApplyReferralCode_single_block_epoch():
 
 @pytest.mark.full
 @pytest.mark.spam
-@pytest.mark.referrals
+@pytest.mark.teams
 def test_CreateReferralSet_multi_block_epoch():
     """
     A party who has submitted strictly more than spam.protection.max.CreateReferralSet CreateReferralSet transactions in
@@ -295,7 +295,7 @@ def test_CreateReferralSet_multi_block_epoch():
 
 @pytest.mark.full
 @pytest.mark.spam
-@pytest.mark.referrals
+@pytest.mark.teams
 def test_UpdateReferralSet_multi_block_epoch():
     """
     A party who has submitted strictly more than spam.protection.max.updateReferralSet UpdateReferralSet transactions
@@ -338,7 +338,7 @@ def test_UpdateReferralSet_multi_block_epoch():
 
 @pytest.mark.full
 @pytest.mark.spam
-@pytest.mark.referrals
+@pytest.mark.teams
 def test_UpdateReferralSet_single_block_epoch():
     """
     A party who has submitted more than spam.protection.max.updateReferralSet transactions in the current epoch plus in
@@ -379,7 +379,7 @@ def test_UpdateReferralSet_single_block_epoch():
 
 @pytest.mark.full
 @pytest.mark.spam
-@pytest.mark.referrals
+@pytest.mark.teams
 def test_ApplyReferralCode_multi_block_epoch():
     """
     A party who has submitted strictly more than spam.protection.max.applyReferralCode ApplyReferralCode transactions
