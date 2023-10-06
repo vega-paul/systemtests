@@ -134,9 +134,9 @@ EOT
         "reward.staking.delegation.minimumValidatorStake": "0",
         "spam.pow.numberOfTxPerBlock": "100",
         "spam.protection.delegation.min.tokens": "1000000000000000000",
-        "spam.protection.max.delegations": "3",
-        "spam.protection.max.proposals": "3",
-        "spam.protection.max.votes": "3",
+        "spam.protection.max.delegations": "1000",
+        "spam.protection.max.proposals": "1000",
+        "spam.protection.max.votes": "1000",
         "spam.protection.proposal.min.tokens": "1000000000000000000",
         "spam.protection.voting.min.tokens": "1000000000000000000",
         "spam.protection.minMultisigUpdates": "1000000000000000000",
@@ -337,7 +337,7 @@ EOT
     [EvtForward.Ethereum]
         Level = "Info"
         PollEventRetryDuration = "500ms"
-    [EvtForward.EthCall] 
+    [EvtForward.EthCall]
         Level = "Info"
         PollEvery = "1s"
 [Genesis]
