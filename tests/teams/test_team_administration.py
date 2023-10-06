@@ -998,7 +998,7 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
 
     # enter trades referee is the taker
     # to create a benchmark for volume notional
-    ordersMod.cross_orders(market, new_traders[1], setup_referral_set.referee, 500)
+    ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referee, 500)
 
     utils.pause_until_new_epoch()
 
@@ -1008,7 +1008,7 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
 
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
-    ord_id1, ord_id2 = ordersMod.cross_orders(market, new_traders[1], setup_referral_set.referee, 400)
+    ord_id1, ord_id2 = ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referee, 400)
 
     # check trades api for referee discount applied
     discount_applied_on_trade(ord_id1, ord_id2)
@@ -1038,7 +1038,7 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
 
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
-    ord_id3, ord_id4 = ordersMod.cross_orders(market, new_traders[1], setup_referral_set.referee, 50)
+    ord_id3, ord_id4 = ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referee, 50)
 
     # check trades api for referee no discount applied
     discount_applied_on_trade(ord_id3, ord_id4, False)
@@ -1069,12 +1069,12 @@ def test_referral_set_referrer_below_min_stake(market, new_traders, setup_referr
     utils.pause_until_new_epoch()
     # build notional volume
     # cross orders referee is the taker
-    ordersMod.cross_orders(market, new_traders[1], setup_referral_set.referee, 200)
+    ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referee, 200)
 
     utils.pause_until_new_epoch()
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
-    ord_id5, ord_id6 = ordersMod.cross_orders(market, new_traders[1], setup_referral_set.referee, 100)
+    ord_id5, ord_id6 = ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referee, 100)
 
     curr_epoch2 = networkMod.getEpochData().epoch.seq
 
@@ -1149,7 +1149,7 @@ def test_referral_program_discount_and_rewards(market, new_traders, setup_referr
 
     # enter trades referee is the taker
     # to create a benchmark for volume notional
-    ordersMod.cross_orders(market, new_traders[1], setup_referral_set.referee, 500)
+    ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referee, 500)
 
     utils.pause_until_new_epoch()
 
@@ -1159,7 +1159,7 @@ def test_referral_program_discount_and_rewards(market, new_traders, setup_referr
 
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
-    ord_id1, ord_id2 = ordersMod.cross_orders(market, new_traders[1], setup_referral_set.referee, 400)
+    ord_id1, ord_id2 = ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referee, 400)
 
     # check trades api for referee discount applied
     # calculate the discount 0029-FEES-023
@@ -1202,7 +1202,7 @@ def test_referral_program_discount_and_rewards(market, new_traders, setup_referr
 
     # enter trades to check for discount/rewards
     # cross orders referer is the taker
-    ord_id3, ord_id4 = ordersMod.cross_orders(market, new_traders[1], setup_referral_set.referer, 300)
+    ord_id3, ord_id4 = ordersMod.create_a_trade(market, new_traders[1], setup_referral_set.referer, 300)
 
     curr_epoch = networkMod.getEpochData().epoch.seq
 

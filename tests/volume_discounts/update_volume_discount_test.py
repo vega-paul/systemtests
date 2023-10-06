@@ -252,10 +252,10 @@ def test_volume_discount_fees(market, new_traders):
 
     utils.pause_until_new_epoch()
 
-    ordersMod.cross_orders(market, new_traders[1], new_traders[0], 3000)
+    ordersMod.create_a_trade(market, new_traders[1], new_traders[0], 3000)
     utils.pause_until_new_epoch()
 
-    ord_id1, ord_id2 = ordersMod.cross_orders(market, new_traders[1], new_traders[0], 2000)
+    ord_id1, ord_id2 = ordersMod.create_a_trade(market, new_traders[1], new_traders[0], 2000)
 
     trade_details = marketsTrading.wait_for_trade_with_orders(ord_id1=ord_id1, ord_id2=ord_id2)
 

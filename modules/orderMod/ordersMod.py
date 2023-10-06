@@ -1876,7 +1876,7 @@ def submit_limit_orders_to_pool(order_profile_dict, duplicate=1):
     return utils.submit_to_pool(settings.get_context(), limit_order_submit, order_profile_dict, duplicate=duplicate)
 
 
-def cross_orders(market, maker_trader, taker_trader, size=100, price=1000):
+def create_a_trade(market, maker_trader, taker_trader, size=100, price=1000):
     ord_ref1, ord_id1 = limit_order_submit(
         settings.context,
         market=market,
