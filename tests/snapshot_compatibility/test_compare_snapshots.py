@@ -235,7 +235,9 @@ def test_compare_snapshots():
         new_produced_snapshot["erc20MultisigTopologyVerified"],
     )
     check_event_forwarder(original_mainnet_snapshot["eventForwarder"], new_produced_snapshot["eventForwarder"])
-    check_execution_markets(original_mainnet_snapshot["executionMarkets"], new_produced_snapshot["executionMarkets"])
+    continuous_new_markets = check_execution_markets(
+        original_mainnet_snapshot["executionMarkets"], new_produced_snapshot["executionMarkets"]
+    )
     check_floating_point_consensus(
         original_mainnet_snapshot["floatingPointConsensus"], new_produced_snapshot["floatingPointConsensus"]
     )
@@ -279,12 +281,18 @@ def test_compare_snapshots():
         new_produced_snapshot["marketTracker"],
         "liquidityV2Provisions" in new_produced_snapshot,
     )
-    check_matching_book(original_mainnet_snapshot["matchingBook"], new_produced_snapshot["matchingBook"])
+    check_matching_book(
+        original_mainnet_snapshot["matchingBook"], new_produced_snapshot["matchingBook"], continuous_new_markets
+    )
     check_network_parameters(original_mainnet_snapshot["networkParameters"], new_produced_snapshot["networkParameters"])
     check_network_parameters_with_api(new_produced_snapshot["networkParameters"], network_parameters)
     check_notary(original_mainnet_snapshot["notary"], new_produced_snapshot["notary"])
-    check_market_position(original_mainnet_snapshot["marketPositions"], new_produced_snapshot["marketPositions"])
-    check_settlement_state(original_mainnet_snapshot["settlementState"], new_produced_snapshot["settlementState"])
+    check_market_position(
+        original_mainnet_snapshot["marketPositions"], new_produced_snapshot["marketPositions"], continuous_new_markets
+    )
+    check_settlement_state(
+        original_mainnet_snapshot["settlementState"], new_produced_snapshot["settlementState"], continuous_new_markets
+    )
     check_simple_spam_policy(
         original_mainnet_snapshot["simpleSpamPolicy"],
         new_produced_snapshot["simpleSpamPolicy"],
@@ -479,6 +487,14 @@ def check_simple_spam_policy(original: dict, new: dict, epoch_changed: bool):
     logging.info("Comparing simple spam policy")
     # TODO: When there is a new epoch some values may be reset. Add check for a new epoch
 
+    allowed_unknown_policies = [
+        # START: https://github.com/vegaprotocol/vega/pull/9604
+        "applyReferralCode",
+        "createReferralSet",
+        "updateReferralSet",
+        # END: https://github.com/vegaprotocol/vega/pull/9604
+    ]
+
     for policy_name in original:
         logging.info(f"Comparing simple spam policy: {policy_name}")
 
@@ -518,19 +534,25 @@ def check_simple_spam_policy(original: dict, new: dict, epoch_changed: bool):
             assert len(new_policy["bannedParty"]) == 0
             assert len(new_policy["tokenBalance"]) == 0
 
-    unknown_policies = [policy_name for policy_name in new if policy_name not in original]
+    unknown_policies = [
+        policy_name
+        for policy_name in new
+        if policy_name not in original and policy_name not in allowed_unknown_policies
+    ]
 
     assert not unknown_policies, f"Unknown simple spam policies: {unknown_policies}"
 
 
-def check_settlement_state(original: dict, new: dict):
+def check_settlement_state(original: dict, new: dict, skip: Optional[list] = None):
     logging.info("Comparing settlement state")
 
     for market_id in original:
         logging.info(f"Comparing settlement state: {market_id}")
         assert market_id in new
 
-        if "lastSettledPositions" in original[market_id]:
+        if market_id in skip:
+            logging.info(f"Skipping settlement state for {market_id} as trading mode has changed")
+        elif "lastSettledPositions" in original[market_id]:
             original_settlement_state = sorted(
                 original[market_id]["lastSettledPositions"], key=lambda set: set["party"]
             )
@@ -625,7 +647,7 @@ def check_pow(original: dict, new: dict, network_parameters: dict):
     # TODO: What about other keys in the pow?
 
 
-def check_market_position(original: dict, new: dict):
+def check_market_position(original: dict, new: dict, skip: Optional[list] = None):
     CHANGE_PERCENT_THRESHOLD = 50
 
     logging.info("Comparing market positions")
@@ -637,7 +659,10 @@ def check_market_position(original: dict, new: dict):
 
         # no positions on the market
         if "positions" not in original[market_id]:
-            assert not "positions" in new[market_id]
+            assert "positions" not in new[market_id]
+            continue
+        if market_id in skip:
+            logging.info(f"Skipping positions for {market_id} as the trading mode has changed")
             continue
 
         original_positions = sorted(
@@ -707,23 +732,49 @@ def check_network_parameters(original: dict, new: dict):
     # TODO: Should we report unknown params? Probably not because we add new parameters all the time
 
 
-def check_matching_book(original: dict, new: dict):
+def check_matching_book(original: dict, new: dict, skip: Optional[list] = None):
     logging.info("Comparing matching book")
 
     for market_id in original:
         logging.info(f"Comparing matching book: {market_id}")
         assert market_id in new
+        if market_id in skip:
+            logging.info(f"Skipping matching book for {market_id} as the trading mode differs")
+            continue
 
         original_matching_book = original[market_id]
         new_matching_book = new[market_id]
 
-        if not "sell" in original_matching_book:
-            assert not "sell" in new_matching_book
+        if "sell" not in original_matching_book:
+            assert "sell" not in new_matching_book
             original_matching_book["sell"] = []
             new_matching_book["sell"] = []
-        if not "buy" in original_matching_book:
-            assert not "buy" in new_matching_book
+        else:
+            filtered_original = []
+            for order in original_matching_book["sell"]:
+                if "liquidityProvisionId" not in order or order["liquidityProvisionId"] == "":
+                    filtered_original.append(order)
+            original_matching_book["sell"] = filtered_original
+            if len(filtered_original) == 0:
+                assert "sell" not in new_matching_book
+                new_matching_book["sell"] = []
+        if "buy" not in original_matching_book:
+            assert "buy" not in new_matching_book
             original_matching_book["buy"] = []
+            new_matching_book["buy"] = []
+        else:
+            filtered_original = []
+            for order in original_matching_book["buy"]:
+                if "liquidityProvisionId" not in order or order["liquidityProvisionId"] == "":
+                    filtered_original.append(order)
+            original_matching_book["buy"] = filtered_original
+            if len(filtered_original) == 0:
+                assert "buy" not in new_matching_book
+                new_matching_book["buy"] = []
+
+        if "sell" not in new_matching_book:
+            new_matching_book["sell"] = []
+        if "buy" not in new_matching_book:
             new_matching_book["buy"] = []
 
         original_matching_book["sell"] = sorted(original_matching_book["sell"], key=lambda set: set["id"])
@@ -731,17 +782,23 @@ def check_matching_book(original: dict, new: dict):
         original_matching_book["buy"] = sorted(original_matching_book["buy"], key=lambda set: set["id"])
         new_matching_book["buy"] = sorted(new_matching_book["buy"], key=lambda set: set["id"])
 
+        # We cannot expect there is even one order in new snapshot even if there were some orders in
+        # the mainnet snapshot because a lot of things may happen on the network
+        #
+        # After v0.73.0 is released to mainnet We need to revisit this issue:
+        #       https://github.com/vegaprotocol/devops-infra/issues/2067
+        #
         # price, size, remaining, updatedAt differs
-        # Ther are some buy orders
-        if len(original_matching_book["buy"]) > 1:
-            assert (
-                len(new_matching_book["buy"]) > 1
-            ), f"All of the buy orders dissapeared from the snapshot for market {market_id}"
+        # There are some buy orders
+        # if len(original_matching_book["buy"]) > 1:
+        #     assert (
+        #         len(new_matching_book["buy"]) > 1
+        #     ), f"All of the buy orders dissapeared from the snapshot for market {market_id}"
 
-        if len(original_matching_book["sell"]) > 1:
-            assert (
-                len(new_matching_book["sell"]) > 1
-            ), f"All of the buy orders dissapeared from the snapshot for market {market_id}"
+        # if len(original_matching_book["sell"]) > 1:
+        #     assert (
+        #         len(new_matching_book["sell"]) > 1
+        #     ), f"All of the buy orders dissapeared from the snapshot for market {market_id}"
 
 
 def check_market_activity(original: dict, new: dict, liquidity_v2: bool):
@@ -934,9 +991,11 @@ def check_proposal_data(testType: str, original: dict, new: dict):
         assert proposal_id in new_proposal_data_by_proposal_id
 
         logging.info(f"Comparing proposal data for {testType}: checking proposal {proposal_id}")
+
         assert not json_compare(
             original_proposal_data_by_proposal_id[proposal_id]["proposal"],
             new_proposal_data_by_proposal_id[proposal_id]["proposal"],
+            exclude=["lpPriceRange", "liquiditySlaParams"],
         )
 
         if "yes" in original_proposal_data_by_proposal_id[proposal_id]:
@@ -1003,7 +1062,7 @@ def check_floating_point_consensus(original: dict, new: dict):
     # TODO: test stateVariables
 
 
-def check_execution_markets(original: dict, new: dict):
+def check_execution_markets(original: dict, new: dict) -> list:
     logging.info("Comparing execution markets")
 
     assert "markets" in original
@@ -1012,19 +1071,31 @@ def check_execution_markets(original: dict, new: dict):
 
     original_markets_by_id = {v["market"]["id"]: v["market"] for v in original["markets"]}
     new_markets_by_id = {v["market"]["id"]: v["market"] for v in new["markets"]}
+    auction_modes = ["TRADING_MODE_MONITORING_AUCTION", "TRADING_MODE_OPENING_AUCTION"]
+    continuous_new_markets = []
 
     for market_id in original_markets_by_id:
         assert market_id in new_markets_by_id
+        excluded = ["lpPriceRange", "liquiditySlaParams"]
+        original_market = original_markets_by_id[market_id]
+        new_market = new_markets_by_id[market_id]
 
         # changes for SLA
-        if "lpPriceRange" in original_markets_by_id[market_id] and "lpPriceRange" not in new_markets_by_id[market_id]:
-            assert "liquiditySlaParams" in new_markets_by_id[market_id]
+        if "lpPriceRange" in original_market and "lpPriceRange" not in new_market:
+            assert "liquiditySlaParams" in new_market
 
+        # prerequisites for leaving auctions has changed, if the new market was
+        # able to leave auction, adjust the exclusion list
+        if original_market["tradingMode"] in auction_modes and new_market["tradingMode"] not in auction_modes:
+            excluded.append("tradingMode")
+            excluded.append("state")
+            continuous_new_markets.append(market_id)
         assert not json_compare(
-            original_markets_by_id[market_id],
-            new_markets_by_id[market_id],
-            exclude=["lpPriceRange", "liquiditySlaParams"],
+            original_market,
+            new_market,
+            exclude=excluded,
         )
+    return continuous_new_markets
 
 
 def check_event_forwarder(original: dict, new: dict):
