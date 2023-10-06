@@ -2510,7 +2510,9 @@ def test_perp_markets_during_protocol_upgrade(context, proposer, traders, trader
         margin_funding_factor="0.1", interest_rate="0", clamp_lower_bound="-0.8", clamp_upper_bound="0.7"
     )
     data_sources = oracleMod.DataSource.default_perpetual()
-    market = governMod.Market(context=context, product="Perpetual", proposer=proposer, market_config=perp_config, data_sources=data_sources)
+    market = governMod.Market(
+        context=context, product="Perpetual", proposer=proposer, market_config=perp_config, data_sources=data_sources
+    )
     market.propose(proposer, state="Enacted")
 
     # Get proposer's balance. After the orders below, it will have some delayed LP fee payments. We'll have to
