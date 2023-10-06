@@ -281,10 +281,11 @@ def test_CreateReferralSet_multi_block_epoch():
 
         assert len(trx_results) == max + 1
         blocks = transactionMod.get_transaction_event_blocks([t.tx_hash for t in trx_results])
-        if len(blocks) == max:  # if only max blocks found then max+1 was pre-blocked rejected
-            # check 4th trx rejected in same epoch
-            if networkMod.getEpochData().epoch.seq == start_seq:
-                succeeded = True
+        if len(blocks) == len(set(blocks)):  # all blocks unique
+            if len(blocks) == max:  # if only max blocks found then max+1 was pre-blocked rejected
+                # check 4th trx rejected in same epoch
+                if networkMod.getEpochData().epoch.seq == start_seq:
+                    succeeded = True
 
         retry += 1
     assert succeeded, f"Failed to meet block scenario"
@@ -316,7 +317,6 @@ def test_UpdateReferralSet_multi_block_epoch():
         utils.pause_until_new_epoch()
         logging.info(f"test_UpdateReferralSet_multi_block_epoch try # {retry}")
         start_seq = networkMod.getEpochData().epoch.seq
-        s = time.time()
         trx_results = []
         for t in range(max + 1):
             trx_results.append(transaction_update.build_submit_to_core())
@@ -324,12 +324,11 @@ def test_UpdateReferralSet_multi_block_epoch():
 
         assert len(trx_results) == max + 1
         blocks = transactionMod.get_transaction_event_blocks([t.tx_hash for t in trx_results])
-        if len(blocks) == max:  # if only max blocks found then max+1 was pre-blocked rejected
-            # check 4th trx rejected in same epoch
-            if networkMod.getEpochData().epoch.seq == start_seq:
-                succeeded = True
-                e = time.time()
-                print(e - s)
+        if len(blocks) == len(set(blocks)):  # all blocks unique
+            if len(blocks) == max:  # if only max blocks found then max+1 was pre-blocked rejected
+                # check max+1 trx rejected in same epoch
+                if networkMod.getEpochData().epoch.seq == start_seq:
+                    succeeded = True
 
         retry += 1
     assert succeeded, f"Failed to meet block scenario"
@@ -407,7 +406,6 @@ def test_ApplyReferralCode_multi_block_epoch():
         utils.pause_until_new_epoch()
         logging.info(f"test_ApplyReferralCode_multi_block_epoch try # {retry}")
         start_seq = networkMod.getEpochData().epoch.seq
-        s = time.time()
         trx_results = []
         for t in range(max + 1):
             trx_results.append(transaction_apply.build_submit_to_core())
@@ -415,12 +413,11 @@ def test_ApplyReferralCode_multi_block_epoch():
 
         assert len(trx_results) == max + 1
         blocks = transactionMod.get_transaction_event_blocks([t.tx_hash for t in trx_results])
-        if len(blocks) == max:  # if only max blocks found then max+1 was pre-blocked rejected
-            # check max+1 trx rejected in same epoch
-            if networkMod.getEpochData().epoch.seq == start_seq:
-                succeeded = True
-                e = time.time()
-                print(e - s)
+        if len(blocks) == len(set(blocks)):  # all blocks unique
+            if len(blocks) == max:  # if only max blocks found then max+1 was pre-blocked rejected
+                # check max+1 trx rejected in same epoch
+                if networkMod.getEpochData().epoch.seq == start_seq:
+                    succeeded = True
 
         retry += 1
     assert succeeded, f"Failed to meet block scenario"

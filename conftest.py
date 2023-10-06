@@ -314,7 +314,8 @@ def check_scanner_for_errors(popen):
             logging.info(f"No log file found at: {begin_block_log_file}.")
 
             # TODO hack, if nullchain make some blocks happen
-            nullchain.move_forward(10)
+            if NULL_BLOCK_CHAIN:
+                nullchain.move_forward(10)
 
             time.sleep(0.1)
             continue
