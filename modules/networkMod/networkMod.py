@@ -2931,7 +2931,9 @@ def restart_and_wait_for_datanode(datanode=None):
             return
         else:
             datanode.stop()
-            utils.pause_for_n_blocks(n_blocks=10)
+            # The datanode fails to start due to some obscure IPFS issues where it isn't able to fetch network segments
+            # So wait for the next network segment to be produced and we may have a good chance of success
+            utils.wait_for_new_snapshot()
     raise AssertionError(f"Unable to restart the datanode from local snapshot after 5 retries, failing test")
 
 
