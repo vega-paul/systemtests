@@ -404,6 +404,8 @@ def get_market_accounts(market_id=None, acct_type=None, asset_id=None):
         return [MessageToDict(account) for account in accounts]
 
     assert len(accounts) != 0, f"Account type: {acct_type} not found for market: {market_id}, asset: {asset_id}"
+    if len(accounts) > 1:
+        return [MessageToDict(a) for a in accounts]
     assert len(accounts) <= 1, f"multiple accounts found for {asset_id}/{market_id}/{acct_type}"
     return MessageToDict(accounts[0])
 

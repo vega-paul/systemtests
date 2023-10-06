@@ -1184,12 +1184,16 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
 
     marketsTrading.wait_for_market_settled(market.id)
 
-    # If the market was settled before the checkpoint is created, then the insurance pool will have been
+    # The insurance pool will have been
     # distributed equally if the market was succeeded or successor time window has expired
 
     settled_global_insurance_balance = accountsMod.wait_for_market_acc_balance(
         marketId=None, asset=asset, operator=">", balance=0, acctype="Global_Insurance"
     )
+
+    existing_insurance_accounts_for_asset = accountsMod.get_market_accounts(acct_type="Insurance", asset_id=asset)
+    existing_insurance_balances_for_asset = sum([int(acc["balance"]) for acc in existing_insurance_accounts_for_asset])
+    logging.info(f"{existing_insurance_balances_for_asset=}")
 
     pre_cp_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     pre_cp_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
@@ -1212,7 +1216,10 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
     # Asset liquidity fees transfer to network treasury
 
     post_restart_global_insurance_balance = accountsMod.get_global_insurance_account_balance(asset)
-    assert post_restart_global_insurance_balance == settled_global_insurance_balance
+    assert (
+        post_restart_global_insurance_balance
+        == settled_global_insurance_balance + existing_insurance_balances_for_asset
+    )
 
 
 def adjust_accounts_for_post_checkpoint(expected_prop_accounts):
