@@ -456,6 +456,72 @@ def test_price_monitoring_boundaries(context, price_bounds_precision_market_and_
         assert marketsTrading.market_check(marketId=marketId, reqd_state="TRADING_MODE_MONITORING_AUCTION") is None
 
 
+@pytest.mark.full
+@pytest.mark.markets
+def test_market_modified_parameters_in_pending_state(context):
+    """
+    0028-GOVE-072 - A market change that's to modify any parameters on a market in pending state (i.e. voting has successfully completed on the
+    market creation and the market is in the opening auction) will run voting rules the same as market creation proposals i.e. LPs don't get a vote.
+    """
+
+    # Get a market in pending state
+    proposer_0 = context["valid_proposer_traders"][0]
+
+    market = Market(
+        context=context,
+        proposer=proposer_0,
+    )
+
+    market.propose(proposer_0)
+    marketsTrading.wait_for_market_state(market.id, "STATE_PENDING")
+
+    # Make an LP who will not have enough VEGA tokens to vote but will have enough ELS
+    stake_holder_profiles = [("below_min_update_market", 1, governMod.minimum_proposer_stake("UpdateMarket") - 1)]
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, deposit=False)
+
+    els_proposer = context["below_min_update_market"][0][0]
+    els_proposer_pk = context["below_min_update_market"][0][1]
+    astsMod.deposit_asset(context, trader_id=els_proposer, asset_id=context["AssetID"], amount=500000)
+
+    liq_prov = LiquidityProvider(
+        market_id=market.id,
+        asset_id=context["AssetID"],
+        sla_provider=els_proposer,
+        commit_amount=200000,
+        fee=0.01,
+    )
+    liq_prov.new_provision()
+    liq_prov.wait_for_lp_state(state_reqd="STATUS_ACTIVE")
+    assert float(marketsTrading.get_party_els(market.id, els_proposer_pk)) < 1.0
+
+    # set the network parameter "minProposerEquityLikeShare" to 0 to make seure the ELS voter is not taken into account
+    governMod.param_change(context, "governance.proposal.updateMarket.minProposerEquityLikeShare", "0")
+
+    updated_market = governMod.UpdateMarket(
+        context, market.id, proposer_0, price_mon_triggers={"horizon": 5, "auctionExtension": 10, "probability": "0.95"}
+    )
+    updated_market.propose(
+        proposer_0,
+        voter_profile=els_proposer,
+        state="Rejected",
+        proposal_exception_expected=True,
+        vote_exception_expected={"0": True},
+    )
+
+    # The market update must go under the same steps as when creting a market
+    marketsTrading.wait_for_market_state(market.id, "STATE_PENDING")
+
+    updated_market = governMod.UpdateMarket(
+        context, market.id, proposer_0, price_mon_triggers={"horizon": 2, "auctionExtension": 10, "probability": "0.95"}
+    )
+    updated_market.propose(proposer_0)
+    marketsTrading.wait_for_market_details_update(
+        market.id,
+        ["priceMonitoringSettings", "parameters", "triggers"],
+        [{"horizon": "2", "probability": "0.95", "auctionExtension": "10"}],
+    )
+
+
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.full
