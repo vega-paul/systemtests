@@ -190,14 +190,6 @@ def spot_traders(context):
     )
 
 
-@pytest.fixture(scope="function")
-def referees_with_deposit(context):
-    referree_type = f"referee_apply_code_twice_" + utils.stringRand(10)
-    referees = marketsTrading.traders(settings.context, count=5, trader_type=referree_type, deposit=True)
-    teamsMod.wait_for_referral_balance_snapshot()
-    return referees
-
-
 def lp_trader(
     context,
 ):
