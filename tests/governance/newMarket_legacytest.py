@@ -30,8 +30,6 @@ global liqProvDict
 liqProvDict = {}
 liqProvDict["commitment"] = "26000"
 liqProvDict["fee"] = "0.01"
-liqProvDict["buy_shape"] = [[2, "bestBidPrice", "5"]]
-liqProvDict["sell_shape"] = [[13, "bestOfferPrice", "5"]]
 global liqProvDict_rejected
 liqProvDict_rejected = {}
 liqProvDict_rejected["commitment"] = "26000"
@@ -301,8 +299,6 @@ def test_Vote_N_Decline(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     logging.info("Step2. Check proposal state changed" "to Open")
     prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm + 30)
@@ -463,8 +459,6 @@ def test_NoInstrumentName(context):
         dec=1,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     return
 
@@ -507,8 +501,6 @@ def test_NoInstrumentCode(context):
         dec=1,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
 
 
@@ -546,8 +538,6 @@ def test_Future_Expired_Reject(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     assert (
         governMod.CheckFinalProposalState(context, ref=ref, state="Rejected", rejectReason="MaturityPassed") is not None
@@ -661,8 +651,6 @@ def test_Vote_YN_Proposal_Draw(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm + 10)
     assert governMod.SubmitVoteForProposal(context, trader=context["valid_proposer"][0], propID=prop_id, voteYN="Y")
@@ -704,8 +692,6 @@ def test_Vote_YYN_Proposal_Pass(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm + 10)
     assert governMod.SubmitVoteForProposal(context, trader=context["valid_proposer"][0], propID=prop_id, voteYN="Y")
@@ -752,8 +738,6 @@ def test_NewMarketVOTEAssetProposal(context):
         dec=5,
         cmt_amnt=1,
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm + 6)
     assert governMod.SubmitVoteForProposal(context, trader=context["valid_proposer"][0], propID=prop_id, voteYN="Y")
@@ -933,8 +917,6 @@ def test_Vote_Y_SmallHolder(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm + 20)
     votersList = [
@@ -981,8 +963,6 @@ def test_Vote_Y_Medium_N_SmallHolder(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm + 20)
     votersList = [
@@ -1029,8 +1009,6 @@ def test_Vote_TopUpSmallDuringVote(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm + 60)
     assert prop_id is not None, "Proposal is None!"
@@ -1101,8 +1079,6 @@ def test_Vote_YN_NoFunds_Proposal(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm + 10)
     votersList = [(context["valid_proposer"][0], "Y"), (context["valid_proposer"][0], "N")]
@@ -1143,8 +1119,6 @@ def test_InvalidEnactTime(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     governMod.NoProposalByRef(ref)
 
@@ -1220,8 +1194,6 @@ def test_InvalidOracle(context, order_param):
         orclSettlePriceProp="price.value.BTC",
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     governMod.NoProposalByRef(ref)
 
@@ -1261,8 +1233,6 @@ def test_NoReferenceProvided(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     time.sleep(3)
     req = trd_v2.ListGovernanceDataRequest(party_id=context["walletsPubKeys"][context["valid_proposer"][0]])
@@ -1303,8 +1273,6 @@ def test_LargeReferenceProvided(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
 
 
@@ -1345,8 +1313,6 @@ def test_InvalidFutureMaturity_Reject(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
 
 
@@ -1381,8 +1347,6 @@ def test_NoProduct_Reject(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
 
 
@@ -1424,8 +1388,6 @@ def test_NoTradingMode_Reject(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
 
 
@@ -1461,8 +1423,6 @@ def test_IdenticalTimestamps_Reject(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
 
 
@@ -1495,8 +1455,6 @@ def test_InvalidAuctionDuration(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
 
 
@@ -1786,8 +1744,6 @@ def test_SubmitProposalVote_Y_TaintKey(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open")
     assert governMod.SubmitVoteForProposal(context, trader=ruser, propID=prop_id, voteYN="Y")
@@ -1828,8 +1784,6 @@ def test_NewMarketClosedProposal(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     assert governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Declined", tmout=tm + 7) is not None
 
@@ -1864,8 +1818,6 @@ def test_RejectProposalMarketExpired(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     assert governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Rejected", tmout=tm + 7) is not None
 
@@ -1949,8 +1901,6 @@ def test_HundredYesVoteProposal(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     propId = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm + 180)
     for voter in voters:
@@ -1997,8 +1947,6 @@ def test_Vote_WithdrawAllDuringVote(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm + 40)
     votersList = [
@@ -2081,8 +2029,6 @@ def test_DeclineNoMajorityStake(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm + 10)
     votersList = [(token_holder, "Y")]
@@ -2153,8 +2099,6 @@ def test_WithdrawYesVoteFundsDuringVote(context):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open")
     votersList = ["Y", "Y", "Y", "Y", "Y", "Y", "Y", "N", "N", "N"]
@@ -2223,8 +2167,6 @@ def test_ExpiredMarketSubmitOrders(context, order_param):
         dec=5,
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
-        lp_sells=liqProvDict.get("sell_shape"),
-        lp_buys=liqProvDict.get("buy_shape"),
     )
     # time.sleep(3)
     logging.info("Step2. Check proposal state changed" "to Open")
