@@ -11,7 +11,6 @@ import logging
 from modules.utils import utils
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/2532")
 @pytest.mark.insurance_fund
 @pytest.mark.full
 def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
@@ -36,6 +35,7 @@ def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
     # market2 - Active state
     market2 = governMod.Market(context, proposer=proposer, assetId=assetId)
     market2.propose(proposer)
+
     ordersMod.reset_market(context, market2.id, asset_to_use=asset_name)
 
     # market 3 - terminated state
@@ -50,7 +50,10 @@ def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
 
     # create another market with same settlement asset and fund the insurance pool
     # this market will reach settled state
-    market1, market1_insurance_pool_balance = ordersMod.fund_insurance_bal_by_closeout(context, proposer, asset_name)
+    market1 = governMod.Market(context, proposer=proposer, assetId=assetId)
+    market1.propose(proposer)
+    ordersMod.reset_market(context, market1.id, asset_to_use=asset_name)
+    market1_insurance_pool_balance = accountsMod.fund_insurance_account_by_transfer(market1.id, assetId, proposer)
     logging.info(f"insurance Pool balance before market terminated: {market1_insurance_pool_balance}")
 
     pre_termination_balance = rewardMod.get_api_asset_reward_pool(assetId)

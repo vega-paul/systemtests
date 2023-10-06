@@ -6,6 +6,7 @@ import uuid
 
 import pytest
 
+import modules.transMod.transactionMod
 import vega.api.v1.core_pb2 as core_proto
 import vega.commands.v1.commands_pb2 as commands_protos
 import vega.commands.v1.signature_pb2 as signature_proto
@@ -1294,7 +1295,7 @@ def test_submit_transaction_to_node_invalid_proof_of_work(context):
     )
 
     # Submit the transaction with the invalid proof of work details
-    resp = Wallet.submit_transaction_to_vega_direct(transaction=trans)
+    resp = modules.transMod.transactionMod.submit_transaction_to_vega_direct(transaction=trans)
     # Expect the transaction to fail stating invalid proof of work
     assert int(resp.code) == 89, f"Expected response code is 89 but received {resp.code}"
     assert (
@@ -1320,7 +1321,7 @@ def test_submit_transaction_to_node_invalid_proof_of_work(context):
     )
 
     # Submit the transaction with NO proof of work details
-    resp = Wallet.submit_transaction_to_vega_direct(transaction=trans)
+    resp = modules.transMod.transactionMod.submit_transaction_to_vega_direct(transaction=trans)
     # Expect the transaction to fail stating invalid proof of work
     assert int(resp.code) == 89, f"Expected response code is 89 but received {resp.code}"
     assert (

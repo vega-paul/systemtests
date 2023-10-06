@@ -22,6 +22,7 @@ from web3 import Web3
 import uuid
 
 # Below values should keep default values for local testing(e.g. with pyCharm)
+NULL_BLOCK_CHAIN = os.getenv("NULL_BLOCK_CHAIN", "").lower() == "true"
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 ENV = os.getenv("SYSTEM_TESTS_ENV", "127.0.0.1")
 NON_VALIDATORS = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))
@@ -114,6 +115,7 @@ os.environ["SOLCX_BINARY_PATH"] = solc_binary_path
 
 
 def check_network(net_host, port=3003):
+    logging.info(f"checking {net_host} {port}")
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         s.connect((net_host, int(port)))
@@ -154,9 +156,9 @@ def get_base_urls():
         # The mainnet port definition. To see more details read the documentation in the
         # vegacapsule/readme.md file.
         ports_definition = {
-            "data_grpc_node": 6313,
-            "data_gql_node": 6613,
-            "data_rest_url": 7313,
+            "data_grpc_node": 6314,
+            "data_gql_node": 6614,
+            "data_rest_url": 7314,
             "core_grpc_node": 3000,
             "core_rest_url": 3300,
             "tendermint_node": 26000,
@@ -179,8 +181,8 @@ def get_base_urls():
         # Ideally we should just ask vegacapsule what the data-nodes ports are but settings.py is
         # imported everywhere as a bottom layer, and trying to call vegacapsule here just  creates
         # import cycles. It would take a big refactor to untangle, so it is not a task for now...
-        offset = 0
-        for i in range(1, 10):
+        offset = None
+        for i in range(0, 10):
             if check_network(network_addr, str(3008 + (i * 10))):
                 offset = int(i)
                 break
@@ -188,7 +190,7 @@ def get_base_urls():
             # Don't abort if we're on a child thread. Let whatever is destined to fail, fail later. This would indicate
             # that we previously had a network, and it is now dead for some reason. Currently, this check is run at
             # import time, which causes an infinite loop of dying worker threads if we error here.
-            assert int(offset) > 0, f"Network not running - unable to establish port offsets - check capsule"
+            assert offset is not None, f"Network not running - unable to establish port offsets - check capsule"
 
         wallet_service_grpc_hosts = get_wallet_service_grpc_hosts()
         ports_definition = {
@@ -706,6 +708,26 @@ accTypeDict = {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_VESTED_REWARDS,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_VESTED_REWARDS),
     },
+    "RewardAveragePosition": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_AVERAGE_POSITION,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_AVERAGE_POSITION),
+    },
+    "RewardRelativeReturn": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_RELATIVE_RETURN,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_RELATIVE_RETURN),
+    },
+    "RewardReturnVolatility": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_RETURN_VOLATILITY,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_RETURN_VOLATILITY),
+    },
+    "RewardValidatorRanking": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_VALIDATOR_RANKING,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_VALIDATOR_RANKING),
+    },
+    "PendingFeeReferralReward": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_PENDING_FEE_REFERRAL_REWARD,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_PENDING_FEE_REFERRAL_REWARD),
+    },
 }
 
 txferTypeDict = {
@@ -788,6 +810,18 @@ txferTypeDict = {
     "SLABondPenalty": {
         "Val": vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY,
         "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY),
+    },
+    "SLABondPenalty": {
+        "Val": vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY,
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY),
+    },
+    "ReferralRewardPaid": {
+        "Val": vega_pb2.TRANSFER_TYPE_FEE_REFERRER_REWARD_PAY,
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_FEE_REFERRER_REWARD_PAY),
+    },
+    "ReferralRewardReceived": {
+        "Val": vega_pb2.TRANSFER_TYPE_FEE_REFERRER_REWARD_DISTRIBUTE,
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_FEE_REFERRER_REWARD_DISTRIBUTE),
     },
 }
 
@@ -1125,6 +1159,30 @@ busEventTypeDict = {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TEAM_UPDATED,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_TEAM_UPDATED),
     },
+    "ReferralProgramStarted": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REFERRAL_PROGRAM_STARTED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_REFERRAL_PROGRAM_STARTED),
+    },
+    "ReferralProgramUpdated": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REFERRAL_PROGRAM_UPDATED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_REFERRAL_PROGRAM_UPDATED),
+    },
+    "ReferralProgramEnded": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REFERRAL_PROGRAM_ENDED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_REFERRAL_PROGRAM_ENDED),
+    },
+    "VolumeDiscountProgramStarted": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_STARTED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_STARTED),
+    },
+    "VolumeDiscountProgramUpdated": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_UPDATED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_UPDATED),
+    },
+    "VolumeDiscountProgramEnded": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_ENDED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_ENDED),
+    },
 }
 
 liqProvisionDict = {
@@ -1295,6 +1353,97 @@ gov_market_state_update = {
     },
 }
 
+dispatch_metric = {
+    "Unspecified": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_UNSPECIFIED,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_UNSPECIFIED),
+    },
+    "MaketFeesPaid": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_MAKER_FEES_PAID,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_MAKER_FEES_PAID),
+    },
+    "MakerFeesReceived": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_MAKER_FEES_RECEIVED,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_MAKER_FEES_RECEIVED),
+    },
+    "LPFeesReceived": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_LP_FEES_RECEIVED,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_LP_FEES_RECEIVED),
+    },
+    "MarketValue": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_MARKET_VALUE,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_MARKET_VALUE),
+    },
+    "AveragePosition": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_AVERAGE_POSITION,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_AVERAGE_POSITION),
+    },
+    "RelativeReturn": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_RELATIVE_RETURN,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_RELATIVE_RETURN),
+    },
+    "ReturnVolatility": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_RETURN_VOLATILITY,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_RETURN_VOLATILITY),
+    },
+    "ValidatorRanking": {
+        "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_VALIDATOR_RANKING,
+        "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_VALIDATOR_RANKING),
+    },
+}
+
+
+entity_scope = {
+    "Unspecified": {
+        "Val": vega_pb2.EntityScope.ENTITY_SCOPE_UNSPECIFIED,
+        "Name": vega_pb2.EntityScope.Name(vega_pb2.ENTITY_SCOPE_UNSPECIFIED),
+    },
+    "Individual": {
+        "Val": vega_pb2.EntityScope.ENTITY_SCOPE_INDIVIDUALS,
+        "Name": vega_pb2.EntityScope.Name(vega_pb2.ENTITY_SCOPE_INDIVIDUALS),
+    },
+    "Team": {
+        "Val": vega_pb2.EntityScope.ENTITY_SCOPE_TEAMS,
+        "Name": vega_pb2.EntityScope.Name(vega_pb2.ENTITY_SCOPE_TEAMS),
+    },
+}
+
+individual_scope = {
+    "Unspecified": {
+        "Val": vega_pb2.IndividualScope.INDIVIDUAL_SCOPE_UNSPECIFIED,
+        "Name": vega_pb2.IndividualScope.Name(vega_pb2.INDIVIDUAL_SCOPE_UNSPECIFIED),
+    },
+    "All": {
+        "Val": vega_pb2.IndividualScope.INDIVIDUAL_SCOPE_ALL,
+        "Name": vega_pb2.IndividualScope.Name(vega_pb2.INDIVIDUAL_SCOPE_ALL),
+    },
+    "Team": {
+        "Val": vega_pb2.IndividualScope.INDIVIDUAL_SCOPE_IN_TEAM,
+        "Name": vega_pb2.IndividualScope.Name(vega_pb2.INDIVIDUAL_SCOPE_IN_TEAM),
+    },
+    "NotTeam": {
+        "Val": vega_pb2.IndividualScope.INDIVIDUAL_SCOPE_NOT_IN_TEAM,
+        "Name": vega_pb2.IndividualScope.Name(vega_pb2.INDIVIDUAL_SCOPE_NOT_IN_TEAM),
+    },
+}
+
+
+distribution_strategy = {
+    "Unspecified": {
+        "Val": vega_pb2.DistributionStrategy.DISTRIBUTION_STRATEGY_UNSPECIFIED,
+        "Name": vega_pb2.DistributionStrategy.Name(vega_pb2.DISTRIBUTION_STRATEGY_UNSPECIFIED),
+    },
+    "ProRata": {
+        "Val": vega_pb2.DistributionStrategy.DISTRIBUTION_STRATEGY_PRO_RATA,
+        "Name": vega_pb2.DistributionStrategy.Name(vega_pb2.DISTRIBUTION_STRATEGY_PRO_RATA),
+    },
+    "Rank": {
+        "Val": vega_pb2.DistributionStrategy.DISTRIBUTION_STRATEGY_RANK,
+        "Name": vega_pb2.DistributionStrategy.Name(vega_pb2.DISTRIBUTION_STRATEGY_RANK),
+    },
+}
+
+
 network_params = "app_state.network_parameters"
 test_level_param_changes = "param_changes"
 
@@ -1451,4 +1600,12 @@ referral_program_default_staking_tiers = [
         "minimum_staked_tokens": "1000",
         "referral_reward_multiplier": "2",
     },
+]
+
+max_network_error_reties = 3
+
+volume_discount_program_benefit_tiers = [
+    ("1000", "0.001"),
+    ("2000", "0.002"),
+    ("3000", "0.003"),
 ]

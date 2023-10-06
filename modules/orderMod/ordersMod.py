@@ -61,7 +61,6 @@ def limit_order_submit(
 ):
     # check and convert price and size in case set to exponential
     pubkey = context["pubkeys"][trader]
-    ord_id = None
     if ord_ref is None:
         ord_ref = f"{context['current_test_name']}-{str(uuid.uuid4())[:8]}"
     else:
@@ -1706,7 +1705,22 @@ def Get_Order_ByRef(ref_id, timeout=30, assert_response=True):
     if assert_response:
         if len(order) == 0:
             logging.info(f"Order not found via {ref_id=}")
-        assert order, f"Unable to retrieve ListOrdersRequest within {timeout=} seconds {ref_id=} {order=}"
+        if not order:
+            # We didn't find the order. Do a tiny bit of diagnosis to improve the stack info.
+            order_transactions = utils.scan_events(
+                busEventTypeDict.get("TransactionResult")["Name"],
+                search_list=[ref_id],
+                tmout=time.time() + 1,
+            )
+            order_events = utils.scan_events(
+                busEventTypeDict.get("Order")["Name"],
+                search_list=[],
+                tmout=time.time() + 1,
+                ref=ref_id,
+            )
+            raise AssertionError(
+                f"Unable to retrieve ListOrdersRequest within {timeout=} seconds {ref_id=} {order=}. Scanning for events related to this order ref:\nTransaction Results:\n{order_transactions}\nOrder events:\n{order_events}"
+            )
     return order
 
 
@@ -1860,6 +1874,31 @@ def ensure_order_submit_id(payload):
 def submit_limit_orders_to_pool(order_profile_dict, duplicate=1):
     """Submits limit orders to a pool."""
     return utils.submit_to_pool(settings.get_context(), limit_order_submit, order_profile_dict, duplicate=duplicate)
+
+
+def create_a_trade(market, maker_trader, taker_trader, size=100, price=1000):
+    ord_ref1, ord_id1 = limit_order_submit(
+        settings.context,
+        market=market,
+        size=size,
+        price=price,
+        side="Buy",
+        trader=maker_trader,
+        tforce="GTC",
+    )
+    ord_ref2, ord_id2 = limit_order_submit(
+        settings.context,
+        market=market,
+        size=size,
+        price=price,
+        side="Sell",
+        trader=taker_trader,
+        tforce="GTC",
+    )
+    for ord_ref in [ord_ref1, ord_ref2]:
+        wait_for_order_status(order_ref=ord_ref, status="STATUS_FILLED")
+
+    return ord_id1, ord_id2
 
 
 def leave_price_mon_auction(context, marketId):
@@ -2233,232 +2272,6 @@ def batch_transaction_submit(
         return wallet_response
 
     return wallet_response["txHash"]
-
-
-def fund_insurance_bal_by_closeout(context, proposer, asset_name, market=None, **kwargs) -> int:
-    """
-    Trading scenario to closeout a party, empty accounts and transfer tokens to insurance pool
-
-    3 network trades produced
-    1. buy_provider trades with designated_loser
-    2. buy_provider trades with sell_provider to change mark price and because mark price changed, MTM happens, designated_loser is closed-out and network trades are produced
-    3. Network trades with designated_loser
-    4. Network trades with buy_provider
-
-    """
-
-    aux_deposit = 1000000
-    sellSideProvider_deposit = 200000
-    buySideProvider_deposit = 200000
-    designatedloser_deposit = 33000
-
-    aux_parties = marketsTrading.traders(
-        context,
-        count=2,
-        new_trader_set=True,
-        deposit=True,
-        deposit_amount=aux_deposit,
-        trader_type="aux",
-        asset_to_deposit=asset_name,
-    )
-
-    sell_provider = marketsTrading.traders(
-        context,
-        count=1,
-        new_trader_set=True,
-        deposit=True,
-        deposit_amount=sellSideProvider_deposit,
-        trader_type="sellSideProvider",
-        asset_to_deposit=asset_name,
-    )
-    buy_provider = marketsTrading.traders(
-        context,
-        count=1,
-        new_trader_set=True,
-        deposit=True,
-        deposit_amount=buySideProvider_deposit,
-        trader_type="buySideProvider",
-        asset_to_deposit=asset_name,
-    )
-    designated_loser = marketsTrading.traders(
-        context,
-        count=1,
-        new_trader_set=True,
-        deposit=True,
-        deposit_amount=designatedloser_deposit,
-        trader_type="designatedloser",
-        asset_to_deposit=asset_name,
-    )
-
-    liqProvDict = dict()
-    liqProvDict["buy_shape"] = [
-        {"proportion": 2, "reference": "bestBidPrice", "offset": 100},
-    ]
-    liqProvDict["sell_shape"] = [{"proportion": 13, "reference": "bestOfferPrice", "offset": 100}]
-
-    market = governMod.Market(
-        context,
-        proposer,
-        rmod_tau=0.01,
-        rmodp_r=0,
-        rmodp_sgm=1.2,
-        rmod_ravp=0.001,
-        assetId=context[asset_name],
-        linear_slippage_factor=0.1,
-        quadratic_slippage_factor=0,
-        dec=0,
-        pos_dec=0,
-        liqProv=liqProvDict,
-        data_sources=kwargs.get("data_sources", None),
-    )
-    market.propose(proposer)
-
-    order_profile_dict = [
-        {
-            "market": market.id,
-            "size": 400,
-            "price": 1,
-            "side": "Buy",
-            "trader": context["aux"][0],
-            "tforce": "GTC",
-        },
-        {
-            "market": market.id,
-            "size": 300,
-            "price": 2000,
-            "side": "Sell",
-            "trader": context["aux"][0],
-            "tforce": "GTC",
-        },
-        {
-            "market": market.id,
-            "size": 1,
-            "price": 150,
-            "side": "Buy",
-            "trader": context["aux"][0],
-            "tforce": "GTC",
-        },
-        {
-            "market": market.id,
-            "size": 1,
-            "price": 150,
-            "side": "Sell",
-            "trader": context["aux"][1],
-            "tforce": "GTC",
-        },
-    ]
-    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
-
-    marketsTrading.market_check(market.id)
-
-    assert len(marketsTrading.get_trade_for_orders(order_list, expected_orders=True, wait_time=10)) == 1
-    traders = [sell_provider[0], buy_provider[0], designated_loser[0]]
-    g = accountsMod.get_balances(traders, type="General", asset=context[asset_name])
-    m = accountsMod.get_balances(traders, type="Margin", asset=context[asset_name])
-    b = accountsMod.get_balances(traders, type="Bond", asset=context[asset_name])
-
-    logging.info(f"{g=} {m=} {b=}")
-
-    sell_provider_ref_1, sell_provider_id_1 = limit_order_submit(
-        context,
-        market=market.id,
-        size=290,
-        price=150,
-        side="Sell",
-        trader=sell_provider[0],
-        tforce="GTC",
-        ord_ref="sell-provider-1_290@150",
-    )
-
-    buy_provider_1_ref, buy_provider_1_id = limit_order_submit(
-        context,
-        market=market.id,
-        size=1,
-        price=140,
-        side="Buy",
-        trader=buy_provider[0],
-        tforce="GTC",
-        ord_ref="buy-provider-1_1@140",
-    )
-
-    designated_loser_ref_1, designated_loser_id_1 = limit_order_submit(
-        context,
-        market=market.id,
-        size=290,
-        price=150,
-        side="Buy",
-        trader=designated_loser[0],
-        tforce="GTC",
-        ord_ref="designated_loser_ref_1_290@150",
-    )
-
-    marketsTrading.wait_for_trade(market.id, ord1=sell_provider_id_1, ord2=designated_loser_id_1)
-
-    traders = [sell_provider[0], buy_provider[0], designated_loser[0]]
-    g = accountsMod.get_balances(traders, type="General", asset=context[asset_name])
-    m = accountsMod.get_balances(traders, type="Margin", asset=context[asset_name])
-    b = accountsMod.get_balances(traders, type="Bond", asset=context[asset_name])
-
-    logging.info(f"{g=} {m=} {b=}")
-
-    buy_provider_ref_2, buy_provider_id_2 = limit_order_submit(
-        context,
-        market=market.id,
-        size=290,
-        price=120,
-        side="Buy",
-        trader=buy_provider[0],
-        tforce="GTC",
-        ord_ref="buy-provider-1_290@120",
-    )
-
-    sell_provider_ref_2, sell_provider_id_2 = limit_order_submit(
-        context,
-        market=market.id,
-        size=1,
-        price=140,
-        side="Sell",
-        trader=sell_provider[0],
-        tforce="GTC",
-        ord_ref="sell-provider-1_1@140",
-    )
-
-    buy_provider_ref_3, buy_provider_id_3 = limit_order_submit(
-        context,
-        market=market.id,
-        size=1,
-        price=140,
-        side="Buy",
-        trader=buy_provider[0],
-        tforce="GTC",
-        ord_ref="buy-provider-1_1@140",
-    )
-
-    marketsTrading.wait_for_trade(market.id, ord1=buy_provider_id_3, ord2=sell_provider_id_2)
-
-    g = accountsMod.get_balances(traders, type="General", asset=context[asset_name])
-    m = accountsMod.get_balances(traders, type="Margin", asset=context[asset_name])
-    b = accountsMod.get_balances(traders, type="Bond", asset=context[asset_name])
-    logging.info(f"{g=} {m=} {b=}")
-
-    found_network_trades = marketsTrading.get_network_trades(market.id)
-    assert len(found_network_trades) > 1, f"Cant find 'network' party trades for {market.id} so assume closeout failed"
-    traders = [sell_provider[0], buy_provider[0], designated_loser[0]]
-
-    insurance_pool_bal = accountsMod.wait_for_market_acc_balance(
-        marketId=market.id,
-        acctype="Insurance",
-        asset=context[asset_name],
-        operator=">",
-        balance=0,
-        max_wait=20,
-    )
-    assert insurance_pool_bal > 0, f"Insurance balance for {market.id} is zero"
-    logging.info(f"{insurance_pool_bal=}")
-    accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "General", context[asset_name], 0)
-    accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "Margin", context[asset_name], 0)
-    logging.info(f"Insurance pool value now {insurance_pool_bal} for {market.id}")
-    return market, insurance_pool_bal
 
 
 def assert_iceberg_order_fields(iceberg_order=None):

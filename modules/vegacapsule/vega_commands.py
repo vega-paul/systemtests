@@ -884,14 +884,25 @@ def datanode_decentralised_history_list_active_peers(node_home):
     return active_peers_for_node
 
 
-def datanode_initialise(node_home, datanode_type="standard"):
+def datanode_initialise(node_home, datanode_type="conservative"):
     """
     Initialise a new datanode
+    --retention-profile options [archive|conservative|minimal]
     """
     node_statistics = networkMod.get_api_statistics()
     chain_id = node_statistics.statistics.chain_id
 
-    command = [VEGA_BIN, "datanode", "init", chain_id, "--mode", f"{datanode_type}", "-f", "--home", node_home]
+    command = [
+        VEGA_BIN,
+        "datanode",
+        "init",
+        chain_id,
+        "--retention-profile",
+        f"{datanode_type}",
+        "-f",
+        "--home",
+        node_home,
+    ]
 
     logging.info(" ".join(command))
     output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")

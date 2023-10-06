@@ -1,10 +1,14 @@
 import logging
 import json
 import time
-
 import grpc
+import pytest
+
 from modules import exceptionHandler
 from modules.apiMod import apiMod
+from modules.govMod import governMod
+from modules.networkMod import networkMod
+from modules.govMod import governMod
 
 import settings
 from modules.walletMod import walletsMod, utils as walletUtils
@@ -56,6 +60,9 @@ class ReferralSet:
         request = {"create_referral_set": MessageToDict(submission, including_default_value_fields=True)}
         self.wallet_response = walletsMod.wallet_sign_submit_txn_v2(settings.context, self.referer, request)
         walletsMod.verify_wallet_response(wallet_response=self.wallet_response, error_msg=self.expected_error_message)
+
+        if self.expected_error_message:
+            return
 
         create_referral_code_event = utils.scan_events(
             settings.busEventTypeDict.get("CreateReferralSet")["Name"],
@@ -233,6 +240,49 @@ class ReferralSet:
 
         return response_dict["teamReferees"]
 
+    def get_referral_set_stats_by_id(self):
+        request = trd_v2.GetReferralSetStatsRequest(referral_set_id=self.referral_set_id)
+        return self._get_referral_set_stats(request)
+
+    def _get_referral_set_stats(self, request, wait=5):
+        timeout = time.time() + wait
+        while time.time() < timeout:
+            try:
+                response = apiMod.get_api().grpc_stub_trd_data_v2.GetReferralSetStats(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+            response_dict = MessageToDict(response)
+            logging.info(f"get_referees_in_team {response_dict}")
+            if "stats" in response_dict:
+                break
+            time.sleep(0.2)
+
+        return response_dict["stats"]
+
+
+def wait_for_current_referral_program_to_end(update_referral_program=None, max_wait=10):
+    start = time.time()
+    while time.time() - start <= max_wait:
+        curr_referral_program = get_current_referral_program(update_referral_program.id)
+        if "endedAt" in curr_referral_program["currentReferralProgram"].keys():
+            if int(curr_referral_program["currentReferralProgram"]["endedAt"]) > int(
+                curr_referral_program["currentReferralProgram"]["endOfProgramTimestamp"]
+            ):
+                return
+            else:
+                time.sleep(1)
+        else:
+            time.sleep(1)
+
+    assert (
+        False
+    ), f"Referral program not ended within expected timeout {max_wait}, retrieved referral program is {curr_referral_program}"
+
 
 def get_current_referral_program(expected_id=None, max_wait=10):
     request = trd_v2.GetCurrentReferralProgramRequest()
@@ -261,7 +311,39 @@ def get_current_referral_program(expected_id=None, max_wait=10):
             raise e
         time.sleep(0.2)
 
-    assert False, f"Referral program id not found, expected {expected_id} , retrieved {referral_program_id}"
+    if expected_id is not None:
+        assert False, f"Referral program id not found, expected {expected_id} , retrieved {referral_program_id}"
+    else:
+        # Its possible that there has never been a referral program on the network, hence the below for that scenario
+        return None
+
+
+def get_current_referral_fee_stats_by_asset_market(
+    market=None, assetId="AssetID", epoch_seq=None, error_on_no_response=True
+):
+    asset = settings.context[assetId]
+    request = trd_v2.GetReferralFeeStatsRequest(asset_id=asset, market_id=market, epoch_seq=epoch_seq)
+    return _get_current_referral_fee_stats(request, error_on_no_response=error_on_no_response)
+
+
+def _get_current_referral_fee_stats(request, max_wait=10, error_on_no_response=True):
+    start = time.time()
+    while time.time() - start <= max_wait:
+        try:
+            response = apiMod.get_api().grpc_stub_trd_data_v2.GetReferralFeeStats(request)
+            response_dict = MessageToDict(response)
+            if "feeStats" in response_dict:
+                return response_dict
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+        time.sleep(0.2)
+
+    assert error_on_no_response, f"Referral fee stats not found for the request - {request=}"
 
 
 def assert_current_referral_program_details(update_referral_program=None):
@@ -308,3 +390,107 @@ def assert_current_referral_program_details(update_referral_program=None):
     assert curr_referral_program["currentReferralProgram"]["endOfProgramTimestamp"] == str(
         utils.seconds_to_nanoseconds(update_referral_program.program_end_timestamp)
     )
+
+
+def wait_for_referral_balance_snapshot():
+    bal_snapshot_frequency = int(networkMod.return_network_param("spam.protection.balanceSnapshotFrequency")[:-1])
+    time.sleep(bal_snapshot_frequency)
+
+
+def get_referral_code_from_event(txhash):
+    ev = utils.scan_events(
+        settings.busEventTypeDict.get("CreateReferralSet")["Name"],
+        tx_hash=txhash,
+    )
+    assert len(ev) > 0
+    return json.loads(ev[0])["referralSetCreated"]["setId"]
+
+
+def check_and_close_existing_referral_program(proposer=None):
+    curr_referral_program_id = get_current_referral_program_id()
+    # If the endedAt element is returned , then it means there aren't any referral programs active
+    if curr_referral_program_id is None:
+        return
+    else:
+        is_referral_program_active = check_if_referral_program_is_active(curr_referral_program_id)
+
+    if not is_referral_program_active:
+        return
+    else:
+        # Create a new referral program that closes immediately, so we have a clean start
+        new_referral_program = governMod.CreateReferralProgram(program_end_time_offset=settings.PROPOSAL_BASE_TIME + 3)
+        new_referral_program.propose(proposer)
+        referral_program_ended_event = utils.scan_events(
+            settings.busEventTypeDict.get("ReferralProgramEnded")["Name"],
+            prop=new_referral_program.id,
+        )
+        assert len(referral_program_ended_event) == 1
+        wait_for_referral_program_status_update()
+        curr_referral_program_id = get_current_referral_program_id()
+        is_referral_program_active = check_if_referral_program_is_active(curr_referral_program_id)
+        assert not is_referral_program_active, f"Referral program {curr_referral_program_id} still active, investigate"
+
+
+def get_current_referral_program_id():
+    curr_referral_program = get_current_referral_program()
+    if curr_referral_program is None:
+        return None
+    else:
+        return curr_referral_program["currentReferralProgram"]["id"]
+
+
+def check_if_referral_program_is_active(referral_program_id=None):
+    curr_referral_program = get_current_referral_program()
+    logging.info(f"Current referral program is {curr_referral_program}")
+    if referral_program_id is None:
+        if "endedAt" in curr_referral_program["currentReferralProgram"].keys():
+            return False
+        else:
+            return True
+    else:
+        if (
+            "endedAt" in curr_referral_program["currentReferralProgram"].keys()
+            and curr_referral_program["currentReferralProgram"]["id"] == referral_program_id
+        ):
+            return False
+        else:
+            return True
+
+
+def get_referral_program_enactment_epoch(referral_program_id=None, referral_program_ref=None):
+    proposal_enact_event = utils.scan_events(
+        settings.busEventTypeDict.get("Proposal")["Name"],
+        state="STATE_ENACTED",
+        prop=referral_program_id,
+        ref=referral_program_ref,
+    )
+    assert len(proposal_enact_event) == 1
+    proposal_enact_epoch = utils.get_epoch_for_event(proposal_enact_event[0])
+    return proposal_enact_epoch
+
+
+def get_epoch_for_referral_program_event(event_type="ReferralProgramStarted", referral_program_id=None):
+    referral_program_event = utils.scan_events(
+        settings.busEventTypeDict.get(event_type)["Name"],
+        prop=referral_program_id,
+    )
+    assert len(referral_program_event) == 1
+    referral_program_event_epoch = utils.get_epoch_for_event(referral_program_event[0])
+    return referral_program_event_epoch
+
+
+def wait_for_referral_program_status_update(expected_status="Active", max_wait=10):
+    start = time.time()
+    while time.time() - start <= max_wait:
+        curr_referral_program = get_current_referral_program()
+        referral_program_ended = "endedAt" in curr_referral_program["currentReferralProgram"].keys()
+        if expected_status == "Active" and not referral_program_ended:
+            return
+        elif expected_status == "Ended" and referral_program_ended:
+            return
+        else:
+            time.sleep(0.02)
+
+    assert (
+        False
+    ), f"Referral program status not updated, expected status {expected_status} after waiting for {max_wait} secs - {curr_referral_program}"

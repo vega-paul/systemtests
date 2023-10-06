@@ -25,15 +25,10 @@ EOT
     token_passphrase_path = "${network_home_path}/../api-token-passphrase-file"
     template = <<-EOT
 Name = "DV"
-Level = "debug"
-TokenExpiry = "168h0m0s"
-Port = 1789
-Host = "0.0.0.0"
 
 [API]
   [API.GRPC]
     Hosts = ["127.0.0.1:3002"]
-    Retries = 5
 EOT
   }
 
@@ -50,7 +45,7 @@ EOT
       }
       resources {
         cpu = 1000
-        memory = 2048
+        memory = 3072
       }
       
       volume_mounts = ["${network_home_path}:${network_home_path}"]
@@ -61,7 +56,7 @@ EOT
   genesis_template_file = "./net_configs/mainnet/genesis.json"
 
   node_set "validators" {
-    count = 13
+    count = 14
     mode = "validator"
 
     visor_binary = "visor"

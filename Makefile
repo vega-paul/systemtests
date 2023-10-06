@@ -16,7 +16,7 @@ black:
 
 .PHONY: blackcheck
 blackcheck:
-	@black --line-length 120 --target-version py311 --check .
+	@black --line-length 120 --target-version py311 --check --diff .
 
 .PHONY: isort
 isort:

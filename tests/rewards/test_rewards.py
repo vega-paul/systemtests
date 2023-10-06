@@ -1,3 +1,4 @@
+from decimal import Decimal
 import math
 import time
 import pytest
@@ -6,11 +7,12 @@ from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod.ordersMod import limit_order_submit
 from modules.rewardMod import rewardMod
+from modules.transferMod import transferMod
 from settings import *
 from modules.utils import utils
 from modules.govMod import governMod
 from google.protobuf.empty_pb2 import Empty
-from modules.vegacapsule.network import Network
+from modules.vegacapsule.network import ERC20Bridge, Network, Token
 from modules.vegacapsule import network
 from modules.apiMod.apiMod import get_api
 
@@ -977,6 +979,162 @@ def test_no_cap_delegation_amount(
     # TODO: To be revisited during refactor
     if reset_epoch_length == True:
         reset_network_param("validators.epoch.length", validators_epoch_length, context)
+
+
+@pytest.mark.network_infra
+@pytest.mark.testrewards
+def test_rewards_ranking_metric(context, require_five_nodes, market, new_traders, new_node_generator):
+    """
+    0056-REWA-091
+    If a party is a consensus or standby validator their validator ranking reward metric
+    should be set to their ranking score
+
+    0056-REWA-092
+    If a party is not a consensus or standby validator their validator ranking reward metric should be set to 0
+    """
+    # Delegate to nodes the same amounts
+    tokens_above_min_validator_stake = 3
+
+    # make sure standby nodes get rewards
+    ersatz_rewardFactor = Decimal(
+        networkMod.get_network_param("network.validators.ersatz.rewardFactor").network_parameter.value
+    )
+    assert ersatz_rewardFactor > Decimal(0)
+
+    # ensure clean slate, no total delegations and nothing on the staking bridge
+    networkMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, tokens=tokens_above_min_validator_stake)
+
+    # demote one of 5 nodes to a standby node
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
+    utils.wait_for_node_types(4, 1, 0)
+
+    # add a pending node (non-consensus or standby)
+    governMod.param_change(
+        context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.3"
+    )
+    # self delegate to get the positive performance score and wait for some heartbeats to be sent
+    # node_generator = new_node_generator
+    new_node = new_node_generator()
+
+    # Announce a new node
+    new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
+    networkMod.self_delegate(context, new_node["id"], tokens_above_min_validator_stake)
+    utils.wait_for_node_types(4, 1, 1)
+
+    # # self delegate to get the positive performance score and wait for some heartbeats to be sent
+    # networkMod.self_delegate(context, new_node["id"], tokens_above_min_validator_stake)
+    # utils.pause_until_new_epoch()
+    # utils.wait_for_node_types(5, 1, 0)
+
+    # Create a Trade
+    _, ord_id_buy = limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=10,
+        price=960,
+        side="Buy",
+        trader=new_traders[0],
+        tforce="GTC",
+    )
+    limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=10,
+        price=960,
+        side="Sell",
+        trader=new_traders[1],
+        tforce="GTC",
+        confirm_datanode=True,
+    )
+
+    # check we have a trade
+    market_trades = marketsTrading.GetTradesForMarket(marketId=market)
+    test_trade = next((t for t in market_trades if t["buyOrder"] == ord_id_buy), None)
+    assert test_trade, f"Test pre-requisite - must have a trade {ord_id_buy}"
+
+    # fund the reward pool
+    transfer = transferMod.Transfers(
+        transfer_submitter=context["rewards_trader"][0][0],
+        transfer_to_account=context["AssetID"],
+        transfer_to_account_type="RewardValidatorRanking",
+        transfer_market=market,
+        transfer_amount=1,
+    )
+    start_epoch = int(networkMod.getEpochData().epoch.seq)
+    transfer.recurring = True
+    transfer.transfer_recurring(
+        add_precision=True,
+        transfer_start_epoch=start_epoch,
+        transfer_end_epoch=start_epoch + 3,
+        use_dispatch_strategy=True,
+        entity_scope="Individual",
+        metric="ValidatorRanking",
+        lock_period=1,
+    )
+
+    # rewards to be paid out after the end of epoch, so wait until next epoch to start then check
+    utils.pause_until_new_epoch()
+
+    # get node details
+    node_details = networkMod.get_node_details()
+
+    sum_ranking = float(0)
+    node_rewards = {}
+    # Iterate through the node details and ensure reward payouts are made
+    for n in node_details:
+        logging.info(f"Node details: {n}")
+        node_ranking_score = n["rankingScore"]["rankingScore"]
+        assert float(node_ranking_score) > 0, f"Expecting node to have a ranking score by this point - {n=}"
+
+        # non-validator node will not get reward
+        if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_PENDING":
+            rp = rewardMod.check_reward_payouts_from_events(
+                event_type="Rewards",
+                party_id=n["pubKey"],
+                epoch_seq=start_epoch,
+                reward_type="ACCOUNT_TYPE_REWARD_VALIDATOR_RANKING",
+                asset_id=context["AssetID"],
+                expected_events=0,
+            )
+
+        # validator and standy node will get reward
+        if (
+            n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+            or n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_ERSATZ"
+        ):
+            rp = rewardMod.check_reward_payouts_from_events(
+                event_type="Rewards",
+                party_id=n["pubKey"],
+                epoch_seq=start_epoch,
+                reward_type="ACCOUNT_TYPE_REWARD_VALIDATOR_RANKING",
+                asset_id=context["AssetID"],
+                return_events=True,
+            )
+            assert len(rp) == 1, f"expected one payout per epoch - {rp}"
+
+            percentOfTotalReward = rp[0]["rewardPayout"]["percentOfTotalReward"]
+            node_rewards[n["id"]] = {
+                "rankingScore": node_ranking_score,
+                "percentOfTotalReward": percentOfTotalReward,
+            }
+            sum_ranking = sum_ranking + float(node_ranking_score)
+
+    # validator ranking reward metric == their node ranking score
+    for id in node_rewards:
+        ranking_score = float(node_rewards[id]["rankingScore"])
+        actual_reward_pct = node_rewards[id]["percentOfTotalReward"]
+
+        # round to same dp as actual_reward_pct
+        dp = str(actual_reward_pct)[::-1].find(".")
+        normalised_ranking_score = round(((ranking_score / sum_ranking) * 100), dp)
+
+        assert normalised_ranking_score == float(
+            actual_reward_pct
+        ), f"scores are not the same {normalised_ranking_score} == {float(actual_reward_pct)}"
 
 
 def get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel):

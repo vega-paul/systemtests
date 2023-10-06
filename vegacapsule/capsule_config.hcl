@@ -22,15 +22,10 @@ EOT
     token_passphrase_path = "${network_home_path}/../api-token-passphrase-file"
     template = <<-EOT
 Name = "DV"
-Level = "Info"
-TokenExpiry = "168h0m0s"
-Port = 1789
-Host = "0.0.0.0"
 
 [API]
   [API.GRPC]
     Hosts = ["127.0.0.1:3022"]
-    Retries = 5
 EOT
   }
 
@@ -80,7 +75,7 @@ EOT
         cpu = 1000
         // The `memory` parameter is used only to determine if postgresql task can be allocated on the nomad node.
         // It does not determine how much memory can be used when the `memory_max` parameter is present
-        memory = 2048
+        memory = 3072
         // The `memory_max` parameter is used to define how much memory can be used by the task before it is killed
         // with the OOM error (ref: https://developer.hashicorp.com/nomad/docs/job-specification/resources#memory_max)
         memory_max = 16000
@@ -139,13 +134,18 @@ EOT
         "reward.staking.delegation.minimumValidatorStake": "0",
         "spam.pow.numberOfTxPerBlock": "100",
         "spam.protection.delegation.min.tokens": "1000000000000000000",
-        "spam.protection.max.delegations": "3",
-        "spam.protection.max.proposals": "3",
-        "spam.protection.max.votes": "3",
+        "spam.protection.max.delegations": "1000",
+        "spam.protection.max.proposals": "1000",
+        "spam.protection.max.votes": "1000",
         "spam.protection.proposal.min.tokens": "1000000000000000000",
         "spam.protection.voting.min.tokens": "1000000000000000000",
         "spam.protection.minMultisigUpdates": "1000000000000000000",
         "spam.pow.difficulty": "4",
+        "spam.protection.minimumWithdrawalQuantumMultiple": "10",
+        "spam.protection.max.applyReferralCode":"5",
+        "spam.protection.max.updateReferralSet":"3",
+        "spam.protection.max.createReferralSet":"3",
+        "spam.protection.applyReferral.min.funds":"1000000000000000000",
         "validators.delegation.minAmount": "1000000000000000000",
         "validators.epoch.length": "5s",
         "validators.vote.required": "0.67",
@@ -206,7 +206,7 @@ EOT
         "network.validators.tendermint.number": "5",
         "network.validators.multisig.numberOfSigners": "5",
         "network.markPriceUpdateMaximumFrequency": "0s",
-        "snapshot.interval.length": "22",
+        "snapshot.interval.length": "47",
         "governance.proposal.freeform.minClose": "1s",
         "governance.proposal.freeform.requiredParticipation": "0.00000015",
         "limits.assets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
@@ -226,7 +226,10 @@ EOT
         "referralProgram.maxReferralRewardFactor": "1",
         "referralProgram.maxReferralRewardProportion": "0.5",
         "referralProgram.maxReferralTiers": "10",
-        "referralProgram.minStakedVegaTokens": "1000000000000000000"
+        "referralProgram.minStakedVegaTokens": "1000000000000000000",
+        "governance.proposal.VolumeDiscountProgram.minClose": "1s",
+      	"governance.proposal.VolumeDiscountProgram.minEnact": "1s",
+      	"spam.protection.balanceSnapshotFrequency": "1s"
 	  },
 	  "network_limits": {
 		"propose_asset_enabled": true,
@@ -338,7 +341,7 @@ EOT
     [EvtForward.Ethereum]
         Level = "Info"
         PollEventRetryDuration = "500ms"
-    [EvtForward.EthCall] 
+    [EvtForward.EthCall]
         Level = "Info"
         PollEvery = "1s"
 [Genesis]

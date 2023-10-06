@@ -14,6 +14,7 @@ from modules.vegacapsule import network
 from modules.vegacapsule.network import Network, NodeDropper
 from settings import *
 from modules.govMod import governMod
+from modules.teamsMod import teamsMod
 
 
 # def pytest_runtest_setup(item):
@@ -187,12 +188,6 @@ def spot_traders(context):
         new_trader_set=True,
         trader_type="spot_traders",
     )
-
-
-@pytest.fixture(scope="function")
-def referees_no_deposit(context):
-    referree_type = f"referee_apply_code_twice_" + utils.stringRand(10)
-    return marketsTrading.traders(settings.context, count=5, trader_type=referree_type, deposit=False)
 
 
 def lp_trader(
@@ -667,4 +662,5 @@ def reset_stake_delegations(context):
     networkMod.undelegate_all_existing_parties(context)
     networkMod.all_nodes_undelegate()
     networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context)
     governMod.param_change(settings.context, keyChange="spam.protection.max.delegations", valChange=3)

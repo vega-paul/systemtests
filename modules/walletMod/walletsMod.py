@@ -623,15 +623,31 @@ def wallet_sign_submit_txn_v2(context, wallet_id, req, check_only=False):
         logging.info(f"Failed to login to wallet {wallet_id=} {login.status_code} {login.text}")
         return login.text
     req["propagate"] = True
-    if check_only:
-        r = wallet.checktx(req)
-    else:
-        r = wallet.signtx_v2(req, pubKey)
 
-    if r.status_code != 200:
-        logging.info(f"<{r.status_code}> {r.reason} - failed to sign tx {r.text} request {req}")
-        return str(r.json())  # typically the test will assert response
-    return r.json()
+    # handle wallet Network error/the transaction failed: DeadlineExceeded - retry
+    allow_retry = context.get("allow_trx_retries", False)
+
+    network_sign_submit_try = 0
+    while network_sign_submit_try < settings.max_network_error_reties:
+        if check_only:
+            r = wallet.checktx(req)
+        else:
+            r = wallet.signtx_v2(req, pubKey)
+
+        if "DeadlineExceeded" in str(r.json()):
+            network_sign_submit_try += 1
+            logging.info(f"Submit try #{network_sign_submit_try} received {str(r.json())}")
+        else:
+            if r.status_code != 200:
+                logging.info(f"<{r.status_code}> {r.reason} - failed to sign tx {r.text} request {req}")
+                return str(r.json())  # typically the test will assert response
+            else:
+                return r.json()
+
+        if not allow_retry:
+            break
+
+    raise AssertionError(f"{allow_retry=} Max retries reached when sending transaction, found 'DeadlineExceeded'")
 
 
 def verify_wallet_response(wallet_response, error_msg=None):
@@ -643,8 +659,7 @@ def verify_wallet_response(wallet_response, error_msg=None):
                 logging.info(f"verified error msg in wallet response {wallet_response}")
                 return wallet_response
         else:
-            failed_tx = utils.find_failed_transaction_by_hash(wallet_response["txHash"].lower())
-            raise AssertionError(f"Transaction failed with {str(failed_tx)} {error_msg=}")
+            raise AssertionError(f"Transaction failed with {wallet_response=}")
 
     else:
         failed_tx = utils.find_failed_transaction_by_hash(wallet_response["txHash"].lower())
@@ -823,18 +838,6 @@ def count_zeros(b):
                 break
             break
     return ret
-
-
-def submit_transaction_to_vega_direct(transaction=None):
-    # Create the SubmitTransaction request
-    request = core_proto.SubmitTransactionRequest(
-        tx=transaction, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
-    )
-
-    # Submit the transaction with NO proof of work details
-    resp = api.grpc_stub_trd_core.SubmitTransaction(request)
-    logging.info(f"Resp is {resp}")
-    return resp
 
 
 def prepare_transaction_to_submit(

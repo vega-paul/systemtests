@@ -31,7 +31,7 @@ def get_test_asset_id(context, state):
     return None
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture(autouse=True, scope="module")
 def setup_BuiltIn_Asset_AuctionMarkets(context):
     marketsTrading.traders(context, count=5, deposit=True, trader_type="traders")
     governMod.market(context, prefix="MarketID_Auction", create_new=True, continuous=False)

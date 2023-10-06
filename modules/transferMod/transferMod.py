@@ -5,7 +5,9 @@ from google.protobuf.json_format import MessageToDict
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
+import settings
 from vega.commands.v1 import commands_pb2 as cmd
+from vega import vega_pb2
 
 from modules.apiMod.apiMod import get_api
 from modules.utils import utils
@@ -80,12 +82,12 @@ class Transfers:
                     networkMod.get_eth_accounts()[8],
                     deposit_asset_id_tokens,
                 )
-                context["transfer_submitter"] = transfer_submitter
+                self.context["transfer_submitter"] = transfer_submitter
             self.transfer_submitter = self.context["transfer_submitter"]
         else:
             self.transfer_submitter = transfer_submitter
 
-    def transfer_oneoff(self, transfer_deliver_on=None, different_keys=False, different_traders=False, confirm=False):
+    def transfer_oneoff(self, transfer_deliver_on=None, different_keys=False, different_traders=False, confirm=True):
         transfer_req = cmd.Transfer(
             from_account_type=self.transfer_from_account_type,
             to_account_type=self.transfer_to_account_type,
@@ -111,7 +113,71 @@ class Transfers:
         transfer_number_of_recurrences=None,
         confirm_transfer=True,
         add_precision=False,
+        entity_scope="Individual",
+        use_dispatch_strategy=False,
+        asset_for_metric=None,
+        metric=None,
+        window_length=1,  # Add only if metrics is None
+        lock_period=1,
+        distribution_strategy="ProRata",  # Add only if metrics is None
+        markets=None,
+        team_scope=None,
+        individual_scope="All",
+        n_top_performers=None,
+        staking_requirement=None,
+        notional_twap_requirement=None,
+        rank_table=None,  # {int start_rank, int share_ratio}
     ):
+        """
+        Create a recurring transfer of funds.
+
+        Function can be used to setup a recurring transfer of funds between two keys or
+        between a key and a network reward pool. If funding a reward pool, a dispatch
+        strategy can be specified to fund a specific pool.
+
+        Args:
+            from_key_name (str):
+                The key name of the source account.
+            from_account_type (vega_protos.vega.AccountType):
+                The account type of the source account.
+            to_account_type (vega_protos.vega.AccountType):
+                The account type of the destination account.
+            distribution_strategy (vega_protos.vega.DistributionStrategy)
+                Controls how the reward is distributed between qualifying parties
+            window_length (int)
+                Number of epochs to evaluate the metric on
+            asset (str):
+                The id of the asset to transfer.
+            amount (float):
+                The amount of the asset to transfer.
+            to_key_name (Optional[str], optional):
+                The key name of the destination account. Defaults to None.
+            reference (Optional[str], optional):
+                A reference string for the transfer. Defaults to None.
+            from_wallet_name (Optional[str], optional):
+                The name of the source wallet. Defaults to None.
+            to_wallet_name (Optional[str], optional):
+                The name of the destination wallet. Defaults to None.
+            start_epoch (Optional[int], optional):
+                The epoch to start the transfer. Defaults to None (next epoch).
+            end_epoch (Optional[int], optional):
+                The epoch to end the transfer. Defaults to None (never ends).
+            factor (float, optional):
+                The factor to adjust the transfer amount by each epoch. Defaults to 1.
+            asset_for_metric (Optional[str], optional):
+                The asset to use for the dispatch metric. Defaults to None.
+            metric (Optional[vega_protos.vega.DispatchMetric], optional):
+                The dispatch metric. Defaults to None.
+            markets (Optional[List[str]], optional):
+                The list of markets to apply the dispatch strategy. Defaults to None.
+
+        Raises:
+            Exception:
+                If a value is provided for one but not all non-optional
+                DispatchStrategy fields.
+
+        """
+
         if transfer_number_of_recurrences is not None:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
             transfer_end_epoch = transfer_end_epoch
@@ -121,17 +187,71 @@ class Transfers:
                 self.transfer_asset, amount=self.transfer_amount
             )
 
-        transfer_req = cmd.Transfer(
-            from_account_type=self.transfer_from_account_type,
-            to_account_type=self.transfer_to_account_type,
-            to=self.transfer_to_account,
-            asset=self.transfer_asset,
-            amount=str(self.transfer_amount),
-            reference=self.transfer_reference,
-            recurring=cmd.RecurringTransfer(
-                start_epoch=transfer_start_epoch, end_epoch=transfer_end_epoch, factor=transfer_factor
-            ),
-        )
+        dispatch_strategy = None
+        if use_dispatch_strategy:
+            dispatch_strategy = vega_pb2.DispatchStrategy(
+                entity_scope=settings.entity_scope.get(entity_scope)["Val"],
+                window_length=window_length,
+                lock_period=lock_period,
+                distribution_strategy=settings.distribution_strategy.get(distribution_strategy)["Val"],
+            )
+
+            # Set the optional DispatchStrategy fields
+            for attr, val in [
+                ("metric", metric if metric == None else dispatch_metric.get(metric)["Val"]),
+                ("asset_for_metric", asset_for_metric),
+                (
+                    "individual_scope",
+                    individual_scope
+                    if individual_scope == None
+                    else settings.individual_scope.get(individual_scope)["Val"],
+                ),
+                ("n_top_performers", n_top_performers),
+                ("staking_requirement", staking_requirement),
+                (
+                    "notional_time_weighted_average_position_requirement",
+                    notional_twap_requirement,
+                ),
+            ]:
+                if val is not None:
+                    setattr(dispatch_strategy, attr, val)
+
+            if markets is not None:
+                dispatch_strategy.markets.extend(markets)
+            if team_scope is not None:
+                dispatch_strategy.team_scope.extend(team_scope)
+            if rank_table is not None:
+                dispatch_strategy.rank_table.extend(rank_table)
+
+            transfer_req = cmd.Transfer(
+                from_account_type=self.transfer_from_account_type,
+                to_account_type=self.transfer_to_account_type,
+                to=self.transfer_to_account,
+                asset=self.transfer_asset,
+                amount=str(self.transfer_amount),
+                reference=self.transfer_reference,
+                recurring=cmd.RecurringTransfer(
+                    start_epoch=transfer_start_epoch,
+                    end_epoch=transfer_end_epoch,
+                    factor=transfer_factor,
+                    dispatch_strategy=dispatch_strategy,
+                ),
+            )
+        else:
+            transfer_req = cmd.Transfer(
+                from_account_type=self.transfer_from_account_type,
+                to_account_type=self.transfer_to_account_type,
+                to=self.transfer_to_account,
+                asset=self.transfer_asset,
+                amount=str(self.transfer_amount),
+                reference=self.transfer_reference,
+                recurring=cmd.RecurringTransfer(
+                    start_epoch=transfer_start_epoch,
+                    end_epoch=transfer_end_epoch,
+                    factor=transfer_factor,
+                ),
+            )
+
         resp = self.submit_transfer(transfer_req=transfer_req)
         self.response = resp
         if confirm_transfer:
@@ -336,7 +456,10 @@ class Transfers:
             )
 
         if self.recurring is False:
-            self.transfer_oneoff()
+            if failure_expected:
+                self.transfer_oneoff(confirm=False)
+            else:
+                self.transfer_oneoff()
             # If one off transfer to reward accounts , they will NOT have the market ID
             if confirm_transfer:
                 self.check_account_balance_from_events(

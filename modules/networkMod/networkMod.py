@@ -33,6 +33,7 @@ from modules.vegacapsule import network, vega_commands
 from modules.vegacapsule.network import Network
 from modules.walletMod import walletsMod
 from modules.govMod import governMod
+from modules.nullchain import nullchain
 from settings import (
     get_context,
     get_base_url,
@@ -705,6 +706,58 @@ def get_api_protocol_upgrade():
     return upgrade_proposals
 
 
+def get_api_delegations_with_pagination(party=None, epoch_seq=None, node_id=None):
+    logging.info(f"{party=} {epoch_seq=} {node_id=}")
+    if epoch_seq is not None:
+        epoch_seq = str(epoch_seq)
+
+    result = []
+    has_next_page = False
+    end_cursor = None
+    try:
+        while len(result) == 0 or has_next_page:
+            pagination = None
+            if end_cursor is not None and has_next_page:
+                pagination = {
+                    "after": end_cursor,
+                }
+
+            if party is not None or epoch_seq is not None or node_id is not None:
+                request = api.trd_v2.ListDelegationsRequest(
+                    party_id=party, epoch_id=epoch_seq, node_id=node_id, pagination=pagination
+                )
+            else:
+                request = api.trd_v2.ListDelegationsRequest(pagination=pagination)
+            response = api.grpc_stub_trd_data_v2.ListDelegations(request)
+
+            assert response is not None
+            if response.delegations.page_info is not None:
+                has_next_page = response.delegations.page_info.has_next_page
+                end_cursor = response.delegations.page_info.end_cursor
+            else:
+                end_cursor = None
+                has_next_page = False
+
+            delegations = [
+                MessageToDict(edge.node, including_default_value_fields=True) for edge in response.delegations.edges
+            ]
+
+            if len(delegations) < 1:
+                break
+
+            result.extend(delegations)
+
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+
+    return {"delegations": result}
+
+
 def get_api_delegations(party=None, epoch_seq=None, node_id=None, wait=5):
     logging.info(f"{party=} {epoch_seq=} {node_id=}")
     if epoch_seq is not None:
@@ -1188,6 +1241,8 @@ def confirm_stake_linkings(
         s += 1
         time.sleep(0.1)
         if s % 5 == 0:
+            if settings.NULL_BLOCK_CHAIN:
+                nullchain.move_forward(2)
             logging.info(f"Found {found_status=}. Will log again in {0.5}s - retrying GetStake...")
 
     if not confirmed_with_datanode:
@@ -1764,6 +1819,7 @@ def stakeholders(
     asset_to_deposit="AssetID",
     deposit=None,
     deposit_amount=100000000,
+    add_deposit_precision=True,
 ):
     """
     When deposit is None, will deposit for new stakeholders, or as needed for existing stakeholders.
@@ -1854,7 +1910,9 @@ def stakeholders(
         )
         pool_instance.close()
         pool_instance.join()
-        _process_stake_worker_tasks(context, stake_worker_tasks, processing_list, asset_to_deposit)
+        _process_stake_worker_tasks(
+            context, stake_worker_tasks, processing_list, asset_to_deposit, add_deposit_precision
+        )
         logging.info(f"Process [Stakeholders] - completed - {processing_list}")
         return [(id[0], id[1], id[2], id[3]) for id in stake_worker_tasks]
     else:
@@ -1880,7 +1938,7 @@ def get_default_stakeholder_build_list(stakeholder_type, deposit_amount):
     return holder_list
 
 
-def _process_stake_worker_tasks(context, stake_worker_tasks, processing_list, asset_to_deposit):
+def _process_stake_worker_tasks(context, stake_worker_tasks, processing_list, asset_to_deposit, add_deposit_precision):
     parties_need_balances = []
     for idx, return_tuple in enumerate(stake_worker_tasks):
         processed = processing_list[idx]
@@ -1900,7 +1958,9 @@ def _process_stake_worker_tasks(context, stake_worker_tasks, processing_list, as
         context.setdefault("pubkey:eth_address", []).append({pubKey: eth_account})
     if len(parties_need_balances) > 0:
         logging.info(f"Process [Stakeholders] - deposit balances for asset - {parties_need_balances}")
-        deposit_balances = astsMod.deposit_assets(context, parties_need_balances, asset=asset_to_deposit)
+        astsMod.deposit_assets(
+            context, parties_need_balances, asset=asset_to_deposit, add_precision=add_deposit_precision
+        )
 
 
 def top_up_asset_balance(stakeholders, asset, min_required=None, top_up_amount=100000000):

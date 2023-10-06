@@ -22,6 +22,7 @@ from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
 
 from modules.oraclesMod import oracleMod
+from modules.transMod.transactionMod import Transaction
 from vega import (
     governance_pb2 as gov,
     markets_pb2 as mrkt,
@@ -1525,7 +1526,6 @@ class Market(Proposal):
         price_mon_triggers=None,
         liq_mon_triggers=None,
         maturity=None,
-        liqProv=None,
         product=DEFAULT_PRODUCT,
         dec=5,
         pos_dec=5,
@@ -1558,12 +1558,12 @@ class Market(Proposal):
         sla_performance_hysteresis_epochs=1,  # issue with setting to 0
         sla_competition_factor="1",
         market_config=None,  # Like PerpConfig. TODO: Progressively move more params into product config objects.
+        auto_select_asset: bool = True,
     ):
         super().__init__()
         self.liq_prov_hash = None
         self.quadratic_slippage_factor = quadratic_slippage_factor
         self.linear_slippage_factor = linear_slippage_factor
-        self.liqProv = liqProv
         self.context = context
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
@@ -1600,7 +1600,7 @@ class Market(Proposal):
         self.rmod_tau = rmod_tau
         self.dec = dec
         self.pos_dec = pos_dec
-        if self.assetId is None:
+        if self.assetId is None and auto_select_asset:
             # Utility function grabs default asset from context, or creates if necessary.
             self.assetId = astsMod.create_asset(context)
 
@@ -1625,16 +1625,6 @@ class Market(Proposal):
             self.fut = create_future_product(
                 self.context,
                 self.assetId,
-                self.ins_quote,
-                settl_spec=self.settle_spec,
-                term_spec=self.term_spec,
-                binding_spec=self.binding_spec,
-            )
-            self.tags.append("product:futures")
-        elif self.product == "Future_test":
-            self.fut = create_future_product(
-                self.context,
-                None,
                 self.ins_quote,
                 settl_spec=self.settle_spec,
                 term_spec=self.term_spec,
@@ -1690,7 +1680,7 @@ class Market(Proposal):
     def _init_ins_name(self, ins_name, product):
         """Returns a default ins name if not overridden, given the supplied product type."""
         if ins_name is None:
-            if product in ["Future", "Future_test"]:
+            if product == "Future":
                 ins_name = "Futures System-Tests Market"
             elif product == "Perpetual":
                 ins_name = "Perpetuals System-Tests Market"
@@ -1892,6 +1882,57 @@ class BaseAssetProposal(Proposal):
             ),
         )
         sub.reference = self.ref
+        return sub
+
+
+class UpdateVolumeDiscountProgram(Proposal):
+    _needs_validation_timestamp = False
+
+    def __init__(
+        self,
+        context,
+        end_of_program_offset=PROPOSAL_BASE_TIME + 2,
+        window_length=1,
+        benefit_tiers=settings.volume_discount_program_benefit_tiers,
+        closeTimeOffSec=PROPOSAL_BASE_TIME,
+        enactTimeOffSec=PROPOSAL_BASE_TIME + 1,
+    ):
+        super().__init__()
+        self.context = context
+        self.closeTimeOffset = closeTimeOffSec
+        self.enactTimeOffset = enactTimeOffSec
+        self.end_of_program_offset = end_of_program_offset
+        self.window_length = window_length
+        self.benefit_tiers = benefit_tiers
+        self.end_of_program_timestamp = None
+
+    def generate_submission(self):
+        benefit_tiers = [
+            vega.VolumeBenefitTier(
+                minimum_running_notional_taker_volume=benefit_tier[0],
+                volume_discount_factor=benefit_tier[1],
+            )
+            for benefit_tier in self.benefit_tiers
+        ]
+
+        timegm = calendar.timegm(time.gmtime())
+        self.end_of_program_timestamp = timegm + int(self.end_of_program_offset)
+
+        sub = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                update_volume_discount_program=gov.UpdateVolumeDiscountProgram(
+                    changes=vega.VolumeDiscountProgram(
+                        end_of_program_timestamp=self.end_of_program_timestamp,
+                        window_length=self.window_length,
+                        benefit_tiers=benefit_tiers,
+                    )
+                ),
+            ),
+            rationale=gov.ProposalRationale(
+                title=f"Update volume discount program",
+                description="Update volume discount program",
+            ),
+        )
         return sub
 
 
@@ -3071,6 +3112,8 @@ def token_threshold(type="NetworkParam"):
         rp = Decimal(get_context()[network_params]["governance.proposal.asset.requiredParticipation"])
     if type == "NewFreeFormProposal":
         rp = Decimal(get_context()[network_params]["governance.proposal.freeform.requiredParticipation"])
+    if type == "UpdateVolumeDiscountProgram":
+        rp = Decimal(get_context()[network_params]["governance.proposal.VolumeDiscountProgram.requiredParticipation"])
     threshold = total_supply * rp
     return int(threshold)
 
@@ -3102,6 +3145,7 @@ def just_propose_market(
     sla_submit=False,
     sla_provider=None,
     return_market_id=False,
+    reset=False,
     **kwargs,
 ):
     _market = Market(
@@ -3120,6 +3164,9 @@ def just_propose_market(
         submit_only=submit_only,
         **kwargs,
     )
+    if reset:
+        ordersMod.reset_market(context, _market.id)
+
     if return_market_id:
         return _market.id
     return _market.wallet_response
@@ -3357,48 +3404,9 @@ voted_max_times_err_msg = "party has already voted the maximum number of times p
 
 
 def just_submit_vote_without_wallet(context: dict, proposal_id: str, voter: Voter):
-    # Retrieve and store key data that's required for the proof of work calculation
-    block_height, block_hash, chain_id = networkMod.get_key_node_details()
-
-    # Create a random transaction ID and calculate nonce to reuse
-    tx_id = utils.get_new_transaction_identifier()
-    logging.info(f"Transaction ID is {tx_id}")
-    pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
-    # Perform proof of work calculations to get the nonce value
-    nonce, _ = walletsMod.proof_of_work(
-        blockHash=block_hash,
-        txID=tx_id,
-        difficulty=pow_difficulty,
-        hashFunction="sha3_24_rounds",
-    )
-
-    # Log in to wallet ready to sign transactions
-    wallet_name = voter.wallet_name
-    pub_key = voter.public_key
-    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
-    r = wcli.login(wallet_name, good_wallet_pass())
-    assert r.status_code == 200
-
-    input_data, input_data_serialised = walletsMod.prepare_transaction_to_submit(
-        proposal_id=proposal_id,
-        block_height=block_height,
-        chain_id=chain_id,
-    )
-
-    # Generate the signature for the input data
-    base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
-    r = wcli.signtx(base64_input_data, pub_key)
-    hex_signature = json.loads(r.text)["hexSignature"]
-
-    resp = walletsMod.submit_transaction(
-        input_data=input_data,
-        signature=hex_signature,
-        pub_key=pub_key,
-        tx_id=tx_id,
-        nonce=nonce,
-    )
-
-    return resp
+    transaction = Transaction(voter.wallet_name, txn_type_to_prepare="VOTE", id=proposal_id)
+    transaction.build_submit_to_core()
+    return transaction.resp
 
 
 def submit_and_confirm_votes(num_of_votes, proposal_id, voter, vote_yn):
@@ -3578,5 +3586,4 @@ class CreateReferralProgram(Proposal):
             "proposalSubmission": MessageToDict(subm, including_default_value_fields=True),
         }
         logging.info(f"Generated submission is {req}")
-
         return subm
