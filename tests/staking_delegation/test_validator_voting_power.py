@@ -38,10 +38,6 @@ def test_validators_delegating_to_other_validators(context):
             pool.apply_async(networkMod.self_delegate, (context, node_detail["id"], 1000, False, None, first_node_id))
         else:
             pool.apply_async(networkMod.self_delegate, (context, node_detail["id"], 1000, False))
-
-    pool.close()
-    pool.join()
-
     utils.pause_until_new_epoch()
     # Check and assert the voting power
     check_validator_tendermint_voting_power()

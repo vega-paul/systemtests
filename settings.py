@@ -22,6 +22,7 @@ from web3 import Web3
 import uuid
 
 # Below values should keep default values for local testing(e.g. with pyCharm)
+NULL_BLOCK_CHAIN = os.getenv("NULL_BLOCK_CHAIN", "").lower() == "true"
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 ENV = os.getenv("SYSTEM_TESTS_ENV", "127.0.0.1")
 NON_VALIDATORS = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))
@@ -113,6 +114,7 @@ os.environ["SOLCX_BINARY_PATH"] = solc_binary_path
 
 
 def check_network(net_host, port=3003):
+    logging.info(f"checking {net_host} {port}")
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         s.connect((net_host, int(port)))
@@ -178,8 +180,8 @@ def get_base_urls():
         # Ideally we should just ask vegacapsule what the data-nodes ports are but settings.py is
         # imported everywhere as a bottom layer, and trying to call vegacapsule here just  creates
         # import cycles. It would take a big refactor to untangle, so it is not a task for now...
-        offset = 0
-        for i in range(1, 10):
+        offset = None
+        for i in range(0, 10):
             if check_network(network_addr, str(3008 + (i * 10))):
                 offset = int(i)
                 break
@@ -187,7 +189,7 @@ def get_base_urls():
             # Don't abort if we're on a child thread. Let whatever is destined to fail, fail later. This would indicate
             # that we previously had a network, and it is now dead for some reason. Currently, this check is run at
             # import time, which causes an infinite loop of dying worker threads if we error here.
-            assert int(offset) > 0, f"Network not running - unable to establish port offsets - check capsule"
+            assert offset is not None, f"Network not running - unable to establish port offsets - check capsule"
 
         wallet_service_grpc_hosts = get_wallet_service_grpc_hosts()
         ports_definition = {
