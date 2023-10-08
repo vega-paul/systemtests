@@ -388,6 +388,8 @@ def test_governance_transfer_invalid_market_account(proposer, transfer_market):
 
     """
     invalid_market_address = settings.context["pubkeys"][proposer]
+
+    # 0028-GOVE-088
     _transfer = GovernanceTransfer(
         source_type="Insurance",
         source=invalid_market_address,
@@ -398,6 +400,7 @@ def test_governance_transfer_invalid_market_account(proposer, transfer_market):
         get_balances=False,
     )
     _transfer.propose(proposer, proposal_exception_expected=True)
+    
     assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
@@ -409,8 +412,10 @@ def test_governance_transfer_invalid_market_account(proposer, transfer_market):
         calc_balances=False,
         get_balances=False,
     )
-    _transfer.propose(proposer, proposal_exception_expected=True)
-    assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
+    _transfer.propose(proposer)
+    _transfer.get_transfer_event("STATUS_REJECTED")
+    _transfer.check_transfer_event() 
+    assert f"account does not exists: {settings.accTypeDict.get('Insurance')['Name']}, {_transfer.asset_id}, {invalid_market_address}"  in _transfer.transfer_event["reason"]
 
     _transfer = GovernanceTransfer(
         source_type="Insurance",
@@ -421,8 +426,10 @@ def test_governance_transfer_invalid_market_account(proposer, transfer_market):
         calc_balances=False,
         get_balances=False,
     )
-    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
-    assert f"account does not exist: !*{_transfer.asset_id}" in _transfer.error_details
+    _transfer.propose(proposer)
+    _transfer.get_transfer_event("STATUS_REJECTED")
+    _transfer.check_transfer_event() 
+    assert f"account does not exists: {settings.accTypeDict.get('Insurance')['Name']}, {settings.context['gov_transfer_asset']}"  in _transfer.transfer_event["reason"]
 
     _transfer = GovernanceTransfer(
         source_type="Insurance",
@@ -457,8 +464,10 @@ def test_governance_transfer_invalid_market_account(proposer, transfer_market):
         calc_balances=False,
         get_balances=False,
     )
-    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
-    assert f"account does not exist: {random_key}*{_transfer.asset_id}" in _transfer.error_details
+    _transfer.propose(proposer)
+    _transfer.get_transfer_event("STATUS_REJECTED")
+    _transfer.check_transfer_event() 
+    assert f"account does not exists: {settings.accTypeDict.get('Insurance')['Name']}, {settings.context['gov_transfer_asset']}, {random_key}"  in _transfer.transfer_event["reason"]
 
     _transfer = GovernanceTransfer(
         source_type="Insurance",
@@ -545,8 +554,13 @@ def test_governance_transfer_invalid_party(proposer, transfer_market):
         already_scaled=True,
     )
 
-    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
-    assert f"account does not exist: !{invalid_party_valid_address}{_transfer.asset_id}" in _transfer.error_details
+    # _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
+    # assert f"account does not exist: !{invalid_party_valid_address}{_transfer.asset_id}" in _transfer.error_details
+    _transfer.propose(proposer)
+    _transfer.get_transfer_event("STATUS_DONE")
+    _transfer.check_transfer_event() 
+    # assert f"account does not exists: {settings.accTypeDict.get('Insurance')['Name']}, {settings.context['gov_transfer_asset']}, {random_key}"  in _transfer.transfer_event["reason"]
+
 
     _transfer = GovernanceTransfer(
         source_type="Insurance",
@@ -559,8 +573,12 @@ def test_governance_transfer_invalid_party(proposer, transfer_market):
         already_scaled=True,
     )
 
-    _transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
-    assert f"account does not exist: !{random_key}" in _transfer.error_details
+    # _transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    # assert f"account does not exist: !{random_key}" in _transfer.error_details
+    _transfer.propose(proposer)
+    _transfer.get_transfer_event("STATUS_REJECTED")
+    _transfer.check_transfer_event() 
+    assert f"account does not exists: {settings.accTypeDict.get('Insurance')['Name']}, {settings.context['gov_transfer_asset']}, {random_key}"  in _transfer.transfer_event["reason"]
 
     _transfer = GovernanceTransfer(
         source_type="Insurance",
