@@ -38,6 +38,22 @@ def get_current_volume_discounts(max_wait=10, expect_not_found=False):
 
     assert False, "Failed to get current volume discount program"
 
+def get_volume_discount_stats(max_wait=10, party_id=None, at_epoch=None):
+    request = trd_v2.GetVolumeDiscountStatsRequest(party_id=party_id, at_epoch=at_epoch)
+    api = apiMod.get_api().grpc_stub_trd_data_v2
+    timeout = time.time() + max_wait
+    while timeout >= time.time():
+        try:
+            response = api.GetVolumeDiscountStats(request)
+            dict_resp = MessageToDict(response)
+            return dict_resp
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                time.sleep(0.2)
+            else:
+                raise e
+    assert False, f"Failed to get volume discount stats {party_id=} {at_epoch=}"
+
 
 def get_volume_discount_program_event(
     event_name="VolumeDiscountProgramStarted",

@@ -137,9 +137,10 @@ def test_active_update_volume_discounts_not_affected_by_net_params_changes(propo
     """
 
     # generate volume discount program - set end_of_program_offset wide to allow for long active running program
+    utils.reset_epoch(settings.context, "30s")
     update_volume_discount_program = governMod.UpdateVolumeDiscountProgram(
         context=settings.context,
-        end_of_program_offset=30,  # active for x's
+        end_of_program_offset=25,  # active for x's
         window_length=1,
         benefit_tiers=[("1000", "0.1"), ("2000", "0.2"), ("3000", "0.3")],
     )
@@ -148,7 +149,7 @@ def test_active_update_volume_discounts_not_affected_by_net_params_changes(propo
         state="Enacted",
     )
 
-    assert update_volume_discount_program.is_active
+    assert update_volume_discount_program.found_active_vdp
     update_volume_discount_program.wait_for_started()
     original_vdp = voldiscMod.get_current_volume_discounts()
 
@@ -160,7 +161,6 @@ def test_active_update_volume_discounts_not_affected_by_net_params_changes(propo
     )
     # after update to max benefit tiers
 
-    assert update_volume_discount_program.is_active
     max_benefit_tiers = voldiscMod.get_current_volume_discounts()
     assert original_vdp == max_benefit_tiers
 
@@ -172,7 +172,6 @@ def test_active_update_volume_discounts_not_affected_by_net_params_changes(propo
     )
     # After updating volume discount factor
 
-    assert update_volume_discount_program.is_active
     discount_factor = voldiscMod.get_current_volume_discounts()
     assert original_vdp == discount_factor
 

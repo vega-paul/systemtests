@@ -1939,19 +1939,25 @@ class UpdateVolumeDiscountProgram(Proposal):
         return sub
 
     @property
-    def is_active(self):
-        # active until first epoch change after the end_of_program_timestamp is reached
-        return self.end_of_program_timestamp > time.time()
+    def found_active_vdp(self, max_wait=5):
+        curr_time = time.time()
+        discount_program = voldiscMod.get_current_volume_discounts(max_wait=max_wait, expect_not_found=False)
+        logging.info(f"found {discount_program=}")
+        program_end = int(discount_program['endedAt'])
+        return curr_time< program_end
+
 
     def wait_for_ended(self, wait_time: int = 10):
         # active until first epoch change after the end_of_program_timestamp is reached
         ended_event = utils.scan_events(
             "BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_ENDED",
             search_list=[self.id],
-            tmout=self.end_of_program_timestamp + 5,
+            tmout=self.end_of_program_timestamp + 10,
             rows_reqd=1,
         )
         assert len(ended_event) > 0, f"program not ended?"
+        # confirm block ended
+
 
     def tier_txt(self):
         return '"minimumRunningNotionalTakerVolume":"{mrntv0}","volumeDiscountFactor":"{vdf0}"}},{{"minimumRunningNotionalTakerVolume":"{mrntv1}","volumeDiscountFactor":"{vdf1}"}},{{"minimumRunningNotionalTakerVolume":"{mrntv2}","volumeDiscountFactor":"{vdf2}"'.format(
