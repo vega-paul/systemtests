@@ -30,6 +30,60 @@ api = apiMod.get_api()
 @pytest.mark.full
 @pytest.mark.future
 @pytest.mark.ethereum_oracles
+def test_ethereum_oracle_settlement_shared_termination(proposer):
+    """
+    Create 2 markets to use the same ethereum oracle for termination say DS-T1 but two different
+    ethereum oracles for settlement DS-S1 and DS-S2. Now trigger the termination ethereum oracle
+    data source.
+     - Both markets should be terminated and the data source DS-T1 is set to DEACTIVATED
+     - DS-S1 and DS-S2 are still ACTIVE.
+    Now settle market1.
+     - DS-S1 is set to DEACTIVATED
+     - DS-S2 is still active.
+
+    (0082-ETHD-021)
+    """
+
+    ds1 = oracleMod.DataSource()
+    ds1.ethereum_term_spec()
+    ds1.ethereum_settle_spec(filter_value="5")
+
+    ds2 = oracleMod.DataSource()
+    ds2.term_spec = ds1.term_spec
+    ds2.term_key_name = ds1.term_key_name
+    ds2.ethereum_settle_spec(filter_value="5")
+
+    market1 = governMod.Market(settings.context, proposer, data_sources=ds1)
+    market1.propose(proposer)
+
+    market2 = governMod.Market(settings.context, proposer, data_sources=ds2)
+    market2.propose(proposer)
+
+    ordersMod.reset_market(settings.context, market1.id)
+    ordersMod.reset_market(settings.context, market2.id)
+
+    ds1.eth_send_termination_value(True)
+
+    # Both markets terminated and termination data sources deactivated
+    for market_id in (market1.id, market2.id):
+        wait_for_market_terminated(market_id)
+        marketsTrading.wait_for_oracle_spec_deactivation(market_id, including_settlement=False)
+
+    # settle market1
+    settle_price = 30
+    ds1.eth_send_settlement_data(price=settle_price)
+
+    # check market1 is settled
+    wait_for_market_settled(market1.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(market1.id, including_settlement=True)
+
+    # but market2 should still be awaiting settlement (e.g. terminated but not settled)
+    assert marketsTrading.get_market_state(market2.id) == "STATE_TRADING_TERMINATED"
+
+
+@pytest.mark.full
+@pytest.mark.future
+@pytest.mark.ethereum_oracles
 def test_ethereum_oracle_settlement(proposer):
     """
     Tests settling a market against an ethereum oracle call. Covers: 0082-ETHD-001
