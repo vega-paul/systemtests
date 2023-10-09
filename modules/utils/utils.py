@@ -442,7 +442,8 @@ def return_pool(workers=None):
         workers = MAX_POOL_WORKERS
     elif workers > MAX_POOL_WORKERS:
         logging.warning(
-            f"Asked for more workers than MAX_POOL_LIMIT. Reducing to match limit. Please override env variable if you wish to override.")
+            f"Asked for more workers than MAX_POOL_LIMIT. Reducing to match limit. Please override env variable if you wish to override."
+        )
         workers = MAX_POOL_WORKERS
 
     logging.info(f"Returning a pool - number of workers {workers}")
