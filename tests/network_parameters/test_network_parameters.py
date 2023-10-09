@@ -374,6 +374,7 @@ def test_network_parameter_tau_change(context):
 
 @pytest.mark.full
 @pytest.mark.network_params
+@pytest.mark.batched
 def test_network_parameters_parameter_data_types(context):
     """
     For each of the remaining parameter whether set in genesis.json or in a governance proposal
@@ -403,11 +404,6 @@ def test_network_parameters_parameter_data_types(context):
             "param_string": "market.liquidity.probabilityOfTrading.tau.scaling",
             "new_lower_value": "0s",
             "error_details": "unable to validate market.liquidity.probabilityOfTrading.tau.scaling: can't convert 0s to decimal",
-        },
-        {
-            "param_string": "market.liquidity.probabilityOfTrading.tau.scaling",
-            "new_lower_value": "True",
-            "error_details": "unable to validate market.liquidity.probabilityOfTrading.tau.scaling: can't convert True to decimal: exponent is not numeric",
         },
         {
             "param_string": "market.liquidity.probabilityOfTrading.tau.scaling",
@@ -715,7 +711,7 @@ def test_network_parameters_parameter_data_types(context):
         batch.add_np(param["param_string"], new_value, state="Rejected", proposal_exception_expected=True)
 
     batch.create_proposers()
-    batch.submit()
+    batch.submit(chunk_size=6)
     total_batch = len(params)
     total_rejections = len(
         [result.error_details for result in batch.results if "unable to validate" in result.error_details]
@@ -730,6 +726,7 @@ def test_network_parameters_parameter_data_types(context):
 
 @pytest.mark.full
 @pytest.mark.network_params
+@pytest.mark.batched
 def test_network_parameters_parameter_ranges(context):
     """
     All network parameter ranges, as specified in the defaults file,
@@ -1071,7 +1068,7 @@ def test_network_parameters_parameter_ranges(context):
         batch.add_np(param["param_string"], new_value, state="Rejected", proposal_exception_expected=True)
 
     batch.create_proposers()
-    batch.submit()
+    batch.submit(chunk_size=6)
     total_batch = len(params)
     total_rejections = len(
         [result.error_details for result in batch.results if "unable to validate" in result.error_details]

@@ -388,6 +388,8 @@ def test_governance_transfer_invalid_market_account(proposer, transfer_market):
 
     """
     invalid_market_address = settings.context["pubkeys"][proposer]
+
+    # 0028-GOVE-088
     _transfer = GovernanceTransfer(
         source_type="Insurance",
         source=invalid_market_address,
@@ -398,6 +400,7 @@ def test_governance_transfer_invalid_market_account(proposer, transfer_market):
         get_balances=False,
     )
     _transfer.propose(proposer, proposal_exception_expected=True)
+
     assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
 
     _transfer = GovernanceTransfer(
@@ -409,8 +412,13 @@ def test_governance_transfer_invalid_market_account(proposer, transfer_market):
         calc_balances=False,
         get_balances=False,
     )
-    _transfer.propose(proposer, proposal_exception_expected=True)
-    assert f"account does not exist: {invalid_market_address}" in _transfer.error_details
+    _transfer.propose(proposer)
+    _transfer.get_transfer_event("STATUS_REJECTED")
+    _transfer.check_transfer_event()
+    assert (
+        f"account does not exists: {settings.accTypeDict.get('Insurance')['Name']}, {_transfer.asset_id}, {invalid_market_address}"
+        in _transfer.transfer_event["reason"]
+    )
 
     _transfer = GovernanceTransfer(
         source_type="Insurance",
@@ -421,8 +429,13 @@ def test_governance_transfer_invalid_market_account(proposer, transfer_market):
         calc_balances=False,
         get_balances=False,
     )
-    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
-    assert f"account does not exist: !*{_transfer.asset_id}" in _transfer.error_details
+    _transfer.propose(proposer)
+    _transfer.get_transfer_event("STATUS_REJECTED")
+    _transfer.check_transfer_event()
+    assert (
+        f"account does not exists: {settings.accTypeDict.get('Insurance')['Name']}, {settings.context['gov_transfer_asset']}"
+        in _transfer.transfer_event["reason"]
+    )
 
     _transfer = GovernanceTransfer(
         source_type="Insurance",
@@ -457,8 +470,13 @@ def test_governance_transfer_invalid_market_account(proposer, transfer_market):
         calc_balances=False,
         get_balances=False,
     )
-    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
-    assert f"account does not exist: {random_key}*{_transfer.asset_id}" in _transfer.error_details
+    _transfer.propose(proposer)
+    _transfer.get_transfer_event("STATUS_REJECTED")
+    _transfer.check_transfer_event()
+    assert (
+        f"account does not exists: {settings.accTypeDict.get('Insurance')['Name']}, {settings.context['gov_transfer_asset']}, {random_key}"
+        in _transfer.transfer_event["reason"]
+    )
 
     _transfer = GovernanceTransfer(
         source_type="Insurance",
@@ -531,22 +549,25 @@ def test_governance_transfer_invalid_asset(proposer, treasury_funding, transfer_
 def test_governance_transfer_invalid_party(proposer, transfer_market):
     """
     Destination must be a valid Vega public key for a transfer type of Party else is rejected (0028-GOVE-089)
+    Note: A valid vega public key is a hex string with length 64
     """
-    invalid_party_valid_address = settings.context["gov_transfer_asset"]
+    # not a party but a valid public key
+    valid_party_address = settings.context["gov_transfer_asset"]
 
     _transfer = GovernanceTransfer(
         source_type="Insurance",
         source=transfer_market,
         destination_type="General",
-        destination=invalid_party_valid_address,
+        destination=valid_party_address,
         asset_id=settings.context["gov_transfer_asset"],
         calc_balances=False,
         get_balances=False,
         already_scaled=True,
     )
 
-    _transfer.propose(proposer, proposal_exception_expected=True, state="Rejected")
-    assert f"account does not exist: !{invalid_party_valid_address}{_transfer.asset_id}" in _transfer.error_details
+    _transfer.propose(proposer)
+    _transfer.get_transfer_event("STATUS_DONE")
+    _transfer.check_transfer_event()
 
     _transfer = GovernanceTransfer(
         source_type="Insurance",
@@ -559,8 +580,11 @@ def test_governance_transfer_invalid_party(proposer, transfer_market):
         already_scaled=True,
     )
 
-    _transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
-    assert f"account does not exist: !{random_key}" in _transfer.error_details
+    _transfer.propose(proposer, wallet_exception_expected=True)
+    assert (
+        f"proposal_submission.terms.change.new_transfer.changes.destination (should be a valid vega public key)"
+        in _transfer.wallet_exception
+    )
 
     _transfer = GovernanceTransfer(
         source_type="Insurance",
@@ -573,8 +597,11 @@ def test_governance_transfer_invalid_party(proposer, transfer_market):
         already_scaled=True,
     )
 
-    _transfer.propose(proposer, state="Rejected", proposal_exception_expected=True)
-    assert f"account does not exist: !*{_transfer.asset_id}" in _transfer.error_details
+    _transfer.propose(proposer, wallet_exception_expected=True)
+    assert (
+        f"proposal_submission.terms.change.new_transfer.changes.destination (should be a valid vega public key)"
+        in _transfer.wallet_exception
+    )
 
 
 @pytest.mark.full

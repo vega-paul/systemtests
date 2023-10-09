@@ -2170,19 +2170,21 @@ class BatchProposals:
         self.count = count
         if self.count == 0:
             self.count = len(self.param_set)
+        self.count = min(10, self.count)
         self.set_spam()
         stakeholder_profile = ("batch_proposer", self.count, int(networkMod.token_threshold(type=self.type)))
         self.batch_proposers = [
             p[0] for p in networkMod.stakeholders(settings.context, stakeholder_type=stakeholder_profile)
         ]
 
-    def submit(self):
+    def submit(self, chunk_size=None):
         if len(self.param_set) > 0:
             self.context["allow_trx_retries"] = True
             proposer_params = []
 
             max_proposers = len(self.batch_proposers)
             proposer_seq = 0
+
             for param_dict in self.param_set:
                 if proposer_seq == max_proposers:
                     proposer_seq = 0
@@ -2190,6 +2192,23 @@ class BatchProposals:
                 proposer_seq += 1
                 proposer_params.append(param_dict)
 
-            self.results = submit_to_pool(self.context, self.func, profile_dict=proposer_params)
+            if chunk_size is not None:
+                segments = list(segment_batch(proposer_params, chunk_size))
+            else:
+                segments = [proposer_params]
 
+            full_results = []
+            for seg in segments:
+                logging.info(f"Processing {len(seg)} proposals")
+                self.seg_results = submit_to_pool(self.context, self.func, profile_dict=seg)
+                full_results += self.seg_results
+            self.results = full_results
         self.context["allow_trx_retries"] = False
+
+
+# Yield successive n-sized
+# chunks from l.
+def segment_batch(l, chunk_size):
+    # looping till length l
+    for i in range(0, len(l), chunk_size):
+        yield l[i : i + chunk_size]
