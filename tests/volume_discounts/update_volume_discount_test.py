@@ -149,6 +149,7 @@ def test_active_update_volume_discounts_not_affected_by_net_params_changes(propo
         state="Enacted",
     )
 
+    utils.pause_until_new_epoch()
     assert update_volume_discount_program.found_active_vdp
     update_volume_discount_program.wait_for_started()
     original_vdp = voldiscMod.get_current_volume_discounts()
@@ -175,7 +176,7 @@ def test_active_update_volume_discounts_not_affected_by_net_params_changes(propo
     discount_factor = voldiscMod.get_current_volume_discounts()
     assert original_vdp == discount_factor
 
-    update_volume_discount_program.wait_for_ended(30)
+    update_volume_discount_program.wait_for_ended(timeout=25)
 
     # propose new VDP to ensure uses updated params
 

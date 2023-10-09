@@ -38,6 +38,7 @@ def get_current_volume_discounts(max_wait=10, expect_not_found=False):
 
     assert False, "Failed to get current volume discount program"
 
+
 def get_volume_discount_stats(max_wait=10, party_id=None, at_epoch=None):
     request = trd_v2.GetVolumeDiscountStatsRequest(party_id=party_id, at_epoch=at_epoch)
     api = apiMod.get_api().grpc_stub_trd_data_v2
