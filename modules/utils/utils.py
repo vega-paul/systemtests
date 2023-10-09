@@ -2199,9 +2199,10 @@ class BatchProposals:
         self.results = full_results
         self.context["allow_trx_retries"] = False
 
+
 # Yield successive n-sized
 # chunks from l.
 def segment_batch(l, chunk_size):
     # looping till length l
     for i in range(0, len(l), chunk_size):
-        yield l[i: i + chunk_size]
+        yield l[i : i + chunk_size]
