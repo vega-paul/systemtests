@@ -1289,6 +1289,18 @@ class GovernanceTransfer(Proposal):
         assert CheckFinalProposalState(settings.context, self.ref, max_wait=5, state="Enacted")
         assert GetVoteCountForProposalId(settings.context, self.id, "yes") == vote_count
 
+    def get_transfer_event(self, status=None, wait=5, count=1):
+        search_list = [self.id]
+        if status:
+            search_list.append(status)
+
+        self.transfer_events = utils.scan_events(
+            settings.busEventTypeDict.get("Transfer")["Name"],
+            search_list=search_list,
+            rows_reqd=count,
+            tmout=time.time() + wait,
+        )
+
     def check_transfer_event(self):
         if len(self.transfer_events) == 0:
             logging.info(
