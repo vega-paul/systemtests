@@ -715,7 +715,7 @@ def test_network_parameters_parameter_data_types(context):
         batch.add_np(param["param_string"], new_value, state="Rejected", proposal_exception_expected=True)
 
     batch.create_proposers()
-    batch.submit()
+    batch.submit(chunk_size=5)
     total_batch = len(params)
     total_rejections = len(
         [result.error_details for result in batch.results if "unable to validate" in result.error_details]
@@ -1071,7 +1071,7 @@ def test_network_parameters_parameter_ranges(context):
         batch.add_np(param["param_string"], new_value, state="Rejected", proposal_exception_expected=True)
 
     batch.create_proposers()
-    batch.submit()
+    batch.submit(chunk_size=5)
     total_batch = len(params)
     total_rejections = len(
         [result.error_details for result in batch.results if "unable to validate" in result.error_details]
