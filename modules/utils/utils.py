@@ -2196,7 +2196,7 @@ class BatchProposals:
                 logging.info(f"Processing {len(seg)} proposals")
                 self.seg_results = submit_to_pool(self.context, self.func, profile_dict=seg)
                 full_results += self.seg_results
-        self.results = full_results
+            self.results = full_results
         self.context["allow_trx_retries"] = False
 
 
