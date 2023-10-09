@@ -374,6 +374,7 @@ def test_network_parameter_tau_change(context):
 
 @pytest.mark.full
 @pytest.mark.network_params
+@pytest.mark.batched
 def test_network_parameters_parameter_data_types(context):
     """
     For each of the remaining parameter whether set in genesis.json or in a governance proposal
@@ -730,6 +731,7 @@ def test_network_parameters_parameter_data_types(context):
 
 @pytest.mark.full
 @pytest.mark.network_params
+@pytest.mark.batched
 def test_network_parameters_parameter_ranges(context):
     """
     All network parameter ranges, as specified in the defaults file,
