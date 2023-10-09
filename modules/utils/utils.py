@@ -900,12 +900,23 @@ def block_height_from_event_id(event_id):
     return int(event_id.split("-")[0])
 
 
-def get_epoch_data_for_event(event: dict):
+def get_epoch_data_for_event(event: dict, timeout_secs=None):
     """Similar to above but returns epoch object, and doesn't look at multiple epochs"""
-    height = block_height_from_event_id(event["id"])
-    req = api.trd_v2.GetEpochRequest(block=height)
-    resp = api.grpc_stub_trd_data_v2.GetEpoch(req)
-    return resp.epoch
+    start = time.time()
+    while True:
+        try:
+            height = block_height_from_event_id(event["id"])
+            req = api.trd_v2.GetEpochRequest(block=height)
+            resp = api.grpc_stub_trd_data_v2.GetEpoch(req)
+            return resp.epoch
+        except grpc._channel._InactiveRpcError as e:
+            if e.details() != "NotFound error":
+                raise e
+            if timeout_secs is None:
+                raise e
+            if time.time() > start + timeout_secs:
+                raise e
+            time.sleep(1)
 
 
 def get_vegatime_for_block_height(height):
