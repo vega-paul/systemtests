@@ -617,8 +617,6 @@ def test_ProposeMarket_InvalidAsset(context):
             dec=5,
             cmt_amnt=liqProvDict.get("commitment"),
             lpfee=liqProvDict.get("fee"),
-            lp_sells=liqProvDict.get("sell_shape"),
-            lp_buys=liqProvDict.get("buy_shape"),
         )
         assert (
             governMod.CheckFinalProposalState(
