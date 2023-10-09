@@ -2202,5 +2202,4 @@ class BatchProposals:
 def segment_batch(l, chunk_size):
     # looping till length l
     for i in range(0, len(l), chunk_size):
-        yield l[i:i + chunk_size]
-
+        yield l[i : i + chunk_size]

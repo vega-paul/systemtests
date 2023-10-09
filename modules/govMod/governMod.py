@@ -1948,7 +1948,7 @@ class UpdateVolumeDiscountProgram(Proposal):
         ended_event = utils.scan_events(
             "BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_ENDED",
             search_list=[self.id],
-            tmout=time.time() + wait_time,
+            tmout=self.end_of_program_timestamp + 5,
             rows_reqd=1,
         )
         assert len(ended_event) > 0, f"program not ended?"
