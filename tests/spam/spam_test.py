@@ -1,20 +1,16 @@
 import inspect
-import json
 import time
 import pytest
-from typing import Union
 
 import settings
 from modules.govMod import governMod
 from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
-from modules.transMod import transactionMod
-from modules.transMod.transactionMod import Transaction
+from modules.transMod.transactionMod import Transaction, get_transaction_event_blocks
 from modules.walletMod import walletsMod as Wallet
 from modules.utils import utils, tendermint
 from modules.vegacapsule import network
-from modules.marketTrad import marketsTrading
 from settings import *
 import logging
 from decorators import timefunc
@@ -109,7 +105,7 @@ def setup_spam_proposer():
 
 @pytest.mark.spam
 @pytest.mark.full
-def test_reject_max_delegation_multi_block(delegator_more_than_spam):
+def test_reject_max_delegation_multi_block(delegator_more_than_spam, reset_stake_delegations):
     """
     More than 360 delegation changes in one epoch (or, respectively,
      the value of spam.protection.max.delegation) (0062-SPAM-001)
@@ -145,7 +141,7 @@ def test_reject_max_delegation_multi_block(delegator_more_than_spam):
             utils.pause_for_n_blocks(n_blocks=1)  # ensure next trx in new block
 
         assert len(trx_results) == max + 1
-        blocks = transactionMod.get_transaction_event_blocks([t.tx_hash for t in trx_results])
+        blocks = get_transaction_event_blocks([t.tx_hash for t in trx_results])
         if len(blocks) == len(set(blocks)):  # all blocks unique
             if len(blocks) == max:  # if only max blocks found then max+1 was pre-blocked rejected
                 # check max+1 trx rejected in same epoch
