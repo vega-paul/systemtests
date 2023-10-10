@@ -1705,28 +1705,10 @@ def test_transfer_to_and_from_the_insurance_account(
 
 @pytest.mark.full
 @pytest.mark.transfers
-@pytest.mark.parametrize(
-    "lambda_val, tau, mu, r, sigma",
-    [
-        pytest.param(
-            1e-5,
-            0.1,
-            0,
-            0,
-            0.5,
-            id="risk_parameter_set",
-        ),
-    ],
-)
 def test_transfer_to_insurance_account_closed_markets(
     context,
     proposer,
     traders,
-    lambda_val,
-    tau,
-    mu,
-    r,
-    sigma,
 ):
     """
     When all markets of a risk universe expire and/or are closed, the insurance pool account has its outstanding funds redistributed
@@ -1752,78 +1734,41 @@ def test_transfer_to_insurance_account_closed_markets(
     market_2 = governMod.Market(
         context,
         proposer=proposer,
-        rmod_ravp=lambda_val,
-        rmod_tau=tau,
-        rmodp_mu=mu,
-        rmodp_r=r,
-        rmodp_sgm=sigma,
         data_sources=data_sources,
     )
     market_2.propose(proposer)
     ordersMod.reset_market(context, market_2.id)
 
-    ordersMod.limit_order_submit(
-        context,
-        market=market_0.id,
-        size=2,
-        price=1,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GTC",
-        confirm_order=True,
-    )
-
-    ordersMod.limit_order_submit(
-        context,
-        market=market_0.id,
-        size=2,
-        price=2,
-        side="Sell",
-        trader=context["traders"][1],
-        tforce="GTC",
-    )
-
-    ordersMod.limit_order_submit(
-        context,
-        market=market_1.id,
-        size=2,
-        price=1,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GTC",
-        confirm_order=True,
-    )
-
-    ordersMod.limit_order_submit(
-        context,
-        market=market_1.id,
-        size=2,
-        price=2,
-        side="Sell",
-        trader=context["traders"][1],
-        tforce="GTC",
-    )
-
-    ordersMod.limit_order_submit(
-        context,
-        market=market_2.id,
-        size=1,
-        price=5,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GTC",
-        confirm_order=True,
-    )
-
-    ordersMod.limit_order_submit(
-        context,
-        market=market_2.id,
-        size=1,
-        price=5,
-        side="Sell",
-        trader=context["traders"][1],
-        tforce="GTC",
-    )
+    order_profile_dict = [
+        {"market": market_0.id, "size": 2, "price": 1, "side": "Buy", "trader": context["traders"][0], "tforce": "GTC"},
+        {
+            "market": market_0.id,
+            "size": 2,
+            "price": 2,
+            "side": "Sell",
+            "trader": context["traders"][1],
+            "tforce": "GTC",
+        },
+        {"market": market_1.id, "size": 2, "price": 1, "side": "Buy", "trader": context["traders"][0], "tforce": "GTC"},
+        {
+            "market": market_1.id,
+            "size": 2,
+            "price": 2,
+            "side": "Sell",
+            "trader": context["traders"][1],
+            "tforce": "GTC",
+        },
+        {"market": market_2.id, "size": 1, "price": 5, "side": "Buy", "trader": context["traders"][0], "tforce": "GTC"},
+        {
+            "market": market_2.id,
+            "size": 1,
+            "price": 5,
+            "side": "Sell",
+            "trader": context["traders"][1],
+            "tforce": "GTC",
+        },
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     utils.pause_until_new_epoch()
 
@@ -1887,17 +1832,6 @@ def test_transfer_to_insurance_account_closed_markets(
     proposal_state_update = governMod.UpdateMarketStateProposal(market_2.id, update_type="Terminate", settle_price=1000)
     proposal_state_update.propose(proposer)
     marketsTrading.wait_for_market_closed(market_2.id)
-
-    # Terminate and settle the markets
-    # data_sources.eth_send_termination_value(True)
-    # marketsTrading.wait_for_market_terminated(market.id)
-    # marketsTrading.wait_for_oracle_spec_deactivation(market.id)
-
-    # settle_price = 30
-    # data_sources.eth_send_settlement_data(price=settle_price)
-
-    # marketsTrading.wait_for_market_settled(market.id)
-    # marketsTrading.wait_for_oracle_spec_deactivation(market.id, including_settlement=True)
 
     # Examine market insurance account balance and global insurance amount after market is settled
     market_0_insurance_accounts_after = accountsMod.get_market_accounts(
