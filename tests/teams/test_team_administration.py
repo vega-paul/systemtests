@@ -42,6 +42,11 @@ def referees_with_deposit(context):
 
 
 @pytest.fixture()
+def market(context):
+    return governMod.market(context, reset=True, asset_to_use="teams_asset")
+
+
+@pytest.fixture()
 def setup_referral_set():
     context = settings.get_context()
     # First set the network param to 10 tokens

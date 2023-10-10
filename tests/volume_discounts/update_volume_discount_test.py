@@ -18,6 +18,22 @@ from modules.voldiscMod import voldiscMod
 import settings
 
 
+@pytest.fixture(autouse=True)
+def setup(proposer):
+    governMod.param_change(
+        context=settings.context,
+        proposer=proposer,
+        keyChange="volumeDiscountProgram.maxBenefitTiers",
+        valChange="10",
+    )
+    governMod.param_change(
+        context=settings.context,
+        proposer=proposer,
+        keyChange="volumeDiscountProgram.maxVolumeDiscountFactor",
+        valChange="1",
+    )
+
+
 @pytest.mark.full
 @pytest.mark.volumediscount
 def test_update_volume_discount_proposal_validation(proposer):
@@ -98,9 +114,20 @@ def test_update_volume_discount_proposal_validation(proposer):
     assert "window_length (is required)" in reason
 
 
+@pytest.fixture()
+def create_volume_proposer():
+    min_proposal_token = governMod.token_threshold(type="UpdateVolumeDiscountProgram")
+    stake_holder_profiles = [
+        ("UpdateVolumeDiscountProgram", 3, min_proposal_token),
+    ]
+    networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles, force_new=True)
+    # ensure the proposal passes
+    return networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)[0][0]
+
+
 @pytest.mark.full
 @pytest.mark.volumediscount
-def test_active_update_volume_discounts_not_affected_by_net_params_changes(proposer):
+def test_active_update_volume_discounts_not_affected_by_net_params_changes(proposer, create_volume_proposer):
     """
     Updating any of the following network parameters whilst there is an active volume discount
     program will not modify or cancel the active program in any way. The updated parameters will
@@ -109,25 +136,22 @@ def test_active_update_volume_discounts_not_affected_by_net_params_changes(propo
         - volumeDiscountProgram.maxVolumeDiscountFactor (0084-VDPR-016).
     """
 
+    # generate volume discount program - set end_of_program_offset wide to allow for long active running program
+    utils.reset_epoch(settings.context, "30s")
     update_volume_discount_program = governMod.UpdateVolumeDiscountProgram(
         context=settings.context,
+        end_of_program_offset=25,  # active for x's
         window_length=1,
         benefit_tiers=[("1000", "0.1"), ("2000", "0.2"), ("3000", "0.3")],
     )
-
-    min_proposal_token = governMod.token_threshold(type="UpdateVolumeDiscountProgram")
-    stake_holder_profiles = [
-        ("proposer", 3, min_proposal_token),
-    ]
-    networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)
-    # ensure the proposal passes
-    volume_proposer = networkMod.stakeholders(settings.context, stakeholder_type=stake_holder_profiles)[0][0]
-
     update_volume_discount_program.propose(
-        volume_proposer,
+        create_volume_proposer,
         state="Enacted",
     )
 
+    utils.pause_until_new_epoch()
+    assert update_volume_discount_program.found_active_vdp
+    update_volume_discount_program.wait_for_started()
     original_vdp = voldiscMod.get_current_volume_discounts()
 
     governMod.param_change(
@@ -137,6 +161,7 @@ def test_active_update_volume_discounts_not_affected_by_net_params_changes(propo
         valChange="2",
     )
     # after update to max benefit tiers
+
     max_benefit_tiers = voldiscMod.get_current_volume_discounts()
     assert original_vdp == max_benefit_tiers
 
@@ -147,8 +172,25 @@ def test_active_update_volume_discounts_not_affected_by_net_params_changes(propo
         valChange="0.25",
     )
     # After updating volume discount factor
+
     discount_factor = voldiscMod.get_current_volume_discounts()
     assert original_vdp == discount_factor
+
+    update_volume_discount_program.wait_for_ended(timeout=25)
+
+    # propose new VDP to ensure uses updated params
+
+    update_volume_discount_program = governMod.UpdateVolumeDiscountProgram(
+        context=settings.context,
+        end_of_program_offset=30,  # active for x's
+        window_length=1,
+        benefit_tiers=[("1000", "0.1"), ("2000", "0.2"), ("3000", "0.3")],
+    )
+    update_volume_discount_program.propose(create_volume_proposer, state="Rejected", proposal_exception_expected=True)
+    assert (
+        update_volume_discount_program.error_details
+        == 'the number of tiers in the proposal is higher than the maximum allowed by the network parameter "volumeDiscountProgram.maxBenefitTiers": maximum is 2, but got 3'
+    )
 
 
 @pytest.mark.full
