@@ -164,6 +164,7 @@
 - [2205](https://github.com/vegaprotocol/system-tests/issues/2205) - Fix: wait long enough for market to terminate
 - [2909](https://github.com/vegaprotocol/system-tests/issues/2909) - Fix: iterate over restored markets rather than assume a number of restored markets.
 - [2908](https://github.com/vegaprotocol/system-tests/issues/2908) - Fix: make test pass when runs with other tests - other discount programs has been created.
+- [2953](https://github.com/vegaprotocol/system-tests/pull/2953) - Fix: `test_governance_transfer_invalid_market_account` and ` test_governance_transfer_invalid_party`
 
 ### Tests
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
@@ -359,6 +360,7 @@
 - [239](https://github.com/vegaprotocol/OctoberACs/issues/239) - add test `0083-RFPR-042`
 - [240](https://github.com/vegaprotocol/OctoberACs/issues/240) - add test `0083-RFPR-043`
 - [112](https://github.com/vegaprotocol/OctoberACs/issues/112) - add test `0083-RFPR-021`
+- [2868](https://github.com/vegaprotocol/system-tests/pull/2868) - add tests for reward vesting `net_params`: `0085-RVST-001, 0085-RVST-002, 0085-RVST-003`
 - [2848](https://github.com/vegaprotocol/system-tests/issues/2848) - add logging and fix `deposit_internal_asset`
 - [2853](https://github.com/vegaprotocol/system-tests/issues/2853) - fix test `test_open_data_source`
 - [2861](https://github.com/vegaprotocol/system-tests/pull/2861) - Add test for perpetual markets - `0053-PERP-019`
@@ -378,5 +380,7 @@
 - [2913](https://github.com/vegaprotocol/system-tests/issues/2913) - random wait time for `signtx_v2` when there is an `already in use` error response
 - [2860](https://github.com/vegaprotocol/system-tests/pull/2860) - Adding tests for `0051-PROD-007/8/9`
 - [2907](https://github.com/vegaprotocol/system-tests/pull/2907) - Add tests for `0083-RFPR-009 0083-RFPR-010 0083-RFPR-011 0083-RFPR-012 0083-RFPR-013`
+- [71](https://github.com/vegaprotocol/OctoberACs/issues/71) - Add test for `0082-ETHD-021`
+
 - [2924](https://github.com/vegaprotocol/system-tests/pull/2924) - add test for `0029-FEES-023 0029-FEES-025`
 - [2933](https://github.com/vegaprotocol/system-tests/pull/2933) - add test for `0029-FEES-027`

@@ -556,16 +556,12 @@ class LiquidityProvider:
         trader=None,
         commitAmt=None,
         fee=None,
-        sells=None,
-        buys=None,
         ref=None,
         error_msg=None,
     ):
         submission = cmd.LiquidityProvisionSubmission(market_id=marketId)
         submission.fee = str(fee)
         submission.commitment_amount = str(commitAmt)
-        submission.buys.extend(buys)
-        submission.sells.extend(sells)
         submission.reference = ref
         req = {"liquidityProvisionSubmission": MessageToDict(submission, including_default_value_fields=True)}
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
@@ -599,43 +595,15 @@ class LiquidityProvider:
         trader=None,
         commitAmt=None,
         fee=None,
-        sells=None,
-        buys=None,
         ref=None,
     ):
         submission = cmd.LiquidityProvisionAmendment(market_id=marketId)
         submission.fee = str(fee)
         submission.commitment_amount = str(commitAmt)
-        submission.buys.extend(buys)
-        submission.sells.extend(sells)
         submission.reference = ref
         req = {"liquidityProvisionAmendment": MessageToDict(submission, including_default_value_fields=True)}
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
         return wallet_response
-
-    def LiqProOrderShapes(self, shapeL=None, market=None, prec=None):
-        ordList = []
-        if shapeL is None:
-            return ordList
-        if len(shapeL[0]) > 0:
-            for i in range(len(shapeL)):
-                offset = str(shapeL[i][2])
-                if prec is not None:
-                    offset_prec = marketsTrading.apply_market_precision(
-                        market=None, price=offset, market_precision=prec
-                    )
-                else:
-                    if market is not None:
-                        offset_prec = marketsTrading.apply_market_precision(market=market, price=offset)
-                    else:
-                        offset_prec = offset
-                lpord = vega.LiquidityOrder(
-                    reference=peggOrdRef.get(shapeL[i][1])["Val"],
-                    proportion=int((shapeL[i][0])),
-                    offset=str(offset_prec),
-                )
-                ordList.append(lpord)
-        return ordList
 
     def build_liq_profile(
         self,
@@ -643,17 +611,11 @@ class LiquidityProvider:
         commitment: int = None,
         fee: str = None,
         already_scaled=False,
-        sell_shape=None,
-        buy_shape=None,
     ):
         # shape=proportion, reference, offset
         assert assetId is not None
         commitment = sla_default_commitment if commitment is None else commitment
         fee = "0.3" if fee is None else fee
-        sell_shape = (
-            [{"proportion": 13, "reference": "bestOfferPrice", "offset": 1}] if sell_shape is None else sell_shape
-        )
-        buy_shape = [{"proportion": 2, "reference": "bestBidPrice", "offset": 1}] if buy_shape is None else buy_shape
 
         liqProvDict = dict()
         if assetId == INVALID_TEST_ASSET_ID:
@@ -664,24 +626,6 @@ class LiquidityProvider:
             liqProvDict["commitment"] = astsMod.scale_to_asset_decimal_places(assetId, commitment)
         liqProvDict["fee"] = fee
 
-        sell_shapes = []
-        buy_shapes = []
-
-        for ss_dict in sell_shape:
-            if type(ss_dict) == dict:
-                sell_shapes.append(list(ss_dict.values()))
-            if type(ss_dict) == list:
-                assert len(ss_dict) == 3
-                sell_shapes.append(ss_dict)
-        for bs_dict in buy_shape:
-            if type(bs_dict) == dict:
-                buy_shapes.append(list(bs_dict.values()))
-            if type(bs_dict) == list:
-                assert len(bs_dict) == 3
-                buy_shapes.append(bs_dict)
-
-        liqProvDict["buy_shape"] = buy_shapes
-        liqProvDict["sell_shape"] = sell_shapes
         return liqProvDict
 
     def GetLiqProvOrders(
@@ -733,15 +677,11 @@ class LiquidityProvider:
         trader=None,
         commitment=None,
         fee=None,
-        buyshape=None,
-        sellshape=None,
         ref=None,
         already_scaled=False,
         error_msg=None,
     ):
         assert commitment is not None, "Must provide commitment when creating an LP"
-        bshp = self.LiqProOrderShapes(buyshape, market=marketId)
-        sshp = self.LiqProOrderShapes(sellshape, market=marketId)
         if not already_scaled:
             asset = marketsTrading.get_product(marketId)["settlementAsset"]
             commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
@@ -757,8 +697,6 @@ class LiquidityProvider:
             trader=trader,
             commitAmt=commitment_prec,
             fee=fee,
-            sells=sshp,
-            buys=bshp,
             ref=ref,
             error_msg=error_msg,
         )
@@ -770,12 +708,8 @@ class LiquidityProvider:
         trader=None,
         commitment=None,
         fee=None,
-        buyshape=None,
-        sellshape=None,
         ref="",
     ):
-        bshp = self.LiqProOrderShapes(buyshape, market=marketId)
-        sshp = self.LiqProOrderShapes(sellshape, market=marketId)
         asset = marketsTrading.get_product(marketId)["settlementAsset"]
         commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
         return self.LiqProvisionAmendment(
@@ -784,8 +718,6 @@ class LiquidityProvider:
             trader=trader,
             commitAmt=commitment_prec,
             fee=fee,
-            sells=sshp,
-            buys=bshp,
             ref=ref,
         )
 

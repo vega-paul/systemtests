@@ -67,10 +67,17 @@ def test_validator_performance_score(context, reset_stake_delegations):
         n_staked_total = int(n["stakedByOperator"])
         if n_staked_total < min_validator_stake:
             check_validator_performance_score(node=n, zero_perf_score=True)
+            node_id_with_less_stake = n["id"]
         elif n_staked_total > min_validator_stake:
             check_validator_performance_score(node=n, zero_perf_score=False)
         else:
             assert False, "Delegations to nodes is NOT as expected !!!"
+
+    # At the end of the test make sure the delegations are balanced
+    # so that the network carries on producing blocks as normal
+    networkMod.self_delegate(
+        context, node_id_with_less_stake, tokens_above_min_validator_stake - tokens_below_min_validator_stake
+    )
 
 
 @pytest.mark.validator_performance

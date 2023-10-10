@@ -439,7 +439,13 @@ multiprocessing.context.SpawnContext.Pool = _replacement_context_pool
 
 def return_pool(workers=None):
     if workers is None:
-        workers = multiprocessing.cpu_count() - 1
+        workers = MAX_POOL_WORKERS
+    elif workers > MAX_POOL_WORKERS:
+        logging.warning(
+            f"Asked for more workers than MAX_POOL_LIMIT. Reducing to match limit. Please override env variable if you wish to override."
+        )
+        workers = MAX_POOL_WORKERS
+
     logging.info(f"Returning a pool - number of workers {workers}")
     context = multiprocessing.get_context("spawn")
     logging_queue = logger_init(context)
@@ -900,12 +906,23 @@ def block_height_from_event_id(event_id):
     return int(event_id.split("-")[0])
 
 
-def get_epoch_data_for_event(event: dict):
+def get_epoch_data_for_event(event: dict, timeout_secs=None):
     """Similar to above but returns epoch object, and doesn't look at multiple epochs"""
-    height = block_height_from_event_id(event["id"])
-    req = api.trd_v2.GetEpochRequest(block=height)
-    resp = api.grpc_stub_trd_data_v2.GetEpoch(req)
-    return resp.epoch
+    start = time.time()
+    while True:
+        try:
+            height = block_height_from_event_id(event["id"])
+            req = api.trd_v2.GetEpochRequest(block=height)
+            resp = api.grpc_stub_trd_data_v2.GetEpoch(req)
+            return resp.epoch
+        except grpc._channel._InactiveRpcError as e:
+            if e.details() != "NotFound error":
+                raise e
+            if timeout_secs is None:
+                raise e
+            if time.time() > start + timeout_secs:
+                raise e
+            time.sleep(1)
 
 
 def get_vegatime_for_block_height(height):
@@ -1503,7 +1520,7 @@ def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, send_
         _pool_instance = kwargs.get("pool")
     else:
         # Limit the number of workers
-        workers = min(len(profile_dict), multiprocessing.cpu_count() * 2)
+        workers = min(len(profile_dict), MAX_POOL_WORKERS)
         _pool_instance = return_pool(workers=workers)
     if a_sync:
         _pool_call = _pool_instance.starmap_async
@@ -2153,19 +2170,21 @@ class BatchProposals:
         self.count = count
         if self.count == 0:
             self.count = len(self.param_set)
+        self.count = min(10, self.count)
         self.set_spam()
         stakeholder_profile = ("batch_proposer", self.count, int(networkMod.token_threshold(type=self.type)))
         self.batch_proposers = [
             p[0] for p in networkMod.stakeholders(settings.context, stakeholder_type=stakeholder_profile)
         ]
 
-    def submit(self):
+    def submit(self, chunk_size=None):
         if len(self.param_set) > 0:
             self.context["allow_trx_retries"] = True
             proposer_params = []
 
             max_proposers = len(self.batch_proposers)
             proposer_seq = 0
+
             for param_dict in self.param_set:
                 if proposer_seq == max_proposers:
                     proposer_seq = 0
@@ -2173,6 +2192,23 @@ class BatchProposals:
                 proposer_seq += 1
                 proposer_params.append(param_dict)
 
-            self.results = submit_to_pool(self.context, self.func, profile_dict=proposer_params)
+            if chunk_size is not None:
+                segments = list(segment_batch(proposer_params, chunk_size))
+            else:
+                segments = [proposer_params]
 
+            full_results = []
+            for seg in segments:
+                logging.info(f"Processing {len(seg)} proposals")
+                self.seg_results = submit_to_pool(self.context, self.func, profile_dict=seg)
+                full_results += self.seg_results
+            self.results = full_results
         self.context["allow_trx_retries"] = False
+
+
+# Yield successive n-sized
+# chunks from l.
+def segment_batch(l, chunk_size):
+    # looping till length l
+    for i in range(0, len(l), chunk_size):
+        yield l[i : i + chunk_size]

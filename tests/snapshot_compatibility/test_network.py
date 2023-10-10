@@ -12,13 +12,18 @@ from modules.nullchain import nullchain
 def test_epoch_changed():
     initial_epoch = int(networkMod.get_api_statistics(True)["statistics"]["epochSeq"])
 
+    logging.info(f"Initial epoch is: {initial_epoch}")
     current_epoch = int(networkMod.get_api_statistics(True)["statistics"]["epochSeq"])
     while current_epoch <= initial_epoch:
         time.sleep(2.0)
         logging.info("Moving network 6 hour forward")
 
         nullchain.move_forward(3600 * 6)
-        current_epoch = int(networkMod.get_api_statistics(True)["statistics"]["epochSeq"])
+
+        statistics = networkMod.get_api_statistics(True)["statistics"]
+        current_epoch = int(statistics["epochSeq"])
+        current_height = int(statistics["blockHeight"])
+        logging.info(f"Current height: {current_height} | Current epoch is: {current_epoch}")
 
 
 def test_snapshot_produced():
