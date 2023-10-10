@@ -1705,10 +1705,28 @@ def test_transfer_to_and_from_the_insurance_account(
 
 @pytest.mark.full
 @pytest.mark.transfers
+@pytest.mark.parametrize(
+    "lambda_val, tau, mu, r, sigma",
+    [
+        pytest.param(
+            1e-5,
+            0.1,
+            0,
+            0,
+            0.5,
+            id="risk_parameter_set",
+        ),
+    ],
+)
 def test_transfer_to_insurance_account_closed_markets(
     context,
     proposer,
     traders,
+    lambda_val,
+    tau,
+    mu,
+    r,
+    sigma,
 ):
     """
     When all markets of a risk universe expire and/or are closed, the insurance pool account has its outstanding funds redistributed
@@ -1716,19 +1734,37 @@ def test_transfer_to_insurance_account_closed_markets(
     the same asset. (0013-ACCT-032)
     """
 
-    assetId = context["AssetID"]
+    assetId = astsMod.create_asset(context)
 
+    # Use shared ethereum data source (already tested behavior).
     data_sources = oracleMod.DataSource()
-    data_sources.ethereum_term_spec()
-    data_sources.ethereum_settle_spec(filter_value="5")
+    data_sources.ethereum_term_spec(eth_call_trigger_every=5, eth_block_trigger_time_increment=1)
+    data_sources.ethereum_settle_spec(filter_value="100", eth_block_trigger_time_increment=1)
 
-    market = governMod.Market(context, proposer, data_sources=data_sources)
-    market.propose(proposer)
-    ordersMod.reset_market(context, market.id)
+    market_0 = governMod.Market(context, proposer, data_sources=data_sources)
+    market_0.propose(proposer)
+    ordersMod.reset_market(context, market_0.id)
+
+    market_1 = governMod.Market(context, proposer, data_sources=data_sources)
+    market_1.propose(proposer)
+    ordersMod.reset_market(context, market_1.id)
+
+    market_2 = governMod.Market(
+        context,
+        proposer=proposer,
+        rmod_ravp=lambda_val,
+        rmod_tau=tau,
+        rmodp_mu=mu,
+        rmodp_r=r,
+        rmodp_sgm=sigma,
+        data_sources=data_sources,
+    )
+    market_2.propose(proposer)
+    ordersMod.reset_market(context, market_2.id)
 
     ordersMod.limit_order_submit(
         context,
-        market=market.id,
+        market=market_0.id,
         size=2,
         price=1,
         side="Buy",
@@ -1739,9 +1775,51 @@ def test_transfer_to_insurance_account_closed_markets(
 
     ordersMod.limit_order_submit(
         context,
-        market=market.id,
+        market=market_0.id,
         size=2,
         price=2,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(
+        context,
+        market=market_1.id,
+        size=2,
+        price=1,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+        confirm_order=True,
+    )
+
+    ordersMod.limit_order_submit(
+        context,
+        market=market_1.id,
+        size=2,
+        price=2,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(
+        context,
+        market=market_2.id,
+        size=1,
+        price=5,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+        confirm_order=True,
+    )
+
+    ordersMod.limit_order_submit(
+        context,
+        market=market_2.id,
+        size=1,
+        price=5,
         side="Sell",
         trader=context["traders"][1],
         tforce="GTC",
@@ -1750,56 +1828,137 @@ def test_transfer_to_insurance_account_closed_markets(
     utils.pause_until_new_epoch()
 
     # Take market insurance account and global insurance account details
-    market_insurance_accounts_before = accountsMod.get_market_accounts(
-        market_id=market.id,
+    market_0_insurance_accounts_before = accountsMod.get_market_accounts(
+        market_id=market_0.id,
         acct_type="Insurance",
         asset_id=assetId,
     )
 
-    assert market_insurance_accounts_before["marketId"] == market.id
-    assert market_insurance_accounts_before["asset"] == assetId
-    assert market_insurance_accounts_before["type"] == "ACCOUNT_TYPE_INSURANCE"
+    assert market_0_insurance_accounts_before["marketId"] == market_0.id
+    assert market_0_insurance_accounts_before["asset"] == assetId
+    assert market_0_insurance_accounts_before["type"] == "ACCOUNT_TYPE_INSURANCE"
+
+    market_1_insurance_accounts_before = accountsMod.get_market_accounts(
+        market_id=market_1.id,
+        acct_type="Insurance",
+        asset_id=assetId,
+    )
+
+    assert market_1_insurance_accounts_before["marketId"] == market_1.id
+    assert market_1_insurance_accounts_before["asset"] == assetId
+    assert market_1_insurance_accounts_before["type"] == "ACCOUNT_TYPE_INSURANCE"
+
+    market_2_insurance_accounts_before = accountsMod.get_market_accounts(
+        market_id=market_2.id,
+        acct_type="Insurance",
+        asset_id=assetId,
+    )
+
+    assert market_2_insurance_accounts_before["marketId"] == market_2.id
+    assert market_2_insurance_accounts_before["asset"] == assetId
+    assert market_2_insurance_accounts_before["type"] == "ACCOUNT_TYPE_INSURANCE"
 
     accountsMod.wait_for_balances_greater(
-        [market_insurance_accounts_before["owner"]], [0], type="Insurance", asset=assetId, market=market.id
+        [market_0_insurance_accounts_before["owner"]], [0], type="Insurance", asset=assetId, market=market_0.id
     )
 
-    insurance_account_balance_before = market_insurance_accounts_before["balance"]
+    accountsMod.wait_for_balances_greater(
+        [market_1_insurance_accounts_before["owner"]], [0], type="Insurance", asset=assetId, market=market_1.id
+    )
+
+    accountsMod.wait_for_balances_greater(
+        [market_2_insurance_accounts_before["owner"]], [0], type="Insurance", asset=assetId, market=market_2.id
+    )
+
+    market_0_insurance_account_balance_before = market_0_insurance_accounts_before["balance"]
+    market_1_insurance_account_balance_before = market_1_insurance_accounts_before["balance"]
+    market_2_insurance_account_balance_before = market_2_insurance_accounts_before["balance"]
     global_insurance_amount_before = accountsMod.get_global_insurance_account_balance(asset_id=assetId)
 
-    # Terminate and settle the market
-    data_sources.eth_send_termination_value(True)
-    marketsTrading.wait_for_market_terminated(market.id)
-    marketsTrading.wait_for_oracle_spec_deactivation(market.id)
+    # Close the markets via Market Governance
+    proposal_state_update = governMod.UpdateMarketStateProposal(market_0.id, update_type="Terminate", settle_price=1000)
+    proposal_state_update.propose(proposer)
+    marketsTrading.wait_for_market_closed(market_0.id)
 
-    settle_price = 30
-    data_sources.eth_send_settlement_data(price=settle_price)
+    proposal_state_update = governMod.UpdateMarketStateProposal(market_1.id, update_type="Terminate", settle_price=1000)
+    proposal_state_update.propose(proposer)
+    marketsTrading.wait_for_market_closed(market_1.id)
 
-    marketsTrading.wait_for_market_settled(market.id)
-    marketsTrading.wait_for_oracle_spec_deactivation(market.id, including_settlement=True)
+    proposal_state_update = governMod.UpdateMarketStateProposal(market_2.id, update_type="Terminate", settle_price=1000)
+    proposal_state_update.propose(proposer)
+    marketsTrading.wait_for_market_closed(market_2.id)
+
+    # Terminate and settle the markets
+    # data_sources.eth_send_termination_value(True)
+    # marketsTrading.wait_for_market_terminated(market.id)
+    # marketsTrading.wait_for_oracle_spec_deactivation(market.id)
+
+    # settle_price = 30
+    # data_sources.eth_send_settlement_data(price=settle_price)
+
+    # marketsTrading.wait_for_market_settled(market.id)
+    # marketsTrading.wait_for_oracle_spec_deactivation(market.id, including_settlement=True)
 
     # Examine market insurance account balance and global insurance amount after market is settled
-    market_insurance_accounts_after = accountsMod.get_market_accounts(
-        market_id=market.id,
+    market_0_insurance_accounts_after = accountsMod.get_market_accounts(
+        market_id=market_0.id,
         acct_type="Insurance",
         asset_id=assetId,
     )
 
-    assert market_insurance_accounts_after["marketId"] == market.id
-    assert market_insurance_accounts_after["asset"] == assetId
-    assert market_insurance_accounts_after["type"] == "ACCOUNT_TYPE_INSURANCE"
+    assert market_0_insurance_accounts_after["marketId"] == market_0.id
+    assert market_0_insurance_accounts_after["asset"] == assetId
+    assert market_0_insurance_accounts_after["type"] == "ACCOUNT_TYPE_INSURANCE"
+
+    market_1_insurance_accounts_after = accountsMod.get_market_accounts(
+        market_id=market_1.id,
+        acct_type="Insurance",
+        asset_id=assetId,
+    )
+
+    assert market_1_insurance_accounts_after["marketId"] == market_1.id
+    assert market_1_insurance_accounts_after["asset"] == assetId
+    assert market_1_insurance_accounts_after["type"] == "ACCOUNT_TYPE_INSURANCE"
+
+    market_2_insurance_accounts_after = accountsMod.get_market_accounts(
+        market_id=market_2.id,
+        acct_type="Insurance",
+        asset_id=assetId,
+    )
+
+    assert market_2_insurance_accounts_after["marketId"] == market_2.id
+    assert market_2_insurance_accounts_after["asset"] == assetId
+    assert market_2_insurance_accounts_after["type"] == "ACCOUNT_TYPE_INSURANCE"
 
     accountsMod.wait_for_balances_to_equal(
-        [market_insurance_accounts_after["owner"]],
+        [market_0_insurance_accounts_after["owner"]],
         [0],
         "Insurance",
         assetId,
-        market.id,
+        market_0.id,
+    )
+
+    accountsMod.wait_for_balances_to_equal(
+        [market_1_insurance_accounts_after["owner"]],
+        [0],
+        "Insurance",
+        assetId,
+        market_1.id,
+    )
+
+    accountsMod.wait_for_balances_to_equal(
+        [market_2_insurance_accounts_after["owner"]],
+        [0],
+        "Insurance",
+        assetId,
+        market_2.id,
     )
 
     # Market insurance account balance should be added to the global insurrance account balance
     global_insurance_amount_after = accountsMod.get_global_insurance_account_balance(asset_id=assetId)
-    assert global_insurance_amount_after == global_insurance_amount_before + int(insurance_account_balance_before)
+    assert global_insurance_amount_after == global_insurance_amount_before + int(
+        market_0_insurance_account_balance_before
+    ) + int(market_1_insurance_account_balance_before) + int(market_2_insurance_account_balance_before)
 
 
 @pytest.mark.full
