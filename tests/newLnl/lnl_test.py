@@ -1882,7 +1882,7 @@ def test_pending_perpetual_market_in_checkpoint(context, proposer, traders, asse
     ordersMod.wait_for_order_status(orders[0][0], "STATUS_ACTIVE")
     accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
     new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
-    new_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
+    new_margin_balances = accountsMod.get_balances(traders[:4], type="Margin")
     pre_cp_market_info = marketsTrading.get_market(market.id)
     assert pre_cp_market_info["state"] == "STATE_PENDING"
     assert pre_cp_market_info["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
