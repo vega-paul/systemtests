@@ -18,7 +18,7 @@ api = get_api()
 
 
 class Transaction:
-    def __init__(self, wallet_name, txn_type_to_prepare="VOTE", id=None, ref=None):
+    def __init__(self, wallet_name, txn_type_to_prepare="VOTE", id=None, ref=None, amount=None):
         self.pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
         # Retrieve and store key data that's required for the proof of work calculation
         self.block_height, self.block_hash, self.chain_id = networkMod.get_key_node_details()
@@ -26,6 +26,7 @@ class Transaction:
         self.public_key = utils.trader_lookup(self.wallet_name)
         self.id = id
         self.ref = ref
+        self.amount = amount
         self.txn_type_to_prepare = txn_type_to_prepare
 
     def build_submit_to_core(self):
@@ -83,6 +84,10 @@ class Transaction:
         self.transaction_type = "apply_referral_code"
         self.transaction = {"id": self.id}
 
+    def delegation_submission_transaction(self):
+        self.transaction_type = "delegate_submission"
+        self.transaction = {"node_id": self.id, "amount": self.amount}
+
     def prepare_transaction_to_submit(self):
         if self.txn_type_to_prepare == "VOTE":
             self.create_vote_submission_transaction()
@@ -94,6 +99,8 @@ class Transaction:
             self.update_referral_set_submission_transaction()
         elif self.txn_type_to_prepare == "APPLY_REFERRAL_CODE":
             self.apply_referral_code_submission_transaction()
+        elif self.txn_type_to_prepare == "DELEGATION":
+            self.delegation_submission_transaction()
 
         self.transaction_info = {self.transaction_type: self.transaction}
 
