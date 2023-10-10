@@ -439,7 +439,13 @@ multiprocessing.context.SpawnContext.Pool = _replacement_context_pool
 
 def return_pool(workers=None):
     if workers is None:
-        workers = multiprocessing.cpu_count() - 1
+        workers = MAX_POOL_WORKERS
+    elif workers > MAX_POOL_WORKERS:
+        logging.warning(
+            f"Asked for more workers than MAX_POOL_LIMIT. Reducing to match limit. Please override env variable if you wish to override."
+        )
+        workers = MAX_POOL_WORKERS
+
     logging.info(f"Returning a pool - number of workers {workers}")
     context = multiprocessing.get_context("spawn")
     logging_queue = logger_init(context)
@@ -1514,7 +1520,7 @@ def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, send_
         _pool_instance = kwargs.get("pool")
     else:
         # Limit the number of workers
-        workers = min(len(profile_dict), multiprocessing.cpu_count() * 2)
+        workers = min(len(profile_dict), MAX_POOL_WORKERS)
         _pool_instance = return_pool(workers=workers)
     if a_sync:
         _pool_call = _pool_instance.starmap_async
