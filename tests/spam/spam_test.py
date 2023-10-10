@@ -9,6 +9,8 @@ from modules.govMod import governMod
 from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
+from modules.transMod import transactionMod
+from modules.transMod.transactionMod import Transaction
 from modules.walletMod import walletsMod as Wallet
 from modules.utils import utils, tendermint
 from modules.vegacapsule import network
@@ -107,7 +109,7 @@ def setup_spam_proposer():
 
 @pytest.mark.spam
 @pytest.mark.full
-def test_reject_max_delegation(delegator_more_than_spam):
+def test_reject_max_delegation_multi_block(delegator_more_than_spam):
     """
     More than 360 delegation changes in one epoch (or, respectively,
      the value of spam.protection.max.delegation) (0062-SPAM-001)
@@ -118,62 +120,42 @@ def test_reject_max_delegation(delegator_more_than_spam):
     So we should gather all possible hashes for the 4 delegations, if we get 4 then make sure 1 hash is not in a block (via TM API),
      if we get three then all ok.
     """
-
     # PRE block spam check
+    utils.reset_epoch(settings.context, "10s")
+    governMod.param_change(settings.context, keyChange="spam.protection.max.delegations", valChange="3")
     node_details = networkMod.get_node_details()
     delegator = settings.context["delegator_more_than_spam"][0]
     tokens_to_delegate = settings.context[network_params]["spam.protection.delegation.min.tokens"]
-    max_delegations = int(settings.context[network_params]["spam.protection.max.delegations"])
+    max = int(networkMod.return_network_param("spam.protection.max.delegations"))
     node_id = node_details[0]["id"]
+    transaction = Transaction(delegator, txn_type_to_prepare="DELEGATION", id=node_id, amount=tokens_to_delegate)
 
-    if not utils.reset_epoch(settings.context, epoch_len="30s"):
-        utils.pause_until_new_epoch()  # start trx in new epoch
+    pool = utils.return_pool(workers=max + 1)
+    succeeded = False
+    max_retries = 5
+    retry = 1
+    while not succeeded and retry <= max_retries:
+        utils.pause_until_new_epoch()
+        logging.info(f"test_reject_max_delegation_multi_block try # {retry}")
+        start_seq = networkMod.getEpochData().epoch.seq
 
-    threads = [
-        utils.ThreadWithResult(
-            target=networkMod.submit_delegation_trx,
-            args=(
-                settings.context,
-                node_id,
-                delegator,
-                tokens_to_delegate,
-                None,
-                None,
-                False,
-            ),
-        )  # Do not confirm del in parallel threads
-        for i in range(3)
-    ]
+        trx_results = []
+        for t in range(max + 1):
+            trx_results.append(transaction.build_submit_to_core())
+            utils.pause_for_n_blocks(n_blocks=1)  # ensure next trx in new block
 
-    start_epoch = networkMod.getEpochData().epoch.seq
+        assert len(trx_results) == max + 1
+        blocks = transactionMod.get_transaction_event_blocks([t.tx_hash for t in trx_results])
+        if len(blocks) == len(set(blocks)):  # all blocks unique
+            if len(blocks) == max:  # if only max blocks found then max+1 was pre-blocked rejected
+                # check max+1 trx rejected in same epoch
+                if networkMod.getEpochData().epoch.seq == start_seq:
+                    succeeded = True
 
-    [t.start() for t in threads]
-    [t.join() for t in threads]
-    result_threads = [t.result for t in threads]
-
-    # wait for three empty lists signifying no failures
-    assert all(
-        len(failed_event) == 0
-        for failed_event in (
-            [utils.find_failed_transaction_by_hash(result["transactionHash"].lower()) for result in result_threads]
-        )
-    ), f"Failed to confirm all delegations"
-    block_heights = [tendermint.return_tm_details(result["txHash"])["height"] for result in result_threads]
-    logging.info(f"Block data for threads {block_heights}")
-
-    curr_epoch = networkMod.getEpochData().epoch.seq
-    assert curr_epoch == start_epoch, f"Cannot continue test - epoch has rolled {start_epoch} {curr_epoch}"
-    response = networkMod.submit_delegation_trx(
-        settings.context,
-        node_id,
-        delegator,
-        tokens_to_delegate,
-        confirm_delegation=False,
-    )
-    assert "txHash" not in response, f"Delegation trx in new block within same epoch has hash - this is unexpected"
-    assert (
-        "party has already submitted the maximum number of transactions of this type per epoch" in response
-    ), f"Did not find expected wallet error in {response}"
+        retry += 1
+    assert succeeded, f"Failed to meet block scenario"
+    pool.close()
+    pool.join()
 
 
 @pytest.mark.spam
