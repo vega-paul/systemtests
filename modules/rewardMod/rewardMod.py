@@ -719,6 +719,7 @@ def fund_global_reward_account(context, token_amount=None, asset_id=None, from_a
     ), f"cannot set global reward account to {wanted_amount}, as current balance is {current_balance} "
 
     # sometimes transfer_amount is 0 when current_balance == wanted_amount, no need to transfer
+    balance = current_balance
     if transfer_amount > 0:
         # All set - perform the transfer
         transfers = Transfers(
