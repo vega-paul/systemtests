@@ -28,7 +28,11 @@ def setup():
 
 @pytest.fixture()
 def teams_traders(context):
-    return marketsTrading.traders(context, count=2, new_trader_set=True, deposit=True, asset_to_deposit="teams_asset")
+    traders = marketsTrading.traders(
+        context, count=2, new_trader_set=True, deposit=True, asset_to_deposit="teams_asset"
+    )
+    teamsMod.wait_for_referral_balance_snapshot()
+    return traders
 
 
 @pytest.fixture()
