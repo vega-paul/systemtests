@@ -21,6 +21,7 @@
 - [1869](https://github.com/vegaprotocol/system-tests/pull/1869) - Coverage for VCBS 063
 - [1853](https://github.com/vegaprotocol/system-tests/pull/1853) - Coverage for VCBS 062
 - [1693](https://github.com/vegaprotocol/system-tests/pull/1693) - Coverage for governance DSRI 015
+- [2767](https://github.com/vegaprotocol/system-tests/pull/2767) - Coverage for GOVE 140, 141, 144 
 - [1722](https://github.com/vegaprotocol/system-tests/pull/1722) - Coverage for LIQF 016, 017, 018, 021
 - [1700](https://github.com/vegaprotocol/system-tests/pull/1700) - Coverage for governance RSKM 008
 - [1598](https://github.com/vegaprotocol/system-tests/pull/1598) - Coverage for governance 064 065 066

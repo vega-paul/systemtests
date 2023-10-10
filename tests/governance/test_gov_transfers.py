@@ -1342,3 +1342,121 @@ def test_governance_transfers_globals(context, proposer, treasury_funding, gener
     )
     _transfer.propose(proposer)
     _transfer.confirm_transfer_persisted()
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_gov_transfer_from_network_treasury_to_reward_account(proposer):
+    """
+    It is possible to submit a one off governance transfer proposal from network treasury into any non-metric based
+    reward account (including staking rewards) (0028-GOVE-140)
+    """
+
+    # Transfer into general reward account, the only non-metric reward account
+    destination_accounts, assets = rewardMod.setup_treasury_data(count=1)
+
+    _transfer = GovernanceTransfer(
+        source_type="Network_Treasury",
+        destination_type="Reward",
+        destination=destination_accounts[0],
+        asset_id=settings.context["gov_transfer_asset"],
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+
+    # Attempt to transfer into metric based reward accounts and confirm transfer fails
+    destinations = [
+        "Reward_LPFees",
+        "Reward_MakerPaidFees",
+        "Reward_MakerReceivedFees",
+        "Reward_LPFees",
+        "Reward_MarketProposer",
+        "Vesting",
+        "Vested",
+    ]
+
+    for destination in destinations:
+        _transfer = GovernanceTransfer(
+            source_type="Network_Treasury",
+            destination_type=destination,
+            destination=destination_accounts[0],
+            asset_id=settings.context["gov_transfer_asset"],
+        )
+        _transfer.propose(proposer, wallet_exception_expected=True)
+        assert "destination_type (is not a valid value)" in _transfer.wallet_exception
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_gov_transfer_from_market_insurance_pool_to_reward_account(proposer, treasury_funding, transfer_market):
+    """
+    It is possible to submit a one off governance transfer proposal from market's insurance pool into any non-metric
+    based reward account (including staking rewards). (0028-GOVE-141)
+    """
+
+    destination_accounts, assets = rewardMod.setup_treasury_data(count=1)
+
+    _transfer = GovernanceTransfer(
+        source_type="Insurance",
+        source=transfer_market,
+        destination_type="Reward",
+        destination=destination_accounts[0],
+        asset_id=settings.context["gov_transfer_asset"],
+    )
+
+    _transfer.propose(proposer)
+    _transfer.confirm_transfer_persisted()
+
+    # confirm balances received
+    post_source_balance = _transfer.get_source_account_balance()
+    post_destination_balance = _transfer.get_destination_account_balance()
+    assert post_source_balance == _transfer.pre_source_balance - _transfer.calc_transfer_amount
+    assert post_destination_balance == _transfer.pre_destination_balance + _transfer.calc_transfer_amount
+
+    # Attempt to transfer into metric based reward accounts and confirm transfer fails
+    destinations = [
+        "Reward_LPFees",
+        "Reward_MakerPaidFees",
+        "Reward_MakerReceivedFees",
+        "Reward_LPFees",
+        "Reward_MarketProposer",
+        "Vesting",
+        "Vested",
+    ]
+
+    for destination in destinations:
+        _transfer = GovernanceTransfer(
+            source_type="Insurance",
+            source=transfer_market,
+            destination_type=destination,
+            destination=destination_accounts[0],
+            asset_id=settings.context["gov_transfer_asset"],
+        )
+        _transfer.propose(proposer, wallet_exception_expected=True)
+        assert "destination_type (is not a valid value)" in _transfer.wallet_exception
+
+
+@pytest.mark.full
+@pytest.mark.gov_transfers
+def test_gov_transfer_from_reward_account_fails(proposer, treasury_funding, transfer_market):
+    """
+    It is NOT possible to submit a governance proposal where the source account is the reward account. (0028-GOVE-144)
+    """
+
+    destination_accounts, assets = rewardMod.setup_treasury_data(count=1)
+
+    _transfer = GovernanceTransfer(
+        source_type="Reward",
+        source=destination_accounts[0],
+        destination_type="Network_Treasury",
+        asset_id=settings.context["gov_transfer_asset"],
+    )
+
+    _transfer.propose(proposer, wallet_exception_expected=True)
