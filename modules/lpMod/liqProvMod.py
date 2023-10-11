@@ -343,7 +343,10 @@ class LiquidityProvider:
             epoch_expiry = utils.nanoseconds_to_seconds(int(epoch_data.epoch.timestamps.expiry_time))
             # warning - cancellations outside opening auction complete at end of epoch
             # confirm LP cancel using pubkey owner , market and state
-            confirm_lp_state([req['pubKey'], req['liquidityProvisionCancellation']['marketId'], "STATUS_CANCELLED"], timeout=epoch_expiry-time.time()+5)
+            confirm_lp_state(
+                [req["pubKey"], req["liquidityProvisionCancellation"]["marketId"], "STATUS_CANCELLED"],
+                timeout=epoch_expiry - time.time() + 5,
+            )
 
     def amend_provision(
         self, commit_amount=None, fee=None, ref=None, error_msg=None, already_scaled=None, confirm=True
@@ -402,7 +405,7 @@ class LiquidityProvider:
             # cancel LP
             liq_prov = LiquidityProvider(market_id=self.market_id, sla_provider=lp_trader)
             liq_prov.cancel_provision()
-            utils.get_transaction_result([lp["id"],"STATUS_CANCELLED"])
+            utils.get_transaction_result([lp["id"], "STATUS_CANCELLED"])
             # cancel LP orders
             ordersMod.cancel_traders_orders(settings.context, [lp_trader])
         return
