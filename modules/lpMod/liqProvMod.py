@@ -328,7 +328,7 @@ class LiquidityProvider:
         logging.info(f"New liquidity provision response is: {self.new_prov_wallet_response=} ")
         wallet_response = walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
         if confirm:
-            confirm_lp_state([wallet_response["txHash"], "STATUS_ACTIVE"])
+            confirm_lp_state([self.market_id, self.ref, "STATUS_ACTIVE"])
 
     def cancel_provision(self, error_msg=None, confirm=True):
         logging.info(f"Cancel liquidity provision {self.market_id=} {self.sla_provider=} {confirm=}")
