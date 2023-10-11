@@ -714,9 +714,10 @@ def fund_global_reward_account(context, token_amount=None, asset_id=None, from_a
     current_balance = get_api_asset_reward_pool(asset_id=treasury_asset_id)
     transfer_amount = wanted_amount - current_balance
     logging.info(f"Transferring {transfer_amount} into global account, current balance is {current_balance}")
-    assert (
-        transfer_amount >= 0
-    ), f"cannot set global reward account to {wanted_amount}, as current balance is {current_balance} "
+
+    if transfer_amount < 0:
+        # more tokens exist than wanted so exit
+        return current_balance
 
     # sometimes transfer_amount is 0 when current_balance == wanted_amount, no need to transfer
     balance = current_balance

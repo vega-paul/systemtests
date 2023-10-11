@@ -18,9 +18,7 @@ import multiprocessing.pool
 import psycopg2
 import time
 from typing import List, Optional
-import threading
 import settings
-import uuid
 from decorators import timefunc
 from modules.apiMod.apiMod import get_api
 from modules.walletMod import walletsMod
@@ -35,10 +33,8 @@ import zipfile
 import os, glob
 import git
 import grpc
-from modules.vegacapsule import network
 import vega.api.v1.core_pb2 as core_v1_api
 from data_node.api.v2 import trading_data_pb2 as trd_v2
-
 import random
 import datetime
 import dateutil.parser

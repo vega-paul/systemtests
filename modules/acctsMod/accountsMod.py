@@ -7,6 +7,7 @@ from google.protobuf.json_format import MessageToDict
 import settings
 from modules.apiMod import apiMod
 from modules import exceptionHandler
+from modules.assetsMod import astsMod
 from modules.govMod.governMod import GovernanceTransfer
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
@@ -520,6 +521,30 @@ def get_global_insurance_account_balance(asset_id=None) -> int:
     return int(insurance_balance)
 
 
+def wait_for_global_insurance_balance(expected: int, asset_id=None, already_scaled=False) -> int:
+    """
+    Return the global insurance account balance if reaches expected, default asset is VEGA
+    """
+    if asset_id is None:
+        asset_id = networkMod.return_VEGA_asset_details()[1]
+
+    if not already_scaled:
+        expected = astsMod.scale_to_asset_decimal_places(asset_id, amount=expected)
+
+    start = time.time()
+    while time.time() - start <= max_wait:
+        accounts = list_accounts(asset_id=asset_id, account_type="Global_Insurance")
+        assert len(accounts) == 1
+        insurance_balance = accounts[0].balance
+        logging.info(
+            f"Asset Id: {asset_id=} ACCOUNT_TYPE_GLOBAL_INSURANCE account: {accounts=} balance: {insurance_balance=}"
+        )
+        if int(insurance_balance) == expected:
+            return int(insurance_balance)
+        time.sleep(0.5)
+    raise AssertionError(f"Didn't find {expected=} global insurance balance")
+
+
 def list_ledger_entries(
     market_id=None, from_party_id=None, to_party_id=None, transfer_type=None, from_timestamp=None, to_timestamp=None
 ):
@@ -576,7 +601,7 @@ def get_accounts_dict(party_id, asset_id):
     return accounts_dict
 
 
-def fund_insurance_account_by_transfer(market, asset_id, proposer):
+def fund_insurance_account_by_transfer(market, asset_id, proposer, amount=100):
     # transfer from reward to insurance
 
     asset_name = next(key for key, value in settings.context.items() if value == asset_id)
@@ -590,7 +615,7 @@ def fund_insurance_account_by_transfer(market, asset_id, proposer):
 
     rewardMod.fund_global_reward_account(
         context=settings.context,
-        token_amount=100,
+        token_amount=amount,
         asset_id=asset_id,
         from_account=settings.context["treasury_depositor"][0],
     )
@@ -600,6 +625,9 @@ def fund_insurance_account_by_transfer(market, asset_id, proposer):
         destination_type="Insurance",
         destination=market,
         asset_id=asset_id,
+        amount=amount,
+        fraction_of_balance=1,
+        transfer_type="All_Or_Nothing",
     )
     _transfer.propose(proposer)
     assert _transfer.success
