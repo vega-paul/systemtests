@@ -655,7 +655,7 @@ def scan_events(
                                     add_row = True
 
                             if event_type == "BUS_EVENT_TYPE_LIQUIDITY_PROVISION":
-                                if row_check(row, marketId):
+                                if row_check(row, marketId) and all([search_string in row for search_string in search_list]):
                                     add_row = True
                                     if OnlyFirstOrder:
                                         lets_return = True
