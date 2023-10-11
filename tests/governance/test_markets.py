@@ -883,6 +883,7 @@ def test_successor_can_be_enacted_when_parent_in_opening_auction(context, propos
     assert md_child3_els == md_child1_equity_like_share
 
 
+@pytest.mark.future
 @pytest.mark.successor_markets
 @pytest.mark.markets
 @pytest.mark.network_infra

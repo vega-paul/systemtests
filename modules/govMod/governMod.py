@@ -1805,6 +1805,11 @@ class Market(Proposal):
         # If sla_provider arg was None, will be initialised in object. Update for convenience..
         self.sla_provider = self.liquidity_provider.sla_provider
 
+    def propose_terminate(self):
+        proposal_state_update = UpdateMarketStateProposal(
+            self.id, update_type="Terminate", enactTimeOffSec=30, settle_price=settings.default_termination_price
+        )
+        proposal_state_update.propose(self.proposer)
 
 # Rename this later once we rename Market(Proposal) into MarketProposal(Proposal)
 class BaseMarket:

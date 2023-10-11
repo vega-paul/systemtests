@@ -1425,6 +1425,7 @@ def test_ethereum_oracle_validate_frequency(proposer):
     assert settlement_ds["status"] == "STATUS_DEACTIVATED"
 
 
+@pytest.mark.future
 @pytest.mark.network_infra
 @pytest.mark.ethereum_oracles
 def test_ethereum_oracles_operate_correctly_post_restart(proposer, asset, traders):

@@ -1611,3 +1611,5 @@ volume_discount_program_benefit_tiers = [
     ("2000", "0.002"),
     ("3000", "0.003"),
 ]
+
+default_termination_price = 1000

@@ -633,7 +633,7 @@ class DataSource:
         method = (
             self.settle_contract.functions.setPriceAndTerminate(price)
             if terminate
-            else self.settle_contract.functions.setPrice(price)
+            else self.settle_contract.functions.functions.setPrice(price)
         )
         set_price_transaction = method.transact(
             {

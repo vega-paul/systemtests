@@ -1239,6 +1239,7 @@ def adjust_accounts_for_post_checkpoint(expected_prop_accounts):
         expected_prop_accounts.remove(acc)
 
 
+@pytest.mark.future
 def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     """
     (0073-LIMN-050) Submit the trading terminated transaction and settlement date transaction as set out in the proposal and observe the final settlement cashflows for the parties with positions.
@@ -1319,6 +1320,7 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)
 
 
+@pytest.mark.future
 def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     """
     Markets with internal time trigger for trading terminated that rings between shutdown and restore

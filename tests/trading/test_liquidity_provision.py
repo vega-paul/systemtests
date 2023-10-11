@@ -94,12 +94,19 @@ def test_lp_accounts(context, proposer):
 
     # termination
 
-    _market.data_sources.send_message({_market.data_sources.term_key_name: "True"})
-    marketsTrading.wait_for_market_terminated(_market.id)
+    if _market.product == "Future":
+        _market.data_sources.send_message({_market.data_sources.term_key_name: "True"})
+        marketsTrading.wait_for_market_terminated(_market.id)
+        failed_lp_amend = "commitment submission not allowed"
+    else:
+        _market.propose_terminate()
+        marketsTrading.wait_for_market_closed(_market.id)
+        failed_lp_amend = "Invalid Market"
+
 
     # attempt create new LP in termination for new party, still have 1 account
     liq_prov.sla_provider = None  # force create new provider
-    liq_prov.new_provision(error_msg="commitment submission not allowed")
+    liq_prov.new_provision(error_msg=failed_lp_amend)
     # check new sla provider has no account as trx failed
     failed_liq_party = utils.trader_lookup(liq_prov.sla_provider)
     trader_bond_accounts = accountsMod.get_api_accounts(
@@ -111,7 +118,7 @@ def test_lp_accounts(context, proposer):
 
     # attempt to amend LP in term market
     liq_prov.amend_provision(
-        commit_amount=settings.sla_default_commitment + 1, error_msg="commitment submission not allowed", confirm=False
+        commit_amount=settings.sla_default_commitment + 1, error_msg=failed_lp_amend, confirm=False
     )
 
     # Retrieve the failed LP order Bond account balance and assert the value
@@ -125,20 +132,27 @@ def test_lp_accounts(context, proposer):
     bond_balance_after_term = int(accountsMod.GetPartyAccountBal(context, liq_trader, "Bond", liq_prov.asset_id))
     lps = liq_prov.get_lps_by_market()
 
-    assert (
-        bond_balance_after_term == liq_prov.commit_amount and len(lps) == 1
-    ), f"Expected Bond account balance = {liq_prov.commit_amount} , found {bond_balance_after_term} and lps to be 1"
+    if _market.product == "Future":
+        assert (
+            bond_balance_after_term == liq_prov.commit_amount and len(lps) == 1
+        ), f"Expected Bond account balance = {liq_prov.commit_amount} , found {bond_balance_after_term} and lps to be 1"
 
-    # settlement
-    _market.data_sources.send_settlement_data(price="1300")
-    marketsTrading.wait_for_market_settled(_market.id)
-    utils.pause_until_new_epoch()
+        # settlement
+        _market.data_sources.send_settlement_data(price="1300")
+        marketsTrading.wait_for_market_settled(_market.id)
+        utils.pause_until_new_epoch()
 
-    # Retrieve the Bond account balance and assert the value
-    bond_balance_after_commitment = int(accountsMod.GetPartyAccountBal(context, liq_trader, "Bond", liq_prov.asset_id))
-    assert (
-        bond_balance_after_commitment == 0
-    ), f"Expected Bond account balance = 0 , found {bond_balance_after_commitment=} {liq_prov.commit_amount=}"
+        # Retrieve the Bond account balance and assert the value
+        bond_balance_after_commitment = int(
+            accountsMod.GetPartyAccountBal(context, liq_trader, "Bond", liq_prov.asset_id))
+        assert (
+                bond_balance_after_commitment == 0
+        ), f"Expected Bond account balance = 0 , found {bond_balance_after_commitment=} {liq_prov.commit_amount=}"
+    else:
+        assert bond_balance_after_term == 0
+
+
+
 
 
 @pytest.mark.liquidity
