@@ -996,9 +996,7 @@ def test_validate_team_details(setup_referral_set: teamsMod.ReferralSet, name, u
 
 @pytest.mark.full
 @pytest.mark.teams
-def test_referral_set_referrer_below_min_stake(
-    market, teams_traders, setup_referral_set: teamsMod.ReferralSet, proposer
-):
+def test_referral_set_referrer_test(market, teams_traders, setup_referral_set: teamsMod.ReferralSet, proposer):
     """
     If a referrer removes sufficient stake to not meet the required tokens, the referral set should not be eligible for the following referral benefits:
         - the referrer should not be rewarded for any referee taker fees (0083-RFPR-018).
@@ -1007,6 +1005,13 @@ def test_referral_set_referrer_below_min_stake(
     If the referrer of a referral set currently not eligible for benefits re-stakes enough tokens,
     their team will become eligible for benefits from the start of the next epoch (0083-RFPR-020).
     """
+    #
+    #  Build notional taker volume
+    #
+
+    # need to ensure consecutive epochs for trades
+    utils.reset_epoch(settings.context, "20s")
+
     benefit_tier = [
         {
             "minimum_running_notional_taker_volume": "10",
@@ -1031,14 +1036,103 @@ def test_referral_set_referrer_below_min_stake(
     setup_referral_set.referee = teams_traders[0]
     setup_referral_set.apply_referral_code()
 
+    # remove referrer stake so that its below min
+    partyId = settings.context["pubkeys"][setup_referral_set.referer]
+    networkMod.remove_stake_from_bridge(settings.context, partyId)
+    teamsMod.wait_for_referral_balance_snapshot()
+    utils.pause_until_new_epoch()
+
+    utils.pause_until_new_epoch()
+
     # enter trades referee is the taker
     # to create a benchmark for volume notional
     ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 500)
+    epoch1 = networkMod.getEpochData().epoch.seq
+
+    utils.pause_until_new_epoch()
+
+    # enter trades to check for discount/rewards
+    # cross orders referee is the taker
+    ord_id3, ord_id4 = ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 50)
+
+    # check trades api for referee no discount applied
+    discount_applied_on_trade(ord_id3, ord_id4, False)
+
+    # check ledger for no reward payout for referrer in current epoch
+    curr_epoch1 = networkMod.getEpochData().epoch.seq
+    utils.pause_until_new_epoch()
+
+    # check for referrer reward payout
+    referrer_reward_payout_search_list = [
+        market,
+        settings.txferTypeDict["ReferralRewardReceived"]["Name"],
+        settings.get_context()["pubkeys"][setup_referral_set.referer],
+        settings.accTypeDict["PendingFeeReferralReward"]["Name"],
+        settings.accTypeDict["General"]["Name"],
+    ]
+    referrer_reward_payout = utils.scan_events(
+        evts=settings.busEventTypeDict["Txfer"]["Name"], search_list=referrer_reward_payout_search_list
+    )
+
+    assert (
+        len(referrer_reward_payout) == 0
+    ), f"Expecting one previous reward payout for referrer {referrer_reward_payout=}"
+
+
+@pytest.mark.full
+@pytest.mark.teams
+def test_referral_set_referrer_below_min_stake(
+    market, teams_traders, setup_referral_set: teamsMod.ReferralSet, proposer
+):
+    """
+    If a referrer removes sufficient stake to not meet the required tokens, the referral set should not be eligible for the following referral benefits:
+        - the referrer should not be rewarded for any referee taker fees (0083-RFPR-018).
+        - all referees should not receive any discount on their taker fees (0083-RFPR-019).
+
+    If the referrer of a referral set currently not eligible for benefits re-stakes enough tokens,
+    their team will become eligible for benefits from the start of the next epoch (0083-RFPR-020).
+    """
+    #
+    #  Build notional taker volume
+    #
+
+    # need to ensure consecutive epochs for trades
+    utils.reset_epoch(settings.context, "20s")
+
+    benefit_tier = [
+        {
+            "minimum_running_notional_taker_volume": "10",
+            "minimum_epochs": "1",
+            "referral_reward_factor": "0.001",
+            "referral_discount_factor": "0.002",
+        },
+    ]
+    staking_tier = [
+        {
+            "minimum_staked_tokens": "1",
+            "referral_reward_multiplier": "2",
+        },
+    ]
+    referral_program_proposal = governMod.CreateReferralProgram(
+        benefit_tiers=benefit_tier, staking_tiers=staking_tier, program_window_length=1
+    )
+    referral_program_proposal.propose(proposer)
+
+    # create referral set with one referee
+    setup_referral_set.create_referral_code()
+    setup_referral_set.referee = teams_traders[0]
+    setup_referral_set.apply_referral_code()
+    utils.pause_until_new_epoch()
+
+    # enter trades referee is the taker
+    # to create a benchmark for volume notional
+    ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 500)
+    epoch1 = networkMod.getEpochData().epoch.seq
 
     utils.pause_until_new_epoch()
 
     #
-    # DISCOUNT AND REWARD APPLIED 0083-RFPR-018
+    # Prove discounts and rewards are applied
     #
 
     # enter trades to check for discount/rewards
@@ -1064,16 +1158,20 @@ def test_referral_set_referrer_below_min_stake(
     utils.pause_until_new_epoch()
 
     #
-    # 0083-RFPR-019
+    # Now prove by removing stake, no rewards and discounts are applied
     #
 
     # remove referrer stake so that its below min
     partyId = settings.context["pubkeys"][setup_referral_set.referer]
     networkMod.remove_stake_from_bridge(settings.context, partyId)
+    teamsMod.wait_for_referral_balance_snapshot()
 
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
     ord_id3, ord_id4 = ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 50)
+
+    epoch3 = networkMod.getEpochData().epoch.seq
+    assert epoch3 == epoch2 + 1, "test pre-requisite epochs need to be consecutive"
 
     # check trades api for referee no discount applied
     discount_applied_on_trade(ord_id3, ord_id4, False)
@@ -1090,7 +1188,11 @@ def test_referral_set_referrer_below_min_stake(
     ), f"Expecting one previous reward payout for referrer {referrer_reward_payout=}"
     for reward_payout in referrer_reward_payout:
         payout_epoch = utils.get_epoch_for_event(reward_payout)
-        assert curr_epoch1 >= payout_epoch, f"didnt expect payout in current epoch {referrer_reward_payout=}"
+        assert epoch3 >= payout_epoch, f"didnt expect payout in current epoch {referrer_reward_payout=}"
+
+    #
+    #  Prove that restaking, rewards and discounts are applied again
+    #
 
     # add stake for referrer
     partyId = settings.context["pubkeys"][setup_referral_set.referer]
@@ -1101,17 +1203,21 @@ def test_referral_set_referrer_below_min_stake(
         already_scaled=False,
     )
 
+    # clean slate
     utils.pause_until_new_epoch()
+
     # build notional volume
     # cross orders referee is the taker
     ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 200)
+    epoch4 = networkMod.getEpochData().epoch.seq
 
     utils.pause_until_new_epoch()
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
     ord_id5, ord_id6 = ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 100)
 
-    curr_epoch2 = networkMod.getEpochData().epoch.seq
+    epoch5 = networkMod.getEpochData().epoch.seq
+    assert epoch5 == epoch4 + 1, "test pre-requisite epochs need to be consecutive"
 
     # check trades api for referee discount applied
     discount_applied_on_trade(ord_id5, ord_id6)
@@ -1133,7 +1239,7 @@ def test_referral_set_referrer_below_min_stake(
     payout_epoch_2 = utils.get_epoch_for_event(referrer_reward_payout[1])
 
     # did we get a reward in current epoch
-    assert curr_epoch2 in [
+    assert epoch5 in [
         payout_epoch_1,
         payout_epoch_2,
     ], f"reward payout not in current epoch {referrer_reward_payout=}"
