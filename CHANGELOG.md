@@ -166,6 +166,7 @@
 - [2909](https://github.com/vegaprotocol/system-tests/issues/2909) - Fix: iterate over restored markets rather than assume a number of restored markets.
 - [2908](https://github.com/vegaprotocol/system-tests/issues/2908) - Fix: make test pass when runs with other tests - other discount programs has been created.
 - [2953](https://github.com/vegaprotocol/system-tests/pull/2953) - Fix: `test_governance_transfer_invalid_market_account` and ` test_governance_transfer_invalid_party`
+- [2976](https://github.com/vegaprotocol/system-tests/pull/2976) - fix: wait for balance snapshot
 
 ### Tests
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
