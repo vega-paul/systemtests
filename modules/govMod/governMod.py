@@ -1935,7 +1935,7 @@ class UpdateVolumeDiscountProgram(Proposal):
         sub = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 update_volume_discount_program=gov.UpdateVolumeDiscountProgram(
-                    changes=vega.VolumeDiscountProgram(
+                    changes=gov.VolumeDiscountProgramChanges(
                         end_of_program_timestamp=self.end_of_program_timestamp,
                         window_length=self.window_length,
                         benefit_tiers=benefit_tiers,
