@@ -339,14 +339,15 @@ class LiquidityProvider:
         logging.info(f"Cancel liquidity provision response is: {self.cancel_prov_wallet_response=}")
         walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
         if confirm:
-            epoch_data = networkMod.getEpochData()
-            epoch_expiry = utils.nanoseconds_to_seconds(int(epoch_data.epoch.timestamps.expiry_time))
             # warning - cancellations outside opening auction complete at end of epoch
             # confirm LP cancel using pubkey owner , market and state
-            confirm_lp_state(
-                [req["pubKey"], req["liquidityProvisionCancellation"]["marketId"], "STATUS_CANCELLED"],
-                timeout=epoch_expiry - time.time() + 5,
-            )
+
+            market = req["liquidityProvisionCancellation"]["marketId"]
+            market_state = marketsTrading.get_market_state(market)
+            if market_state != "TRADING_MODE_OPENING_AUCTION":
+                logging.info(f"Pausing until end of epoch to wait for cancelled LP event")
+                utils.pause_until_new_epoch()  # do not do this for opening auction
+            confirm_lp_state([req["pubKey"], market, "STATUS_CANCELLED"])
 
     def amend_provision(
         self, commit_amount=None, fee=None, ref=None, error_msg=None, already_scaled=None, confirm=True
