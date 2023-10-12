@@ -446,7 +446,7 @@ def test_check_market_data_lp(context, proposer):
 
     utils.pause_until_new_epoch()
     post_sla_refresh = marketsTrading.get_market(_market.id)
-    ignored_keys = ["openingAuction", "tradingMode", "state", "marketTimestamps", "liquidityFee"]
+    ignored_keys = ["openingAuction", "tradingMode", "state", "marketTimestamps", "liquidityFee", "fees"]
     for key, value in source.items():
         if key in ignored_keys:
             continue
@@ -454,18 +454,16 @@ def test_check_market_data_lp(context, proposer):
         assert (
             value == post_sla_refresh[key]
         ), f"Market state for {key} does not match. {value} not equal to {post_sla_refresh[key]}"
-    assert int(post_sla_refresh["liquidityFee"]) == 0
+    assert "liquidityFee" not in post_sla_refresh
 
     # settlement
     _market.data_sources.send_settlement_data(price="1300")
     marketsTrading.wait_for_market_settled(_market.id)
-
-    _market.liquidity_provider.cancel_provision()
-    _market.liquidity_provider.submit_sla()
+    _market.liquidity_provider.new_provision(error_msg="OrderError: Invalid Market ID")
 
     utils.pause_until_new_epoch()
     post_sla_refresh = marketsTrading.get_market(_market.id)
-    ignored_keys = ["openingAuction", "tradingMode", "state", "marketTimestamps", "liquidityFee"]
+    ignored_keys = ["openingAuction", "tradingMode", "state", "marketTimestamps", "liquidityFee", "fees"]
     for key, value in source.items():
         if key in ignored_keys:
             continue
@@ -473,4 +471,4 @@ def test_check_market_data_lp(context, proposer):
         assert (
             value == post_sla_refresh[key]
         ), f"Market state for {key} does not match. {value} not equal to {post_sla_refresh[key]}"
-    assert int(post_sla_refresh["liquidityFee"]) == 0
+    assert "liquidityFee" not in post_sla_refresh

@@ -627,8 +627,8 @@ def test_close_time_too_soon(context):
     proposal = NetworkParam(
         context,
         keyChange="spam.protection.max.votes",
-        valChange=context[network_params]["spam.protection.max.votes"],
-        closeTimeOffset=1,
+        valChange="20",
+        closeTimeOffset=0,
         enactTimeOffset=10,
     )
     proposal.propose(proposer, state="Rejected", proposal_exception_expected=True)

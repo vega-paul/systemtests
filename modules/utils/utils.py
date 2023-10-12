@@ -655,10 +655,14 @@ def scan_events(
                                     add_row = True
 
                             if event_type == "BUS_EVENT_TYPE_LIQUIDITY_PROVISION":
-                                if row_check(row, marketId):
-                                    add_row = True
-                                    if OnlyFirstOrder:
-                                        lets_return = True
+                                version_string = f'"version":"{version}'
+                                if not version or row_check(row, version_string):
+                                    if row_check(row, marketId) and all(
+                                        [search_string in row for search_string in search_list]
+                                    ):
+                                        add_row = True
+                                        if OnlyFirstOrder:
+                                            lets_return = True
 
                             if event_type == "BUS_EVENT_TYPE_VALIDATOR_SCORE":
                                 if row_check(row, epoch_seq) and row_check(row, node_id):

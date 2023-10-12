@@ -1935,7 +1935,7 @@ class UpdateVolumeDiscountProgram(Proposal):
         sub = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 update_volume_discount_program=gov.UpdateVolumeDiscountProgram(
-                    changes=vega.VolumeDiscountProgram(
+                    changes=gov.VolumeDiscountProgramChanges(
                         end_of_program_timestamp=self.end_of_program_timestamp,
                         window_length=self.window_length,
                         benefit_tiers=benefit_tiers,
@@ -3628,7 +3628,7 @@ class CreateReferralProgram(Proposal):
                 closing_timestamp=curr_time + self.closeTimeOffset,
                 enactment_timestamp=curr_time + self.enactTimeOffset,
                 update_referral_program=gov.UpdateReferralProgram(
-                    changes=vega.ReferralProgram(
+                    changes=gov.ReferralProgramChanges(
                         end_of_program_timestamp=curr_time + self.program_end_time_offset,
                         window_length=self.program_window_length,
                         benefit_tiers=self.benefit_tiers,

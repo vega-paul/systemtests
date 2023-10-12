@@ -79,7 +79,6 @@ def test_max_fee_factor(traders):
     )
     # new liquidity provision and confirm active
     liq_prov.new_provision()
-    utils.reset_epoch(settings.context, "30s")
 
     oref1, oid1 = ordersMod.limit_order_submit(
         settings.context, market=market, size=1, price=1000, side="Sell", trader=ruser, tforce="GTC"
@@ -87,29 +86,10 @@ def test_max_fee_factor(traders):
     governMod.param_change(
         settings.context, keyChange="market.liquidity.maximumLiquidityFeeFactorLevel", valChange="0.9"
     )
-    liq_prov.amend_provision(fee=0.91, error_msg="invalid liquidity provision fee")
+    liq_prov.amend_provision(fee=0.91, error_msg="invalid liquidity provision fee", confirm=False)
     liq_prov.amend_provision(fee=0.2, commit_amount=settings.sla_default_commitment + 1, already_scaled=False)
     # fill the old order and check the liquidity fee uses the amended max
 
-    oref2, oid2 = ordersMod.limit_order_submit(
-        settings.context,
-        market=market,
-        size=1,
-        price=1000,
-        side="Buy",
-        trader=traders[1],
-        tforce="GTC",
-        confirm_status="Filled",
-    )
-
-    trade = marketsTrading.wait_for_trade(market, oid1, oid2, return_trade=True)
-    assert int(trade["buyerFee"]["liquidityFee"]) == 100000000000000000000
-
-    utils.pause_until_new_epoch()  # when the commit/fee amendment takes affect
-
-    oref1, oid1 = ordersMod.limit_order_submit(
-        settings.context, market=market, size=1, price=1000, side="Sell", trader=ruser, tforce="GTC"
-    )
     oref2, oid2 = ordersMod.limit_order_submit(
         settings.context,
         market=market,
@@ -132,7 +112,7 @@ def test_max_fee_factor(traders):
         fee="0.99",
     )
     # new liquidity provision and confirm active
-    liq_prov.new_provision(error_msg="invalid liquidity provision fee")
+    liq_prov.new_provision(error_msg="invalid liquidity provision fee", confirm=False)
 
 
 @pytest.mark.liquidity

@@ -327,8 +327,8 @@ class LiquidityProvider:
         self.new_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.sla_provider, req)
         logging.info(f"New liquidity provision response is: {self.new_prov_wallet_response=} ")
         wallet_response = walletsMod.verify_wallet_response(self.new_prov_wallet_response, error_msg)
-        if confirm:
-            confirm_lp_state([wallet_response["txHash"], "STATUS_ACTIVE"])
+        if confirm and error_msg is None:
+            confirm_lp_state([self.market_id, self.ref, "STATUS_ACTIVE"])
 
     def cancel_provision(self, error_msg=None, confirm=True):
         logging.info(f"Cancel liquidity provision {self.market_id=} {self.sla_provider=} {confirm=}")
@@ -337,10 +337,17 @@ class LiquidityProvider:
         req = {"liquidityProvisionCancellation": MessageToDict(submission, including_default_value_fields=True)}
         self.cancel_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.sla_provider, req)
         logging.info(f"Cancel liquidity provision response is: {self.cancel_prov_wallet_response=}")
-        wallet_response = walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
-        if confirm:
+        walletsMod.verify_wallet_response(self.cancel_prov_wallet_response, error_msg)
+        if confirm and error_msg is None:
             # warning - cancellations outside opening auction complete at end of epoch
-            confirm_lp_state([wallet_response["txHash"], "STATUS_CANCELLED"])
+            # confirm LP cancel using pubkey owner , market and state
+
+            market = self.market_id
+            market_state = marketsTrading.get_market_state(market)
+            if market_state != "TRADING_MODE_OPENING_AUCTION":
+                logging.info(f"Pausing until end of epoch to wait to confirm LP cancellation")
+                utils.pause_until_new_epoch()  # do not do this for opening auction
+            confirm_lp_state([req["pubKey"], market, "STATUS_CANCELLED"])
 
     def amend_provision(
         self, commit_amount=None, fee=None, ref=None, error_msg=None, already_scaled=None, confirm=True
@@ -371,13 +378,26 @@ class LiquidityProvider:
             f"Amend liquidity provision {self.market_id=} {self.sla_provider=} {self.commit_amount=} {self.fee=} {self.ref=}"
         )
 
+        # store current version
+
+        self.version = int(self.get_lps_by_market_reference(live=True, expected_count=None, max_wait=5)["version"])
         req = {"liquidityProvisionAmendment": MessageToDict(request, including_default_value_fields=True)}
         self.amend_prov_wallet_response = walletsMod.wallet_sign_submit_txn_v2(self._context, self.sla_provider, req)
         logging.info(f"Amend liquidity provision response is: {self.amend_prov_wallet_response=} ")
         wallet_response = walletsMod.verify_wallet_response(self._amend_prov_wallet_response, error_msg)
 
-        if confirm:
-            confirm_lp_state([wallet_response["txHash"], "STATUS_ACTIVE"])
+        if confirm and error_msg is None:
+            market = self.market_id
+            market_state = marketsTrading.get_market_state(market)
+            if market_state != "TRADING_MODE_OPENING_AUCTION":
+                epoch_data = networkMod.getEpochData()
+                epoch_expiry = utils.nanoseconds_to_seconds(epoch_data.epoch.timestamps.expiry_time)
+                if epoch_expiry > time.time():
+                    until_epoch_end = epoch_expiry - time.time()
+                    logging.info(f"Pausing until end of epoch {until_epoch_end}s to wait to confirm LP amendment")
+                    time.sleep(until_epoch_end)
+
+            confirm_lp_state([self.ref, "STATUS_ACTIVE"], version=self.version + 1)
             self.get_lps_by_market_trader(expected_commitment_amount=self.commit_amount)
 
         if error_msg:  # revert attributes as error confirmed
@@ -399,7 +419,7 @@ class LiquidityProvider:
             # cancel LP
             liq_prov = LiquidityProvider(market_id=self.market_id, sla_provider=lp_trader)
             liq_prov.cancel_provision()
-            utils.get_transaction_result([liq_prov.cancel_prov_wallet_response["txHash"], "STATUS_CANCELLED"])
+            utils.get_transaction_result([lp["id"], "STATUS_CANCELLED"])
             # cancel LP orders
             ordersMod.cancel_traders_orders(settings.context, [lp_trader])
         return
@@ -824,13 +844,14 @@ def get_fees_from_trade(trade: dict):
     }
 
 
-def confirm_lp_state(attributes: list, timeout=10):
+def confirm_lp_state(attributes: list, version=None, timeout=10):
     logging.info(f"Scanning for LP provision event using {attributes=}")
     evts = utils.scan_events(
         utils.busEventTypeDict.get("LiqProvision")["Name"],
         search_list=attributes,
         tmout=time.time() + timeout,
         rows_reqd=1,
+        version=version,
     )
     assert len(evts) > 0
     logging.info(f"Found liquidity provision event: {evts=}")
