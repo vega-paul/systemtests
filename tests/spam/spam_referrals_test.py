@@ -172,12 +172,13 @@ def test_reject_apply_referral_codes(spam_protection_balanceSnapshotFrequency):
 @pytest.mark.full
 @pytest.mark.spam
 @pytest.mark.teams
-def test_CreateReferralSet_single_block_epoch():
+def test_CreateReferralSet_single_block_epoch(context):
     """
     A party who has submitted more than spam.protection.max.CreateReferralSet transactions in the current epoch plus in
     the current block, should have their transactions submitted in the current block post-block rejected (0062-SPAM-032).
     """
 
+    utils.reset_epoch(context, epoch_len="10s")
     max = get_spam_protection_max_CreateReferralSet()
     wallet = generate_referee()
     transaction = Transaction(wallet, txn_type_to_prepare="CREATE_REFERRAL_SET")
@@ -199,6 +200,8 @@ def test_CreateReferralSet_single_block_epoch():
                 # check 4th trx rejected in same epoch
                 if networkMod.getEpochData().epoch.seq == start_seq:
                     succeeded = True
+                else:
+                    logging.warning(f"Test case didn't work because epoch had not yet passed!")
 
         retry += 1
     assert succeeded, f"Failed to meet block scenario"
