@@ -226,7 +226,7 @@ def test_protocol_upgrade_rejection_invalid_heights():
     """
     tag = FUTURE_VERSION_TAG
     node = network.Network.list_nodes(mode="validator")[0]
-    past_upgrade_block_height = networkMod.get_api_statistics().statistics.block_height
+    past_upgrade_block_height = networkMod.get_api_statistics().statistics.block_height - 10
     with pytest.raises(Exception, match="upgrade block earlier than current block height"):
         networkMod.submit_upgrade_proposal(node.get_vega_pub_key(), past_upgrade_block_height, tag)
     with pytest.raises(Exception, match="Value out of range: -1"):
