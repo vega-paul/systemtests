@@ -812,10 +812,6 @@ txferTypeDict = {
         "Val": vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY,
         "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY),
     },
-    "SLABondPenalty": {
-        "Val": vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY,
-        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_SLA_PENALTY_BOND_APPLY),
-    },
     "ReferralRewardPaid": {
         "Val": vega_pb2.TRANSFER_TYPE_FEE_REFERRER_REWARD_PAY,
         "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_FEE_REFERRER_REWARD_PAY),
@@ -1183,6 +1179,10 @@ busEventTypeDict = {
     "VolumeDiscountProgramEnded": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_ENDED,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_VOLUME_DISCOUNT_PROGRAM_ENDED),
+    },
+    "ActivityStreak": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_PARTY_ACTIVITY_STREAK,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_PARTY_ACTIVITY_STREAK),
     },
 }
 

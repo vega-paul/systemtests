@@ -494,3 +494,68 @@ def wait_for_referral_program_status_update(expected_status="Active", max_wait=1
     assert (
         False
     ), f"Referral program status not updated, expected status {expected_status} after waiting for {max_wait} secs - {curr_referral_program}"
+
+
+def validate_activity_streak_event(
+    party_id,
+    epoch_seq,
+    max_wait=15,
+    active_for=0,
+    inactive_for=0,
+):
+    event_type = "ActivityStreak"
+    search_list = [f'"party":"{party_id}"', f'"epoch":"{epoch_seq}"']
+
+    activity_streaks = utils.scan_events(
+        settings.busEventTypeDict.get(event_type)["Name"],
+        tmout=time.time() + max_wait,
+        search_list=search_list,
+    )
+
+    assert len(activity_streaks) == 1, f"Expected to find one activity streak event, but found {len(activity_streaks)}"
+    activity_streak = json.loads(activity_streaks[0])
+
+    if active_for > 0:
+        assert (
+            activity_streak["partyActivityStreak"]["activeFor"] == active_for,
+            f"Active for want: {active_for}, got {activity_streak['partyActivityStreak']['activeFor']}",
+        )
+    if inactive_for > 0:
+        assert (
+            activity_streak["partyActivityStreak"]["inactiveFor"] == inactive_for,
+            f"Active for want: {inactive_for}, got {activity_streak['partyActivityStreak']['inactiveFor']}",
+        )
+
+    (
+        reward_distribution_activity_multiplier,
+        reward_vesting_activity_multiplier,
+    ) = get_reward_vesting_multipler_for_activity_streak(minimum_activity_streak=active_for)
+
+    assert (
+        activity_streak["partyActivityStreak"]["rewardDistributionActivityMultiplier"]
+        == reward_distribution_activity_multiplier,
+        f"Reward distribution activity multiplier want: {reward_distribution_activity_multiplier}, got {activity_streak['partyActivityStreak']['rewardDistributionActivityMultiplier']}",
+    )
+    assert (
+        activity_streak["partyActivityStreak"]["rewardVestingActivityMultiplier"] == reward_vesting_activity_multiplier,
+        f"Reward vesting activity multiplier want: {reward_vesting_activity_multiplier}, got {activity_streak['partyActivityStreak']['rewardVestingActivityMultiplier']}",
+    )
+
+
+def get_reward_vesting_multipler_for_activity_streak(minimum_activity_streak=0):
+    activity_streak_benefit_tiers = json.loads(networkMod.return_network_param("rewards.activityStreak.benefitTiers"))
+    found = False
+
+    if minimum_activity_streak > 0:
+        for tier in activity_streak_benefit_tiers["tiers"]:
+            if minimum_activity_streak >= int(tier["minimum_activity_streak"]):
+                reward_distribution_activity_multiplier = tier["reward_multiplier"]
+                reward_vesting_activity_multiplier = tier["vesting_multiplier"]
+                found = True
+    else:
+        reward_distribution_activity_multiplier = str(1)
+        reward_vesting_activity_multiplier = str(1)
+        found = True
+
+    assert found, f"Activity streak benefit tier not found for {minimum_activity_streak=}"
+    return reward_distribution_activity_multiplier, reward_vesting_activity_multiplier

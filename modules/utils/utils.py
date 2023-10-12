@@ -845,6 +845,14 @@ def scan_events(
                                 if len(search_list) > 0:
                                     if all([str(search_string) in row for search_string in search_list]):
                                         add_row = True
+                            if event_type == "BUS_EVENT_TYPE_PARTY_ACTIVITY_STREAK":
+                                if row_check(row, epoch_seq):
+                                    if len(search_list) > 0:
+                                        if all([str(search_string) in row for search_string in search_list]):
+                                            add_row = True
+                                            lets_return = True
+                                        else:
+                                            continue
 
                         if add_row:
                             events_selected.append(row)
