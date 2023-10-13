@@ -12,6 +12,7 @@ from modules.assetsMod import astsMod
 from modules.orderMod import ordersMod
 import settings
 
+from modules.vegacapsule import network
 from modules.marketTrad import marketsTrading
 from modules.teamsMod import teamsMod
 from modules.networkMod import networkMod
@@ -62,11 +63,11 @@ def setup_referral_set():
     stake_holder_profiles = [(referrer, 1, referer_min_stake)]
 
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, asset_to_deposit="teams_asset")
-    context[referrer] = [x[0] for x in context[referrer]]
+    context[context[referrer][0][0]] = [context[referrer][0][1], context[referrer][0][2]]
 
     # New referrer
     # Should be able to create a referral code
-    referral_set = teamsMod.ReferralSet(referer=context[referrer][0])
+    referral_set = teamsMod.ReferralSet(referer=context[referrer][0][0])
     return referral_set
 
 
@@ -996,7 +997,7 @@ def test_validate_team_details(setup_referral_set: teamsMod.ReferralSet, name, u
 
 @pytest.mark.full
 @pytest.mark.teams
-def test_referral_set_referrer_test(market, teams_traders, setup_referral_set: teamsMod.ReferralSet, proposer):
+def test_referral_set_referrer_bug(market, teams_traders, setup_referral_set: teamsMod.ReferralSet, proposer):
     """
     If a referrer removes sufficient stake to not meet the required tokens, the referral set should not be eligible for the following referral benefits:
         - the referrer should not be rewarded for any referee taker fees (0083-RFPR-018).
@@ -1038,11 +1039,12 @@ def test_referral_set_referrer_test(market, teams_traders, setup_referral_set: t
 
     # remove referrer stake so that its below min
     partyId = settings.context["pubkeys"][setup_referral_set.referer]
-    networkMod.remove_stake_from_bridge(settings.context, partyId)
-    teamsMod.wait_for_referral_balance_snapshot()
-    utils.pause_until_new_epoch()
+    networkMod.remove_stake_from_bridge(settings.context, partyId, settings.context[setup_referral_set.referer][1])
 
     utils.pause_until_new_epoch()
+    balance = network.StakingBridge().stakingBridgeBalance(settings.context[setup_referral_set.referer][1], partyId)
+    assert balance == 0, f"expected 0 balance got {balance} for {settings.context[setup_referral_set.referer][1]}"
+    teamsMod.wait_for_referral_balance_snapshot()
 
     # enter trades referee is the taker
     # to create a benchmark for volume notional
