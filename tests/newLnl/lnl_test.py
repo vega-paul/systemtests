@@ -1072,7 +1072,7 @@ def test_terminated_market_before_checkpoint_is_not_resurrected(context, propose
     post_restart_treasury_balance = accountsMod.get_network_treasury(asset)
 
     assert post_restart_global_insurance_balance == pre_restart_global_insurance_balance + term_insurance_pool_bal
-    assert post_restart_treasury_balance == +term_lp_fee_pool
+    assert post_restart_treasury_balance == pre_restart_treasury_balance + term_lp_fee_pool
 
 
 @pytest.mark.insurance_fund
