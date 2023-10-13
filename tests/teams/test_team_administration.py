@@ -1057,12 +1057,14 @@ def test_referral_set_referrer_bug(market, teams_traders, setup_referral_set: te
     # cross orders referee is the taker
     ord_id3, ord_id4 = ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 50)
 
-    # check trades api for referee no discount applied
-    discount_applied_on_trade(ord_id3, ord_id4, False)
+    
+    
 
     # check ledger for no reward payout for referrer in current epoch
     curr_epoch1 = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
+    # check trades api for referee no discount applied
+    discount_applied_on_trade(ord_id3, ord_id4, False)
 
     # check for referrer reward payout
     referrer_reward_payout_search_list = [
