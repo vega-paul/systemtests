@@ -339,6 +339,7 @@ def test_rejected_market_proposal_not_restored(
     market.propose(proposer, state="Open")
     # new balance bond includes original deposit + LP commitment - this is what is returned to proposer
     # Wait for the proposal to be rejected.
+
     governMod.wait_for_proposal_state(market.id, state="STATE_DECLINED", wait=25)  # closeTimeOffset + safety.
     accountsMod.check_account_balances([proposer], [starting_balance], asset=asset, wait=5)
     network.Network.restart_network_from_checkpoint()
