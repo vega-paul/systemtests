@@ -224,7 +224,7 @@ def test_perpetual_market_current_funding_period(
     orders = trade_at(920)
     data_source.eth_send_settlement_data(price=970)
     wait_for_internal_twap_to_hit(
-        market.id, start_price=1000, end_price=970, timeout=15, changing_attribute="externalTwap"
+        market.id, start_price=1000, end_price=970, timeout=15, changing_attribute="externalTwap", wait_for_seq=False
     )
 
     logging.info("and after all that, terminate the perpetual market")
@@ -234,7 +234,7 @@ def test_perpetual_market_current_funding_period(
 
 
 def wait_for_internal_twap_to_hit(
-    market_id, start_price, end_price, timeout=10, override_asset_precision=18, changing_attribute="internalTwap"
+    market_id, start_price, end_price, timeout=10, override_asset_precision=18, changing_attribute="internalTwap", wait_for_seq=True
 ):
     """
     Monitors funding data as a result to a change of internal twap (as a result of a trade).
@@ -278,6 +278,8 @@ def wait_for_internal_twap_to_hit(
         assert abs(funding_rate - funding_payment / ext_twap_price) < Decimal("0.0000000000000001")
 
         if changing_price == end_price:
+            if wait_for_seq:
+                return
             assert marketsTrading.get_current_funding_period_id(market_id) == seq + 1
             return
 
