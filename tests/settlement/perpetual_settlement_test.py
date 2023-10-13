@@ -234,7 +234,13 @@ def test_perpetual_market_current_funding_period(
 
 
 def wait_for_internal_twap_to_hit(
-    market_id, start_price, end_price, timeout=10, override_asset_precision=18, changing_attribute="internalTwap", wait_for_seq=True
+    market_id,
+    start_price,
+    end_price,
+    timeout=10,
+    override_asset_precision=18,
+    changing_attribute="internalTwap",
+    wait_for_seq=True,
 ):
     """
     Monitors funding data as a result to a change of internal twap (as a result of a trade).
