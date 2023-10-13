@@ -178,7 +178,6 @@ def test_CreateReferralSet_single_block_epoch(context):
     the current block, should have their transactions submitted in the current block post-block rejected (0062-SPAM-032).
     """
 
-    utils.reset_epoch(context, epoch_len="10s")
     max = get_spam_protection_max_CreateReferralSet()
     wallet = generate_referee()
     transaction = Transaction(wallet, txn_type_to_prepare="CREATE_REFERRAL_SET")
@@ -218,7 +217,6 @@ def test_ApplyReferralCode_single_block_epoch():
      in the current block, should have their transactions submitted in the current block post-block rejected
      (0062-SPAM-036).
     """
-    utils.reset_epoch(settings.context, "10s")
     max = get_spam_protection_max_applyReferralCode()
     referee = generate_referee(new=True)
     referer = generate_referer(new=True)
@@ -264,7 +262,6 @@ def test_CreateReferralSet_multi_block_epoch():
     A party who has submitted strictly more than spam.protection.max.CreateReferralSet CreateReferralSet transactions in
      an epoch should have any future CreateReferralSet transactions in that epoch pre-block rejected (0062-SPAM-029).
     """
-    utils.reset_epoch(settings.context, "10s")
     max = get_spam_protection_max_CreateReferralSet()
     wallet = generate_referee()
     transaction = Transaction(wallet, txn_type_to_prepare="CREATE_REFERRAL_SET")
@@ -304,7 +301,6 @@ def test_UpdateReferralSet_multi_block_epoch():
     A party who has submitted strictly more than spam.protection.max.updateReferralSet UpdateReferralSet transactions
     in an epoch should have any future UpdateReferralSet transactions in that epoch pre-block rejected (0062-SPAM-030).
     """
-    utils.reset_epoch(settings.context, "10s")
     max = get_spam_protection_max_UpdateReferralSet()
     wallet = generate_referee(new=True)
     transaction = Transaction(wallet, txn_type_to_prepare="CREATE_REFERRAL_SET")
@@ -347,7 +343,6 @@ def test_UpdateReferralSet_single_block_epoch():
     A party who has submitted more than spam.protection.max.updateReferralSet transactions in the current epoch plus in
     the current block, should have their transactions submitted in the current block post-block rejected (0062-SPAM-034).
     """
-    utils.reset_epoch(settings.context, "10s")
     max = get_spam_protection_max_UpdateReferralSet()
     wallet = generate_referee(new=True)
     transaction = Transaction(wallet, txn_type_to_prepare="CREATE_REFERRAL_SET")
@@ -388,7 +383,6 @@ def test_ApplyReferralCode_multi_block_epoch():
     A party who has submitted strictly more than spam.protection.max.applyReferralCode ApplyReferralCode transactions
      in an epoch should have any future ApplyReferralCode transactions in that epoch pre-block rejected (0062-SPAM-031).
     """
-    utils.reset_epoch(settings.context, "10s")
     max = get_spam_protection_max_applyReferralCode()
     referee = generate_referee()
     referer = generate_referer()
