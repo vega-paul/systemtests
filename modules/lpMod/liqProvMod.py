@@ -341,6 +341,7 @@ class LiquidityProvider:
         if confirm and error_msg is None:
             # warning - cancellations outside opening auction complete at end of epoch
             # confirm LP cancel using pubkey owner , market and state
+
             market = self.market_id
             market_state = marketsTrading.get_market_state(market)
             if market_state != "TRADING_MODE_OPENING_AUCTION":
