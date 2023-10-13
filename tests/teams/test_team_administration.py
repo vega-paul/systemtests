@@ -1003,8 +1003,7 @@ def test_referral_set_referrer_bug(market, teams_traders, setup_referral_set: te
         - the referrer should not be rewarded for any referee taker fees (0083-RFPR-018).
         - all referees should not receive any discount on their taker fees (0083-RFPR-019).
 
-    If the referrer of a referral set currently not eligible for benefits re-stakes enough tokens,
-    their team will become eligible for benefits from the start of the next epoch (0083-RFPR-020).
+
     """
     #
     #  Build notional taker volume
@@ -1049,19 +1048,13 @@ def test_referral_set_referrer_bug(market, teams_traders, setup_referral_set: te
     # enter trades referee is the taker
     # to create a benchmark for volume notional
     ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 500)
-    epoch1 = networkMod.getEpochData().epoch.seq
-
     utils.pause_until_new_epoch()
 
     # enter trades to check for discount/rewards
     # cross orders referee is the taker
     ord_id3, ord_id4 = ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 50)
 
-    
-    
-
     # check ledger for no reward payout for referrer in current epoch
-    curr_epoch1 = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
     # check trades api for referee no discount applied
     discount_applied_on_trade(ord_id3, ord_id4, False)
@@ -1081,6 +1074,106 @@ def test_referral_set_referrer_bug(market, teams_traders, setup_referral_set: te
     assert (
         len(referrer_reward_payout) == 0
     ), f"Expecting one previous reward payout for referrer {referrer_reward_payout=}"
+
+    # add stake for referrer
+    partyId = settings.context["pubkeys"][setup_referral_set.referer]
+    networkMod.set_stake_holder(
+        context=settings.context,
+        no_tokens=1000,
+        pub_wallet=partyId,
+        already_scaled=False,
+    )
+
+    # clean slate
+    utils.pause_until_new_epoch()
+
+    # build notional volume
+    # cross orders referee is the taker
+    ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 200)
+    epoch4 = networkMod.getEpochData().epoch.seq
+
+    utils.pause_until_new_epoch()
+    # enter trades to check for discount/rewards
+    # cross orders referee is the taker
+    ord_id5, ord_id6 = ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 100)
+
+    epoch5 = networkMod.getEpochData().epoch.seq
+    assert epoch5 == epoch4 + 1, "test pre-requisite epochs need to be consecutive"
+
+    # check trades api for referee discount applied
+    discount_applied_on_trade(ord_id5, ord_id6)
+
+    # check for referrer reward payout
+    referrer_reward_payout_search_list = [
+        market,
+        settings.txferTypeDict["ReferralRewardReceived"]["Name"],
+        settings.get_context()["pubkeys"][setup_referral_set.referer],
+        settings.accTypeDict["PendingFeeReferralReward"]["Name"],
+        settings.accTypeDict["General"]["Name"],
+    ]
+    referrer_reward_payout = utils.scan_events(
+        evts=settings.busEventTypeDict["Txfer"]["Name"], search_list=referrer_reward_payout_search_list
+    )
+    assert len(referrer_reward_payout) == 2, f"Expecting two reward payout for referrer {referrer_reward_payout=}"
+
+    payout_epoch_1 = utils.get_epoch_for_event(referrer_reward_payout[0])
+    payout_epoch_2 = utils.get_epoch_for_event(referrer_reward_payout[1])
+
+    # did we get a reward in current epoch
+    assert epoch5 in [
+        payout_epoch_1,
+        payout_epoch_2,
+    ], f"reward payout not in current epoch {referrer_reward_payout=}"
+
+    #
+    #  Prove that restaking, rewards and discounts are applied again
+    #
+
+    # add stake for referrer
+    partyId = settings.context["pubkeys"][setup_referral_set.referer]
+    networkMod.set_stake_holder(
+        context=settings.context,
+        no_tokens=1000,
+        pub_wallet=partyId,
+        already_scaled=False,
+    )
+
+    # clean slate
+    utils.pause_until_new_epoch()
+
+    # build notional volume
+    # cross orders referee is the taker
+    ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 200)
+    epoch1 = networkMod.getEpochData().epoch.seq
+
+    utils.pause_until_new_epoch()
+    # enter trades to check for discount/rewards
+    # cross orders referee is the taker
+    ord_id5, ord_id6 = ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 100)
+
+    epoch2 = networkMod.getEpochData().epoch.seq
+    assert epoch2 == epoch1 + 1, "test pre-requisite epochs need to be consecutive"
+
+    # check trades api for referee discount applied
+    discount_applied_on_trade(ord_id5, ord_id6)
+
+    # check for referrer reward payout
+    referrer_reward_payout_search_list = [
+        market,
+        settings.txferTypeDict["ReferralRewardReceived"]["Name"],
+        settings.get_context()["pubkeys"][setup_referral_set.referer],
+        settings.accTypeDict["PendingFeeReferralReward"]["Name"],
+        settings.accTypeDict["General"]["Name"],
+    ]
+    referrer_reward_payout = utils.scan_events(
+        evts=settings.busEventTypeDict["Txfer"]["Name"], search_list=referrer_reward_payout_search_list
+    )
+    assert len(referrer_reward_payout) == 1, f"Expecting two reward payout for referrer {referrer_reward_payout=}"
+
+    payout_epoch_2 = utils.get_epoch_for_event(referrer_reward_payout[0])
+
+    # did we get a reward in current epoch
+    assert epoch2 in payout_epoch_2, f"reward payout not in current epoch {referrer_reward_payout=}"
 
 
 @pytest.mark.full
