@@ -160,7 +160,7 @@ def test_perpetual_market_current_funding_period(
     """
     # Use a data source with a longer settlement schedule so that we have time to modify things
     data_source = oracleMod.DataSource().default_perpetual()
-    data_source.internal_time_trigger_spec(every=10)
+    data_source.internal_time_trigger_spec(every=15)
 
     market = governMod.market(
         context=context,
@@ -206,6 +206,7 @@ def test_perpetual_market_current_funding_period(
         return ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     trade_at(950)
+    marketsTrading.wait_for_market_data_update(market.id, "markPrice", "95000000")
     # check that data-points arrive
     marketsTrading.wait_for_funding_period_end(market.id)
 
@@ -216,16 +217,15 @@ def test_perpetual_market_current_funding_period(
     assert perp_data["externalTwap"] == "1000000000000000000000"
     assert perp_data["fundingRate"] == "-0.05"
 
+    # Wait for a new funding period so that we know we have time for the whole next step.
+    marketsTrading.wait_for_funding_period_end(market.id)
     # Trade at 920, and wait for funding period to stabilise down there.
     trade_at(920)
+    marketsTrading.wait_for_market_data_update(market.id, "markPrice", "92000000")
+    wait_for_twap_to_hit(market.id, start_price=950, end_price=920)
 
-    wait_for_internal_twap_to_hit(market.id, start_price=950, end_price=920, timeout=15)
-
-    orders = trade_at(920)
     data_source.eth_send_settlement_data(price=970)
-    wait_for_internal_twap_to_hit(
-        market.id, start_price=1000, end_price=970, timeout=15, changing_attribute="externalTwap", wait_for_seq=False
-    )
+    wait_for_twap_to_hit(market.id, start_price=1000, end_price=970, changing_attribute="externalTwap")
 
     logging.info("and after all that, terminate the perpetual market")
     proposal = governMod.UpdateMarketStateProposal(market.id, update_type="Terminate", submit_price=True)
@@ -233,14 +233,13 @@ def test_perpetual_market_current_funding_period(
     marketsTrading.wait_for_market_state(market.id, "STATE_CLOSED")
 
 
-def wait_for_internal_twap_to_hit(
+def wait_for_twap_to_hit(
     market_id,
     start_price,
     end_price,
-    timeout=10,
+    timeout=20,
     override_asset_precision=18,
     changing_attribute="internalTwap",
-    wait_for_seq=True,
 ):
     """
     Monitors funding data as a result to a change of internal twap (as a result of a trade).
@@ -284,8 +283,6 @@ def wait_for_internal_twap_to_hit(
         assert abs(funding_rate - funding_payment / ext_twap_price) < Decimal("0.0000000000000001")
 
         if changing_price == end_price:
-            if not wait_for_seq:
-                return
             assert marketsTrading.get_current_funding_period_id(market_id) == seq + 1
             return
 
