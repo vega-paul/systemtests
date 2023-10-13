@@ -1851,7 +1851,7 @@ def test_perpetual_market_in_checkpoint(context, proposer, traders, asset):
 
 
 @pytest.mark.network_infra
-@pytest.mark.perpetuals
+@pytest.mark.perpetual
 def test_pending_perpetual_market_in_checkpoint(context, proposer, traders, asset):
     """
     0073-PERP-105 - A perpetual market in opening auction is restored from checkpoint.
