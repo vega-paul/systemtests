@@ -335,12 +335,12 @@ def test_rejected_market_proposal_not_restored(
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, voting closes in one year, enacted in 2 years.
     starting_balance = accountsMod.get_balances([proposer], asset=asset)[0]
-    market = governMod.Market(context, proposer=proposer, closeTimeOffset=20, enactTimeOffset=3 * 24 * 60 * 60)
+    market = governMod.Market(context, proposer=proposer, closeTimeOffset=5, enactTimeOffset=3 * 24 * 60 * 60)
     market.propose(proposer, state="Open")
     # new balance bond includes original deposit + LP commitment - this is what is returned to proposer
     # Wait for the proposal to be rejected.
 
-    governMod.wait_for_proposal_state(market.id, state="STATE_DECLINED", wait=25)  # closeTimeOffset + safety.
+    governMod.wait_for_proposal_state(market.id, state="STATE_DECLINED", wait=10)  # closeTimeOffset + safety.
     accountsMod.check_account_balances([proposer], [starting_balance], asset=asset, wait=5)
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.
