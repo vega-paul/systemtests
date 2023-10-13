@@ -117,7 +117,6 @@ def test_reject_max_delegation_multi_block(delegator_more_than_spam, reset_stake
      if we get three then all ok.
     """
     # PRE block spam check
-    utils.reset_epoch(settings.context, "10s")
     governMod.param_change(settings.context, keyChange="spam.protection.max.delegations", valChange="3")
     node_details = networkMod.get_node_details()
     delegator = settings.context["delegator_more_than_spam"][0]
