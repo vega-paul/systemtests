@@ -997,7 +997,9 @@ def test_validate_team_details(setup_referral_set: teamsMod.ReferralSet, name, u
 
 @pytest.mark.full
 @pytest.mark.teams
-def test_rewards_referrer_starts_with_no_stake(market, teams_traders, setup_referral_set: teamsMod.ReferralSet, proposer):
+def test_rewards_referrer_starts_with_no_stake(
+    market, teams_traders, setup_referral_set: teamsMod.ReferralSet, proposer
+):
     """
     If a referrer removes sufficient stake to not meet the required tokens, the referral set should not be eligible for the following referral benefits:
         - the referrer should not be rewarded for any referee taker fees (0083-RFPR-018).
@@ -1135,9 +1137,7 @@ def test_rewards_referrer_starts_with_no_stake(market, teams_traders, setup_refe
 
 @pytest.mark.full
 @pytest.mark.teams
-def test_rewards_referrer_below_min_stake(
-    market, teams_traders, setup_referral_set: teamsMod.ReferralSet, proposer
-):
+def test_rewards_referrer_below_min_stake(market, teams_traders, setup_referral_set: teamsMod.ReferralSet, proposer):
     """
     If a referrer removes sufficient stake to not meet the required tokens, the referral set should not be eligible for the following referral benefits:
         - the referrer should not be rewarded for any referee taker fees (0083-RFPR-018).
