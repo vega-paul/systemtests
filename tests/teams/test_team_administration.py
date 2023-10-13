@@ -1184,6 +1184,9 @@ def test_referral_program_discount_and_rewards(
     setup_referral_set.referee = teams_traders[0]
     setup_referral_set.apply_referral_code()
 
+    # clean epoch for test
+    utils.pause_until_new_epoch()
+
     # enter trades referee is the taker
     # to create a benchmark for volume notional
     ordersMod.create_a_trade(market, teams_traders[1], setup_referral_set.referee, 500)
