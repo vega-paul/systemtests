@@ -284,7 +284,7 @@ def wait_for_internal_twap_to_hit(
         assert abs(funding_rate - funding_payment / ext_twap_price) < Decimal("0.0000000000000001")
 
         if changing_price == end_price:
-            if wait_for_seq:
+            if not wait_for_seq:
                 return
             assert marketsTrading.get_current_funding_period_id(market_id) == seq + 1
             return
