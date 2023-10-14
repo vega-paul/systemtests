@@ -624,7 +624,7 @@ def wallet_sign_submit_txn_v2(context, wallet_id, req, check_only=False):
         return login.text
     req["propagate"] = True
 
-    # handle wallet Network error/the transaction failed: 'Network error' - retry
+    # handle wallet Network error/the transaction failed: DeadlineExceeded - retry
     allow_retry = context.get("allow_trx_retries", False)
 
     network_sign_submit_try = 0
@@ -634,7 +634,7 @@ def wallet_sign_submit_txn_v2(context, wallet_id, req, check_only=False):
         else:
             r = wallet.signtx_v2(req, pubKey)
 
-        if "Network error" in str(r.json()):
+        if any([s in str(r.json()) for s in settings.network_error_strings]):
             network_sign_submit_try += 1
             logging.info(f"Submit try #{network_sign_submit_try} received {str(r.json())}")
         else:
@@ -647,7 +647,7 @@ def wallet_sign_submit_txn_v2(context, wallet_id, req, check_only=False):
         if not allow_retry:
             break
 
-    raise AssertionError(f"{allow_retry=} Max retries reached when sending transaction, found 'Network error' {r.json()}")
+    raise AssertionError(f"{allow_retry=} Max retries reached when sending transaction, found 'DeadlineExceeded'")
 
 
 def verify_wallet_response(wallet_response, error_msg=None):

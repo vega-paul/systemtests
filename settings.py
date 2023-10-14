@@ -1604,6 +1604,7 @@ referral_program_default_staking_tiers = [
 ]
 
 max_network_error_reties = 3
+network_error_strings = ["could not get information about the last block on the network", "DeadlineExceeded"]
 
 volume_discount_program_benefit_tiers = [
     ("1000", "0.001"),
