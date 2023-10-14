@@ -1768,7 +1768,7 @@ def test_transfer_to_insurance_account_closed_markets(
 
     total_market_insurance_bals = int(market1_ins) + int(market2_ins) + int(market3_ins)
     accountsMod.wait_for_global_insurance_balance(
-        expected=total_market_insurance_bals, asset_id=market_settlement_asset, already_scaled=True
+        expected=global_insurance_amount_before_termination + total_market_insurance_bals, asset_id=market_settlement_asset, already_scaled=True
     )
 
 
