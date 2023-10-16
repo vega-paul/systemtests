@@ -1,5 +1,18 @@
+import logging
+import time
+import pytest
+from modules.assetsMod import astsMod
+from modules.govMod import governMod
+from modules.marketTrad import marketsTrading
+from modules.orderMod import ordersMod
+from modules.utils import utils
 from settings import oracleCondOper, oraclePropKeyType
-from tests.API.rest_endpoints_test import *
+from tests.API.rest_endpoints_test import (
+    test_market_data_latest_endpoint,
+    test_market_endpoint,
+    test_market_depth_endpoint,
+    test_governance_endpoint,
+)
 from modules.oraclesMod import oracleMod
 
 asset_proposal = {
