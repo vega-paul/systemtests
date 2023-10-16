@@ -1530,8 +1530,9 @@ def referees():
 @pytest.mark.rest
 @pytest.mark.fees
 def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, referees, market):
-    """ """
-
+    """
+    Rest api test for GetFeesStats
+    """
     # create a program with default values
     referral_program_proposal = governMod.CreateReferralProgram()
     referral_program_proposal.propose(proposer)

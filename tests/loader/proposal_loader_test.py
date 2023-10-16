@@ -320,5 +320,3 @@ def test_load_proposal(context, proposer):
 
     data_sources.send_message(source="ORACLE_SOURCE_OPEN_ORACLE", message=MESSAGE)
     marketsTrading.wait_for_market_settled(_market.id)
-
-    return
