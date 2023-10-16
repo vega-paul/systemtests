@@ -411,6 +411,10 @@ def get_graphlql_input_parameters(context=None):
         "includeNewMarketProductFields": True,
         "includeUpdateMarketState": True,
         "includeUpdateMarketStates": True,
+        "includeUpdateReferralProgram": True,
+        "includeUpdateReferralPrograms": True,
+        "includeUpdateVolumeDiscountProgram": True,
+        "includeUpdateVolumeDiscountPrograms": True,
     }
 
     input_params = get_graphql_input_param_values(param_dict=input_params)

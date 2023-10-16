@@ -608,11 +608,22 @@ def run_event_file_diff(vghome):
         print("WARNING: chain replay did not create event-files, cannot test diff")
         return True
 
-    # TODO we can definitely do better here and write a vega tool to unmarshal the events in the file and do
-    # a human readable diff, but lets just get something that works first.
+    o_size = os.path.getsize(original)
+    r_size = os.path.getsize(replayed)
+    if o_size < r_size:
+        # this can happen when the original chain was shutdown mid Tendermint flow and the last
+        # block of events will appear in the replay, but not the original. So we truncate the replay
+        # file so that we can diff with just the events that were emitted during the original chain's
+        # life.
+        print("WARNING: replayed file contains more events than original, truncating...")
+        with open(replayed, "r+") as f:
+            f.truncate(o_size)
+
     if not filecmp.cmp(original, replayed, shallow=False):
         print("Differences found between:", original, replayed)
         return False
+
+    print("Event file diff found no differences.")
     return True
 
 
@@ -702,6 +713,7 @@ def run_soak_test(watcher, vega_tool):
         print(f"unexpected failure mode {res.fail_mode} for block height {res.restore_height}")
 
     print_summary(visual, failing_blocks)
+    return False
 
 
 def main():
@@ -761,7 +773,10 @@ def main():
 
     print("\nEvent-file-diff stage successful:", event_diff_res)
     print("Snapshot-soak stage successful:", soak_test_res)
+
     if not all([event_diff_res, soak_test_res]):
+        print("\nSee here for information on how to debug failures:")
+        print("https://github.com/vegaprotocol/vega/tree/develop/core/snapshot#snapshot-soak-tests")
         sys.exit(1)
 
 

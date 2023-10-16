@@ -542,7 +542,8 @@ def wait_for_global_insurance_balance(expected: int, asset_id=None, already_scal
         if int(insurance_balance) == expected:
             return int(insurance_balance)
         time.sleep(0.5)
-    raise AssertionError(f"Didn't find {expected=} global insurance balance")
+    end_balance = accounts[0].balance
+    raise AssertionError(f"Didn't find {expected=} global insurance balance, found {end_balance}")
 
 
 def list_ledger_entries(

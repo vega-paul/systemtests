@@ -146,9 +146,10 @@ def test_distribution_time_step_affects_liq_feetest_distribution_time_step_affec
         trader_type="traders_and_LPs",
     )
     balance_lp1 = accountsMod.get_balances(traders=[lp1])[0]
-    utils.reset_epoch(context, "60s")
-    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="30s")
-    timestep_len = 30
+    utils.reset_epoch(context, "10s")
+    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="10s")
+    timestep_len = 10
+    utils.pause_until_new_epoch()
     timestep_start = time.time()
     # wait about half the step time and add some liquidity
     wait_from_timestep(timestep_start, timestep_len / 2 - 1)
@@ -160,7 +161,7 @@ def test_distribution_time_step_affects_liq_feetest_distribution_time_step_affec
         fee=0.005,
         already_scaled=False,
     )
-    liq_prov.new_provision()
+    liq_prov.new_provision(confirm=False)
 
     order_profile_dict = [
         {

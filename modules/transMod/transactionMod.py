@@ -151,7 +151,7 @@ class Transaction:
 def get_transaction_event_blocks(txhash: list):
     blocks = []
     for hash in txhash:
-        ev = utils.get_transaction_result(hash, timeout=5)
+        ev = utils.get_transaction_result(hash, timeout=3)
         if len(ev) > 0:
             block = int(json.loads(ev[0])["id"].split("-")[0])
             blocks.append(block)

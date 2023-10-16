@@ -335,11 +335,12 @@ def test_rejected_market_proposal_not_restored(
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, voting closes in one year, enacted in 2 years.
     starting_balance = accountsMod.get_balances([proposer], asset=asset)[0]
-    market = governMod.Market(context, proposer=proposer, closeTimeOffset=20, enactTimeOffset=3 * 24 * 60 * 60)
+    market = governMod.Market(context, proposer=proposer, closeTimeOffset=5, enactTimeOffset=3 * 24 * 60 * 60)
     market.propose(proposer, state="Open")
     # new balance bond includes original deposit + LP commitment - this is what is returned to proposer
     # Wait for the proposal to be rejected.
-    governMod.wait_for_proposal_state(market.id, state="STATE_DECLINED", wait=25)  # closeTimeOffset + safety.
+
+    governMod.wait_for_proposal_state(market.id, state="STATE_DECLINED", wait=10)  # closeTimeOffset + safety.
     accountsMod.check_account_balances([proposer], [starting_balance], asset=asset, wait=5)
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.
@@ -1071,7 +1072,7 @@ def test_terminated_market_before_checkpoint_is_not_resurrected(context, propose
     post_restart_treasury_balance = accountsMod.get_network_treasury(asset)
 
     assert post_restart_global_insurance_balance == pre_restart_global_insurance_balance + term_insurance_pool_bal
-    assert post_restart_treasury_balance == +term_lp_fee_pool
+    assert post_restart_treasury_balance == pre_restart_treasury_balance + term_lp_fee_pool
 
 
 @pytest.mark.insurance_fund
@@ -1851,7 +1852,7 @@ def test_perpetual_market_in_checkpoint(context, proposer, traders, asset):
 
 
 @pytest.mark.network_infra
-@pytest.mark.perpetuals
+@pytest.mark.perpetual
 def test_pending_perpetual_market_in_checkpoint(context, proposer, traders, asset):
     """
     0073-PERP-105 - A perpetual market in opening auction is restored from checkpoint.

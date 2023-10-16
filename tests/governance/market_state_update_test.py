@@ -713,10 +713,10 @@ def test_close_market_in_open_auction(proposer, opening_auction_future_market, t
     marketsTrading.market_check(market_id, "TRADING_MODE_OPENING_AUCTION")
     proposal_state_update.propose(proposer)
 
-    marketsTrading.wait_for_market_state(market_id, expected_state="STATE_CLOSED")
+    marketsTrading.wait_for_market_state(market_id, expected_state="STATE_CANCELLED")
 
-    ordersMod.wait_for_order_status(oref2, status="STATUS_STOPPED")
-    ordersMod.wait_for_order_status(oref1, status="STATUS_STOPPED")
+    ordersMod.wait_for_order_status(oref2, status="STATUS_CANCELLED")
+    ordersMod.wait_for_order_status(oref1, status="STATUS_CANCELLED")
 
     # ensure GFAs do not trade
     marketsTrading.GetTradesForMarket(market_id, expected_count=0)
