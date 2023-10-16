@@ -318,34 +318,6 @@ def get_current_referral_program(expected_id=None, max_wait=10):
         return None
 
 
-def get_current_referral_fee_stats_by_asset_market(
-    market=None, assetId="AssetID", epoch_seq=None, error_on_no_response=True
-):
-    asset = settings.context[assetId]
-    request = trd_v2.GetReferralFeeStatsRequest(asset_id=asset, market_id=market, epoch_seq=epoch_seq)
-    return _get_current_referral_fee_stats(request, error_on_no_response=error_on_no_response)
-
-
-def _get_current_referral_fee_stats(request, max_wait=10, error_on_no_response=True):
-    start = time.time()
-    while time.time() - start <= max_wait:
-        try:
-            response = apiMod.get_api().grpc_stub_trd_data_v2.GetReferralFeeStats(request)
-            response_dict = MessageToDict(response)
-            if "feeStats" in response_dict:
-                return response_dict
-        except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.INTERNAL:
-                exceptionHandler.get_status_metadata(e)
-            else:
-                raise e
-        except Exception as e:
-            raise e
-        time.sleep(0.2)
-
-    assert error_on_no_response, f"Referral fee stats not found for the request - {request=}"
-
-
 def assert_current_referral_program_details(update_referral_program=None):
     curr_referral_program = get_current_referral_program(update_referral_program.id)
     assert len(curr_referral_program["currentReferralProgram"]["benefitTiers"]) == len(
