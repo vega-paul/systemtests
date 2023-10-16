@@ -1529,7 +1529,6 @@ def referees():
 @pytest.mark.full
 @pytest.mark.rest
 @pytest.mark.fees
-# def test_fees_stats_endpoint(context):
 def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, referees, market):
     """ """
 
@@ -1556,12 +1555,14 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
     response = api.get_rest(
         rest_base_url=rest_base_url, urls=[fees_stats_url], params={"market_id": market, "epoch_seq": epoch}
     ).json()
+    
+    grpc_resp = teamsMod.get_current_referral_fee_stats_by_asset_market(market=market, epoch_seq=epoch)
 
     assert len(response) == 1, f"expected to have fees stats {response}"
 
     assert response["feesStats"]["market"] == market, f"response data is {response}"
     assert response["feesStats"]["asset"] == settings.context["fees_api_asset"], f"response data is {response}"
-    assert response["feesStats"]["epochSeq"] == epoch, f"response data is {response}"
+    assert int(response["feesStats"]["epochSeq"]) == epoch, f"response data is {response}"
 
     total_rewards_paid = response["feesStats"]["totalRewardsPaid"]
     assert len(total_rewards_paid) == 1, f"response data is {response}"
