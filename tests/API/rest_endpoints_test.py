@@ -1555,8 +1555,6 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
     response = api.get_rest(
         rest_base_url=rest_base_url, urls=[fees_stats_url], params={"market_id": market, "epoch_seq": epoch}
     ).json()
-    
-    grpc_resp = teamsMod.get_current_referral_fee_stats_by_asset_market(market=market, epoch_seq=epoch)
 
     assert len(response) == 1, f"expected to have fees stats {response}"
 
