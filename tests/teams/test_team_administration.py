@@ -1178,6 +1178,8 @@ def test_referral_program_discount_and_rewards(
         benefit_tiers=benefit_tier, staking_tiers=staking_tier, program_window_length=1
     )
     referral_program_proposal.propose(proposer)
+    # make sure the program is the currently active program
+    teamsMod.get_current_referral_program(referral_program_proposal.id)
 
     # create referral set with one referee
     setup_referral_set.create_referral_code()
