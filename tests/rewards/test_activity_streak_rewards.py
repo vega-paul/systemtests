@@ -118,10 +118,17 @@ def test_updated_network_parameters_used_when_distributing_or_vesting_rewards(co
 
     # Change the activity streak network parameter the new value should take effect at the
     # end of the current epoch
-    governMod.param_change(
-        context=context, keyChange="rewards.activityStreak.inactivityLimit", valChange=3, reset_param=False
-    )
+    governMod.param_change(context=context, keyChange="rewards.activityStreak.inactivityLimit", valChange=3)
     current_value = networkMod.return_network_param("rewards.activityStreak.inactivityLimit")
+
+    # Wait for this epoch to end and make sure the above network param takes effect in the next epoch
+    utils.pause_until_new_epoch()
+    assert int(current_value) == inactive_for
+    teamsMod.validate_activity_streak_event(
+        party_id,
+        f"{epoch_seq}",
+        inactive_for=inactive_for,
+    )
 
     # Place more trades to qualify for the activity streak reward in this next epoch
     ordersMod.market_order_submit(context, market=market_id, side="Buy", trader=buyer, tforce=tforce)
