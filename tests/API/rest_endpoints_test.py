@@ -1560,8 +1560,8 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
     assert len(response) == 1, f"expected to have fees stats {response}"
 
     assert response["feesStats"]["market"] == market, f"response data is {response}"
-    assert response["feeStats"]["asset"] == settings.context["fees_api_asset"], f"response data is {response}"
-    assert response["feeStats"]["epochSeq"] == epoch, f"response data is {response}"
+    assert response["feesStats"]["asset"] == settings.context["fees_api_asset"], f"response data is {response}"
+    assert response["feesStats"]["epochSeq"] == epoch, f"response data is {response}"
 
     total_rewards_paid = response["feesStats"]["totalRewardsPaid"]
     assert len(total_rewards_paid) == 1, f"response data is {response}"
