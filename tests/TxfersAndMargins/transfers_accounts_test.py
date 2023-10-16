@@ -1716,41 +1716,42 @@ def test_transfer_to_insurance_account_closed_markets(
     the same asset. (0013-ACCT-032)
     """
 
-    market1 = governMod.Market(context, proposer)
-    market2 = governMod.Market(context, proposer)
-    market3 = governMod.Market(context, proposer)
+    closed_markets_asset = astsMod.create_asset(context, asset_name="closed_markets_asset")
+    market1 = governMod.Market(context, proposer, assetId=closed_markets_asset)
+    market2 = governMod.Market(context, proposer, assetId=closed_markets_asset)
+    market3 = governMod.Market(context, proposer, assetId=closed_markets_asset)
     market1.propose(proposer)
     market2.propose(proposer)
     market3.propose(proposer)
-    ordersMod.reset_market(context, market1.id)
-    ordersMod.reset_market(context, market2.id)
-    ordersMod.reset_market(context, market3.id)
-    market_settlement_asset = get_product(market1.id)["settlementAsset"]
+    ordersMod.reset_market(context, market1.id, asset_to_use="closed_markets_asset")
+    ordersMod.reset_market(context, market2.id, asset_to_use="closed_markets_asset")
+    ordersMod.reset_market(context, market3.id, asset_to_use="closed_markets_asset")
+
     pre_restart_insurance_pool_bal1 = accountsMod.fund_insurance_account_by_transfer(
-        market1.id, market_settlement_asset, proposer, amount=76
+        market1.id, closed_markets_asset, proposer, amount=76
     )
     logging.info(f"{pre_restart_insurance_pool_bal1=}")
     pre_restart_insurance_pool_bal2 = accountsMod.fund_insurance_account_by_transfer(
-        market2.id, market_settlement_asset, proposer, amount=12
+        market2.id, closed_markets_asset, proposer, amount=12
     )
     logging.info(f"{pre_restart_insurance_pool_bal2=}")
     pre_restart_insurance_pool_bal3 = accountsMod.fund_insurance_account_by_transfer(
-        market3.id, market_settlement_asset, proposer, amount=5
+        market3.id, closed_markets_asset, proposer, amount=5
     )
     logging.info(f"{pre_restart_insurance_pool_bal3=}")
     utils.pause_until_new_epoch()
 
     global_insurance_amount_before_termination = accountsMod.get_global_insurance_account_balance(
-        asset_id=market_settlement_asset
+        asset_id=closed_markets_asset
     )
     market1_ins = accountsMod.get_market_accounts(
-        acct_type="Insurance", asset_id=market_settlement_asset, market_id=market1.id
+        acct_type="Insurance", asset_id=closed_markets_asset, market_id=market1.id
     )["balance"]
     market2_ins = accountsMod.get_market_accounts(
-        acct_type="Insurance", asset_id=market_settlement_asset, market_id=market2.id
+        acct_type="Insurance", asset_id=closed_markets_asset, market_id=market2.id
     )["balance"]
     market3_ins = accountsMod.get_market_accounts(
-        acct_type="Insurance", asset_id=market_settlement_asset, market_id=market3.id
+        acct_type="Insurance", asset_id=closed_markets_asset, market_id=market3.id
     )["balance"]
 
     # Close the markets via Market Governance
@@ -1769,7 +1770,7 @@ def test_transfer_to_insurance_account_closed_markets(
     total_market_insurance_bals = int(market1_ins) + int(market2_ins) + int(market3_ins)
     accountsMod.wait_for_global_insurance_balance(
         expected=global_insurance_amount_before_termination + total_market_insurance_bals,
-        asset_id=market_settlement_asset,
+        asset_id=closed_markets_asset,
         already_scaled=True,
     )
 
