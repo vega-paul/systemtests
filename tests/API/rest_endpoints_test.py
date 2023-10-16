@@ -1530,10 +1530,9 @@ def referees():
 @pytest.mark.rest
 @pytest.mark.fees
 # def test_fees_stats_endpoint(context):
-def test_fees_stats_endpoint(proposer,referral_set:teamsMod.ReferralSet, referees, market):
-    """
-    """
-    
+def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, referees, market):
+    """ """
+
     # create a program with default values
     referral_program_proposal = governMod.CreateReferralProgram()
     referral_program_proposal.propose(proposer)
@@ -1554,44 +1553,34 @@ def test_fees_stats_endpoint(proposer,referral_set:teamsMod.ReferralSet, referee
         utils.pause_until_new_epoch()
 
     fees_stats_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetFeesStats"])
-    response = api.get_rest(rest_base_url=rest_base_url, urls=[fees_stats_url], params={"market_id":market, "epoch_seq": epoch}).json()
+    response = api.get_rest(
+        rest_base_url=rest_base_url, urls=[fees_stats_url], params={"market_id": market, "epoch_seq": epoch}
+    ).json()
 
-    logging.info(response.json())
-    assert len(response) == 1
+    assert len(response) == 1, f"expected to have fees stats {response}"
 
-    assert response["feesStats"]["market"] == market
-    assert response["feeStats"]["asset"] == settings.context["fees_api_asset"]
-    assert response["feeStats"]["epochSeq"] == epoch
+    assert response["feesStats"]["market"] == market, f"response data is {response}"
+    assert response["feeStats"]["asset"] == settings.context["fees_api_asset"], f"response data is {response}"
+    assert response["feeStats"]["epochSeq"] == epoch, f"response data is {response}"
 
     total_rewards_paid = response["feesStats"]["totalRewardsPaid"]
-    assert len(total_rewards_paid) == 1
-    assert total_rewards_paid[0]["party"] == referrer_party_id
-    assert int(total_rewards_paid[0]["amount"]) > 0
+    assert len(total_rewards_paid) == 1, f"response data is {response}"
+    assert total_rewards_paid[0]["party"] == referrer_party_id, f"response data is {response}"
+    assert int(total_rewards_paid[0]["amount"]) > 0, f"response data is {response}"
 
     referrer_rewards = response["feesStats"]["referrerRewardsGenerated"]
-    assert len(referrer_rewards) == 1
-    assert referrer_rewards[0]["referrer"] == referrer_party_id
+    assert len(referrer_rewards) == 1, f"response data is {response}"
+    assert referrer_rewards[0]["referrer"] == referrer_party_id, f"response data is {response}"
 
     generated_reward = referrer_rewards[0]["generatedReward"]
-    assert len(generated_reward) == 1
-    assert generated_reward[0]["party"] == referrer_party_id
-    assert int(generated_reward[0]["amount"]) > 0
+    assert len(generated_reward) == 1, f"response data is {response}"
+    assert generated_reward[0]["party"] == referrer_party_id, f"response data is {response}"
+    assert int(generated_reward[0]["amount"]) > 0, f"response data is {response}"
 
     referees_discount = response["feesStats"]["refereesDiscountApplied"]
-    assert len(referees_discount) == 1
-    assert referees_discount[0]["party"] == referee_party_id
-    assert int(referees_discount[0]["amount"]) > 0
+    assert len(referees_discount) == 1, f"response data is {response}"
+    assert referees_discount[0]["party"] == referee_party_id, f"response data is {response}"
+    assert int(referees_discount[0]["amount"]) > 0, f"response data is {response}"
 
     volume_discount = response["feesStats"]["volumeDiscountApplied"]
     assert len(volume_discount) == 0, f"did not expect volume discount {volume_discount}"
-
-
-
-
-
-
-
-
-
-
-
