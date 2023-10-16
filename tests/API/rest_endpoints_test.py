@@ -9,6 +9,7 @@ from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
+from modules.teamsMod import teamsMod
 from modules.utils import utils
 from modules.vegacapsule import network, vega_commands
 import urllib.parse
@@ -18,6 +19,7 @@ from settings import api_v2_url, get_base_url, ROOT_DIR, context
 from modules.acctsMod import accountsMod
 from modules.transferMod import transferMod
 from modules.govMod import governMod
+import settings
 
 rest_base_url = None
 selectors = None
@@ -1485,3 +1487,111 @@ def test_stop_order_endpoint(context, market, traders):
             )
             break
     assert stop_order_found, f"Expect at least one stop order for reference {ord_ref[0]}, but found none. "
+
+
+@pytest.fixture()
+def referral_set():
+    astsMod.create_asset(settings.context, "fees_api_asset", quantum=1)
+
+    context = settings.get_context()
+    referer_min_stake = 10000000000000000000
+    # First set the network param to 10 tokens
+    governMod.param_change(context, keyChange="referralProgram.minStakedVegaTokens", valChange=referer_min_stake)
+
+    referrer = f"referrer_{utils.stringRand(10)}"
+    # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
+    stake_holder_profiles = [(referrer, 1, referer_min_stake)]
+
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, asset_to_deposit="fees_api_asset")
+    context[referrer] = [x[0] for x in context[referrer]]
+
+    # New referrer
+    # Should be able to create a referral code
+    referral_set = teamsMod.ReferralSet(referer=context[referrer][0])
+    return referral_set
+
+
+@pytest.fixture()
+def market(context):
+    return governMod.market(context, reset=True, asset_to_use="fees_api_asset")
+
+
+@pytest.fixture()
+def referees():
+    referree_type = f"fees_api_test_" + utils.stringRand(10)
+    referees = marketsTrading.traders(
+        settings.context, count=2, trader_type=referree_type, deposit=True, asset_to_deposit="fees_api_asset"
+    )
+    teamsMod.wait_for_referral_balance_snapshot()
+    return referees
+
+
+@pytest.mark.full
+@pytest.mark.rest
+@pytest.mark.fees
+# def test_fees_stats_endpoint(context):
+def test_fees_stats_endpoint(proposer,referral_set:teamsMod.ReferralSet, referees, market):
+    """
+    """
+    
+    # create a program with default values
+    referral_program_proposal = governMod.CreateReferralProgram()
+    referral_program_proposal.propose(proposer)
+
+    teamsMod.get_current_referral_program(referral_program_proposal.id)
+
+    referral_set.create_referral_code()
+    referral_set.referee = referees[1]
+    referral_set.apply_referral_code()
+
+    referee_party_id = utils.trader_lookup(referral_set.referee)
+    referrer_party_id = utils.trader_lookup(referral_set.referer)
+
+    epoch = 0
+    for _ in range(2):
+        ordersMod.create_a_trade(market, referees[0], referral_set.referee, 100)
+        epoch = networkMod.getEpochData().epoch.seq
+        utils.pause_until_new_epoch()
+
+    fees_stats_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetFeesStats"])
+    response = api.get_rest(rest_base_url=rest_base_url, urls=[fees_stats_url], params={"market_id":market, "epoch_seq": epoch}).json()
+
+    logging.info(response.json())
+    assert len(response) == 1
+
+    assert response["feesStats"]["market"] == market
+    assert response["feeStats"]["asset"] == settings.context["fees_api_asset"]
+    assert response["feeStats"]["epochSeq"] == epoch
+
+    total_rewards_paid = response["feesStats"]["totalRewardsPaid"]
+    assert len(total_rewards_paid) == 1
+    assert total_rewards_paid[0]["party"] == referrer_party_id
+    assert int(total_rewards_paid[0]["amount"]) > 0
+
+    referrer_rewards = response["feesStats"]["referrerRewardsGenerated"]
+    assert len(referrer_rewards) == 1
+    assert referrer_rewards[0]["referrer"] == referrer_party_id
+
+    generated_reward = referrer_rewards[0]["generatedReward"]
+    assert len(generated_reward) == 1
+    assert generated_reward[0]["party"] == referrer_party_id
+    assert int(generated_reward[0]["amount"]) > 0
+
+    referees_discount = response["feesStats"]["refereesDiscountApplied"]
+    assert len(referees_discount) == 1
+    assert referees_discount[0]["party"] == referee_party_id
+    assert int(referees_discount[0]["amount"]) > 0
+
+    volume_discount = response["feesStats"]["volumeDiscountApplied"]
+    assert len(volume_discount) == 0, f"did not expect volume discount {volume_discount}"
+
+
+
+
+
+
+
+
+
+
+
