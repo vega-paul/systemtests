@@ -1588,10 +1588,10 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
     volume_discount = response["feesStats"]["volumeDiscountApplied"]
     assert len(volume_discount) == 1, f"did not expect volume discount {response}"
     assert volume_discount[0]["party"] == referee_party_id, f"invalid party id {response}"
-    # if not active_vdp:
-    #     assert int(volume_discount[0]["amount"]) == 0, f"response data is {response}"
-    # else:
-    #     assert int(volume_discount[0]["amount"]) > 0, f"response data is {response}"
+    if not active_vdp:
+        assert int(volume_discount[0]["amount"]) == 0, f"response data is {response}"
+    else:
+        assert int(volume_discount[0]["amount"]) > 0, f"response data is {response}"
 
     maker_fees_received = response["feesStats"]["totalMakerFeesReceived"]
     assert len(maker_fees_received) > 0, f"response data is {response}"
