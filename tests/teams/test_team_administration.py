@@ -102,13 +102,14 @@ def setup_two_referral_set():
     # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
     stake_holder_profiles = [(referrer, stakeholder_count, referer_min_stake)]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, asset_to_deposit="teams_asset")
-    context[referrer] = [x[0] for x in context[referrer]]
+    context[context[referrer][0][0]] = [context[referrer][0][1], context[referrer][0][2]]
+    context[context[referrer][1][0]] = [context[referrer][1][1], context[referrer][1][2]]
 
     referral_set_list = []
     for i in range(stakeholder_count):
         # New referrer
         # Should be able to create a referral code
-        referral_set = teamsMod.ReferralSet(referer=context[referrer][i])
+        referral_set = teamsMod.ReferralSet(referer=context[referrer][i][0])
         referral_set.create_referral_code()
         referral_set_list.append(referral_set)
 
@@ -772,8 +773,10 @@ def test_referee_in_referral_set_apply_referral_code(
     assert referral_set1_details["edges"][0]["node"]["id"] == referral_set1.referral_set_id
 
     if not referral_set1_has_min_stake:
-        partyId = settings.context["pubkeys"][referral_set1.referer]
-        networkMod.remove_stake_from_bridge(settings.context, partyId)
+        networkMod.remove_stake_from_bridge(
+            settings.context, settings.context[referral_set1.referer][0], settings.context[referral_set1.referer][1]
+        )
+        utils.pause_until_new_epoch()
 
     # referee1 tries to apply referral code for referral_set2
     # should we expect an error from transaction result / wallet?
@@ -797,7 +800,6 @@ def test_referee_in_referral_set_apply_referral_code(
     else:
         assert len(failed_tx) == 0, f"should not fail {failed_tx=}"
         assert referral_set2_details["edges"][0]["node"]["id"] == referral_set2.referral_set_id
-        # https://github.com/vegaprotocol/vega/issues/9525
 
     # Create team
     # check team created
