@@ -102,13 +102,14 @@ def setup_two_referral_set():
     # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
     stake_holder_profiles = [(referrer, stakeholder_count, referer_min_stake)]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, asset_to_deposit="teams_asset")
-    context[referrer] = [x[0] for x in context[referrer]]
+    context[context[referrer][0][0]] = [context[referrer][0][1], context[referrer][0][2]]
+    context[context[referrer][1][0]] = [context[referrer][1][1], context[referrer][1][2]]
 
     referral_set_list = []
     for i in range(stakeholder_count):
         # New referrer
         # Should be able to create a referral code
-        referral_set = teamsMod.ReferralSet(referer=context[referrer][i])
+        referral_set = teamsMod.ReferralSet(referer=context[referrer][i][0])
         referral_set.create_referral_code()
         referral_set_list.append(referral_set)
 
@@ -727,13 +728,14 @@ def test_reject_referral_code_for_party_referrer(context, setup_referral_set):
 @pytest.mark.full
 @pytest.mark.teams
 @pytest.mark.parametrize(
-    "referrer_has_min_stake",
+    "referral_set1_has_min_stake",
     [
         True,
+        False,
     ],
 )
 def test_referee_in_referral_set_apply_referral_code(
-    referrer_has_min_stake,
+    referral_set1_has_min_stake,
     setup_two_referral_set,
     setup_referral_set_with_team,
     referees_with_deposit,
@@ -744,6 +746,12 @@ def test_referee_in_referral_set_apply_referral_code(
     if they submit a signed ApplyReferralCode transaction then:
        1 the party will not be added to the associated referral set.
        2 the party will be added to the associated team (if one exists and the team is not closed).
+
+    0083-RFPR-027
+    If a party is currently a referee (and the referrer is not meeting the staking requirement),
+    if they submit a signed ApplyReferralCode transaction then:.
+        1 the party will be added to the associated referral set.
+        2 the party will be added to the associated team (if one exists and the team is not closed).
     """
     global referer_min_stake
     referee1 = referees_with_deposit[0]
@@ -752,7 +760,6 @@ def test_referee_in_referral_set_apply_referral_code(
     # but dont apply referral code just yet
     referral_set1: teamsMod.ReferralSet = setup_two_referral_set[0]
     referral_set1.referee = referee1
-    referral_set1_has_min_stake = referrer_has_min_stake
 
     referral_set2: teamsMod.ReferralSet = setup_two_referral_set[1]
     referral_set2.referee = referee1
@@ -765,25 +772,30 @@ def test_referee_in_referral_set_apply_referral_code(
     referral_set1_details = referral_set1.get_referral_set_by_referee()
     assert referral_set1_details["edges"][0]["node"]["id"] == referral_set1.referral_set_id
 
+    if not referral_set1_has_min_stake:
+        networkMod.remove_stake_from_bridge(
+            settings.context, settings.context[referral_set1.referer][0], settings.context[referral_set1.referer][1]
+        )
+        utils.pause_until_new_epoch()
+
     # referee1 tries to apply referral code for referral_set2
     # should we expect an error from transaction result / wallet?
     referral_set2.apply_referral_code()
     failed_tx = utils.find_failed_transaction_by_hash(referral_set1.wallet_response["txHash"])
 
     referral_set2_details = referral_set2.get_referral_set_by_referee()
-    assert (
-        len(referral_set2_details["edges"]) == 1
-    ), f"there should be only one referral set for a referee {referral_set2_details}"
+    logging.info(f"the referral set details are {referral_set2_details=}")
 
     if referral_set1_has_min_stake:
         # referee has not moved to referral_set2
         assert referral_set2_details["edges"][0]["node"]["id"] == referral_set1.referral_set_id
         # should this show failed txn?
         logging.info(f"Failed tx is - {failed_tx}")
-        # comment this assert until vega ticket is resolved
-        # https://github.com/vegaprotocol/vega/issues/9523
-        # assert len(failed_tx) > 0
+        assert (
+            len(referral_set2_details["edges"]) == 1
+        ), f"there should be only one referral set for a referee {referral_set2_details}"
     else:
+        assert len(failed_tx) == 0, f"should not fail {failed_tx=}"
         assert referral_set2_details["edges"][0]["node"]["id"] == referral_set2.referral_set_id
 
     # Create team

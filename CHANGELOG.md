@@ -358,6 +358,7 @@
 - [238](https://github.com/vegaprotocol/OctoberACs/issues/238) - add test `0083-RFPR-041`
 - [2789](https://github.com/vegaprotocol/system-tests/issues/2789) - fix test `test_governance_oneoff_transfer_network_resume`
 - [117](https://github.com/vegaprotocol/OctoberACs/issues/117) - add test for `0083-RFPR-026`
+- [118](https://github.com/vegaprotocol/OctoberACs/issues/118) - add test for `0083-RFPR-027`
 - [2815](https://github.com/vegaprotocol/system-tests/pull/2815) - refactor test `0044-LIME-003`
 - [2831](https://github.com/vegaprotocol/system-tests/pull/2831) - add tests for `0083-RFPR-001 0083-RFPR-002 0083-RFPR-003 0083-RFPR-004 0083-RFPR-005 0083-RFPR-006`
 - [239](https://github.com/vegaprotocol/OctoberACs/issues/239) - add test `0083-RFPR-042`
