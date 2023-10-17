@@ -916,6 +916,7 @@ def block_height_from_event(event):
     event_id = event["id"]
     return block_height_from_event_id(event_id)
 
+
 def block_height_from_event_id(event_id):
     """Returns the block height from an event id"""
     return int(event_id.split("-")[0])
