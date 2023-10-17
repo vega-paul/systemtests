@@ -1547,6 +1547,7 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
 
     referee_party_id = utils.trader_lookup(referral_set.referee)
     referrer_party_id = utils.trader_lookup(referral_set.referer)
+    maker_party_id = utils.trader_lookup(referees[0])
 
     epoch = 0
     for _ in range(2):
@@ -1585,10 +1586,19 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
     assert int(referees_discount[0]["amount"]) > 0, f"response data is {response}"
 
     volume_discount = response["feesStats"]["volumeDiscountApplied"]
+    assert len(volume_discount) == 1, f"did not expect volume discount {response}"
+    assert volume_discount[0]["party"] == referee_party_id, f"invalid party id {response}"
     if not active_vdp:
-        assert len(volume_discount) == 0, f"did not expect volume discount {response}"
+        assert int(volume_discount[0]["amount"]) == 0, f"response data is {response}"
     else:
-        logging.info("active volume discount program")
-        assert len(volume_discount) == 1, f"did not expect volume discount {response}"
-        assert len(volume_discount[0]["party"]) == 64, f"invalid party id {response}"
         assert int(volume_discount[0]["amount"]) > 0, f"response data is {response}"
+
+    maker_fees_received = response["feesStats"]["totalMakerFeesReceived"]
+    assert len(maker_fees_received) > 0, f"response data is {response}"
+    assert maker_fees_received[0]["party"] == maker_party_id, f"response data is {response}"
+    assert int(maker_fees_received[0]["amount"]) > 0, f"response data is {response}"
+
+    maker_fees_generated = response["feesStats"]["makerFeesGenerated"]
+    assert len(maker_fees_generated) > 0, f"response data is {response}"
+    assert maker_fees_generated[0]["party"] == referee_party_id, f"response data is {response}"
+    assert int(maker_fees_generated[0]["amount"]) > 0, f"response data is {response}"
