@@ -19,6 +19,7 @@ from settings import api_v2_url, get_base_url, ROOT_DIR, context
 from modules.acctsMod import accountsMod
 from modules.transferMod import transferMod
 from modules.govMod import governMod
+from modules.voldiscMod import voldiscMod
 import settings
 
 rest_base_url = None
@@ -1538,6 +1539,8 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
     referral_program_proposal.propose(proposer)
 
     teamsMod.get_current_referral_program(referral_program_proposal.id)
+    with pytest.raises(AssertionError, match="Failed to get current volume discount program"):
+        discount_program = voldiscMod.get_current_volume_discounts(max_wait=5)
 
     referral_set.create_referral_code()
     referral_set.referee = referees[1]
