@@ -1199,9 +1199,9 @@ def test_votes_endpoint(context):
     logging.info(f"Votes list: {votes}.")
     assert response.status_code == 200, f"Response is not 200."
     assert votes is not None, f"votes is null"
-    assert type(votes) == dict is not None, f"candles is not a dict"
-    assert type(votes.get("edges")) == list is not None, f"candles is not a list"
-    assert len(votes) > 0 is not None, f"candles is not empty"
+    assert type(votes) == dict, f"candles is not a dict"
+    assert type(votes.get("edges")) == list, f"candles is not a list"
+    assert len(votes) > 0, f"candles is not empty"
 
 
 @pytest.mark.full
@@ -1224,9 +1224,9 @@ def test_positions_endpoint(context):
     logging.info(f"Positions: {positions=}")
     assert response.status_code == 200, f"Response is not 200."
     assert positions is not None, f"positions is null"
-    assert type(positions) == dict is not None, f"candles is not a dict"
-    assert type(positions.get("edges")) == list is not None, f"candles is not a list"
-    assert len(positions) > 0 is not None, f"candles is not empty"
+    assert type(positions) == dict, f"candles is not a dict"
+    assert type(positions.get("edges")) == list, f"candles is not a list"
+    assert len(positions) > 0, f"candles is not empty"
     assert context["MarketID"] == positions.get("edges")[0].get("node").get("marketId")
 
 
@@ -1270,9 +1270,9 @@ def test_transfers_endpoint(context):
     transfers = response.json().get("transfers")
     assert response.status_code == 200, f"Response is not 200."
     assert transfers is not None, f"transfers is null"
-    assert type(transfers) == dict is not None, f"candles is not a dict"
-    assert type(transfers.get("edges")) == list is not None, f"candles is not a list"
-    assert len(transfers) > 0 is not None, f"candles is not empty"
+    assert type(transfers) == dict, f"candles is not a dict"
+    assert type(transfers.get("edges")) == list, f"candles is not a list"
+    assert len(transfers) > 0, f"candles is not empty"
 
 
 @pytest.mark.full
