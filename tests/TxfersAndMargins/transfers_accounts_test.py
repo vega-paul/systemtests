@@ -1992,3 +1992,71 @@ def test_oneoff_transfer_with_changed_fee_factor(context):
 
     # reset param
     governMod.param_change(context, "transfer.fee.factor", np_transfer_fee_factor)
+
+
+@pytest.mark.full
+@pytest.mark.transfers
+def test_transfer_entity_scope_individual_and_team_scope(context):
+    """
+    If the entity scope is ENTITY_SCOPE_INDIVIDUALS, transfers setting the teams_scope field should be rejected as invalid (0056-REWA-095).
+    """
+    transfer_from_account = context["trader"][0][0]
+    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1000)
+
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=context["AssetID"],
+        transfer_to_account_type="RewardValidatorRanking",
+        transfer_amount=str(transfer_amount),
+    )
+    epoch = networkMod.getEpochData()
+    start_epoch = epoch.epoch.seq + 2
+    transfer_response = transfers.transfer_recurring(
+        transfer_start_epoch=start_epoch,
+        transfer_number_of_recurrences=5,
+        use_dispatch_strategy=True,
+        individual_scope="NotTeam",
+        team_scope=["ABCD"],
+        metric="ValidatorRanking",
+        lock_period=1,
+        confirm_transfer=False,
+    )
+
+    assert "txHash" not in transfer_response
+    assert "error" in transfer_response
+    assert (
+        "transfer.kind.dispatch_strategy.team_scope (should not be set when entity_scope is set to ENTITY_SCOPE_INDIVIDUALS)"
+        in transfer_response
+    )
+
+
+@pytest.mark.full
+@pytest.mark.transfers
+def test_transfer_entity_scope_individual_and_individual_scope(context):
+    """
+    If the entity scope is ENTITY_SCOPE_INDIVIDUALS, transfers not setting the individual_scope field should be rejected as invalid (0056-REWA-096).
+    """
+    transfer_from_account = context["trader"][0][0]
+    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1000)
+
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=context["AssetID"],
+        transfer_to_account_type="RewardValidatorRanking",
+        transfer_amount=str(transfer_amount),
+        wallet_response="transfer.kind.dispatch_strategy.individual_scope (is required)",
+    )
+    epoch = networkMod.getEpochData()
+    start_epoch = epoch.epoch.seq + 2
+    transfer_response = transfers.transfer_recurring(
+        transfer_start_epoch=start_epoch,
+        transfer_number_of_recurrences=5,
+        use_dispatch_strategy=True,
+        individual_scope=None,
+        metric="ValidatorRanking",
+        lock_period=1,
+        confirm_transfer=False,
+    )
+    assert "txHash" not in transfer_response
+    assert "error" in transfer_response
+    assert "transfer.kind.dispatch_strategy.individual_scope (is required)" in transfer_response
