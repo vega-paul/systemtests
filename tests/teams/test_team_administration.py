@@ -791,9 +791,6 @@ def test_referee_in_referral_set_apply_referral_code(
         assert referral_set2_details["edges"][0]["node"]["id"] == referral_set1.referral_set_id
         # should this show failed txn?
         logging.info(f"Failed tx is - {failed_tx}")
-        # comment this assert until vega ticket is resolved
-        # https://github.com/vegaprotocol/vega/issues/9523
-        # assert len(failed_tx) > 0
         assert (
             len(referral_set2_details["edges"]) == 1
         ), f"there should be only one referral set for a referee {referral_set2_details}"
