@@ -1604,5 +1604,5 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
 
     maker_fees_paid = maker_fees_generated[0]["makerFeesPaid"]
     assert len(maker_fees_paid) > 0
-    assert maker_fees_paid[0]["party"] == referee_party_id
+    assert maker_fees_paid[0]["party"] == maker_party_id
     assert int(maker_fees_paid[0]["amount"]) > 0, f"response data is {response}"
