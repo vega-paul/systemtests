@@ -1541,6 +1541,8 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
     teamsMod.get_current_referral_program(referral_program_proposal.id)
     active_vdp = voldiscMod.get_current_volume_discounts(max_wait=5, expect_not_found=True) != None
 
+    utils.pause_until_new_epoch()
+
     referral_set.create_referral_code()
     referral_set.referee = referees[1]
     referral_set.apply_referral_code()
