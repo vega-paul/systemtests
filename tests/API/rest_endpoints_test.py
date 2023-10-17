@@ -1154,9 +1154,9 @@ def test_candle_intervals_endpoint(context):
 
                 assert response.status_code == 200, f"Response is not 200."
                 assert candles is not None, f"candles is null"
-                assert type(candles) == dict is not None, f"candles is not a dict"
-                assert type(candles.get("edges")) == list is not None, f"candles is not a list"
-                assert len(candles) > 0 is not None, f"candles is not empty"
+                assert type(candles) == dict, f"candles is not a dict"
+                assert type(candles.get("edges")) == list, f"candles is not a list"
+                assert len(candles) > 0, f"candles is not empty"
                 if len(candles.get("edges")) > 0:
                     for item in candles.get("edges"):
                         assert item.get("node").get("start") is not None
@@ -1539,8 +1539,7 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
     referral_program_proposal.propose(proposer)
 
     teamsMod.get_current_referral_program(referral_program_proposal.id)
-    with pytest.raises(AssertionError, match="Failed to get current volume discount program"):
-        discount_program = voldiscMod.get_current_volume_discounts(max_wait=5)
+    active_vdp = voldiscMod.get_current_volume_discounts(max_wait=5, expect_not_found=True) != None
 
     referral_set.create_referral_code()
     referral_set.referee = referees[1]
@@ -1586,4 +1585,10 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
     assert int(referees_discount[0]["amount"]) > 0, f"response data is {response}"
 
     volume_discount = response["feesStats"]["volumeDiscountApplied"]
-    assert len(volume_discount) == 0, f"did not expect volume discount {volume_discount}"
+    if not active_vdp:
+        assert len(volume_discount) == 0, f"did not expect volume discount {response}"
+    else:
+        logging.info("active volume discount program")
+        assert len(volume_discount) == 1, f"did not expect volume discount {response}"
+        assert len(volume_discount[0]["party"]) == 64, f"invalid party id {response}"
+        assert int(volume_discount[0]["amount"]) > 0, f"response data is {response}"
