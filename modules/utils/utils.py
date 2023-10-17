@@ -909,6 +909,14 @@ def get_epoch_for_event(event):
     raise AssertionError(f"Could not find epoch for event")
 
 
+def block_height_from_event(event):
+    """Returns the block height from an event"""
+    if isinstance(event, str):
+        event = json.loads(event)
+    event_id = event["id"]
+    return block_height_from_event_id(event_id)
+
+
 def block_height_from_event_id(event_id):
     """Returns the block height from an event id"""
     return int(event_id.split("-")[0])
@@ -939,7 +947,7 @@ def get_vegatime_for_block_height(height):
         busEventTypeDict.get("BeginBlock")["Name"],
         search_list=f'"id":"{height}-1',
         rows_reqd=1,
-    )
+    )[0]
     return get_vegatime_for_block_event(block_event)
 
 

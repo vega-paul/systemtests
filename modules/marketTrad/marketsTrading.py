@@ -2277,7 +2277,9 @@ def wait_for_successor_window_passed(market_id):
         event = find_market_cancelled_event(market_id)
     else:
         raise AssertionError(f"Function doesn't know how to measure in current state: {state}")
-    close_time_string = utils.get_vegatime_for_block_event(event)
+    # Successor window starts closing the block after the settled event
+    height = utils.block_height_from_event(event)
+    close_time_string = utils.get_vegatime_for_block_height(height + 1)
     close_time = utils.vega_time_to_timestamp(close_time_string)
     window_expire_time = close_time + window_length
     logging.info(f"Successor window expires in {int(time.time()-window_expire_time)}. Waiting...")
