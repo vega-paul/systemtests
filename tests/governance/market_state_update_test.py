@@ -153,7 +153,6 @@ def test_suspend_to_vote_then_resume(market_type, proposer, traders, request):
     marketsTrading.market_check(market, "TRADING_MODE_CONTINUOUS")
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/9161")
 @pytest.mark.parametrize(
     "market_type",
     ["market"],
