@@ -2182,7 +2182,9 @@ def test_recurring_transfer_general_to_network_treasury_account(context, min_tra
         transfer_amount=str(transfer_amount),
     )
 
-    t_recurring = t1.transfer_recurring(transfer_start_epoch=start_epoch, transfer_end_epoch=start_epoch, transfer_number_of_recurrences=1)
+    t_recurring = t1.transfer_recurring(
+        transfer_start_epoch=start_epoch, transfer_end_epoch=start_epoch, transfer_number_of_recurrences=1
+    )
     assert "txHash" in t_recurring, f"Transfer submission error in wallet {t_recurring}"
 
     utils.pause_until_new_epoch(no_epochs=2)
