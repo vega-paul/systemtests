@@ -1519,7 +1519,9 @@ def fees_market(context):
 
 @pytest.fixture()
 def referees(proposer):
-    governMod.param_change(settings.context, keyChange="spam.protection.applyReferral.min.funds", valChange="100000", proposer=proposer)
+    governMod.param_change(
+        settings.context, keyChange="spam.protection.applyReferral.min.funds", valChange="100000", proposer=proposer
+    )
 
     referree_type = f"fees_api_test_" + utils.stringRand(10)
     referees = marketsTrading.traders(
