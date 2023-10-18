@@ -2134,7 +2134,7 @@ def test_oneoff_transfer_general_to_network_treasury_account(context, order_para
     )
 
     assert (
-        balance[0] == bal_expected_after_transfer_from_acc_oneoff
+        balance == bal_expected_after_transfer_from_acc_oneoff
     ), f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc_oneoff} found {balance[0]}"
 
     balance = accountsMod.get_network_treasury(vega_asset_id)
@@ -2201,7 +2201,7 @@ def test_recurring_transfer_general_to_network_treasury_account(context, min_tra
     )
 
     assert (
-        balance[0] == bal_expected_after_transfer_from_acc_recurring
+        balance == bal_expected_after_transfer_from_acc_recurring
     ), f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc_recurring} found {balance[0]}"
 
     balance = accountsMod.get_network_treasury(vega_asset_id)
