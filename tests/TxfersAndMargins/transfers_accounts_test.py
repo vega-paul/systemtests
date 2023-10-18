@@ -2125,17 +2125,13 @@ def test_oneoff_transfer_general_to_network_treasury_account(context, order_para
     bal_expected_after_transfer_to_acc = bal_before_transfer_to_acc + transfer_amount
 
     # Check for Balances after Transfer
-    balance = accountsMod.WaitUpdatePartyAccountBal(
+    accountsMod.WaitUpdatePartyAccountBal(
         context=context,
         party=transfer_from_account_oneoff,
         accType="General",
         assetId=vega_asset_id,
         expbal=bal_expected_after_transfer_from_acc_oneoff,
     )
-
-    assert (
-        balance == bal_expected_after_transfer_from_acc_oneoff
-    ), f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc_oneoff} found {balance[0]}"
 
     balance = accountsMod.get_network_treasury(vega_asset_id)
 
@@ -2192,17 +2188,13 @@ def test_recurring_transfer_general_to_network_treasury_account(context, min_tra
     )
     bal_expected_after_transfer_to_acc = bal_before_transfer_to_acc + transfer_amount
 
-    balance = accountsMod.WaitUpdatePartyAccountBal(
+    accountsMod.WaitUpdatePartyAccountBal(
         context=context,
         party=transfer_from_account_recurring,
         accType="General",
         assetId=vega_asset_id,
         expbal=bal_expected_after_transfer_from_acc_recurring,
     )
-
-    assert (
-        balance == bal_expected_after_transfer_from_acc_recurring
-    ), f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc_recurring} found {balance[0]}"
 
     balance = accountsMod.get_network_treasury(vega_asset_id)
 
