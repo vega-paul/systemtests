@@ -1566,6 +1566,14 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
         rest_base_url=rest_base_url, urls=[fees_stats_url], params={"market_id": fees_market, "epoch_seq": epoch}
     ).json()
 
+    response2 = api.get_rest(
+        rest_base_url=rest_base_url,
+        urls=[fees_stats_url],
+        params={"asset_id": settings.context["fees_api_asset"], "epoch_seq": epoch},
+    ).json()
+
+    assert response == response2, f"response dont match {response=} {response2=}"
+
     assert len(response) == 1, f"expected to have fees stats {response}"
 
     assert response["feesStats"]["market"] == fees_market, f"response data is {response}"
