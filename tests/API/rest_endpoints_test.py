@@ -9,6 +9,7 @@ from modules.lpMod.liqProvMod import LiquidityProvider
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
+from modules.teamsMod import teamsMod
 from modules.utils import utils
 from modules.vegacapsule import network, vega_commands
 import urllib.parse
@@ -18,6 +19,8 @@ from settings import api_v2_url, get_base_url, ROOT_DIR, context
 from modules.acctsMod import accountsMod
 from modules.transferMod import transferMod
 from modules.govMod import governMod
+from modules.voldiscMod import voldiscMod
+import settings
 
 rest_base_url = None
 selectors = None
@@ -1151,9 +1154,9 @@ def test_candle_intervals_endpoint(context):
 
                 assert response.status_code == 200, f"Response is not 200."
                 assert candles is not None, f"candles is null"
-                assert type(candles) == dict is not None, f"candles is not a dict"
-                assert type(candles.get("edges")) == list is not None, f"candles is not a list"
-                assert len(candles) > 0 is not None, f"candles is not empty"
+                assert type(candles) == dict, f"candles is not a dict"
+                assert type(candles.get("edges")) == list, f"candles is not a list"
+                assert len(candles) > 1, f"candles is not empty"
                 if len(candles.get("edges")) > 0:
                     for item in candles.get("edges"):
                         assert item.get("node").get("start") is not None
@@ -1196,9 +1199,9 @@ def test_votes_endpoint(context):
     logging.info(f"Votes list: {votes}.")
     assert response.status_code == 200, f"Response is not 200."
     assert votes is not None, f"votes is null"
-    assert type(votes) == dict is not None, f"candles is not a dict"
-    assert type(votes.get("edges")) == list is not None, f"candles is not a list"
-    assert len(votes) > 0 is not None, f"candles is not empty"
+    assert type(votes) == dict, f"candles is not a dict"
+    assert type(votes.get("edges")) == list, f"candles is not a list"
+    assert len(votes) > 1, f"candles is not empty"
 
 
 @pytest.mark.full
@@ -1221,9 +1224,9 @@ def test_positions_endpoint(context):
     logging.info(f"Positions: {positions=}")
     assert response.status_code == 200, f"Response is not 200."
     assert positions is not None, f"positions is null"
-    assert type(positions) == dict is not None, f"candles is not a dict"
-    assert type(positions.get("edges")) == list is not None, f"candles is not a list"
-    assert len(positions) > 0 is not None, f"candles is not empty"
+    assert type(positions) == dict, f"candles is not a dict"
+    assert type(positions.get("edges")) == list, f"candles is not a list"
+    assert len(positions) > 1, f"candles is not empty"
     assert context["MarketID"] == positions.get("edges")[0].get("node").get("marketId")
 
 
@@ -1267,9 +1270,9 @@ def test_transfers_endpoint(context):
     transfers = response.json().get("transfers")
     assert response.status_code == 200, f"Response is not 200."
     assert transfers is not None, f"transfers is null"
-    assert type(transfers) == dict is not None, f"candles is not a dict"
-    assert type(transfers.get("edges")) == list is not None, f"candles is not a list"
-    assert len(transfers) > 0 is not None, f"candles is not empty"
+    assert type(transfers) == dict, f"candles is not a dict"
+    assert type(transfers.get("edges")) == list, f"candles is not a list"
+    assert len(transfers) > 1, f"candles is not empty"
 
 
 @pytest.mark.full
@@ -1485,3 +1488,135 @@ def test_stop_order_endpoint(context, market, traders):
             )
             break
     assert stop_order_found, f"Expect at least one stop order for reference {ord_ref[0]}, but found none. "
+
+
+@pytest.fixture()
+def referral_set():
+    astsMod.create_asset(settings.context, "fees_api_asset", quantum=1)
+
+    context = settings.get_context()
+    referer_min_stake = 10000000000000000000
+    # First set the network param to 10 tokens
+    governMod.param_change(context, keyChange="referralProgram.minStakedVegaTokens", valChange=referer_min_stake)
+
+    referrer = f"referrer_{utils.stringRand(10)}"
+    # Then create the list of stakeholders for the test based on the min tokens required for creating a referral set
+    stake_holder_profiles = [(referrer, 1, referer_min_stake)]
+
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, asset_to_deposit="fees_api_asset")
+    context[referrer] = [x[0] for x in context[referrer]]
+
+    # New referrer
+    # Should be able to create a referral code
+    referral_set = teamsMod.ReferralSet(referer=context[referrer][0])
+    return referral_set
+
+
+@pytest.fixture()
+def fees_market(context):
+    return governMod.market(context, reset=True, asset_to_use="fees_api_asset")
+
+
+@pytest.fixture()
+def referees(proposer):
+    governMod.param_change(
+        settings.context, keyChange="spam.protection.applyReferral.min.funds", valChange="100000", proposer=proposer
+    )
+
+    referree_type = f"fees_api_test_" + utils.stringRand(10)
+    referees = marketsTrading.traders(
+        settings.context, count=2, trader_type=referree_type, deposit=True, asset_to_deposit="fees_api_asset"
+    )
+    teamsMod.wait_for_referral_balance_snapshot()
+    return referees
+
+
+@pytest.mark.full
+@pytest.mark.rest
+@pytest.mark.fees
+def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, referees, fees_market):
+    """
+    Rest api test for GetFeesStats
+    """
+    # create a program with default values
+    referral_program_proposal = governMod.CreateReferralProgram()
+    referral_program_proposal.propose(proposer)
+
+    teamsMod.get_current_referral_program(referral_program_proposal.id)
+    active_vdp = voldiscMod.get_current_volume_discounts(max_wait=5, expect_not_found=True) != None
+
+    utils.pause_until_new_epoch()
+
+    referral_set.create_referral_code()
+    referral_set.referee = referees[1]
+    referral_set.apply_referral_code()
+
+    referee_party_id = utils.trader_lookup(referral_set.referee)
+    referrer_party_id = utils.trader_lookup(referral_set.referer)
+    maker_party_id = utils.trader_lookup(referees[0])
+
+    epoch = 0
+    for _ in range(2):
+        ordersMod.create_a_trade(fees_market, referees[0], referral_set.referee, 100)
+        epoch = networkMod.getEpochData().epoch.seq
+        utils.pause_until_new_epoch()
+
+    fees_stats_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetFeesStats"])
+    response = api.get_rest(
+        rest_base_url=rest_base_url, urls=[fees_stats_url], params={"market_id": fees_market, "epoch_seq": epoch}
+    ).json()
+
+    response2 = api.get_rest(
+        rest_base_url=rest_base_url,
+        urls=[fees_stats_url],
+        params={"asset_id": settings.context["fees_api_asset"], "epoch_seq": epoch},
+    ).json()
+
+    assert response == response2, f"response dont match {response=} {response2=}"
+
+    assert len(response) == 1, f"expected to have fees stats {response}"
+
+    assert response["feesStats"]["market"] == fees_market, f"response data is {response}"
+    assert response["feesStats"]["asset"] == settings.context["fees_api_asset"], f"response data is {response}"
+    assert int(response["feesStats"]["epochSeq"]) == epoch, f"response data is {response}"
+
+    total_rewards_paid = response["feesStats"]["totalRewardsPaid"]
+    assert len(total_rewards_paid) == 1, f"response data is {response}"
+    assert total_rewards_paid[0]["party"] == referrer_party_id, f"response data is {response}"
+    assert int(total_rewards_paid[0]["amount"]) > 0, f"response data is {response}"
+
+    referrer_rewards = response["feesStats"]["referrerRewardsGenerated"]
+    assert len(referrer_rewards) == 1, f"response data is {response}"
+    assert referrer_rewards[0]["referrer"] == referrer_party_id, f"response data is {response}"
+
+    generated_reward = referrer_rewards[0]["generatedReward"]
+    assert len(generated_reward) == 1, f"response data is {response}"
+    assert generated_reward[0]["party"] == referrer_party_id, f"response data is {response}"
+    assert int(generated_reward[0]["amount"]) > 0, f"response data is {response}"
+
+    referees_discount = response["feesStats"]["refereesDiscountApplied"]
+    assert len(referees_discount) == 1, f"response data is {response}"
+    assert referees_discount[0]["party"] == referee_party_id, f"response data is {response}"
+    assert int(referees_discount[0]["amount"]) > 0, f"response data is {response}"
+
+    volume_discount = response["feesStats"]["volumeDiscountApplied"]
+    assert len(volume_discount) == 1, f"did not expect volume discount {response}"
+    assert volume_discount[0]["party"] == referee_party_id, f"invalid party id {response}"
+    if not active_vdp:
+        assert int(volume_discount[0]["amount"]) == 0, f"response data is {response}"
+    else:
+        assert int(volume_discount[0]["amount"]) > 0, f"response data is {response}"
+
+    maker_fees_received = response["feesStats"]["totalMakerFeesReceived"]
+    assert len(maker_fees_received) > 0, f"response data is {response}"
+    assert maker_fees_received[0]["party"] == maker_party_id, f"response data is {response}"
+    assert int(maker_fees_received[0]["amount"]) > 0, f"response data is {response}"
+
+    maker_fees_generated = response["feesStats"]["makerFeesGenerated"]
+    assert len(maker_fees_generated) > 0, f"response data is {response}"
+    assert maker_fees_generated[0]["taker"] == referee_party_id, f"response data is {response}"
+
+    maker_fees_paid = maker_fees_generated[0]["makerFeesPaid"]
+    assert len(maker_fees_paid) > 0
+    assert maker_fees_paid[0]["party"] == maker_party_id
+    assert int(maker_fees_paid[0]["amount"]) > 0, f"response data is {response}"
