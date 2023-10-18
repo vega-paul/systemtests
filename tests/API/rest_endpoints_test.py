@@ -1513,12 +1513,14 @@ def referral_set():
 
 
 @pytest.fixture()
-def market(context):
+def fees_market(context):
     return governMod.market(context, reset=True, asset_to_use="fees_api_asset")
 
 
 @pytest.fixture()
-def referees():
+def referees(proposer):
+    governMod.param_change(settings.context, keyChange="spam.protection.applyReferral.min.funds", valChange="100000", proposer=proposer)
+
     referree_type = f"fees_api_test_" + utils.stringRand(10)
     referees = marketsTrading.traders(
         settings.context, count=2, trader_type=referree_type, deposit=True, asset_to_deposit="fees_api_asset"
@@ -1530,7 +1532,7 @@ def referees():
 @pytest.mark.full
 @pytest.mark.rest
 @pytest.mark.fees
-def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, referees, market):
+def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, referees, fees_market):
     """
     Rest api test for GetFeesStats
     """
@@ -1553,18 +1555,18 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
 
     epoch = 0
     for _ in range(2):
-        ordersMod.create_a_trade(market, referees[0], referral_set.referee, 100)
+        ordersMod.create_a_trade(fees_market, referees[0], referral_set.referee, 100)
         epoch = networkMod.getEpochData().epoch.seq
         utils.pause_until_new_epoch()
 
     fees_stats_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetFeesStats"])
     response = api.get_rest(
-        rest_base_url=rest_base_url, urls=[fees_stats_url], params={"market_id": market, "epoch_seq": epoch}
+        rest_base_url=rest_base_url, urls=[fees_stats_url], params={"market_id": fees_market, "epoch_seq": epoch}
     ).json()
 
     assert len(response) == 1, f"expected to have fees stats {response}"
 
-    assert response["feesStats"]["market"] == market, f"response data is {response}"
+    assert response["feesStats"]["market"] == fees_market, f"response data is {response}"
     assert response["feesStats"]["asset"] == settings.context["fees_api_asset"], f"response data is {response}"
     assert int(response["feesStats"]["epochSeq"]) == epoch, f"response data is {response}"
 
