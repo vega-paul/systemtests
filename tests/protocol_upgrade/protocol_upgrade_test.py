@@ -1069,7 +1069,7 @@ def test_end_of_epoch_processes_after_protocol_upgrade(context):
     # Set up a user which can fund the transfer.
     traders = marketsTrading.traders(context, count=2, trader_type="lnl_rewards", asset_to_deposit=None)
     trader0_pubkey = context["pubkeys"][traders[0]]
-    # trader1_pubkey = context["pubkeys"][traders[1]]
+    trader1_pubkey = context["pubkeys"][traders[1]]
     # And some users which have stake delegated, so that they can earn rewards.
     delegators = networkMod.delegate_stake_for_default_proposers()
 
@@ -1113,7 +1113,6 @@ def test_end_of_epoch_processes_after_protocol_upgrade(context):
     networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
     epoch_before = networkMod.getEpochData().epoch.seq
     networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
-
     epoch_after = networkMod.getEpochData().epoch.seq
     logging.info(f"Epoch before was {epoch_before}")
     logging.info(f"Now it's {epoch_after}")

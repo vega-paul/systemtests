@@ -2125,7 +2125,7 @@ def test_oneoff_transfer_general_to_network_treasury_account(context, order_para
     bal_expected_after_transfer_to_acc = bal_before_transfer_to_acc + transfer_amount
 
     # Check for Balances after Transfer
-    accountsMod.WaitUpdatePartyAccountBal(
+    balance = accountsMod.WaitUpdatePartyAccountBal(
         context=context,
         party=transfer_from_account_oneoff,
         accType="General",
@@ -2133,8 +2133,6 @@ def test_oneoff_transfer_general_to_network_treasury_account(context, order_para
         expbal=bal_expected_after_transfer_from_acc_oneoff,
     )
 
-    # Check the balance of the from account
-    balance = accountsMod.get_balances([transfer_from_account_oneoff], asset=vega_asset_id)
     assert (
         balance[0] == bal_expected_after_transfer_from_acc_oneoff
     ), f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc_oneoff} found {balance[0]}"
@@ -2182,9 +2180,7 @@ def test_recurring_transfer_general_to_network_treasury_account(context, min_tra
         transfer_amount=str(transfer_amount),
     )
 
-    t_recurring = t1.transfer_recurring(
-        transfer_start_epoch=start_epoch, transfer_end_epoch=start_epoch, transfer_number_of_recurrences=1
-    )
+    t_recurring = t1.transfer_recurring(transfer_start_epoch=start_epoch, transfer_end_epoch=start_epoch)
     assert "txHash" in t_recurring, f"Transfer submission error in wallet {t_recurring}"
 
     utils.pause_until_new_epoch(no_epochs=2)
@@ -2196,7 +2192,7 @@ def test_recurring_transfer_general_to_network_treasury_account(context, min_tra
     )
     bal_expected_after_transfer_to_acc = bal_before_transfer_to_acc + transfer_amount
 
-    accountsMod.WaitUpdatePartyAccountBal(
+    balance = accountsMod.WaitUpdatePartyAccountBal(
         context=context,
         party=transfer_from_account_recurring,
         accType="General",
@@ -2204,8 +2200,6 @@ def test_recurring_transfer_general_to_network_treasury_account(context, min_tra
         expbal=bal_expected_after_transfer_from_acc_recurring,
     )
 
-    # Check the balance of the from account
-    balance = accountsMod.get_balances([transfer_from_account_recurring], asset=vega_asset_id)
     assert (
         balance[0] == bal_expected_after_transfer_from_acc_recurring
     ), f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc_recurring} found {balance[0]}"
