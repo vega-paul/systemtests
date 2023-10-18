@@ -116,6 +116,11 @@ def test_spam_pow_wallet_submits_excess_with_higher_pow_difficulty():
     set_spam_pow_increase_difficulty(1)
     np_block_height = set_spam_pow_numberofTxPerBlock(3)
 
+    # Wait for a couple of blocks before starting the test so that the above network param change is complete
+    utils.pause_for_n_blocks(n_blocks=2)
+    curr_block = int(networkMod.get_api_statistics().statistics.block_height)
+    assert curr_block > int(np_block_height), "Network not producing blocks, investigate"
+
     to_send = 6
     max_trxs = 3
 
