@@ -2060,3 +2060,157 @@ def test_transfer_entity_scope_individual_and_individual_scope(context):
     assert "txHash" not in transfer_response
     assert "error" in transfer_response
     assert "transfer.kind.dispatch_strategy.individual_scope (is required)" in transfer_response
+
+
+@pytest.mark.parametrize(
+    "order_param",
+    (
+        ["Immediate"],
+        ["Delayed"],
+    ),
+    indirect=True,
+)
+@pytest.mark.full
+@pytest.mark.transfers
+def test_oneoff_transfer_general_to_network_treasury_account(context, order_param):
+    """
+    0013-ACCT-026 - It is possible to transfer funds from a Vega general account to the network treasury account
+    by specifying the 0 address and appropriate account type.
+    """
+
+    vega_asset_id = astsMod.create_asset(context)
+    transfer_from_account_oneoff = context["trader"][0][0]
+    transfer_delay_time = 10
+
+    transfer_to_account = "0000000000000000000000000000000000000000000000000000000000000000"
+    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=120)
+
+    # Store the balances before transfer
+    bal_before_transfer_from_acc_oneoff = accountsMod.GetPartyAccountBal(
+        context=context, trader=transfer_from_account_oneoff, accType="General", asset=vega_asset_id
+    )
+
+    bal_before_transfer_to_acc = accountsMod.get_network_treasury(vega_asset_id)
+
+    # Retrieve the Network Params of Interest and store
+    np_transfer_fee_factor = float(networkMod.return_network_param("transfer.fee.factor"))
+
+    if order_param[0] == "Delayed":
+        deliver_on = calendar.timegm(time.gmtime()) + transfer_delay_time
+    else:
+        deliver_on = None
+
+    # Perform the transfers
+    t0 = transferMod.Transfers(
+        transfer_submitter=transfer_from_account_oneoff,
+        transfer_to_account=transfer_to_account,
+        transfer_asset=vega_asset_id,
+        transfer_to_account_type="Network_Treasury",
+        transfer_amount=str(transfer_amount),
+    )
+
+    t_oneoff = t0.transfer_oneoff(deliver_on)
+    assert "txHash" in t_oneoff, f"Transfer submission error in wallet {t_oneoff}"
+
+    if order_param[0] == "Delayed":
+        time.sleep(transfer_delay_time)
+
+    utils.pause_until_new_epoch(no_epochs=1)
+
+    # Calculate expected Balances after Transfer
+    transfer_fees_calculated = int(np_transfer_fee_factor * transfer_amount)
+    bal_expected_after_transfer_from_acc_oneoff = bal_before_transfer_from_acc_oneoff - (
+        transfer_amount + transfer_fees_calculated
+    )
+    bal_expected_after_transfer_to_acc = bal_before_transfer_to_acc + transfer_amount
+
+    # Check for Balances after Transfer
+    accountsMod.WaitUpdatePartyAccountBal(
+        context=context,
+        party=transfer_from_account_oneoff,
+        accType="General",
+        assetId=vega_asset_id,
+        expbal=bal_expected_after_transfer_from_acc_oneoff,
+    )
+
+    # Check the balance of the from account
+    balance = accountsMod.get_balances([transfer_from_account_oneoff], asset=vega_asset_id)
+    assert (
+        balance[0] == bal_expected_after_transfer_from_acc_oneoff
+    ), f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc_oneoff} found {balance[0]}"
+
+    balance = accountsMod.get_network_treasury(vega_asset_id)
+
+    utils.pause_until_new_epoch()
+    assert (
+        balance == bal_expected_after_transfer_to_acc
+    ), f"Balance mismatch in transfer to account - expected {bal_expected_after_transfer_to_acc} found {balance}"
+
+
+@pytest.mark.full
+@pytest.mark.transfers
+def test_recurring_transfer_general_to_network_treasury_account(context, min_transfer_amount):
+    """
+    0013-ACCT-026 - It is possible to transfer funds from a Vega general account to the network treasury account
+    by specifying the 0 address and appropriate account type.
+    """
+
+    vega_asset_id = astsMod.create_asset(context)
+    transfer_amount = min_transfer_amount
+    transfer_from_account_recurring = context["trader"][0][0]
+
+    transfer_to_account = "0000000000000000000000000000000000000000000000000000000000000000"
+
+    # Store the balances before transfer
+    bal_before_transfer_from_acc_recurring = accountsMod.GetPartyAccountBal(
+        context=context, trader=transfer_from_account_recurring, accType="General", asset=vega_asset_id
+    )
+
+    bal_before_transfer_to_acc = accountsMod.get_network_treasury(vega_asset_id)
+
+    # Retrieve the Network Params of Interest and store
+    np_transfer_fee_factor = float(networkMod.return_network_param("transfer.fee.factor"))
+
+    epoch = networkMod.getEpochData()
+    start_epoch = epoch.epoch.seq + 1
+
+    t1 = transferMod.Transfers(
+        transfer_submitter=transfer_from_account_recurring,
+        transfer_to_account=transfer_to_account,
+        transfer_asset=vega_asset_id,
+        transfer_to_account_type="Network_Treasury",
+        transfer_amount=str(transfer_amount),
+    )
+
+    t_recurring = t1.transfer_recurring(transfer_start_epoch=start_epoch, transfer_end_epoch=start_epoch, transfer_number_of_recurrences=1)
+    assert "txHash" in t_recurring, f"Transfer submission error in wallet {t_recurring}"
+
+    utils.pause_until_new_epoch(no_epochs=2)
+
+    # Calculate expected Balances after Transfer
+    transfer_fees_calculated = int(np_transfer_fee_factor * transfer_amount)
+    bal_expected_after_transfer_from_acc_recurring = bal_before_transfer_from_acc_recurring - (
+        transfer_amount + transfer_fees_calculated
+    )
+    bal_expected_after_transfer_to_acc = bal_before_transfer_to_acc + transfer_amount
+
+    accountsMod.WaitUpdatePartyAccountBal(
+        context=context,
+        party=transfer_from_account_recurring,
+        accType="General",
+        assetId=vega_asset_id,
+        expbal=bal_expected_after_transfer_from_acc_recurring,
+    )
+
+    # Check the balance of the from account
+    balance = accountsMod.get_balances([transfer_from_account_recurring], asset=vega_asset_id)
+    assert (
+        balance[0] == bal_expected_after_transfer_from_acc_recurring
+    ), f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc_recurring} found {balance[0]}"
+
+    balance = accountsMod.get_network_treasury(vega_asset_id)
+
+    utils.pause_until_new_epoch()
+    assert (
+        balance == bal_expected_after_transfer_to_acc
+    ), f"Balance mismatch in transfer to account - expected {bal_expected_after_transfer_to_acc} found {balance}"
