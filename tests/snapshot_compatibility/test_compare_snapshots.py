@@ -941,13 +941,15 @@ def check_liquidity_score(original: dict, new: dict, new_liquidity_v2=Optional[d
         if "scores" in original[market_id]:
             original_scores = sorted(original[market_id]["scores"], key=lambda set: set["partyId"])
             new_scores = []
-            if new_liquidity_v2 is not None:
+            if new_liquidity_v2 is not None and "scores" in new_liquidity_v2[market_id]:
                 new_scores = sorted(new_liquidity_v2[market_id]["scores"], key=lambda set: set["partyId"])
-            else:
+            elif new_liquidity_v2 is None:
                 new_scores = sorted(new[market_id]["scores"], key=lambda set: set["partyId"])
-            assert len(original_scores) == len(new_scores)
-            for i, v in enumerate(original_scores):
-                assert v["partyId"] == new_scores[i]["partyId"]
+
+            # some liquidity can be invalid when moved 600 blocks
+            assert len(original_scores) >= len(new_scores)
+            for i, v in enumerate(new_scores):
+                assert v["partyId"] == original_scores[i]["partyId"]
 
 
 def check_limit_state(original: dict, new: dict):
