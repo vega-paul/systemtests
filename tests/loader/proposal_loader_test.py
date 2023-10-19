@@ -8,12 +8,14 @@ from modules.orderMod import ordersMod
 from modules.utils import utils
 from settings import oracleCondOper, oraclePropKeyType
 from tests.API.rest_endpoints_test import (
+    rest_tests_setup,
     rest_tests_session_setup,
     test_market_data_latest_endpoint,
     test_market_endpoint,
     test_market_depth_endpoint,
     test_governance_endpoint,
 )
+from modules.govMod import governMod
 from modules.oraclesMod import oracleMod
 
 asset_proposal = {
