@@ -51,6 +51,17 @@ def pytest_unconfigure(config):
     """
 
 
+@pytest.hookimpl(tryfirst=True, hookwrapper=True)
+def pytest_runtest_protocol(item, nextitem):
+    """Runs before/after every test."""
+
+    # Always save the logs at the very end of the test result, after all the fixtures have run.
+    outcome = yield
+    rep = outcome.get_result()
+    log_path = log_path_from_test_item(item)
+    save_logs(log_path)
+
+
 # As per: https://docs.pytest.org/en/latest/example/simple.html#making-test-result-information-available-in-fixtures
 # Enable querying success/failure of test.
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
@@ -486,7 +497,6 @@ def all_test_setup_teardown(request, context, report_acs):
     logging.info(st)
     logging.info("*" * len(st))
     request.node.failed = False
-    last_log_lines = get_last_log_lines()
 
     restore_wallet_version = False
     if request.node.get_closest_marker("wallet_v1"):
@@ -511,9 +521,6 @@ def all_test_setup_teardown(request, context, report_acs):
         context["use_wallet_v1"] = False
         # put in the context that we want to use V1 again
 
-    if request.node.failed:
-        logging.info("Saving logs for failed test")
-    save_logs(request, last_log_lines)
     # LNL tests don't want network params reset at the end of each test.
     if request.node.get_closest_marker("lnl_create") is None:
         utils.reset_network_params(context)
@@ -525,45 +532,21 @@ def all_test_setup_teardown(request, context, report_acs):
     logging.info("*" * len(st_end))
 
 
-def get_last_log_lines():
-    """Get the last complete log lines from each log file, so that we know which log lines were new for this test.
-    Saves copying exponentially longer logs for failed tests."""
-    log_lines = {}
-    # Make a note of the last complete line we saw so that we can ignore those when we save logs for failing tests.
-    files = glob.glob(eventscanner_path + "/*")
-    for f in files:
-        last_line = ""
-        with open(f, "r") as log_file:
-            # Read all in at once. Last line will be one of the last two (the last one may be halfway through a write,
-            # in which case it will fail a json parse. We can safely ignore it.
-            lines = log_file.readlines()[-2:]
-        # If the log file isn't empty...
-        if lines:
-            last_line = lines[0]
-            try:
-                json.loads(lines[1])
-                last_line = lines[1]
-            except ValueError:
-                logging.debug("Ignoring last line of log file. Bad json. Probably just caught it during a write.")
-            except IndexError:
-                pass
-                # There was only one line in the log file. This is fine.
-        log_lines[f] = last_line
-    return log_lines
-
-
-def save_logs(request, last_lines=None):
-    module_name = request.module.__name__
-    class_name = None if not request.cls else request.cls.__name__
-    test_name = request.node.name
-    log_path = [name for name in [ROOT_DIR, "test_logs", module_name, class_name, test_name] if name is not None]
-    log_path = os.path.join(*log_path)
-
+def log_path_from_test_item(item):
+    node_id = item.nodeid
+    # Grab the test name
+    test_name = node_id.split("::")[-1]
+    # Grab the module names.
+    modules = node_id.split("::")[0].split("/")[1:]
+    test_path = [ROOT_DIR, "test_logs"] + modules + [test_name]
+    log_path = os.path.join(*test_path)
     logging.debug(f"Saving eventscanner files for test to {log_path}")
-
     # address os issue with large files
     log_path = log_path[:255]
+    return log_path
 
+
+def save_logs(log_path, last_lines=[]):
     os.makedirs(log_path, exist_ok=True)
 
     files = glob.glob(eventscanner_path + "/*")
