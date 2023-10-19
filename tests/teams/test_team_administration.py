@@ -198,6 +198,8 @@ def test_create_new_update_referral_program(context, proposer):
     teamsMod.assert_current_referral_program_details(update_referral_program=update_referral_program)
 
 
+@pytest.mark.full
+@pytest.mark.teams
 def test_update_referral_program_proposal_rejections(context, proposer):
     """
     If an UpdateReferralProgram proposal does not fulfil one or more of the following conditions,
@@ -341,6 +343,8 @@ def test_update_referral_program_proposal_rejections(context, proposer):
         update_referral_program.propose(proposer, proposal_exception_expected=True)
 
 
+@pytest.mark.full
+@pytest.mark.teams
 def test_referral_program_start_and_end(proposer):
     """
     A referral program should be started the first epoch change after the enactment_datetime is reached (0083-RFPR-007).
