@@ -611,6 +611,6 @@ def __save_ac_coverage():
     coverage_report_path = pathlib.Path(ROOT_DIR, "test_logs", f"coverage-report.csv")
     if coverage_report_path.exists():
         os.remove(coverage_report_path)
-    with open(coverage_report_path, "w+") as coverage_file:
+    with open(coverage_report_path, "w") as coverage_file:
         for test in test_results:
             coverage_file.write(",".join(test) + "\n")
