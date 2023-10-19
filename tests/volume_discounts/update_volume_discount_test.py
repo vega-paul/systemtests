@@ -102,6 +102,17 @@ def test_update_volume_discount_proposal_validation(proposer):
         in reason
     )
 
+    # minimum_party_running_notional_taker_volume == 1.1 - Decimal value
+    update_volume_discount_program = governMod.UpdateVolumeDiscountProgram(
+        context=settings.context,
+        benefit_tiers=[("1000", "1"), ("1.1", "2")],
+    )
+    reason = update_volume_discount_program.propose(proposer, wallet_exception_expected=True, state="Rejected")
+    assert (
+        "proposal_submission.terms.change.update_volume_discount_program.changes.benefit_tiers.1.minimum_running_notional_taker_volume (is not a valid number)"
+        in reason
+    )
+
     maxVolumeDiscountFactor = int(
         networkMod.get_network_param("volumeDiscountProgram.maxVolumeDiscountFactor").network_parameter.value
     )
