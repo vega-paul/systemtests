@@ -345,8 +345,10 @@ class LiquidityProvider:
             market = self.market_id
             market_state = marketsTrading.get_market_state(market)
             if market_state != "TRADING_MODE_OPENING_AUCTION":
+                event = utils.get_transaction_result_by_hash(self.cancel_prov_wallet_response["txHash"])[0]
+                epoch = utils.get_epoch_for_event(event)
                 logging.info(f"Pausing until end of epoch to wait to confirm LP cancellation")
-                utils.pause_until_new_epoch()  # do not do this for opening auction
+                utils.wait_for_epoch(epoch + 1)
             confirm_lp_state([req["pubKey"], market, "STATUS_CANCELLED"])
 
     def amend_provision(
@@ -390,12 +392,9 @@ class LiquidityProvider:
             market = self.market_id
             market_state = marketsTrading.get_market_state(market)
             if market_state != "TRADING_MODE_OPENING_AUCTION":
-                epoch_data = networkMod.getEpochData()
-                epoch_expiry = utils.nanoseconds_to_seconds(epoch_data.epoch.timestamps.expiry_time)
-                if epoch_expiry > time.time():
-                    until_epoch_end = epoch_expiry - time.time()
-                    logging.info(f"Pausing until end of epoch {until_epoch_end}s to wait to confirm LP amendment")
-                    time.sleep(until_epoch_end)
+                event = utils.get_transaction_result_by_hash(self.amend_prov_wallet_response["txHash"])[0]
+                epoch = utils.get_epoch_for_event(event)
+                utils.wait_for_epoch(epoch + 1)
 
             confirm_lp_state([self.ref, "STATUS_ACTIVE"], version=self.version + 1)
             self.get_lps_by_market_trader(expected_commitment_amount=self.commit_amount)

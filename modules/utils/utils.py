@@ -889,7 +889,10 @@ def row_check(row, filter):
 
 def get_epoch_for_event(event):
     """Returns the epoch that a particular event was in."""
-    json_dict = json.loads(event)
+    if isinstance(event, str):
+        json_dict = json.loads(event)
+    else:
+        json_dict = event
     event_block_height = int(json_dict["id"].split("-")[0])
     epoch = networkMod.get_api_epoch_data()
     epoch_num = int(epoch["seq"])
