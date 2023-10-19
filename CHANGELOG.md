@@ -390,3 +390,4 @@
 - [2933](https://github.com/vegaprotocol/system-tests/pull/2933) - add test for `0029-FEES-027`
 - [2974](https://github.com/vegaprotocol/system-tests/pull/2974) - Add tests for `0086-ASPR-001 0086-ASPR-002 0086-ASPR-003`
 - [3042](https://github.com/vegaprotocol/system-tests/pull/3042) - Add tests for `0056-REWA-095 0056-REWA-096`
+- [3055](https://github.com/vegaprotocol/system-tests/pull/3055) - Add tests for `0083-RFPR-051 0084-VDPR-017`

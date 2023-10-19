@@ -206,6 +206,7 @@ def test_update_referral_program_proposal_rejections(context, proposer):
     the proposal should be STATUS_REJECTED:
         the end_of_program_timestamp must be less than or equal to the proposals enactment_time (0083-RFPR-001).
         the number of tiers in benefit_tiers must be less than or equal to the network parameter referralProgram.maxReferralTiers (0083-RFPR-002).
+        all minimum_running_notional_taker_volume values must be an integer strictly greater than 0 (0083-RFPR-051).
         all minimum_epochs_in_team values must be an integer strictly greater than 0 (0083-RFPR-003).
         all referral_reward_factor values must be greater than or equal to 0 and less than or equal to the network parameter referralProgram.maxReferralRewardFactor (0083-RFPR-004).
         all referral_discount_factor values must be greater than or equal to 0 and be less than or equal to the network parameter referralProgram.maxReferralDiscountFactor (0083-RFPR-005).
@@ -279,6 +280,30 @@ def test_update_referral_program_proposal_rejections(context, proposer):
     update_referral_program.propose(proposer, state="Rejected", proposal_exception_expected=True)
     expected_error_message = f'the number of staking tiers in the proposal is higher than the maximum allowed by the network parameter "referralProgram.maxReferralTiers": maximum is {max_referral_tiers}, but got {len(benefit_tiers)}'
     assert update_referral_program.error_details == expected_error_message
+
+    # Send in a value of 0 for minimum_running_notional_taker_volume and the proposal should fail
+    benefit_tiers = copy.deepcopy(settings.referral_program_default_benefit_tiers)
+    benefit_tiers[0]["minimum_running_notional_taker_volume"] = str(0)
+    update_referral_program = governMod.CreateReferralProgram(benefit_tiers=benefit_tiers)
+    update_referral_program.propose(proposer, wallet_exception_expected=True)
+    expected_error_message = f"proposal_submission.terms.change.update_referral_program.changes.benefit_tiers.0.minimum_running_notional_taker_volume (must be positive)"
+    assert expected_error_message in update_referral_program.wallet_exception
+
+    # Send in a value of -1 for minimum_running_notional_taker_volume and the proposal should fail
+    benefit_tiers = copy.deepcopy(settings.referral_program_default_benefit_tiers)
+    benefit_tiers[0]["minimum_running_notional_taker_volume"] = str(-1)
+    update_referral_program = governMod.CreateReferralProgram(benefit_tiers=benefit_tiers)
+    update_referral_program.propose(proposer, wallet_exception_expected=True)
+    expected_error_message = f"proposal_submission.terms.change.update_referral_program.changes.benefit_tiers.0.minimum_running_notional_taker_volume (must be positive)"
+    assert expected_error_message in update_referral_program.wallet_exception
+
+    # Send in a value of 1.1 for minimum_running_notional_taker_volume and the proposal should fail
+    benefit_tiers = copy.deepcopy(settings.referral_program_default_benefit_tiers)
+    benefit_tiers[0]["minimum_running_notional_taker_volume"] = str(1.1)
+    update_referral_program = governMod.CreateReferralProgram(benefit_tiers=benefit_tiers)
+    update_referral_program.propose(proposer, wallet_exception_expected=True)
+    expected_error_message = f"proposal_submission.terms.change.update_referral_program.changes.benefit_tiers.0.minimum_running_notional_taker_volume (is not a valid number)"
+    assert expected_error_message in update_referral_program.wallet_exception
 
     # Send in a value of 0 for minimum_epochs and the proposal should fail
     benefit_tiers = copy.deepcopy(settings.referral_program_default_benefit_tiers)
