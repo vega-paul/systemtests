@@ -1628,6 +1628,7 @@ def get_fees_stats(epoch, market=None, asset=None, timeout=10):
 
     while time.time() < timeout:
         resp = api.get_rest(rest_base_url=rest_base_url, urls=[fees_stats_url], params=params).json()
+        logging.info(f"Raw response for FeesStats - {resp}")
         if "feesStats" in resp and len(resp["feesStats"] > 0):
             logging.info(f"Get response for FeesStats - {resp}")
             return resp
