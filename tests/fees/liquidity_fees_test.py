@@ -124,7 +124,7 @@ def wait_from_timestep(timestep_start, interval_to_wait):
 
 
 @pytest.mark.full
-def test_distribution_time_step_affects_liq_feetest_distribution_time_step_affects_liq_fee(context, proposer):
+def test_distribution_time_step_affects_liq_fee(context, proposer):
     """
     If market.liquidity.providersFeeCalculationTimeStep > 0 for a given market and an LP submits a new liquidity commitment
     halfway through the time interval then they receive roughly 1/2 the fee income from that market compared with the next
@@ -146,9 +146,9 @@ def test_distribution_time_step_affects_liq_feetest_distribution_time_step_affec
         trader_type="traders_and_LPs",
     )
     balance_lp1 = accountsMod.get_balances(traders=[lp1])[0]
-    utils.reset_epoch(context, "10s")
-    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="10s")
-    timestep_len = 10
+    utils.reset_epoch(context, "12s")
+    governMod.param_change(context, keyChange="market.liquidity.providersFeeCalculationTimeStep", valChange="12s")
+    timestep_len = 12
     utils.pause_until_new_epoch()
     timestep_start = time.time()
     # wait about half the step time and add some liquidity
