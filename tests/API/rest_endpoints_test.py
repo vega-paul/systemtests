@@ -1561,21 +1561,10 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
         epoch = networkMod.getEpochData().epoch.seq
         utils.pause_until_new_epoch()
 
-    # wait for a block in new epoch so the previous end of block processing is finished
-    utils.pause_for_n_blocks(3)
+    # Fees data is stored in a database as json and the json query are slow
+    response = get_fees_stats(market=fees_market, epoch=epoch)
+    response2 = get_fees_stats(epoch=epoch, asset=settings.context["fees_api_asset"])
 
-    fees_stats_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetFeesStats"])
-    response = api.get_rest(
-        rest_base_url=rest_base_url, urls=[fees_stats_url], params={"market_id": fees_market, "epoch_seq": epoch}
-    ).json()
-
-    response2 = api.get_rest(
-        rest_base_url=rest_base_url,
-        urls=[fees_stats_url],
-        params={"asset_id": settings.context["fees_api_asset"], "epoch_seq": epoch},
-    ).json()
-
-    assert "feesStats" in response, f"expected to have fees stats {response}"
     assert len(response) == 1, f"expected to have fees stats {response}"
     assert response == response2, f"response dont match {response=} {response2=}"
 
@@ -1624,3 +1613,24 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
     assert len(maker_fees_paid) > 0
     assert maker_fees_paid[0]["party"] == maker_party_id
     assert int(maker_fees_paid[0]["amount"]) > 0, f"response data is {response}"
+
+
+def get_fees_stats(epoch, market=None, asset=None, timeout=5):
+    fees_stats_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetFeesStats"])
+
+    params = {}
+    if market and asset is None:
+        params = {"market_id": market, "epoch_seq": epoch}
+    elif asset and market is None:
+        {"asset_id": asset, "epoch_seq": epoch}
+    else:
+        assert False, f"market and asset are mutually exclusive {market} - {asset}"
+
+    while time.time() < timeout:
+        resp = api.get_rest(rest_base_url=rest_base_url, urls=[fees_stats_url], params=params).json()
+        if "feesStats" in resp and len(resp["feesStats"] > 0):
+            logging.info(f"Get response for FeesStats - {resp}")
+            return resp
+        time.sleep(0.2)
+
+    assert False, f"did not get a reponse after querying the api for {timeout}s"
