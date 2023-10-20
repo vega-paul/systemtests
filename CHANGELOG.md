@@ -170,6 +170,7 @@
 - [2976](https://github.com/vegaprotocol/system-tests/pull/2976) - fix: wait for balance snapshot
 - [2929](https://github.com/vegaprotocol/system-tests/issues/2929) - Fix: make waiting for the next funding payment sequence optional, twice.
 - [3052](https://github.com/vegaprotocol/system-tests/pull/3051) - Fix: add missing imports
+- [3062](https://github.com/vegaprotocol/system-tests/issues/3062) - fix: wait for block
 
 ### Tests
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
