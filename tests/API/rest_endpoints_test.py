@@ -1562,7 +1562,7 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
         utils.pause_until_new_epoch()
 
     # wait for a block in new epoch so the previous end of block processing is finished
-    utils.pause_for_n_blocks(5)
+    utils.pause_for_n_blocks(3)
 
     fees_stats_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetFeesStats"])
     response = api.get_rest(
@@ -1575,7 +1575,7 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
         params={"asset_id": settings.context["fees_api_asset"], "epoch_seq": epoch},
     ).json()
 
-    assert "feeStats" in response, f"expected to have fees stats {response}"
+    assert "feesStats" in response, f"expected to have fees stats {response}"
     assert len(response) == 1, f"expected to have fees stats {response}"
     assert response == response2, f"response dont match {response=} {response2=}"
 
