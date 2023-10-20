@@ -1615,19 +1615,20 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
     assert int(maker_fees_paid[0]["amount"]) > 0, f"response data is {response}"
 
 
-def get_fees_stats(epoch, market=None, asset=None, timeout=10):
+def get_fees_stats(epoch, market=None, asset=None, wait=10):
     fees_stats_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetFeesStats"])
 
-    params = {}
+    input_params = {}
     if market and asset is None:
-        params = {"market_id": market, "epoch_seq": epoch}
+        input_params = {"market_id": market, "epoch_seq": epoch}
     elif asset and market is None:
-        {"asset_id": asset, "epoch_seq": epoch}
+        input_params = {"asset_id": asset, "epoch_seq": epoch}
     else:
         assert False, f"market and asset are mutually exclusive {market} - {asset}"
 
+    timeout = time.time() + wait
     while time.time() < timeout:
-        resp = api.get_rest(rest_base_url=rest_base_url, urls=[fees_stats_url], params=params).json()
+        resp = api.get_rest(rest_base_url=rest_base_url, urls=[fees_stats_url], params=input_params).json()
         logging.info(f"Raw response for FeesStats - {resp}")
         if "feesStats" in resp and len(resp["feesStats"] > 0):
             logging.info(f"Get response for FeesStats - {resp}")
