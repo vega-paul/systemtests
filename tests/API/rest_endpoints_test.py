@@ -1561,6 +1561,9 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
         epoch = networkMod.getEpochData().epoch.seq
         utils.pause_until_new_epoch()
 
+    # wait for a block in new epoch so the previous end of block processing is finished
+    utils.pause_for_n_blocks(1)
+
     fees_stats_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetFeesStats"])
     response = api.get_rest(
         rest_base_url=rest_base_url, urls=[fees_stats_url], params={"market_id": fees_market, "epoch_seq": epoch}
