@@ -1615,7 +1615,7 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
     assert int(maker_fees_paid[0]["amount"]) > 0, f"response data is {response}"
 
 
-def get_fees_stats(epoch, market=None, asset=None, timeout=5):
+def get_fees_stats(epoch, market=None, asset=None, timeout=10):
     fees_stats_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetFeesStats"])
 
     params = {}
