@@ -1583,6 +1583,7 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
     assert response["feesStats"]["asset"] == settings.context["fees_api_asset"], f"response data is {response}"
     assert int(response["feesStats"]["epochSeq"]) == epoch, f"response data is {response}"
 
+    logging.info(f"Response is {response}")
     total_rewards_paid = response["feesStats"]["totalRewardsPaid"]
     assert len(total_rewards_paid) == 1, f"response data is {response}"
     assert total_rewards_paid[0]["party"] == referrer_party_id, f"response data is {response}"
