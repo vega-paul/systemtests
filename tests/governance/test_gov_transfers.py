@@ -599,7 +599,7 @@ def test_governance_transfer_invalid_party(proposer, transfer_market):
 
     _transfer.propose(proposer, wallet_exception_expected=True)
     assert (
-        f"proposal_submission.terms.change.new_transfer.changes.destination (should be a valid vega public key)"
+        f"proposal_submission.terms.change.new_transfer.changes.destination (should be a valid vega public key, is not a valid value)"
         in _transfer.wallet_exception
     )
 

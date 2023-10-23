@@ -168,6 +168,7 @@
 - [2953](https://github.com/vegaprotocol/system-tests/pull/2953) - Fix: `test_governance_transfer_invalid_market_account` and ` test_governance_transfer_invalid_party`
 - [2976](https://github.com/vegaprotocol/system-tests/pull/2976) - fix: wait for balance snapshot
 - [2929](https://github.com/vegaprotocol/system-tests/issues/2929) - Fix: make waiting for the next funding payment sequence optional, twice.
+- [3052](https://github.com/vegaprotocol/system-tests/pull/3051) - Fix: add missing imports
 
 ### Tests
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
@@ -390,3 +391,4 @@
 - [2933](https://github.com/vegaprotocol/system-tests/pull/2933) - add test for `0029-FEES-027`
 - [2974](https://github.com/vegaprotocol/system-tests/pull/2974) - Add tests for `0086-ASPR-001 0086-ASPR-002 0086-ASPR-003`
 - [3042](https://github.com/vegaprotocol/system-tests/pull/3042) - Add tests for `0056-REWA-095 0056-REWA-096`
+- [3055](https://github.com/vegaprotocol/system-tests/pull/3055) - Add tests for `0083-RFPR-051 0084-VDPR-017`

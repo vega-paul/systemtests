@@ -43,6 +43,7 @@ def test_update_volume_discount_proposal_validation(proposer):
         - the closing_timestamp must be less than or equal to the proposals enactment_time (0084-VDPR-001).
         - the number of tiers in benefit_tiers must be less than or equal to the network parameter
           volumeDiscountProgram.maxBenefitTiers (0084-VDPR-002).
+        - all minimum_party_running_notional_taker_volume values must be an integer strictly greater than 0 (0084-VDPR-017).
         - all volume_discount_factor values must be greater than or equal to 0 and less than or equal to the network parameter
           volumeDiscountProgram.maxReferralRewardFactor (0084-VDPR-003).
         - the window_length must be an integer strictly greater than zero (0084-VDPR-004).
@@ -85,6 +86,32 @@ def test_update_volume_discount_proposal_validation(proposer):
     reason = update_volume_discount_program.propose(proposer, wallet_exception_expected=True, state="Rejected")
     assert "benefit_tiers.0.volume_discount_factor (must be positive or zero)" in reason
     assert "benefit_tiers.1.volume_discount_factor (must be positive or zero)" in reason
+
+    # minimum_party_running_notional_taker_volume > 0
+    update_volume_discount_program = governMod.UpdateVolumeDiscountProgram(
+        context=settings.context,
+        benefit_tiers=[("0", "1"), ("-1", "2")],
+    )
+    reason = update_volume_discount_program.propose(proposer, wallet_exception_expected=True, state="Rejected")
+    assert (
+        "proposal_submission.terms.change.update_volume_discount_program.changes.benefit_tiers.0.minimum_running_notional_taker_volume (must be positive)"
+        in reason
+    )
+    assert (
+        "proposal_submission.terms.change.update_volume_discount_program.changes.benefit_tiers.1.minimum_running_notional_taker_volume (must be positive)"
+        in reason
+    )
+
+    # minimum_party_running_notional_taker_volume == 1.1 - Decimal value
+    update_volume_discount_program = governMod.UpdateVolumeDiscountProgram(
+        context=settings.context,
+        benefit_tiers=[("1000", "1"), ("1.1", "2")],
+    )
+    reason = update_volume_discount_program.propose(proposer, wallet_exception_expected=True, state="Rejected")
+    assert (
+        "proposal_submission.terms.change.update_volume_discount_program.changes.benefit_tiers.1.minimum_running_notional_taker_volume (is not a valid number)"
+        in reason
+    )
 
     maxVolumeDiscountFactor = int(
         networkMod.get_network_param("volumeDiscountProgram.maxVolumeDiscountFactor").network_parameter.value
