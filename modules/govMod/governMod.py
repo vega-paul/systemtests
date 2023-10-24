@@ -2639,6 +2639,7 @@ class ERC20Asset(BaseAsset):
             lifetime_limit=self.lifetime_limit,
             contract_address=self.contract_address,
             vega_asset_id=self.vega_asset_id,
+            quantum=self.quantum,
         )
         # Now call propose.
         self.current_proposal.propose(*args, **kwargs)
