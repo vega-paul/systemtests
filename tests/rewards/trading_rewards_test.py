@@ -472,7 +472,7 @@ def test_distribute_market_proposer_rewards_one_market_no_eligibility(context, c
     _market1.propose(market1_creator)
     ordersMod.reset_market(context, _market1.id, asset_to_use="USDT")
 
-    market_threshold1 = calculate_market_threshold_value(market_id=_market1.id)
+    market_threshold1 = rewardMod.calculate_market_threshold_value(market_id=_market1.id)
 
     submitter_pk = context["pubkeys"][context["transfer_submitter"]]
     astsMod.deposit_asset(
@@ -590,7 +590,7 @@ def test_distribute_market_proposer_rewards_one_market_no_eligibility(context, c
     passive_id = order_list[0][1]
     aggressive_id = order_list[1][1]
     marketsTrading.wait_for_trade(_market1.id, passive_id, aggressive_id, wait_time=10)
-    market_cumulative_trade_volume1 = get_market_cumulative_trade_volume(market_id=_market1.id)
+    market_cumulative_trade_volume1 = marketsTrading.get_market_cumulative_trade_volume(market_id=_market1.id)
     assert (
         market_cumulative_trade_volume1 > market_threshold1
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume1} > market threshold {market_threshold1}"
@@ -1156,44 +1156,6 @@ def create_trade_for_market(
     )
 
 
-def get_market_cumulative_trade_volume(market_id):
-    market_cumulative_trade_volume = 0
-    # Retrieve and store the market decimal places
-    market_decimal_places = int(marketsTrading.get_market(marketId=market_id)["decimalPlaces"])
-    market_scale_precision = 10**market_decimal_places
-    market_settlement_asset = marketsTrading.get_product(market_id)["settlementAsset"]
-    settlement_asset_quantum = int(astsMod.get_asset_by_id(asset=market_settlement_asset)["details"]["quantum"])
-    # Retrieve the list of trades for the market and iterate and calculate size * price
-    market_trades = marketsTrading.GetTradesForMarket(marketId=market_id)
-    logging.info(f"List of trades for market {market_id} is {market_trades}")
-
-    for trade in market_trades:
-        market_cumulative_trade_volume = market_cumulative_trade_volume + (
-            int(trade["size"]) / market_scale_precision * int(trade["price"]) / market_scale_precision
-        )
-
-    logging.info(f"Calculated market cumulative trade volume is {market_cumulative_trade_volume}")
-    market_cumulative_trade_volume = market_cumulative_trade_volume * settlement_asset_quantum
-    return market_cumulative_trade_volume
-
-
-def calculate_market_threshold_value(market_id):
-    # Retrieve the quantum value of the settlement asset and store for calcs
-    market_settlement_asset = marketsTrading.get_product(market_id)["settlementAsset"]
-    settlement_asset_quantum = int(astsMod.get_asset_by_id(asset=market_settlement_asset)["details"]["quantum"])
-    logging.info(f"Settlement Asset quantum is {settlement_asset_quantum}")
-
-    # Retrieve the rewards.marketCreationQuantumMultiple network param for calcs
-    market_quantum_multiple = int(networkMod.return_network_param("rewards.marketCreationQuantumMultiple"))
-    logging.info(
-        f"Market Creation Quantum multiple param rewards.marketCreationQuantumMultiple value is {market_quantum_multiple} "
-    )
-    # Market threshold is the product of settlement quantum and network param rewards.marketCreationQuantumMultiple
-    market_threshold = settlement_asset_quantum * market_quantum_multiple
-    logging.info(f"Calculated market threshold for rewards payout is {market_threshold}")
-    return market_threshold
-
-
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets(context, proposer, check_epoch_30s):
@@ -1231,7 +1193,7 @@ def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets
     )
     governMod.market(context=context, prefix="MarketID", create_new=True, asset_to_use="AssetID")
     governMod.param_change(context, keyChange="rewards.marketCreationQuantumMultiple", valChange="1000000")
-    market_threshold = calculate_market_threshold_value(market_id=context["MarketID"])
+    market_threshold = rewardMod.calculate_market_threshold_value(market_id=context["MarketID"])
 
     # Identify the accounts for the from and to accounts
     transfer1 = transferMod.Transfers()
@@ -1275,7 +1237,7 @@ def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets
 
     logging.info("EPOCH 2")
     # Calculate cumulative volume of the market
-    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context["MarketID"])
+    market_cumulative_trade_volume = marketsTrading.get_market_cumulative_trade_volume(market_id=context["MarketID"])
     assert (
         market_cumulative_trade_volume < market_threshold
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume} < market threshold {market_threshold}"
@@ -1308,7 +1270,7 @@ def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets
     utils.pause_until_new_epoch()
     logging.info("EPOCH 3")
     # wait for epoch 2 to end
-    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context["MarketID"])
+    market_cumulative_trade_volume = marketsTrading.get_market_cumulative_trade_volume(market_id=context["MarketID"])
     assert market_cumulative_trade_volume > market_threshold
     # Ensure there are rewards payout
     rewardMod.check_reward_payouts_from_events_no_epoch(
@@ -1398,7 +1360,7 @@ def test_reward_accounts_can_be_funded_at_a_later_epoch(context, check_epoch_30s
         asset_to_use="Rewards_AssetID",
     )
     governMod.param_change(context, keyChange="rewards.marketCreationQuantumMultiple", valChange="1000000")
-    market_threshold = calculate_market_threshold_value(market_id=context["MarketID"])
+    market_threshold = rewardMod.calculate_market_threshold_value(market_id=context["MarketID"])
 
     # start trading in the market such that trading volume in USDT is less than 10^6
     order_profile_dict = [
@@ -1430,7 +1392,7 @@ def test_reward_accounts_can_be_funded_at_a_later_epoch(context, check_epoch_30s
     # wait for epoch 1 to end
 
     # Calculate cumulative volume of the market
-    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context["MarketID"])
+    market_cumulative_trade_volume = marketsTrading.get_market_cumulative_trade_volume(market_id=context["MarketID"])
     assert (
         market_cumulative_trade_volume < market_threshold
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume} < market threshold {market_threshold}"
@@ -1465,7 +1427,7 @@ def test_reward_accounts_can_be_funded_at_a_later_epoch(context, check_epoch_30s
     utils.pause_until_new_epoch()  # wait for epoch 2 to end
     logging.info("EPOCH 2")
 
-    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context["MarketID"])
+    market_cumulative_trade_volume = marketsTrading.get_market_cumulative_trade_volume(market_id=context["MarketID"])
     assert market_cumulative_trade_volume > market_threshold
 
     # Identify the accounts for the from and to accounts
@@ -1585,7 +1547,7 @@ def test_rewards_are_paid_to_different_parties_who_funded_them_from_eligible_mar
         asset_to_use="Rewards_AssetID",
     )
     governMod.param_change(context, keyChange="rewards.marketCreationQuantumMultiple", valChange="1000000")
-    market_threshold = calculate_market_threshold_value(market_id=context["MarketID"])
+    market_threshold = rewardMod.calculate_market_threshold_value(market_id=context["MarketID"])
     # setup recurring transfer to happen after epochs 2 and 3
     recurring_transfer_amnt = 100
     transfer = transferMod.Transfers(
@@ -1629,7 +1591,7 @@ def test_rewards_are_paid_to_different_parties_who_funded_them_from_eligible_mar
     utils.pause_until_new_epoch()
     logging.info("EPOCH 2")
     # Calculate cumulative volume of the market
-    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context["MarketID"])
+    market_cumulative_trade_volume = marketsTrading.get_market_cumulative_trade_volume(market_id=context["MarketID"])
     assert (
         market_cumulative_trade_volume < market_threshold
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume} < market threshold {market_threshold}"
@@ -1662,7 +1624,7 @@ def test_rewards_are_paid_to_different_parties_who_funded_them_from_eligible_mar
     logging.info("EPOCH 3")
 
     # Calculate cumulative volume of the market and make sure it is above threshold
-    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context["MarketID"])
+    market_cumulative_trade_volume = marketsTrading.get_market_cumulative_trade_volume(market_id=context["MarketID"])
     assert (
         market_cumulative_trade_volume > market_threshold
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume} > market threshold {market_threshold}"
@@ -1750,7 +1712,7 @@ def test_simultaneous_multiple_rewards_from_several_reward_pools_with_different_
         asset_to_use="Rewards_AssetID",
     )
     governMod.param_change(context, keyChange="rewards.marketCreationQuantumMultiple", valChange="1000000")
-    market_threshold = calculate_market_threshold_value(market_id=context["MarketID"])
+    market_threshold = rewardMod.calculate_market_threshold_value(market_id=context["MarketID"])
 
     # Identify the accounts for the from and to accounts
     transfer1 = transferMod.Transfers()
@@ -1808,7 +1770,7 @@ def test_simultaneous_multiple_rewards_from_several_reward_pools_with_different_
 
     logging.info("EPOCH 2")
     # Calculate cumulative volume of the market
-    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context["MarketID"])
+    market_cumulative_trade_volume = marketsTrading.get_market_cumulative_trade_volume(market_id=context["MarketID"])
     assert (
         market_cumulative_trade_volume < market_threshold
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume} < market threshold {market_threshold}"
@@ -1841,7 +1803,7 @@ def test_simultaneous_multiple_rewards_from_several_reward_pools_with_different_
 
     utils.pause_until_new_epoch()  # wait for epoch 2 to end
     logging.info("EPOCH 3")
-    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context["MarketID"])
+    market_cumulative_trade_volume = marketsTrading.get_market_cumulative_trade_volume(market_id=context["MarketID"])
     assert market_cumulative_trade_volume > market_threshold
 
     # Ensure there are rewards payout
@@ -1951,7 +1913,7 @@ def test_rewards_are_not_paid_if_no_eligible_party(context, check_epoch_30s):
         asset_to_use="Rewards_AssetID",
     )
     governMod.param_change(context, keyChange="rewards.marketCreationQuantumMultiple", valChange="1000000")
-    market_threshold = calculate_market_threshold_value(market_id=context["MarketID"])
+    market_threshold = rewardMod.calculate_market_threshold_value(market_id=context["MarketID"])
 
     # setup recurring transfer to happen after epoch 2
     recurring_transfer_amnt = 10
@@ -2007,7 +1969,7 @@ def test_rewards_are_not_paid_if_no_eligible_party(context, check_epoch_30s):
         expected_events=0,
     )
     # Calculate cumulative volume of the market
-    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context["MarketID"])
+    market_cumulative_trade_volume = marketsTrading.get_market_cumulative_trade_volume(market_id=context["MarketID"])
     assert (
         market_cumulative_trade_volume < market_threshold
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume} < market threshold {market_threshold}"
@@ -2040,7 +2002,7 @@ def test_rewards_are_not_paid_if_no_eligible_party(context, check_epoch_30s):
     logging.info("EPOCH 3")
 
     # Calculate cumulative volume of the market and make sure it is above threshold
-    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context["MarketID"])
+    market_cumulative_trade_volume = marketsTrading.get_market_cumulative_trade_volume(market_id=context["MarketID"])
     assert (
         market_cumulative_trade_volume > market_threshold
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume} > market threshold {market_threshold}"
@@ -2117,7 +2079,7 @@ def test_transfer_rejected(context, check_epoch_30s):
         asset_to_use="Rewards_AssetID",
     )
     governMod.param_change(context, keyChange="rewards.marketCreationQuantumMultiple", valChange="1000000")
-    market_threshold = calculate_market_threshold_value(market_id=context["rejectMarketID"])
+    market_threshold = rewardMod.calculate_market_threshold_value(market_id=context["rejectMarketID"])
 
     logging.info("EPOCH 1")
     # start trading in the market such that trading volume in USDT is more than 10^6
@@ -2146,7 +2108,9 @@ def test_transfer_rejected(context, check_epoch_30s):
     marketsTrading.wait_for_trade(context["rejectMarketID"], passive_id, aggressive_id, wait_time=60)
     # wait for epoch 1 to end
     utils.pause_until_new_epoch()
-    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context["rejectMarketID"])
+    market_cumulative_trade_volume = marketsTrading.get_market_cumulative_trade_volume(
+        market_id=context["rejectMarketID"]
+    )
     assert market_cumulative_trade_volume > market_threshold
     logging.info("EPOCH 2")
 
@@ -2271,8 +2235,8 @@ def test_rewards_multiple_markets_eligible_one_already_paid(context, check_epoch
     _market2.propose(market2_creator)
     ordersMod.reset_market(context, _market2.id, asset_to_use="DAI")
 
-    market_threshold1 = calculate_market_threshold_value(market_id=_market1.id)
-    market_threshold2 = calculate_market_threshold_value(market_id=_market2.id)
+    market_threshold1 = rewardMod.calculate_market_threshold_value(market_id=_market1.id)
+    market_threshold2 = rewardMod.calculate_market_threshold_value(market_id=_market2.id)
 
     market1_creator_epoch1 = accountsMod.get_balances([market1_creator], asset=vega_asset_id)[0]
     market2_creator_epoch1 = accountsMod.get_balances([market2_creator], asset=vega_asset_id)[0]
@@ -2323,7 +2287,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid(context, check_epoch
 
     market_trades1 = marketsTrading.get_trade_for_orders(orders=order_list)
     # Calculate cumulative volume of the market
-    market_cumulative_trade_volume1 = get_market_cumulative_trade_volume(market_id=_market1.id)
+    market_cumulative_trade_volume1 = marketsTrading.get_market_cumulative_trade_volume(market_id=_market1.id)
     assert (
         market_cumulative_trade_volume1 < market_threshold1
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume1} < market threshold {market_threshold1}"
@@ -2391,11 +2355,11 @@ def test_rewards_multiple_markets_eligible_one_already_paid(context, check_epoch
     aggressive_id2_2 = order_list[3][1]
     marketsTrading.wait_for_trade(_market2.id, passive_id2_2, aggressive_id2_2, wait_time=10)
 
-    market_cumulative_trade_volume1 = get_market_cumulative_trade_volume(market_id=_market1.id)
+    market_cumulative_trade_volume1 = marketsTrading.get_market_cumulative_trade_volume(market_id=_market1.id)
     assert (
         market_cumulative_trade_volume1 > market_threshold1
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume1} > market threshold {market_threshold1}"
-    market_cumulative_trade_volume2 = get_market_cumulative_trade_volume(market_id=_market2.id)
+    market_cumulative_trade_volume2 = marketsTrading.get_market_cumulative_trade_volume(market_id=_market2.id)
     assert (
         market_cumulative_trade_volume2 > market_threshold2
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume2} > market threshold {market_threshold2}"
@@ -2572,8 +2536,8 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
     _market2.propose(market2_creator)
     ordersMod.reset_market(context, _market2.id, asset_to_use="DAI")
 
-    market_threshold1 = calculate_market_threshold_value(market_id=_market1.id)
-    market_threshold2 = calculate_market_threshold_value(market_id=_market2.id)
+    market_threshold1 = rewardMod.calculate_market_threshold_value(market_id=_market1.id)
+    market_threshold2 = rewardMod.calculate_market_threshold_value(market_id=_market2.id)
 
     #######################################
     # EPOCH 1
@@ -2624,7 +2588,7 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
 
     market_trades1 = marketsTrading.get_trade_for_orders(orders=order_list)
     # Calculate cumulative volume of the market
-    market_cumulative_trade_volume1 = get_market_cumulative_trade_volume(market_id=_market1.id)
+    market_cumulative_trade_volume1 = marketsTrading.get_market_cumulative_trade_volume(market_id=_market1.id)
     assert (
         market_cumulative_trade_volume1 < market_threshold1
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume1} < market threshold {market_threshold1}"
@@ -2695,11 +2659,11 @@ def test_rewards_multiple_markets_eligible_one_already_paid_specified_asset(cont
     marketsTrading.GetTradesForMarket(_market2.id, wait=10, expected_count=2)
     market_trades1 = marketsTrading.get_trade_for_orders(orders=order_list)
 
-    market_cumulative_trade_volume1 = get_market_cumulative_trade_volume(market_id=_market1.id)
+    market_cumulative_trade_volume1 = marketsTrading.get_market_cumulative_trade_volume(market_id=_market1.id)
     assert (
         market_cumulative_trade_volume1 > market_threshold1
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume1} > market threshold {market_threshold1}"
-    market_cumulative_trade_volume2 = get_market_cumulative_trade_volume(market_id=_market2.id)
+    market_cumulative_trade_volume2 = marketsTrading.get_market_cumulative_trade_volume(market_id=_market2.id)
     assert (
         market_cumulative_trade_volume2 > market_threshold2
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume2} > market threshold {market_threshold2}"
@@ -2871,8 +2835,8 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
     _market2.propose(market2_creator)
     ordersMod.reset_market(context, _market2.id, asset_to_use="DAI")
 
-    market_threshold1 = calculate_market_threshold_value(market_id=_market1.id)
-    market_threshold2 = calculate_market_threshold_value(market_id=_market2.id)
+    market_threshold1 = rewardMod.calculate_market_threshold_value(market_id=_market1.id)
+    market_threshold2 = rewardMod.calculate_market_threshold_value(market_id=_market2.id)
 
     #######################################
     # EPOCH 1
@@ -2925,7 +2889,7 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
     marketsTrading.GetTradesForMarket(_market1.id, wait=30, expected_count=2)
     market_trades1 = marketsTrading.get_trade_for_orders(orders=order_list)
     # Calculate cumulative volume of the market
-    market_cumulative_trade_volume1 = get_market_cumulative_trade_volume(market_id=_market1.id)
+    market_cumulative_trade_volume1 = marketsTrading.get_market_cumulative_trade_volume(market_id=_market1.id)
     assert (
         market_cumulative_trade_volume1 < market_threshold1
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume1} < market threshold {market_threshold1}"
@@ -3001,11 +2965,11 @@ def test_distributing_market_creation_rewards_market_ineligible_through_metric_a
     marketsTrading.GetTradesForMarket(_market1.id, wait=10, expected_count=3)
     marketsTrading.GetTradesForMarket(_market2.id, wait=10, expected_count=2)
     # During epoch 2 let the traded value on ETHUSDT and BTCDAI be greater than 10^6
-    market_cumulative_trade_volume1 = get_market_cumulative_trade_volume(market_id=_market1.id)
+    market_cumulative_trade_volume1 = marketsTrading.get_market_cumulative_trade_volume(market_id=_market1.id)
     assert (
         market_cumulative_trade_volume1 > market_threshold1
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume1} > market threshold {market_threshold1}"
-    market_cumulative_trade_volume2 = get_market_cumulative_trade_volume(market_id=_market2.id)
+    market_cumulative_trade_volume2 = marketsTrading.get_market_cumulative_trade_volume(market_id=_market2.id)
     assert (
         market_cumulative_trade_volume2 > market_threshold2
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume2} > market threshold {market_threshold2}"
@@ -3109,7 +3073,7 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
     _market1.propose(market1_creator)
     ordersMod.reset_market(context, _market1.id, asset_to_use="USDT")
 
-    market_threshold1 = calculate_market_threshold_value(market_id=_market1.id)
+    market_threshold1 = rewardMod.calculate_market_threshold_value(market_id=_market1.id)
     logging.info(f"{market_threshold1=}")
 
     #######################################
@@ -3160,7 +3124,7 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
     marketsTrading.GetTradesForMarket(_market1.id, wait=30, expected_count=2)
     market_trades1 = marketsTrading.get_trade_for_orders(orders=order_list)
     # Calculate cumulative volume of the market
-    market_cumulative_trade_volume1 = get_market_cumulative_trade_volume(market_id=_market1.id)
+    market_cumulative_trade_volume1 = marketsTrading.get_market_cumulative_trade_volume(market_id=_market1.id)
     assert (
         market_cumulative_trade_volume1 < market_threshold1
     ), f"Expected cumulative trade volume {market_cumulative_trade_volume1} < market threshold {market_threshold1}"
@@ -3187,10 +3151,10 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
     # During epoch 2 update the value of marketCreationQuantumMultiple via governance to 10^5.
     governMod.param_change(context, keyChange="rewards.marketCreationQuantumMultiple", valChange="900")
 
-    market_threshold1 = calculate_market_threshold_value(market_id=_market1.id)
+    market_threshold1 = rewardMod.calculate_market_threshold_value(market_id=_market1.id)
     logging.info(f"Post param change {market_threshold1=}")
 
-    market_cumulative_trade_volume1 = get_market_cumulative_trade_volume(market_id=_market1.id)
+    market_cumulative_trade_volume1 = marketsTrading.get_market_cumulative_trade_volume(market_id=_market1.id)
 
     assert (
         market_cumulative_trade_volume1 > market_threshold1

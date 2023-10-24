@@ -6,6 +6,8 @@ import zipfile
 import glob
 
 import pytest
+
+from modules.acctsMod import accountsMod
 from modules.networkMod import networkMod
 from modules.networkMod.networkMod import HistorySegments
 from modules.rewardMod import rewardMod
@@ -1468,19 +1470,7 @@ def test_datanode_governance_transfers(context, proposer):
 
     assetname = "gov_transfer_asset"
     astsMod.create_asset(context, asset_name=assetname)
-
-    marketsTrading.traders(
-        context,
-        deposit=True,
-        update_balance=True,
-        asset_to_deposit=assetname,
-        deposit_amount=100_000,
-        trader_type="treasury_depositor",
-    )
-
-    rewardMod.fund_global_reward_account(
-        context=context, token_amount=100, asset_id=context[assetname], from_account=context["treasury_depositor"][0]
-    )
+    accountsMod.fund_network_treasury_by_transfer(context[assetname], amount=100)
 
     general_funding = marketsTrading.traders(
         context,
@@ -1494,9 +1484,9 @@ def test_datanode_governance_transfers(context, proposer):
     # active one-off
     _transfer_one_off = governMod.GovernanceTransfer(
         transfer_type="All_Or_Nothing",
-        amount=0.1,
+        max_amount_to_transfer=0.1,
         transfer_deliver_on=int(time.time()),
-        source_type="Reward",
+        source_type="Network_Treasury",
         destination_type="General",
         destination=general_funding,
         asset_id=settings.context["gov_transfer_asset"],
@@ -1506,8 +1496,8 @@ def test_datanode_governance_transfers(context, proposer):
     # active recurring
     _transfer_recurr = governMod.GovernanceTransfer(
         transfer_type="All_Or_Nothing",
-        amount=0.1,
-        source_type="Reward",
+        max_amount_to_transfer=0.1,
+        source_type="Network_Treasury",
         destination_type="General",
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],
@@ -1519,8 +1509,8 @@ def test_datanode_governance_transfers(context, proposer):
     # dormant recurring
     _transfer_recurr_dormant = governMod.GovernanceTransfer(
         transfer_type="All_Or_Nothing",
-        amount=0.2,
-        source_type="Reward",
+        max_amount_to_transfer=0.2,
+        source_type="Network_Treasury",
         destination_type="General",
         destination=general_funding,
         asset_id=context["gov_transfer_asset"],

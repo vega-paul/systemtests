@@ -1,6 +1,8 @@
 import time
 import grpc
 from decimal import Decimal
+
+import pytest
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToDict
 
@@ -12,6 +14,8 @@ from modules.govMod.governMod import GovernanceTransfer
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
+from modules.transferMod import transferMod
+from modules.utils import utils
 from settings import *
 from data_node.api.v2 import trading_data_pb2 as trd_v2
 
@@ -21,13 +25,13 @@ api = apiMod.get_api()
 def list_accounts(asset_id=None, party_id=None, market_id=None, account_type=None):
     account_filter = trd_v2.AccountFilter()
 
-    if asset_id != None:
+    if asset_id is not None:
         account_filter.asset_id = asset_id
-    if party_id != None:
+    if party_id is not None:
         account_filter.party_ids.append(party_id)
-    if market_id != None:
+    if market_id is not None:
         account_filter.market_ids.append(market_id)
-    if account_type != None:
+    if account_type is not None:
         account_filter.account_types.append(accTypeDict.get(account_type)["Val"])
 
     request = trd_v2.ListAccountsRequest(filter=account_filter)
@@ -56,13 +60,13 @@ def list_balance_changes(account_type=None, market_id=None, asset_id=None, party
     """
     account_filter = trd_v2.AccountFilter()
 
-    if asset_id != None:
+    if asset_id is not None:
         account_filter.asset_id = asset_id
-    if party_id != None:
+    if party_id is not None:
         account_filter.party_ids.append(party_id)
-    if market_id != None:
+    if market_id is not None:
         account_filter.market_ids.append(market_id)
-    if account_type != None:
+    if account_type is not None:
         account_filter.account_types.append(accTypeDict.get(account_type)["Val"])
 
     request = trd_v2.ListBalanceChangesRequest(filter=account_filter)
@@ -121,7 +125,7 @@ def GetAccBalance(context, market, trader, asset, type="General"):
         raise
 
 
-def get_balances(traders: list, type="General", asset=None, market=None, pubkeys: list = None):
+def get_balances(traders: list, type="General", asset=None, market=None):
     """Retrieves the asset balances for traders. Uses direct API calls in apiMod, where GetAccBalances uses
     subscribe requests. TODO: GetAccBalances Possibly doesn't even work.
 
@@ -341,15 +345,15 @@ def GetSubStreamAcc(stream, asset, acctype, bal):
             return None
 
 
-def wait_for_market_acc_balance(
-    marketId, acctype: str, asset: str, operator: str = "==", balance: int = 0, max_wait=10
+def wait_for_asset_balance(
+    account_type: str, asset_id: str, operator: str = "==", balance: int = 0, marketId=None, max_wait=10
 ):
-    assert operator in ["==", "<", ">", "!="]
+    assert operator in ["==", "<", ">", "!=", "<=", ">="]
     checked = False
     start = time.time()
     while time.time() - start <= max_wait:
-        accounts = list_accounts(asset, None, marketId, acctype)
-        assert len(accounts) <= 1, f"multiple accounts found for {asset}/{marketId}/{acctype}"
+        accounts = list_accounts(asset_id, None, marketId, account_type)
+        assert len(accounts) <= 1, f"multiple accounts found for {asset_id}/{marketId}/{account_type}"
         if len(accounts) == 1:
             node_balance = int(accounts[0].balance)
             if operator == "==":
@@ -361,12 +365,18 @@ def wait_for_market_acc_balance(
             if operator == ">":
                 if node_balance > balance:
                     return node_balance
+            if operator == ">=":
+                if node_balance >= balance:
+                    return node_balance
+            if operator == "<=":
+                if node_balance <= balance:
+                    return node_balance
             if operator == "!=":
                 if node_balance != balance:
                     return node_balance
         time.sleep(0.2)
 
-    assert checked, f"Failed to find {marketId=} {acctype=} {operator=} {balance=}"
+    assert checked, f"Failed to find {marketId=} {account_type=} {operator=} {balance=}"
 
 
 def wait_for_infra_acc_balance(asset: str, operator: str = "==", balance: int = 0, max_wait=10):
@@ -469,7 +479,8 @@ def WaitUpdatePartyAccountBal(context, party=None, accType=None, assetId=None, e
 
 def get_api_accounts(party_id=None, type=None, asset=None, market=None, epoch_safe=False):
     if epoch_safe:
-        # If the calling code cares about rewards, we want to wait a couple blocks to give the network time to sort itself out.
+        # If the calling code cares about rewards, we want to wait a couple blocks to give the network
+        # time to sort itself out.
         epoch_data = networkMod.getEpochData()
         epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
@@ -519,31 +530,6 @@ def get_global_insurance_account_balance(asset_id=None) -> int:
         f"Asset Id: {asset_id=} ACCOUNT_TYPE_GLOBAL_INSURANCE account: {accounts=} balance: {insurance_balance=}"
     )
     return int(insurance_balance)
-
-
-def wait_for_global_insurance_balance(expected: int, asset_id=None, already_scaled=False) -> int:
-    """
-    Return the global insurance account balance if reaches expected, default asset is VEGA
-    """
-    if asset_id is None:
-        asset_id = networkMod.return_VEGA_asset_details()[1]
-
-    if not already_scaled:
-        expected = astsMod.scale_to_asset_decimal_places(asset_id, amount=expected)
-
-    start = time.time()
-    while time.time() - start <= max_wait:
-        accounts = list_accounts(asset_id=asset_id, account_type="Global_Insurance")
-        assert len(accounts) == 1
-        insurance_balance = accounts[0].balance
-        logging.info(
-            f"Asset Id: {asset_id=} ACCOUNT_TYPE_GLOBAL_INSURANCE account: {accounts=} balance: {insurance_balance=}"
-        )
-        if int(insurance_balance) == expected:
-            return int(insurance_balance)
-        time.sleep(0.5)
-    end_balance = accounts[0].balance
-    raise AssertionError(f"Didn't find {expected=} global insurance balance, found {end_balance}")
 
 
 def list_ledger_entries(
@@ -602,40 +588,124 @@ def get_accounts_dict(party_id, asset_id):
     return accounts_dict
 
 
-def fund_insurance_account_by_transfer(market, asset_id, proposer, amount=100):
-    # transfer from reward to insurance
+def setup_multiple_network_treasury_accounts(asset_base=None, count=1):
+    assets = []
+    source_accounts = []
+    if asset_base is None:
+        asset_base = utils.stringRand(10)
+    for tr in range(count):
+        suffix = f"_{tr}"
+        asset_id = astsMod.create_asset(settings.context, asset_name=asset_base + suffix)
+        assets.append(asset_id)
+        _, source_account = fund_network_treasury_by_transfer(asset_id=asset_id)
+        source_accounts.append(source_account)
+    return assets, source_accounts
 
-    asset_name = next(key for key, value in settings.context.items() if value == asset_id)
-    marketsTrading.traders(
-        settings.context,
-        deposit=True,
-        asset_to_deposit=asset_name,
-        deposit_amount=100_000,
-        trader_type="treasury_depositor",
-    )
 
-    rewardMod.fund_global_reward_account(
-        context=settings.context,
-        token_amount=amount,
-        asset_id=asset_id,
-        from_account=settings.context["treasury_depositor"][0],
-    )
+def fund_network_treasury_by_transfer(asset_id, amount=50):
+    logging.info(f"Funding network treasury {asset_id=}")
+    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=asset_id, amount=amount)
+    treasury_balance = int(rewardMod.get_api_asset_network_treasury(asset_id=asset_id))
+    source_account = None
+    if treasury_balance < amount:
+        asset_name = next(key for key, value in settings.context.items() if value == asset_id)
+        source_account = marketsTrading.traders(
+            settings.context,
+            count=1,
+            deposit=True,
+            asset_to_deposit=asset_name,
+            deposit_amount=100_000_000,
+            trader_type="traders",
+            new_trader_set=True,
+        )[0]
+        transfers = transferMod.Transfers(
+            transfer_submitter=source_account,
+            transfer_asset=asset_id,
+            transfer_from_account_type="General",
+            transfer_to_account=settings.VEGA_POOL_ADDR,
+            transfer_to_account_type="Network_Treasury",
+            transfer_amount=str(transfer_amount),
+        )
 
-    _transfer = GovernanceTransfer(
-        source_type="Reward",
-        destination_type="Insurance",
-        destination=market,
-        asset_id=asset_id,
-        amount=amount,
-        fraction_of_balance=1,
-        transfer_type="All_Or_Nothing",
-    )
-    _transfer.propose(proposer)
-    assert _transfer.success
+        transfers.transfer_oneoff(confirm=True)
 
-    wait_for_market_acc_balance(marketId=market, acctype="Insurance", asset=asset_id, operator=">", balance=0)
+        treasury_balance = wait_for_asset_balance(
+            asset_id=asset_id, account_type="Network_Treasury", balance=treasury_balance + transfer_amount
+        )
+    return treasury_balance, source_account
+
+
+def fund_insurance_account_by_transfer(market, asset_id, amount=100):
+    fund_network_treasury_by_transfer(asset_id, amount)
+
+    logging.info(f"Funding market insurance pool {market=} {asset_id=}")
     insurance_account = get_market_accounts(market_id=market, acct_type="Insurance", asset_id=asset_id)
     insurance_pool_bal = int(insurance_account["balance"])
-    assert insurance_pool_bal > 0, f"Insurance balance for {market} is zero"
+    if insurance_pool_bal < amount:
+        _transfer = GovernanceTransfer(
+            source_type="Network_Treasury",
+            destination_type="Insurance",
+            destination=market,
+            asset_id=asset_id,
+        )
+        proposer = settings.context["valid_proposer"][0][0]
+        _transfer.propose(proposer)
+        _transfer.confirm_transfer_persisted()
+
+        wait_for_asset_balance(marketId=market, account_type="Insurance", asset_id=asset_id, operator=">", balance=0)
+        insurance_account = get_market_accounts(market_id=market, acct_type="Insurance", asset_id=asset_id)
+        insurance_pool_bal = int(insurance_account["balance"])
+        assert insurance_pool_bal > 0, f"Insurance balance for {market} is zero"
     logging.info(f"Market Insurance account {insurance_pool_bal} for {market}")
     return insurance_pool_bal
+
+
+def fund_global_insurance_pool_account_by_transfer(asset_id, amount=100):
+    fund_network_treasury_by_transfer(asset_id)
+    global_bal = get_global_insurance_account_balance(asset_id)
+    if global_bal < amount:
+        _transfer = GovernanceTransfer(
+            source_type="Network_Treasury",
+            destination_type="Global_Insurance",
+            asset_id=asset_id,
+        )
+        proposer = settings.context["valid_proposer"][0][0]
+        _transfer.propose(proposer)
+        _transfer.confirm_transfer_persisted()
+
+        global_bal = wait_for_asset_balance(
+            asset_id=asset_id,
+            account_type="Global_Insurance",
+            balance=amount,
+            operator=">=",
+        )
+    return global_bal
+
+
+def find_ledger_event(search_list: list, max_wait=10, expected=True):
+    ledger_movements = utils.scan_events(
+        busEventTypeDict.get("Txfer")["Name"], tmout=time.time() + max_wait, search_list=search_list, rows_reqd=1
+    )
+    if expected:
+        assert len(ledger_movements) > 0
+
+
+def get_asset_account_balance(account_type, asset_id=None, expected_value=None, wait=10) -> int:
+    """Returns reward account balance for specified asset.
+    If asset not specified, returns the balance for ERC20 Vega governance asset"""
+    now = time.time()
+    while time.time() <= now + wait:
+        if asset_id is None:
+            # Assume caller wants the Vega reward pool if unspecified
+            asset_id = networkMod.return_VEGA_asset_details()[1]
+        accounts = list_accounts(asset_id=asset_id, account_type=account_type)
+        assert len(accounts) == 1
+        asset_bal = accounts[0].balance
+        logging.info(f"Asset Id: {asset_id=} account: {accounts=} balance: {asset_bal=}")
+        if expected_value is None or expected_value == int(asset_bal):
+            logging.info(f"return: {asset_bal}")
+            return int(asset_bal)
+        else:
+            time.sleep(0.2)
+            continue
+    raise AssertionError(f"Did not find expected value for balance: {expected_value} instead found {asset_bal}")

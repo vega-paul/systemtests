@@ -1035,10 +1035,10 @@ def test_OpenAuction_SelfTrade(context):
         is not None
     )
     assert accountsMod.GetInfraAccountBal(context["AssetID"]) == infrabal
-    accountsMod.wait_for_market_acc_balance(
+    accountsMod.wait_for_asset_balance(
         marketId=newMarketId,
-        acctype="Liquidity",
-        asset=context["AssetID"],
+        account_type="Liquidity",
+        asset_id=context["AssetID"],
         balance="0",
     )
 
@@ -1296,10 +1296,10 @@ def test_WithdrawAllFundsDuringAuction(context):
     auct_ebus = utils.scan_events(conftest.busEventTypeDict.get("Auction")["Val"], marketId=newMarketId, rows_reqd=1)
     assert marketsTrading.EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
     assert accountsMod.GetInfraAccountBal(context["AssetID"]) == infrabalbeg
-    accountsMod.wait_for_market_acc_balance(
+    accountsMod.wait_for_asset_balance(
         marketId=context["MarketID"],
-        acctype="Liquidity",
-        asset=context["AssetID"],
+        account_type="Liquidity",
+        asset_id=context["AssetID"],
         balance="0",
     )
 
@@ -1805,28 +1805,28 @@ def test_MultipleOpenAuction(context):
     ordersMod.CheckOrdersAfterAuctionEnd(marketId)
     ordersMod.CheckOrdersAfterAuctionEnd(marketId_1)
     assert accountsMod.GetInfraAccountBal(context["AssetID"]) == infrabal
-    accountsMod.wait_for_market_acc_balance(
+    accountsMod.wait_for_asset_balance(
         marketId=marketId,
-        acctype="Liquidity",
-        asset=context["AssetID"],
+        account_type="Liquidity",
+        asset_id=context["AssetID"],
         balance="0",
     )
-    accountsMod.wait_for_market_acc_balance(
+    accountsMod.wait_for_asset_balance(
         marketId=marketId,
-        acctype="Insurance",
-        asset=context["AssetID"],
+        account_type="Insurance",
+        asset_id=context["AssetID"],
         balance="0",
     )
-    accountsMod.wait_for_market_acc_balance(
+    accountsMod.wait_for_asset_balance(
         marketId=marketId_1,
-        acctype="Liquidity",
-        asset=context["AssetID"],
+        account_type="Liquidity",
+        asset_id=context["AssetID"],
         balance="0",
     )
-    accountsMod.wait_for_market_acc_balance(
+    accountsMod.wait_for_asset_balance(
         marketId=marketId_1,
-        acctype="Insurance",
-        asset=context["AssetID"],
+        account_type="Insurance",
+        asset_id=context["AssetID"],
         balance="0",
     )
 
@@ -2489,16 +2489,16 @@ def test_OpenAuction_MatchAll(context):
         )
     ordersMod.CheckOrdersAfterAuctionEnd(marketId)
     assert accountsMod.GetInfraAccountBal(context["AssetID"]) == infrabal
-    accountsMod.wait_for_market_acc_balance(
+    accountsMod.wait_for_asset_balance(
         marketId=marketId,
-        acctype="Liquidity",
-        asset=context["AssetID"],
+        account_type="Liquidity",
+        asset_id=context["AssetID"],
         balance="0",
     )
-    accountsMod.wait_for_market_acc_balance(
+    accountsMod.wait_for_asset_balance(
         marketId=marketId,
-        acctype="Insurance",
-        asset=context["AssetID"],
+        account_type="Insurance",
+        asset_id=context["AssetID"],
         balance="0",
     )
 

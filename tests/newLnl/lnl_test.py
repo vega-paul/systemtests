@@ -1020,12 +1020,12 @@ def test_terminated_market_before_checkpoint_is_not_resurrected(context, propose
     accountsMod.wait_for_balance_not(start_balances[2], traders[2], asset=asset)
     accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
 
-    pre_restart_insurance_pool_bal = accountsMod.fund_insurance_account_by_transfer(market.id, asset, proposer)
+    pre_restart_insurance_pool_bal = accountsMod.fund_insurance_account_by_transfer(market.id, asset)
     logging.info(f"{pre_restart_insurance_pool_bal=}")
 
     #  capture pre restart pool bals
-    pre_restart_liquidity_fee_pool_bal = accountsMod.wait_for_market_acc_balance(
-        marketId=market.id, acctype="Liquidity", asset=asset, operator=">", balance=0
+    pre_restart_liquidity_fee_pool_bal = accountsMod.wait_for_asset_balance(
+        marketId=market.id, account_type="Liquidity", asset_id=asset, operator=">", balance=0
     )
     logging.info(f"{pre_restart_liquidity_fee_pool_bal=}")
 
@@ -1156,7 +1156,7 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
     accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
     new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
 
-    pre_restart_insurance_pool_bal = accountsMod.fund_insurance_account_by_transfer(market.id, asset, proposer)
+    pre_restart_insurance_pool_bal = accountsMod.fund_insurance_account_by_transfer(market.id, asset)
     logging.info(f"{pre_restart_insurance_pool_bal=}")
 
     pre_restart_liquidity_fee_pool_bal = accountsMod.GetMarketAcctBal(
@@ -1188,12 +1188,17 @@ def test_settled_market_before_checkpoint_is_not_resurrected(context, proposer, 
     # The insurance pool will have been
     # distributed equally if the market was succeeded or successor time window has expired
 
-    settled_global_insurance_balance = accountsMod.wait_for_market_acc_balance(
-        marketId=None, asset=asset, operator=">", balance=0, acctype="Global_Insurance"
+    settled_global_insurance_balance = accountsMod.wait_for_asset_balance(
+        marketId=None, asset_id=asset, operator=">", balance=0, account_type="Global_Insurance"
     )
 
     existing_insurance_accounts_for_asset = accountsMod.get_market_accounts(acct_type="Insurance", asset_id=asset)
-    existing_insurance_balances_for_asset = sum([int(acc["balance"]) for acc in existing_insurance_accounts_for_asset])
+    if type(existing_insurance_accounts_for_asset) == list:
+        existing_insurance_balances_for_asset = sum(
+            [int(acc["balance"]) for acc in existing_insurance_accounts_for_asset]
+        )
+    else:
+        existing_insurance_balances_for_asset = int(existing_insurance_accounts_for_asset["balance"])
     logging.info(f"{existing_insurance_balances_for_asset=}")
 
     pre_cp_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
@@ -1467,18 +1472,19 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     recurring transfers the transfers spanning the restore will continue until the end epoch. (0028-GOVE-103)
     """
 
-    # setup three reward assets - deposited
+    # setup three network treasury asset accounts - deposited
+    # transfers will transfer back to source accounts
 
-    destination_accounts, assets = rewardMod.setup_treasury_data(count=3)
+    assets, destination_accounts = accountsMod.setup_multiple_network_treasury_accounts(count=2)
 
     # active recurring
     _transfer_recurr = governMod.GovernanceTransfer(
         transfer_type="All_Or_Nothing",
-        amount=0.1,
-        source_type="Reward",
+        max_amount_to_transfer=0.1,
+        source_type="Network_Treasury",
         destination_type="General",
-        destination=destination_accounts[1],
-        asset_id=assets[1],
+        destination=destination_accounts[0],
+        asset_id=assets[0],
         start_offset=2,
         end_offset=12,
     )
@@ -1488,11 +1494,11 @@ def test_governance_transfer_recurring_network_resume(context, proposer):
     # dormant recurring
     _transfer_recurr_dormant = governMod.GovernanceTransfer(
         transfer_type="All_Or_Nothing",
-        amount=0.2,
-        source_type="Reward",
+        max_amount_to_transfer=0.2,
+        source_type="Network_Treasury",
         destination_type="General",
-        destination=destination_accounts[2],
-        asset_id=assets[2],
+        destination=destination_accounts[1],
+        asset_id=assets[1],
         start_offset=20,
         end_offset=20,
     )
@@ -1543,17 +1549,16 @@ def test_governance_oneoff_transfer_network_resume(context, proposer):
 
     # setup  reward assets - deposited
 
-    destination_accounts, assets = rewardMod.setup_treasury_data(asset_name="gov_transf_one_off", count=1)
-
+    assets, source_accounts = accountsMod.setup_multiple_network_treasury_accounts()
     # active one-off - will attempt delivery during restart
     deliver_at = int(time.time() + 25)
     _transfer_one_off = governMod.GovernanceTransfer(
         transfer_type="All_Or_Nothing",
-        amount=0.1,
+        max_amount_to_transfer=0.1,
         transfer_deliver_on=deliver_at,
-        source_type="Reward",
+        source_type="Network_Treasury",
         destination_type="General",
-        destination=destination_accounts[0],
+        destination=source_accounts[0],
         asset_id=assets[0],
     )
     _transfer_one_off.propose(proposer)
