@@ -254,7 +254,8 @@ def wait_for_twap_to_hit(
     last_price = None
     seq = marketsTrading.get_current_funding_period_id(market_id)
     while time.time() < start + timeout:
-        perp_data = marketsTrading.get_market_data(market_id)["productData"]["perpetualData"]
+        market_data = marketsTrading.get_market_data(market_id)
+        perp_data = market_data["productData"]["perpetualData"]
         int_twap_price = int(perp_data["internalTwap"])
         ext_twap_price = int(perp_data["externalTwap"])
         funding_rate = Decimal(perp_data["fundingRate"])
@@ -276,14 +277,15 @@ def wait_for_twap_to_hit(
                 end_price > start_price and changing_price >= last_price
             ), f"Expect price to ascend/descend consistently until next funding period"
 
-        # TODO: This is actually only 16dp funding rate for some reason. Bug?
-        # TODO: Calculate exact value, rather than ignoring rounding errors in calculation. (System tests aren't
-        #  really the place for testing these calculations, so realistically we're happy if the two numbers are
-        #  extremely close
+        # core's decimal library calculates the funding-rate to fewer decimal places than the python library, so we account for that
         assert abs(funding_rate - funding_payment / ext_twap_price) < Decimal("0.0000000000000001")
 
         if changing_price == end_price:
-            assert marketsTrading.get_current_funding_period_id(market_id) == seq + 1
+            period = marketsTrading.wait_for_funding_period_end(market_id, seq)
+            # we only expect the TWAP to hit end_price when we enter the next funding period, so make sure the timestamp
+            # on the market data is after the start of the new funding period
+            logging.info(f"st: {period['start']}, market: {market_data['timestamp']}")
+            assert period["start"] <= market_data["timestamp"]
             return
 
         last_price = changing_price

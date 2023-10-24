@@ -2434,12 +2434,14 @@ def assert_funding_payments(market_id, win_party, lose_party):
     assert len(entries) == 1
 
 
-def wait_for_funding_period_end(market_id):
+def wait_for_funding_period_end(market_id, seq=None):
     """
-    Wait until the current funding period ends, and returns it
+    Wait until the current funding period ends, and returns it. If a funding period seq is provided, will
+    return when a funding period above that sequence exists.
     """
     # Get current seq. Record as -1 if none seen yet, so any seq will be higher.
-    seq = get_current_funding_period_id(market_id)
+    if seq is None:
+        seq = get_current_funding_period_id(market_id)
 
     # we'll wait the data-source interval plus some tolerance
     now = time.time() + get_perpetual_settlement_interval(market_id) + 10
