@@ -1401,7 +1401,6 @@ def test_recurring_gov_transfer_from_network_treasury_to_reward_account(proposer
     for type in ["Reward_MakerReceivedFees", "Reward_MakerPaidFees", "Reward_MarketProposer"]:
         t = GovernanceTransfer(
             source_type="Network_Treasury",
-            destination=destination,
             destination_type=type,
             asset_id=get_asset,
             asset_for_metric=get_asset,
@@ -1441,27 +1440,29 @@ def test_recurring_gov_transfer_from_market_insurance_pool_to_reward_account(
     Here we also verify the reward payouts for each destination account type
     """
 
-    fund_insurance_account_by_transfer(get_market, get_asset)
-
-    destination = utils.trader_lookup(proposer)
+    reward_asset = astsMod.create_asset(settings.context, asset_name="reward_asset",
+                                        quantum=1)
+    reward_market = governMod.market(settings.context, prefix="reward_market",
+                                     asset_to_use="reward_asset")
+    fund_insurance_account_by_transfer(reward_market, reward_asset)
     marketsTrading.traders(
-        settings.context, count=2, deposit=True, asset_to_deposit="gov_transfer_asset", trader_type="gov_traders"
+        settings.context, count=2, deposit=True, asset_to_deposit="reward_asset", trader_type="gov_traders"
     )
     gov_traders = settings.context["gov_traders"]
 
     utils.reset_epoch(settings.context, "10s")
     cur_epoch = int(networkMod.getEpochData().epoch.seq)
-    ordersMod.reset_market(settings.context, get_market, asset_to_use="gov_transfer_asset")
+    ordersMod.reset_market(settings.context, reward_market, asset_to_use="reward_asset")
 
     transfers = []
     for type in ["Reward_MakerReceivedFees", "Reward_MakerPaidFees", "Reward_MarketProposer"]:
         t = GovernanceTransfer(
             source_type="Insurance",
-            source=get_market,
+            source=reward_market,
             destination_type=type,
-            asset_id=get_asset,
-            asset_for_metric=get_asset,
-            reward_markets=get_market,
+            asset_id=reward_asset,
+            asset_for_metric=reward_asset,
+            reward_markets=reward_market,
             start_epoch=cur_epoch + 3,
             end_epoch=cur_epoch + 5,
         )
@@ -1476,12 +1477,12 @@ def test_recurring_gov_transfer_from_market_insurance_pool_to_reward_account(
 
         # Now we are in the start epoch of the transfer, generate some trade fees
         r1, o1 = ordersMod.limit_order_submit(
-            settings.context, market=get_market, size=50, price=1000, side="Buy", trader=gov_traders[0], tforce="GTC"
+            settings.context, market=reward_market, size=50, price=1000, side="Buy", trader=gov_traders[0], tforce="GTC"
         )
         r2, o2 = ordersMod.limit_order_submit(
-            settings.context, market=get_market, size=50, price=1000, side="Sell", trader=gov_traders[1], tforce="GTC"
+            settings.context, market=reward_market, size=50, price=1000, side="Sell", trader=gov_traders[1], tforce="GTC"
         )
-        marketsTrading.wait_for_trade(get_market, o1, o2)
+        marketsTrading.wait_for_trade(reward_market, o1, o2)
 
     t.wait_for_completion(tmout=30)
 
@@ -1500,7 +1501,7 @@ def test_recurring_gov_transfer_from_market_insurance_pool_to_reward_account(
                 settings.context,
                 party_id=rewarded_party,
                 epoch=epoch,
-                asset_id=get_asset,
+                asset_id=reward_asset,
                 reward_type=settings.accTypeDict.get(type)["Name"],
                 amount=str(t.calc_transfer_amount),
                 max_wait=15,

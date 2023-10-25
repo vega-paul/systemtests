@@ -42,7 +42,6 @@ class DispatchStrategy:
             asset_for_metric=asset_for_metric,
             metric=settings.dispatch_metric.get(metric_type)["Name"],
             entity_scope=settings.entity_scope.get(entity_scope)["Val"],
-            individual_scope=settings.individual_scope.get(individual_scope)["Val"],
             distribution_strategy=settings.distribution_strategy.get(distribution_strategy)["Val"],
             window_length=window_length,
             lock_period=lock_period,
@@ -258,6 +257,9 @@ class Transfers:
                 markets,
                 team_scope,
                 rank_table,
+                entity_scope=entity_scope,
+                distribution_strategy=distribution_strategy,
+                individual_scope=individual_scope
             )
 
             transfer_req = cmd.Transfer(
