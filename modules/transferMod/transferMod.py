@@ -259,7 +259,7 @@ class Transfers:
                 rank_table,
                 entity_scope=entity_scope,
                 distribution_strategy=distribution_strategy,
-                individual_scope=individual_scope
+                individual_scope=individual_scope,
             )
 
             transfer_req = cmd.Transfer(

@@ -1440,10 +1440,8 @@ def test_recurring_gov_transfer_from_market_insurance_pool_to_reward_account(
     Here we also verify the reward payouts for each destination account type
     """
 
-    reward_asset = astsMod.create_asset(settings.context, asset_name="reward_asset",
-                                        quantum=1)
-    reward_market = governMod.market(settings.context, prefix="reward_market",
-                                     asset_to_use="reward_asset")
+    reward_asset = astsMod.create_asset(settings.context, asset_name="reward_asset", quantum=1)
+    reward_market = governMod.market(settings.context, prefix="reward_market", asset_to_use="reward_asset")
     fund_insurance_account_by_transfer(reward_market, reward_asset)
     marketsTrading.traders(
         settings.context, count=2, deposit=True, asset_to_deposit="reward_asset", trader_type="gov_traders"
@@ -1480,7 +1478,13 @@ def test_recurring_gov_transfer_from_market_insurance_pool_to_reward_account(
             settings.context, market=reward_market, size=50, price=1000, side="Buy", trader=gov_traders[0], tforce="GTC"
         )
         r2, o2 = ordersMod.limit_order_submit(
-            settings.context, market=reward_market, size=50, price=1000, side="Sell", trader=gov_traders[1], tforce="GTC"
+            settings.context,
+            market=reward_market,
+            size=50,
+            price=1000,
+            side="Sell",
+            trader=gov_traders[1],
+            tforce="GTC",
         )
         marketsTrading.wait_for_trade(reward_market, o1, o2)
 
