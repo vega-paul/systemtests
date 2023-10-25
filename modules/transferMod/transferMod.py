@@ -553,7 +553,7 @@ def get_transfer_requests_for_party(
         response = api.grpc_stub_trd_data_v2.ListTransfers(request)
         if response:
             response = MessageToDict(response, including_default_value_fields=True)
-            transfers = [edge["node"] for edge in response["transfers"]["edges"]]
+            transfers = [edge["node"]["transfer"] for edge in response["transfers"]["edges"]]
             logging.info(f"Transfers response is {transfers}")
             if expected_no_of_transfers is None and expected_status is None:
                 return {"transfers": transfers}
@@ -570,6 +570,41 @@ def get_transfer_requests_for_party(
     )
 
 
+def get_transfer_request_for_party_with_fees(
+    party_id=None,
+    is_to=None,
+    is_from=None,
+    expected_no_of_transfers=None,
+    expected_status=None,
+    wait_time=10,
+):
+    if is_from and not is_to:
+        direction = trd_v2.TRANSFER_DIRECTION_TRANSFER_FROM
+    elif is_to and not is_from:
+        direction = trd_v2.TRANSFER_DIRECTION_TRANSFER_TO
+    else:
+        assert False, "only support transfers to or from a party"
+
+    transfers = None
+    now = time.time()
+    while time.time() <= now + wait_time:
+        request = trd_v2.ListTransfersRequest(pubkey=party_id, direction=direction)
+        response = api.grpc_stub_trd_data_v2.ListTransfers(request)
+        if response:
+            response = MessageToDict(response, including_default_value_fields=True)
+            transfers = [edge["node"] for edge in response["transfers"]["edges"]]
+            if expected_no_of_transfers is None and expected_status is None:
+                return {"transfers": transfers}
+            elif type(expected_no_of_transfers) == int and len(transfers) == expected_no_of_transfers:
+                return {"transfers": transfers}
+            elif type(expected_status) == str and len(transfers) > 0 and transfers[0]["status"] == expected_status:
+                return {"transfers": transfers}
+        time.sleep(0.2)
+    raise AssertionError(
+        f"ListTransfers failed to produce expected data {expected_no_of_transfers=} {expected_status=}"
+    )
+
+
 def get_all_transfers(wait_time=10):
     now = time.time()
     while time.time() <= now + wait_time:
@@ -577,9 +612,20 @@ def get_all_transfers(wait_time=10):
         response = api.grpc_stub_trd_data_v2.ListTransfers(request)
         if response:
             response = MessageToDict(response, including_default_value_fields=True)
-            transfers = [edge["node"] for edge in response["transfers"]["edges"]]
+            transfers = [edge["node"]["transfer"] for edge in response["transfers"]["edges"]]
             return transfers
     raise AssertionError(f"ListTransfers failed to produce expected data - no data")
+
+
+def get_all_transfers_with_fees(wait_time=10):
+    request = trd_v2.ListTransfersRequest()
+    max_time = time.time() + wait_time
+    while time.time <= max_time:
+        resp = api.grpc_stub_trd_data_v2.ListTransfers(request)
+        if resp:
+            response = MessageToDict(resp, including_default_value_fields=True)
+            return [edge["node"] for edge in response["transfers"]["edges"]]
+    raise AssertionError("ListTransfers failed to produce expected data - no data")
 
 
 def wait_for_tranfers_done(transfer_ids, timeout=60):
