@@ -1573,10 +1573,10 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
     assert int(response["feesStats"]["epochSeq"]) == epoch, f"response data is {response}"
 
     logging.info(f"Response is {response}")
-    total_rewards_paid = response["feesStats"]["totalRewardsPaid"]
-    assert len(total_rewards_paid) == 1, f"response data is {response}"
-    assert total_rewards_paid[0]["party"] == referrer_party_id, f"response data is {response}"
-    assert int(total_rewards_paid[0]["amount"]) > 0, f"response data is {response}"
+    total_rewards_received = response["feesStats"]["totalRewardsReceived"]
+    assert len(total_rewards_received) == 1, f"response data is {response}"
+    assert total_rewards_received[0]["party"] == referrer_party_id, f"response data is {response}"
+    assert int(total_rewards_received[0]["amount"]) > 0, f"response data is {response}"
 
     referrer_rewards = response["feesStats"]["referrerRewardsGenerated"]
     assert len(referrer_rewards) == 1, f"response data is {response}"
@@ -1584,7 +1584,7 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
 
     generated_reward = referrer_rewards[0]["generatedReward"]
     assert len(generated_reward) == 1, f"response data is {response}"
-    assert generated_reward[0]["party"] == referrer_party_id, f"response data is {response}"
+    assert generated_reward[0]["party"] == referee_party_id, f"response data is {response}"
     assert int(generated_reward[0]["amount"]) > 0, f"response data is {response}"
 
     referees_discount = response["feesStats"]["refereesDiscountApplied"]
