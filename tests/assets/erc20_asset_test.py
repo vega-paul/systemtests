@@ -88,8 +88,8 @@ def test_propose_new_erc20_token(context, proposer, traders):
 @pytest.mark.erc20
 def test_update_asset_quantum(proposer, traders):
     """
-    0027-ASSP-025
-    If an update asset proposal passed and it changes `quantum` *only* then this new value becomes used immediately on enactment.
+    If an update asset proposal passed and it changes `quantum` *only* then this new value
+    becomes used immediately on enactment. (0013-ACCT-025)
     """
     # Create new asset
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
