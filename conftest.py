@@ -609,8 +609,11 @@ def __save_ac_coverage():
     num_acs = sum([len(i.split("/")) for i in acs])
     logging.info(f"Saving coverage report. Found {num_acs} in {len(test_results)} tests")
     coverage_report_path = pathlib.Path(ROOT_DIR, "test_logs", f"coverage-report.csv")
+    test_logs_dir = pathlib.Path(ROOT_DIR, "test_logs")
     if coverage_report_path.exists():
         os.remove(coverage_report_path)
+    if not os.path.exists(test_logs_dir):
+        os.makedirs(test_logs_dir, exist_ok=True)
     with open(coverage_report_path, "w") as coverage_file:
         for test in test_results:
             coverage_file.write(",".join(test) + "\n")
