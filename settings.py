@@ -984,6 +984,10 @@ busEventTypeDict = {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ALL,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ALL),
     },
+    "Asset": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ASSET,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ASSET),
+    },
     "Auction": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_AUCTION,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_AUCTION),

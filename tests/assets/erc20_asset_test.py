@@ -17,10 +17,13 @@ from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.vegacapsule import network
 from modules.rewardMod import rewardMod
+from modules.lpMod import liqProvMod
 from settings import busEventTypeDict, GLOBAL_REWARDS_ACCOUNT_NUMBER
 
 import secrets
 from eth_account import Account
+
+import settings
 
 
 @pytest.fixture()
@@ -79,6 +82,85 @@ def test_propose_new_erc20_token(context, proposer, traders):
     # Now deposit some tokens for this asset
     erc20_asset.deposit_asset(vega_pubkey=trader1_pubkey, amount=trader_deposit)
     erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey)
+
+
+@pytest.mark.full
+@pytest.mark.erc20
+def test_update_asset_quantum(proposer, traders):
+    """
+    If an update asset proposal passed and it changes `quantum` *only* then this new value
+    becomes used immediately on enactment. (0013-ACCT-025)
+    """
+    # Create new asset
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000000, override_asset_precision=18)
+    erc20_asset = governMod.ERC20Asset(
+        name="Test Asset",
+        sym="TESTQ",
+        contract_address=None,
+        withdraw_threshold=as_withdraw_thresh,
+        lifetime_limit=as_life_limit,
+        decimals=5,
+        quantum=10000000,
+    )
+    # Create the token in ganache
+    erc20_asset.deploy_contract()
+
+    # Create the proposal in vega. Vote.
+    erc20_asset.propose(proposer)
+    erc20_asset.list_asset()
+
+    # check enabled event is emitted
+    search_list = [
+        erc20_asset.vega_asset_id,
+        "STATUS_ENABLED",
+        '"quantum":"10000000"',
+    ]
+    asset_event = utils.scan_events(busEventTypeDict.get("Asset")["Name"], search_list=search_list)
+    assert len(asset_event) > 0
+
+    # Create a market and lp commit amount since it scales with quantum
+    trader_deposit = 100000
+    trader1_pubkey = settings.context["pubkeys"][traders[0]]
+    lp_trader1_pubkey = settings.context["pubkeys"][traders[1]]
+    proposer_deposit = 10000000
+    proposer_pubkey = settings.context["pubkeys"][proposer]
+
+    deposit_profile = [
+        {"pubKey": trader1_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},
+        {"pubKey": lp_trader1_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": proposer_deposit},
+        {"pubKey": proposer_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": proposer_deposit},
+    ]
+    astsMod.deposit_assets_by_profile(deposit_profile)
+    market = governMod.Market(
+        settings.context, proposer=proposer, assetId=erc20_asset.vega_asset_id, sla_provider=proposer
+    )  # reuse proposer to avoid 2nd deposit
+    market.propose(proposer, state="Enacted")
+
+    lp_min_commit = liqProvMod.min_lp_commitment(erc20_asset.vega_asset_id)
+    lp = liqProvMod.LiquidityProvider(
+        market.id, sla_provider=traders[1], commit_amount=lp_min_commit, already_scaled=True
+    )
+    lp.new_provision()
+    lp.amend_provision(commit_amount=lp_min_commit - 1, error_msg="commitment amount is too low")
+
+    # increase quantum for asset
+    erc20_asset.quantum = 10000000000
+    erc20_asset.update_propose(proposer=proposer)
+    erc20_asset.set_asset_limits()
+
+    search_list = [
+        erc20_asset.vega_asset_id,
+        "STATUS_ENABLED",
+        '"quantum":"10000000000"',
+    ]
+    amended_asset_event = utils.scan_events(busEventTypeDict.get("Asset")["Name"], search_list=search_list)
+    assert len(amended_asset_event) > 0
+
+    # check the new min commit is in affect
+    lp_min_commit_amended = liqProvMod.min_lp_commitment(erc20_asset.vega_asset_id)
+    lp.amend_provision(commit_amount=lp_min_commit_amended - 1, error_msg="commitment amount is too low")
+    lp.amend_provision(commit_amount=lp_min_commit_amended)
 
 
 @pytest.mark.full
@@ -246,6 +328,7 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
         context, proposer=proposer, assetId=erc20_asset.vega_asset_id, sla_provider=proposer
     )  # reuse proposer to avoid 2nd deposit
     market.propose(proposer, state="Enacted")
+
     # Put in enough orders to cause the market to leave opening auction and produce one trade.
     balances = accountsMod.get_balances(traders[0:2], asset=erc20_asset.vega_asset_id, market=market.id)
     order_profile_dict = [

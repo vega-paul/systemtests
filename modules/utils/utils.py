@@ -728,6 +728,16 @@ def scan_events(
                                     else:
                                         add_row = True
 
+                            if event_type in ["BUS_EVENT_TYPE_ASSET"]:
+                                if row_check(row, epoch_seq):
+                                    if len(search_list) > 0:
+                                        if all([str(search_string) in row for search_string in search_list]):
+                                            add_row = True
+                                        else:
+                                            continue
+                                    else:
+                                        add_row = True
+
                             if event_type in [
                                 "BUS_EVENT_TYPE_ETHEREUM_KEY_ROTATION",
                                 "BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED",
