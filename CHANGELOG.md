@@ -20,6 +20,7 @@
 - [1884](https://github.com/vegaprotocol/system-tests/pull/1884) - Output coverage data for any pytest run.
 - [1869](https://github.com/vegaprotocol/system-tests/pull/1869) - Coverage for VCBS 063
 - [1853](https://github.com/vegaprotocol/system-tests/pull/1853) - Coverage for VCBS 062
+- [2934](https://github.com/vegaprotocol/system-tests/pull/2934) - Coverage for governance 142 143 
 - [1693](https://github.com/vegaprotocol/system-tests/pull/1693) - Coverage for governance DSRI 015
 - [2767](https://github.com/vegaprotocol/system-tests/pull/2767) - Coverage for GOVE 140, 141, 144 
 - [1722](https://github.com/vegaprotocol/system-tests/pull/1722) - Coverage for LIQF 016, 017, 018, 021

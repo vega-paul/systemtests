@@ -1,8 +1,12 @@
 import json
 import time
+
+import pytest
+
 from data_node.api.v2 import trading_data_pb2 as trd_v2
 from google.protobuf.json_format import MessageToDict
 from modules.assetsMod import astsMod
+from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 import settings
@@ -15,6 +19,61 @@ from modules.walletMod import walletsMod
 from settings import *
 
 api = get_api()
+
+
+class DispatchStrategy:
+    def __init__(
+        self,
+        window_length=1,
+        lock_period=1,
+        metric_type=None,
+        asset_for_metric=None,
+        n_top_performers=None,
+        staking_requirement=None,
+        notional_twap_requirement=None,
+        markets=None,
+        team_scope=None,
+        rank_table=None,
+        entity_scope="Individual",
+        individual_scope="All",
+        distribution_strategy="ProRata",
+    ):
+        self.dispatch_strategy = vega_pb2.DispatchStrategy(
+            asset_for_metric=asset_for_metric,
+            metric=settings.dispatch_metric.get(metric_type)["Name"],
+            entity_scope=settings.entity_scope.get(entity_scope)["Val"],
+            individual_scope=settings.individual_scope.get(individual_scope)["Val"],
+            distribution_strategy=settings.distribution_strategy.get(distribution_strategy)["Val"],
+            window_length=window_length,
+            lock_period=lock_period,
+        )
+
+        # Set the optional DispatchStrategy fields
+        for attr, val in [
+            ("metric", metric_type if metric_type == None else dispatch_metric.get(metric_type)["Val"]),
+            ("asset_for_metric", asset_for_metric),
+            (
+                "individual_scope",
+                individual_scope
+                if individual_scope == None
+                else settings.individual_scope.get(individual_scope)["Val"],
+            ),
+            ("n_top_performers", n_top_performers),
+            ("staking_requirement", staking_requirement),
+            (
+                "notional_time_weighted_average_position_requirement",
+                notional_twap_requirement,
+            ),
+        ]:
+            if val is not None:
+                setattr(self.dispatch_strategy, attr, val)
+
+        if markets is not None:
+            self.dispatch_strategy.markets.extend(markets)
+        if team_scope is not None:
+            self.dispatch_strategy.team_scope.extend(team_scope)
+        if rank_table is not None:
+            self.dispatch_strategy.rank_table.extend(rank_table)
 
 
 class Transfers:
@@ -187,41 +246,19 @@ class Transfers:
                 self.transfer_asset, amount=self.transfer_amount
             )
 
-        dispatch_strategy = None
         if use_dispatch_strategy:
-            dispatch_strategy = vega_pb2.DispatchStrategy(
-                entity_scope=settings.entity_scope.get(entity_scope)["Val"],
-                window_length=window_length,
-                lock_period=lock_period,
-                distribution_strategy=settings.distribution_strategy.get(distribution_strategy)["Val"],
+            strategy = DispatchStrategy(
+                window_length,
+                lock_period,
+                metric,
+                asset_for_metric,
+                n_top_performers,
+                staking_requirement,
+                notional_twap_requirement,
+                markets,
+                team_scope,
+                rank_table,
             )
-
-            # Set the optional DispatchStrategy fields
-            for attr, val in [
-                ("metric", metric if metric == None else dispatch_metric.get(metric)["Val"]),
-                ("asset_for_metric", asset_for_metric),
-                (
-                    "individual_scope",
-                    individual_scope
-                    if individual_scope == None
-                    else settings.individual_scope.get(individual_scope)["Val"],
-                ),
-                ("n_top_performers", n_top_performers),
-                ("staking_requirement", staking_requirement),
-                (
-                    "notional_time_weighted_average_position_requirement",
-                    notional_twap_requirement,
-                ),
-            ]:
-                if val is not None:
-                    setattr(dispatch_strategy, attr, val)
-
-            if markets is not None:
-                dispatch_strategy.markets.extend(markets)
-            if team_scope is not None:
-                dispatch_strategy.team_scope.extend(team_scope)
-            if rank_table is not None:
-                dispatch_strategy.rank_table.extend(rank_table)
 
             transfer_req = cmd.Transfer(
                 from_account_type=self.transfer_from_account_type,
@@ -234,7 +271,7 @@ class Transfers:
                     start_epoch=transfer_start_epoch,
                     end_epoch=transfer_end_epoch,
                     factor=transfer_factor,
-                    dispatch_strategy=dispatch_strategy,
+                    dispatch_strategy=strategy.dispatch_strategy,
                 ),
             )
         else:
@@ -267,6 +304,7 @@ class Transfers:
         reward_market_list=None,
         asset_for_metric=None,
         failure_expected=False,
+        metric_type=None,
     ):
         if transfer_number_of_recurrences is not None:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
@@ -274,25 +312,35 @@ class Transfers:
 
         # TODO: To be reworked when working on referral program feature
         # Set the values for entity and individual scope and distribution strategy
-        entity_scope = "ENTITY_SCOPE_INDIVIDUALS"
-        individual_scope = "INDIVIDUAL_SCOPE_ALL"
-        distribution_strategy = "DISTRIBUTION_STRATEGY_PRO_RATA"
+        entity_scope = "Individual"
+        individual_scope = "All"
+        distribution_strategy = "ProRata"
         window_length = 1
 
         if self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_MAKER_PAID_FEES":
-            metric_type = "DISPATCH_METRIC_MAKER_FEES_PAID"
+            metric_type = "MakerFeesPaid"
         elif self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES":
-            metric_type = "DISPATCH_METRIC_MAKER_FEES_RECEIVED"
+            metric_type = "MakerFeesReceived"
         elif self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_LP_RECEIVED_FEES":
-            metric_type = "DISPATCH_METRIC_LP_FEES_RECEIVED"
+            metric_type = "LPFeesReceived"
         elif self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS":
-            metric_type = "DISPATCH_METRIC_MARKET_VALUE"
+            metric_type = "MarketValue"
             asset_for_metric = ""
-            distribution_strategy = "DISTRIBUTION_STRATEGY_UNSPECIFIED"
+            distribution_strategy = "Unspecified"
             window_length = 0
 
         if reward_market_list is None:
             reward_market_list = []
+
+        strategy = DispatchStrategy(
+            window_length=window_length,
+            asset_for_metric=asset_for_metric,
+            metric_type=metric_type,
+            markets=reward_market_list,
+            entity_scope=entity_scope,
+            individual_scope=individual_scope,
+            distribution_strategy=distribution_strategy,
+        )
 
         transfer_req = cmd.Transfer(
             from_account_type=self.transfer_from_account_type,
@@ -305,15 +353,7 @@ class Transfers:
                 start_epoch=transfer_start_epoch,
                 end_epoch=transfer_end_epoch,
                 factor=transfer_factor,
-                dispatch_strategy=vega_pb2.DispatchStrategy(
-                    asset_for_metric=asset_for_metric,
-                    metric=metric_type,
-                    markets=reward_market_list,
-                    entity_scope=entity_scope,
-                    individual_scope=individual_scope,
-                    distribution_strategy=distribution_strategy,
-                    window_length=window_length,
-                ),
+                dispatch_strategy=strategy.dispatch_strategy,
             ),
         )
         resp = self.submit_transfer(transfer_req=transfer_req)

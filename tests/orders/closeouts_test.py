@@ -53,7 +53,7 @@ def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
     market1 = governMod.Market(context, proposer=proposer, assetId=assetId)
     market1.propose(proposer)
     ordersMod.reset_market(context, market1.id, asset_to_use=asset_name)
-    market1_insurance_pool_balance = accountsMod.fund_insurance_account_by_transfer(market1.id, assetId, proposer)
+    market1_insurance_pool_balance = accountsMod.fund_insurance_account_by_transfer(market1.id, assetId)
     logging.info(f"insurance Pool balance before market terminated: {market1_insurance_pool_balance}")
 
     pre_termination_balance = rewardMod.get_api_asset_reward_pool(assetId)
@@ -65,7 +65,9 @@ def test_insurance_pool_behaviour_on_market_settlement(context, proposer):
     market1.data_sources.send_settlement_data(1)
     marketsTrading.wait_for_market_settled(market1.id)
 
-    market1_insurance = accountsMod.wait_for_market_acc_balance(market1.id, "Insurance", assetId)
+    market1_insurance = accountsMod.wait_for_asset_balance(
+        account_type="Insurance", asset_id=assetId, marketId=market1.id
+    )
     assert int(market1_insurance) == 0, f"Settled market insurance pool contains tokens?"
 
     # work out distribution

@@ -23,6 +23,7 @@ from google.protobuf.json_format import MessageToJson, MessageToDict
 
 from modules.oraclesMod import oracleMod
 from modules.transMod.transactionMod import Transaction
+from modules.transferMod import transferMod
 from modules.voldiscMod import voldiscMod
 from vega import (
     governance_pb2 as gov,
@@ -980,7 +981,7 @@ class GovernanceTransfer(Proposal):
         source_type=None,
         destination_type=None,
         asset_id=None,
-        amount=1,
+        max_amount_to_transfer=None,
         transfer_type="Best_Effort",
         source="",
         destination="",
@@ -996,12 +997,13 @@ class GovernanceTransfer(Proposal):
         expected_end_status="STATUS_DONE",
         already_scaled=False,
         calc_balances=True,
-        check_transfer_amount=None,
-        reference=None,
-        get_balances=True,
         cancel_submitter=None,
         transfer_id=None,
         ref=None,
+        calc_dest_amount=True,
+        calc_source_amount=True,
+        asset_for_metric=None,
+        reward_markets=None,
     ):
         super().__init__()
 
@@ -1014,12 +1016,14 @@ class GovernanceTransfer(Proposal):
         self.confirmed_transfer_total = None
         self.transfer_type = transfer_type
         self.expected_end_status = expected_end_status
-        self.check_transfer_amount = check_transfer_amount
         self.one_off = one_off
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
         self.already_scaled = already_scaled
         self.fraction_of_balance = fraction_of_balance
+        self.max_amount_to_transfer = max_amount_to_transfer
+        self.asset_for_metric = asset_for_metric
+        self.reward_markets = reward_markets
 
         # if transfer id supplied then assume cancellation therefore
         # no need for attribute validation
@@ -1049,16 +1053,47 @@ class GovernanceTransfer(Proposal):
         self.source = source
         self.transfer_type = transfer_type
         self.destination = destination
-
-        if self.destination_type == "General":
+        if len(self.destination) > 0:
             try:
-                self.destination_pk = settings.context["pubkeys"][self.destination]
-            except KeyError:
+                self.destination_pk = utils.trader_lookup(self.destination)
+            except Exception:
                 self.destination_pk = self.destination
-        elif self.destination_type == "Insurance":
-            self.destination_pk = self.destination
         else:
             self.destination_pk = ""
+
+        ref = utils.stringRand(15) if ref is None else ref
+        self.ref = ref
+        self.calc_balances = calc_balances
+        if calc_source_amount:
+            # if no max supplied then take source balance as maximum
+
+            if self.max_amount_to_transfer is None:
+                self.max_amount_to_transfer = self.get_source_account_balance()
+            else:
+                if not already_scaled:
+                    self.max_amount_to_transfer = astsMod.scale_to_asset_decimal_places(
+                        amount=max_amount_to_transfer, asset=asset_id
+                    )
+                else:
+                    self.max_amount_to_transfer = self.max_amount_to_transfer
+
+            self.source_balance = self.get_source_account_balance()
+            self.pre_source_balance = self.source_balance
+            self.calculated_transfer_amount()
+
+        else:
+            # possible exception expected so no need to predict transfer
+            self.source_balance = 0
+            self.min_calculated = 0
+            self.calc_transfer_amount = 0
+            self.max_amount_to_transfer = 0
+
+        if calc_dest_amount:
+            self.pre_destination_balance = self.get_destination_account_balance()
+        else:
+            self.pre_destination_balance = 0
+
+        logging.info(f"{self.source_balance=} {self.pre_destination_balance=} {self.max_amount_to_transfer=}")
 
         # define a time for delivery
         if start_offset is not None:
@@ -1077,28 +1112,29 @@ class GovernanceTransfer(Proposal):
             transfer_deliver_on = utils.seconds_to_nanoseconds(int(transfer_deliver_on))
         self.transfer_deliver_on = transfer_deliver_on
 
-        if not self.already_scaled:
-            self.amount = astsMod.scale_to_asset_decimal_places(asset=self.asset_id, amount=amount)
-        else:
-            self.amount = amount
+        self.dispatch_strategy = None
+        if self.asset_for_metric:
+            window_length = 1
+            distribution_strategy = "ProRata"
+            if self.destination_type == "Reward_MakerPaidFees":
+                metric_type = "MakerFeesPaid"
+            elif self.destination_type == "Reward_MakerReceivedFees":
+                metric_type = "MakerFeesReceived"
+            elif self.destination_type == "Reward_LPFees":
+                metric_type = "LPFeesReceived"
+            elif self.destination_type == "Reward_MarketProposer":
+                metric_type = "MarketValue"
+                asset_for_metric = ""
+                distribution_strategy = "Unspecified"
+                window_length = 0
 
-        ref = utils.stringRand(15) if ref is None else ref
-        self.ref = ref
-        self.calc_balances = calc_balances
-
-        # allow for test to calc and dictate what the actual transfer_amount should be rather
-        # than calculate in the class
-        if calc_balances:
-            self.calculated_transfer_amount()
-        elif check_transfer_amount is not None:
-            self.calc_transfer_amount = check_transfer_amount
-
-        if get_balances:
-            self.pre_source_balance = self.get_source_account_balance()
-            self.pre_destination_balance = self.get_destination_account_balance()
-        else:
-            self.pre_source_balance = 0
-            self.pre_destination_balance = 0
+            self.dispatch_strategy = transferMod.DispatchStrategy(
+                asset_for_metric=asset_for_metric,
+                metric_type=metric_type,
+                window_length=window_length,
+                distribution_strategy=distribution_strategy,
+                markets=[self.reward_markets],
+            )
 
     def generate_cancel(self):
         changes = gov.CancelTransferConfiguration(transfer_id=self.transfer_id)
@@ -1115,9 +1151,22 @@ class GovernanceTransfer(Proposal):
 
     def generate_transfer(self):
         if self.start_epoch is not None:
-            changes = gov.NewTransferConfiguration(
-                recurring=gov.RecurringTransfer(start_epoch=self.start_epoch, end_epoch=self.end_epoch)
-            )
+            if self.dispatch_strategy is not None:
+                changes = gov.NewTransferConfiguration(
+                    recurring=gov.RecurringTransfer(
+                        start_epoch=self.start_epoch,
+                        end_epoch=self.end_epoch,
+                        dispatch_strategy=self.dispatch_strategy.dispatch_strategy,
+                    )
+                )
+            else:
+                changes = gov.NewTransferConfiguration(
+                    recurring=gov.RecurringTransfer(
+                        start_epoch=self.start_epoch,
+                        end_epoch=self.end_epoch,
+                    )
+                )
+
         else:
             changes = gov.NewTransferConfiguration(one_off=gov.OneOffTransfer(deliver_on=self.transfer_deliver_on))
 
@@ -1129,7 +1178,7 @@ class GovernanceTransfer(Proposal):
         except TypeError:
             changes.transfer_type = self.transfer_type
 
-        changes.amount = str(self.amount)
+        changes.amount = str(Decimal(self.max_amount_to_transfer))
         changes.asset = self.asset_id
         changes.fraction_of_balance = str(self.fraction_of_balance)
         changes.destination_type = settings.accTypeDict.get(self.destination_type)["Val"]
@@ -1146,6 +1195,7 @@ class GovernanceTransfer(Proposal):
             ),
         )
         submission.reference = self.ref
+
         return submission
 
     def generate_submission(self):
@@ -1155,9 +1205,7 @@ class GovernanceTransfer(Proposal):
             return self.generate_transfer()
 
     def get_source_account_balance(self, expected_value=None):
-        if self.source_type == "Reward":
-            bal = int(rewardMod.get_api_asset_reward_pool(asset_id=self.asset_id, expected_value=expected_value))
-        elif self.source_type == "Network_Treasury":
+        if self.source_type == "Network_Treasury":
             bal = int(rewardMod.get_api_asset_network_treasury(asset_id=self.asset_id))
         elif self.source_type == "Global_Insurance":
             bal = int(rewardMod.get_api_asset_global_insurance_pool(asset_id=self.asset_id))
@@ -1170,6 +1218,7 @@ class GovernanceTransfer(Proposal):
         else:
             bal = 0
             logging.info(f"No account balance available for source_type supplied {self.source_type=}")
+        logging.info(f"Found source account {self.source_type} {bal=}")
         return bal
 
     def get_destination_account_balance(self):
@@ -1186,11 +1235,21 @@ class GovernanceTransfer(Proposal):
                 )["balance"]
             )
         elif self.destination_type == "General":
-            balances = accountsMod.get_balances([self.destination], "General", self.asset_id)
-            bal = int(balances[0])
+            try:
+                balances = accountsMod.get_balances([self.destination], "General", self.asset_id)
+                bal = int(balances[0])
+                logging.info(f"{self.destination_type=} {bal=}")
+            except AssertionError:
+                bal = 0
+        elif "Reward_" in self.destination_type:
+            bal = 0
+            asset_account = accountsMod.list_accounts(self.asset_id, account_type=self.destination_type)
+            if len(asset_account) > 0:
+                bal = int(asset_account[0].balance)
         else:
             bal = 0
             logging.info(f"No account balance available for destination_type supplied {self.destination_type=}")
+        logging.info(f"Found destination account {self.destination_type} {bal=}")
         return bal
 
     def calculated_transfer_amount(self, source_balance=None):
@@ -1212,9 +1271,7 @@ class GovernanceTransfer(Proposal):
         self.network_max_fraction = float(
             networkMod.get_network_param("governance.proposal.transfer.maxFraction").network_parameter.value
         )
-        if source_balance is None:
-            self.source_balance = self.get_source_account_balance()
-        else:
+        if source_balance is not None:
             self.source_balance = source_balance
 
         mpmath.mp.dps = 18  # Set decimal precision
@@ -1225,29 +1282,43 @@ class GovernanceTransfer(Proposal):
         if self.transfer_type == "Best_Effort":
             min_calculated = min(
                 self.fraction_of_source_balance,
-                self.amount,
+                self.max_amount_to_transfer,
                 self.network_max_amount,
                 self.network_fraction_of_source_balance,
             )
 
             logging.info(
-                f"Calculating transfer amount->{min_calculated=} {self.fraction_of_balance=} {self.amount=} {self.fraction_of_source_balance=} {self.source_balance=} {self.network_max_amount=} {self.network_max_fraction=} {self.network_fraction_of_source_balance=}"
+                f"Calculating transfer amount->{min_calculated=} {self.fraction_of_balance=} {self.max_amount_to_transfer=} {self.fraction_of_source_balance=} {self.source_balance=} {self.network_max_amount=} {self.network_max_fraction=} {self.network_fraction_of_source_balance=}"
             )
         elif self.transfer_type == "All_Or_Nothing":
             min_calculated = min(
                 self.fraction_of_source_balance,
-                self.amount,
+                self.max_amount_to_transfer,
             )
 
             logging.info(
-                f"Calculating transfer amount->{min_calculated=} {self.amount=} {self.fraction_of_source_balance=}"
+                f"Calculating transfer amount->{min_calculated=} {self.max_amount_to_transfer=} {self.fraction_of_source_balance=}"
             )
         else:
             min_calculated = 0
+        self.min_calculated = min_calculated
         if source_balance is not None:
-            return min_calculated
+            return self.min_calculated
         else:
-            self.calc_transfer_amount = min_calculated
+            self.calc_transfer_amount = Decimal(self.min_calculated)
+        logging.info(f"{self.calc_transfer_amount=}")
+
+    def wait_for_completion(self, status="STATUS_DONE", tmout=10):
+        logging.info(f"Waiting for transfer completion {self.transfer_id} {status} {tmout=}")
+        status_done = utils.scan_events(
+            busEventTypeDict.get("Transfer")["Name"],
+            search_list=[self.id, status],
+            rows_reqd=1,
+            tmout=time.time() + tmout,
+        )
+        assert len(status_done) > 0
+        logging.info(f"Reached {status}")
+        return status_done
 
     @timefunc
     def confirm_transfer_persisted(self, status_to_find="STATUS_DONE", vote_count=1, expected=True):
@@ -1329,6 +1400,7 @@ class GovernanceTransfer(Proposal):
         transfer_dict = dict_event["transfer"]
         if self.transfer_status == "STATUS_DONE":
             assert math.isclose(Decimal(transfer_dict["amount"]), Decimal(self.calc_transfer_amount))
+
         else:
             assert transfer_dict["amount"] == str(0)
         assert transfer_dict["asset"] == self.asset_id
@@ -1376,11 +1448,10 @@ class GovernanceTransfer(Proposal):
             logging.info(f"Found {block_time=} >= {secs_transfer_deliver_on=}")
             return True
 
-    def confirm_recurring_epochs(self, expected_last_epoch=None):
+    def confirm_recurring_epochs(self, use_ledger=False):
         """
         iterate over recurring epoch and confirm source/destination balance for each epoch
         """
-
         logging.info(f"Confirming recurring transfer amounts across epochs {self.start_epoch=} {self.end_epoch=}")
 
         start_epoch_source = self.get_source_account_balance()
@@ -1388,7 +1459,7 @@ class GovernanceTransfer(Proposal):
         logging.info(
             f"Starting balances {start_epoch_source=} {start_epoch_destination=} current epoch={int(networkMod.getEpochData().epoch.seq)}"
         )
-
+        transfers = []
         self.confirmed_transfer_total = 0
         actual_transfer_amount = 0
         log_undetected = True
@@ -1443,14 +1514,17 @@ class GovernanceTransfer(Proposal):
 
                 if this_epoch_destination == transfer_epoch_destination:
                     # small delay in transfer possible - so wait for updated balance - timeout less than epoch
-                    timeout = int(networkMod.get_network_param("validators.epoch.length").network_parameter.value) - 2
+                    epoch_data = networkMod.getEpochData()
+                    epoch_expiry_time = utils.nanoseconds_to_seconds(epoch_data.epoch.timestamps.expiry_time)
+                    timeout = epoch_expiry_time - time.time()
                     now = time.time()
                     while (
                         self.get_destination_account_balance() == this_epoch_destination and now + timeout > time.time()
                     ):
                         logging.info(f"Waiting for destination balance to update after transfer...")
                         time.sleep(0.5)
-                    if self.get_destination_account_balance() == this_epoch_destination:
+
+                    if self.get_destination_account_balance() == this_epoch_destination and use_ledger is False:
                         raise AssertionError(
                             f"Source balance changed but destination didn't? {this_epoch_destination=} {transfer_epoch_destination=} {this_epoch_source=} {transfer_epoch_source=}"
                         )
@@ -1460,26 +1534,13 @@ class GovernanceTransfer(Proposal):
 
                 # cater for transfer in during current epoch
                 if this_epoch_source > transfer_epoch_source:
+                    # next epoch transfer will reflect the increase
+                    this_epoch_increase = this_epoch_source - transfer_epoch_source
                     logging.info(
                         f"Detected a transfer to source account {this_epoch=} {transfer_epoch=} - source "
-                        f"balance increased from {transfer_epoch_source} to {this_epoch_source}, destination balance increased"
+                        f"balance increased by {this_epoch_increase}, destination balance increased"
                         f" to {this_epoch_destination} from {transfer_epoch_destination}"
                     )
-
-                    # need to work out the expected transfer amount - taking into account the topup in prev epoch
-                    calc_source_balance = this_epoch_source
-                    expected_transfer_amount = self.calculated_transfer_amount(
-                        source_balance=calc_source_balance + actual_transfer_amount
-                    )
-                    logging.info(
-                        f"Verifying recurring epoch {this_epoch=} {transfer_epoch=} "
-                        f"{actual_transfer_amount=} == {expected_transfer_amount=}"
-                    )
-                    if not math.isclose(expected_transfer_amount, actual_transfer_amount):
-                        raise AssertionError(
-                            f"Failed to reconcile after transfer in during target epoch {transfer_epoch} {actual_transfer_amount=} {expected_transfer_amount=}"
-                        )
-
                 else:
                     logging.info(
                         f"Detected source account depleted {this_epoch=} {transfer_epoch=} - source balance"
@@ -1488,6 +1549,19 @@ class GovernanceTransfer(Proposal):
                     )
 
                     expected_transfer_amount = self.calculated_transfer_amount(source_balance=transfer_epoch_source)
+
+                    if use_ledger:
+                        transfers.append(
+                            {
+                                "type": self.destination_type,
+                                "asset": self.asset_id,
+                                "expected_transfer_amount": expected_transfer_amount,
+                            }
+                        )
+                        transfer_epoch_source = self.get_source_account_balance()
+                        prev_epoch = this_epoch
+                        continue
+
                     logging.info(
                         f"Verifying recurring epoch {this_epoch=} {transfer_epoch=} "
                         f"{actual_transfer_amount=} == {expected_transfer_amount=}"
@@ -1501,17 +1575,53 @@ class GovernanceTransfer(Proposal):
                         raise AssertionError(
                             f"Failed to reconcile after transfer in during target epoch {this_epoch=} {transfer_epoch=} {actual_transfer_amount=} {expected_transfer_amount=}"
                         )
+                    else:
+                        logging.info(f"Reconciled transfer {expected_transfer_amount=} {actual_transfer_amount=}")
 
                 transfer_epoch_source = self.get_source_account_balance()
                 transfer_epoch_destination = self.get_destination_account_balance()
                 self.confirmed_transfer_total += actual_transfer_amount
-                logging.info(f"Reconciled {this_epoch=} {transfer_epoch=} using {expected_transfer_amount=}")
+                logging.info(f"Processed {this_epoch=} {transfer_epoch=}")
                 prev_epoch = this_epoch
 
             else:
                 prev_epoch = this_epoch
 
+        if use_ledger:
+            assert len(transfers) > 0, f"No transfers captured"
+            for tr in transfers:
+                ev = settings.accTypeDict[tr["type"]]["Name"]
+                search_list = [
+                    ev,
+                    tr["asset"],
+                    str(tr["expected_transfer_amount"]),
+                    "TRANSFER_TYPE_TRANSFER_FUNDS_SEND",
+                ]
+                accountsMod.find_ledger_event(search_list)
+                logging.info(f"Taken last recurring transfer amount from {tr}")
+            self.calc_transfer_amount = tr["expected_transfer_amount"]
+
         return
+
+    def confirm_ledger(self, expected=True):
+        # destination may be a party so convert
+        if len(self.destination) == 10:
+            account = utils.trader_lookup(self.destination)
+        else:
+            account = self.destination
+
+        accountsMod.find_ledger_event(
+            search_list=[
+                "TRANSFER_TYPE_TRANSFER_FUNDS_SEND",
+                settings.accTypeDict.get(self.destination_type)["Name"],
+                account,
+                self.source,
+                settings.accTypeDict.get(self.source_type)["Name"],
+                str(self.calc_transfer_amount),
+                "TRANSFER_TYPE_TRANSFER_FUNDS_DISTRIBUTE",
+            ],
+            expected=expected,
+        )
 
 
 class Market(Proposal):

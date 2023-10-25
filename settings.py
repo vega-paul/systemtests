@@ -1359,7 +1359,7 @@ dispatch_metric = {
         "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_UNSPECIFIED,
         "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_UNSPECIFIED),
     },
-    "MaketFeesPaid": {
+    "MakerFeesPaid": {
         "Val": vega_pb2.DispatchMetric.DISPATCH_METRIC_MAKER_FEES_PAID,
         "Name": vega_pb2.DispatchMetric.Name(vega_pb2.DISPATCH_METRIC_MAKER_FEES_PAID),
     },

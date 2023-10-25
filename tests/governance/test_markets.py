@@ -1436,15 +1436,10 @@ def test_can_transfer_from_parent_to_child_insurance_pool(context, proposer, ass
     child.propose(proposer)
     ordersMod.reset_market(context, child.id, asset_to_use="asset_precision_12")
 
-    # Transfer to parent insurance pool. Must go via reward pool since direct transfer is invalid.
-    rewardMod.fund_global_reward_account(
-        context=settings.context,
-        token_amount=1,
-        asset_id=asset,
-        from_account=traders[0],
-    )
+    # Transfer to parent insurance pool. Must go via global insurance pool since direct transfer is invalid.
+    accountsMod.fund_global_insurance_pool_account_by_transfer(asset_id=asset, amount=1)
     _transfer = governMod.GovernanceTransfer(
-        source_type="Reward",
+        source_type="Global_Insurance",
         destination_type="Insurance",
         destination=parent.id,
         asset_id=asset,

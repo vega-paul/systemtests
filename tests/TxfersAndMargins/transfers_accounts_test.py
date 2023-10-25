@@ -1728,15 +1728,15 @@ def test_transfer_to_insurance_account_closed_markets(
     ordersMod.reset_market(context, market3.id, asset_to_use="closed_markets_asset")
 
     pre_restart_insurance_pool_bal1 = accountsMod.fund_insurance_account_by_transfer(
-        market1.id, closed_markets_asset, proposer, amount=76
+        market1.id, closed_markets_asset, amount=76
     )
     logging.info(f"{pre_restart_insurance_pool_bal1=}")
     pre_restart_insurance_pool_bal2 = accountsMod.fund_insurance_account_by_transfer(
-        market2.id, closed_markets_asset, proposer, amount=12
+        market2.id, closed_markets_asset, amount=12
     )
     logging.info(f"{pre_restart_insurance_pool_bal2=}")
     pre_restart_insurance_pool_bal3 = accountsMod.fund_insurance_account_by_transfer(
-        market3.id, closed_markets_asset, proposer, amount=5
+        market3.id, closed_markets_asset, amount=5
     )
     logging.info(f"{pre_restart_insurance_pool_bal3=}")
     utils.pause_until_new_epoch()
@@ -1768,10 +1768,10 @@ def test_transfer_to_insurance_account_closed_markets(
     marketsTrading.wait_for_market_closed(market3.id)
 
     total_market_insurance_bals = int(market1_ins) + int(market2_ins) + int(market3_ins)
-    accountsMod.wait_for_global_insurance_balance(
-        expected=global_insurance_amount_before_termination + total_market_insurance_bals,
+    accountsMod.wait_for_asset_balance(
+        account_type="Global_Insurance",
         asset_id=closed_markets_asset,
-        already_scaled=True,
+        balance=global_insurance_amount_before_termination + total_market_insurance_bals,
     )
 
 

@@ -762,10 +762,10 @@ def test_CloseOutTraderBuyOrders(context):
         context, users[2], openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0
     )
     accountsMod.CheckTraderAcctBal(context, users[2], context["AssetID"], "General", 0)
-    accountsMod.wait_for_market_acc_balance(
+    accountsMod.wait_for_asset_balance(
         marketId=context["MarketID"],
-        acctype="Insurance",
-        asset=context["AssetID"],
+        account_type="Insurance",
+        asset_id=context["AssetID"],
         balance="0",
     )
     marketsTrading.AssertMarkPrice(context["MarketID"], "100")
@@ -864,10 +864,10 @@ def test_CloseOutTraderSellOrders(context):
         context, users[4], openVolume=0, unrealisedPNL=0, realisedPNL=-102, averageEntryPrice=0
     )
     accountsMod.CheckTraderAcctBal(context, users[4], context["AssetID"], "General", 0)
-    accountsMod.wait_for_market_acc_balance(
+    accountsMod.wait_for_asset_balance(
         marketId=context["MarketID"],
-        acctype="Insurance",
-        asset=context["AssetID"],
+        account_type="Insurance",
+        asset_id=context["AssetID"],
         balance="38",
     )
     # AssertMarkPrice( context["MarketID"], '20')
@@ -2022,10 +2022,10 @@ def test_MultiMarketTrades(context):
     time.sleep(2)
     infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
-    accountsMod.wait_for_market_acc_balance(
+    accountsMod.wait_for_asset_balance(
         marketId=context["MarketID"],
-        acctype="Liquidity",
-        asset=context["AssetID"],
+        account_type="Liquidity",
+        asset_id=context["AssetID"],
         balance=liqFeeAccBal,
     )
     # CheckMarketData(marketId=context["MarketID"],
@@ -2732,10 +2732,10 @@ def test_MultiMarketCloseOutTradersBuy(context):
     )
     accountsMod.CheckTraderAcctBal(context, ruser_5, context["AssetID"], "General", 0)
 
-    accountsMod.wait_for_market_acc_balance(
+    accountsMod.wait_for_asset_balance(
         marketId=context["MarketID"],
-        acctype="Insurance",
-        asset=context["AssetID"],
+        account_type="Insurance",
+        asset_id=context["AssetID"],
         balance="0",
     )
     assert accountsMod.GetPartyAccountBal(context, ruser_5, "Margin", context["AssetID"]) == "0"

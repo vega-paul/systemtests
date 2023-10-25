@@ -397,8 +397,10 @@ def get_api_assets():
     return {"assets": list_assets()}
 
 
-def create_asset(context, asset_name="AssetID", state="Enacted", stakeholder_type_to_use=None, **kwargs):
-    if asset_name in context:
+def create_asset(
+    context, asset_name="AssetID", state="Enacted", stakeholder_type_to_use=None, create_new=False, **kwargs
+):
+    if asset_name in context and not create_new:
         logging.info(f"Asset for this name [{asset_name}] already created so returning key")
         return context[asset_name]
     logging.info(f"Create Asset [{asset_name}] - checking for stakeholders")

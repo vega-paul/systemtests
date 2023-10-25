@@ -771,40 +771,18 @@ def get_api_rewards(partyId=None, asset_id=None):
     return {"rewards": rewards}
 
 
-def get_api_asset_treasury_account_balance(account_type, asset_id=None, expected_value=None, wait=10) -> int:
-    """Returns reward account balance for specified asset.
-    If asset not specified, returns the balance for ERC20 Vega governance asset"""
-    assert account_type in {"Reward", "Global_Insurance", "Network_Treasury"}
-    now = time.time()
-    while time.time() <= now + wait:
-        if asset_id is None:
-            # Assume caller wants the Vega reward pool if unspecified
-            asset_id = networkMod.return_VEGA_asset_details()[1]
-        accounts = accountsMod.list_accounts(asset_id=asset_id, account_type=account_type)
-        assert len(accounts) == 1
-        reward_balance = accounts[0].balance
-        logging.info(f"Asset Id: {asset_id=} account: {accounts=} balance: {reward_balance=}")
-        if expected_value is None or expected_value == int(reward_balance):
-            logging.info(f"return: {reward_balance}")
-            return int(reward_balance)
-        else:
-            time.sleep(0.2)
-            continue
-    raise AssertionError(f"Did not find expected value for balance: {expected_value} instead found {reward_balance}")
-
-
 def get_api_asset_reward_pool(asset_id=None, expected_value=None, wait=10) -> int:
     """
     Returns global reward account balance for specified asset.
     """
-    return get_api_asset_treasury_account_balance("Reward", asset_id=asset_id, expected_value=expected_value, wait=wait)
+    return accountsMod.get_asset_account_balance("Reward", asset_id=asset_id, expected_value=expected_value, wait=wait)
 
 
 def get_api_asset_global_insurance_pool(asset_id=None, expected_value=None, wait=10) -> int:
     """
     Return the global insurance account balance for specified asset.
     """
-    return get_api_asset_treasury_account_balance(
+    return accountsMod.get_asset_account_balance(
         "Global_Insurance", asset_id=asset_id, expected_value=expected_value, wait=wait
     )
 
@@ -813,7 +791,7 @@ def get_api_asset_network_treasury(asset_id=None, expected_value=None, wait=10) 
     """
     Return the network treasury account balance for specified asset.
     """
-    return get_api_asset_treasury_account_balance(
+    return accountsMod.get_asset_account_balance(
         "Network_Treasury", asset_id=asset_id, expected_value=expected_value, wait=wait
     )
 
@@ -1081,38 +1059,18 @@ def check_reward_payouts_from_events_no_epoch(
             assert reward_payout["rewardPayout"]["percentOfTotalReward"] == percentage_reward
 
 
-def setup_treasury_data(asset_name="gov_transfer_asset", trader_type="treasury", count=1):
-    destination_accounts = []
-    assets = []
-    base = asset_name
-    source_trader = trader_type + "_source"
-    dest_trader = trader_type + "_dest"
-    for tr in range(count):
-        suffix = f"_{tr}"
-        assets.append(astsMod.create_asset(settings.context, asset_name=base + suffix))
-        trader = marketsTrading.traders(
-            settings.context,
-            trader_type=source_trader + suffix,
-            asset_to_deposit=base + suffix,
-            new_trader_set=True,
-            deposit=True,
-            deposit_amount=100_000,
-        )[0]
-        fund_global_reward_account(
-            context=settings.context,
-            token_amount=100,
-            asset_id=settings.context[base + suffix],
-            from_account=trader,
-        )
+def calculate_market_threshold_value(market_id):
+    # Retrieve the quantum value of the settlement asset and store for calcs
+    market_settlement_asset = marketsTrading.get_product(market_id)["settlementAsset"]
+    settlement_asset_quantum = int(astsMod.get_asset_by_id(asset=market_settlement_asset)["details"]["quantum"])
+    logging.info(f"Settlement Asset quantum is {settlement_asset_quantum}")
 
-        destination_trader = marketsTrading.traders(
-            settings.context,
-            deposit=True,
-            update_balance=True,
-            asset_to_deposit=base + suffix,
-            deposit_amount=0.00001,
-            trader_type=dest_trader + suffix,
-        )[0]
-        destination_accounts.append(destination_trader)
-
-    return destination_accounts, assets
+    # Retrieve the rewards.marketCreationQuantumMultiple network param for calcs
+    market_quantum_multiple = int(networkMod.return_network_param("rewards.marketCreationQuantumMultiple"))
+    logging.info(
+        f"Market Creation Quantum multiple param rewards.marketCreationQuantumMultiple value is {market_quantum_multiple} "
+    )
+    # Market threshold is the product of settlement quantum and network param rewards.marketCreationQuantumMultiple
+    market_threshold = settlement_asset_quantum * market_quantum_multiple
+    logging.info(f"Calculated market threshold for rewards payout is {market_threshold}")
+    return market_threshold

@@ -2245,36 +2245,36 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
     tag = FUTURE_VERSION_TAG
 
     # build selection of transfers, active and dormant to test survivability across upgrade
-    destination_accounts = rewardMod.setup_treasury_data(count=4)
+    assets, accounts = accountsMod.setup_multiple_network_treasury_accounts(count=4)
 
     _transfer_one_off_delivered = governMod.GovernanceTransfer(
         transfer_type="All_Or_Nothing",
-        amount=0.5,
-        source_type="Reward",
+        max_amount_to_transfer=0.5,
+        source_type="Network_Treasury",
         destination_type="General",
-        destination=destination_accounts[0][0],
-        asset_id=settings.context["gov_transfer_asset_0"],
+        destination=accounts[0],
+        asset_id=assets[0],
     )
     _transfer_one_off_delivered.propose(proposer)
 
     _transfer_enacted_dormant = governMod.GovernanceTransfer(
         transfer_type="All_Or_Nothing",
-        amount=0.5,
-        source_type="Reward",
+        max_amount_to_transfer=0.5,
+        source_type="Network_Treasury",
         destination_type="General",
-        destination=destination_accounts[0][1],
-        asset_id=settings.context["gov_transfer_asset_1"],
+        destination=accounts[1],
+        asset_id=assets[1],
         transfer_deliver_on=time.time() + 40,  # expected to complete sometime after full restart
     )
     _transfer_enacted_dormant.propose(proposer)
 
     _transfer_recurr_dormant = governMod.GovernanceTransfer(
         transfer_type="All_Or_Nothing",
-        amount=0.5,
-        source_type="Reward",
+        max_amount_to_transfer=0.5,
+        source_type="Network_Treasury",
         destination_type="General",
-        destination=destination_accounts[0][2],
-        asset_id=settings.context["gov_transfer_asset_2"],
+        destination=accounts[2],
+        asset_id=assets[2],
         start_offset=8,
         end_offset=8,  # expected to complete immediately on full restart
     )
@@ -2282,11 +2282,11 @@ def test_governance_transfers_during_protocol_upgrade(context, proposer):
 
     _transfer_recurr_active = governMod.GovernanceTransfer(
         transfer_type="All_Or_Nothing",
-        amount=0.5,
-        source_type="Reward",
+        max_amount_to_transfer=0.5,
+        source_type="Network_Treasury",
         destination_type="General",
-        destination=destination_accounts[0][3],
-        asset_id=settings.context["gov_transfer_asset_3"],
+        destination=accounts[3],
+        asset_id=assets[3],
         start_offset=2,
         end_offset=12,  # expected to resume after full restart and complete
     )

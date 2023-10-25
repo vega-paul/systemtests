@@ -89,7 +89,6 @@ def test_deposit_to_global_rewards_account(context, proposer, traders, get_quant
     the 0 Vega address. (0013-ACCT-027)
     """
     trader_deposit = 100000
-    trader1_pubkey = context["pubkeys"][traders[0]]
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000000, override_asset_precision=18)
     erc20_asset = governMod.ERC20Asset(
@@ -111,7 +110,7 @@ def test_deposit_to_global_rewards_account(context, proposer, traders, get_quant
     amount = astsMod.scale_to_asset_decimal_places(asset=erc20_asset.vega_asset_id, amount=trader_deposit)
 
     # Take market global rewards account balance
-    global_rewards_account_balance_before = rewardMod.get_api_asset_reward_pool(
+    rewardMod.get_api_asset_reward_pool(
         asset_id=erc20_asset.vega_asset_id,
         expected_value=0,
     )
@@ -132,7 +131,7 @@ def test_deposit_to_global_rewards_account(context, proposer, traders, get_quant
     )
 
     # Take market global rewards account details after the deposit
-    global_rewards_account_after = rewardMod.get_api_asset_reward_pool(
+    rewardMod.get_api_asset_reward_pool(
         asset_id=erc20_asset.vega_asset_id,
         expected_value=amount,
     )
