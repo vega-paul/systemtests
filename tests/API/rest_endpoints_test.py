@@ -1561,29 +1561,22 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
         epoch = networkMod.getEpochData().epoch.seq
         utils.pause_until_new_epoch()
 
-    fees_stats_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetFeesStats"])
-    response = api.get_rest(
-        rest_base_url=rest_base_url, urls=[fees_stats_url], params={"market_id": fees_market, "epoch_seq": epoch}
-    ).json()
-
-    response2 = api.get_rest(
-        rest_base_url=rest_base_url,
-        urls=[fees_stats_url],
-        params={"asset_id": settings.context["fees_api_asset"], "epoch_seq": epoch},
-    ).json()
-
-    assert response == response2, f"response dont match {response=} {response2=}"
+    # Fees data is stored in a database as json and the json query are slow
+    response = get_fees_stats(market=fees_market, epoch=epoch)
+    response2 = get_fees_stats(epoch=epoch, asset=settings.context["fees_api_asset"])
 
     assert len(response) == 1, f"expected to have fees stats {response}"
+    assert response == response2, f"response dont match {response=} {response2=}"
 
     assert response["feesStats"]["market"] == fees_market, f"response data is {response}"
     assert response["feesStats"]["asset"] == settings.context["fees_api_asset"], f"response data is {response}"
     assert int(response["feesStats"]["epochSeq"]) == epoch, f"response data is {response}"
 
-    total_rewards_paid = response["feesStats"]["totalRewardsPaid"]
-    assert len(total_rewards_paid) == 1, f"response data is {response}"
-    assert total_rewards_paid[0]["party"] == referrer_party_id, f"response data is {response}"
-    assert int(total_rewards_paid[0]["amount"]) > 0, f"response data is {response}"
+    logging.info(f"Response is {response}")
+    total_rewards_received = response["feesStats"]["totalRewardsReceived"]
+    assert len(total_rewards_received) == 1, f"response data is {response}"
+    assert total_rewards_received[0]["party"] == referrer_party_id, f"response data is {response}"
+    assert int(total_rewards_received[0]["amount"]) > 0, f"response data is {response}"
 
     referrer_rewards = response["feesStats"]["referrerRewardsGenerated"]
     assert len(referrer_rewards) == 1, f"response data is {response}"
@@ -1591,7 +1584,7 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
 
     generated_reward = referrer_rewards[0]["generatedReward"]
     assert len(generated_reward) == 1, f"response data is {response}"
-    assert generated_reward[0]["party"] == referrer_party_id, f"response data is {response}"
+    assert generated_reward[0]["party"] == referee_party_id, f"response data is {response}"
     assert int(generated_reward[0]["amount"]) > 0, f"response data is {response}"
 
     referees_discount = response["feesStats"]["refereesDiscountApplied"]
@@ -1620,3 +1613,26 @@ def test_fees_stats_endpoint(proposer, referral_set: teamsMod.ReferralSet, refer
     assert len(maker_fees_paid) > 0
     assert maker_fees_paid[0]["party"] == maker_party_id
     assert int(maker_fees_paid[0]["amount"]) > 0, f"response data is {response}"
+
+
+def get_fees_stats(epoch, market=None, asset=None, wait=10):
+    fees_stats_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetFeesStats"])
+
+    input_params = {}
+    if market and asset is None:
+        input_params = {"market_id": market, "epoch_seq": epoch}
+    elif asset and market is None:
+        input_params = {"asset_id": asset, "epoch_seq": epoch}
+    else:
+        assert False, f"market and asset are mutually exclusive {market} - {asset}"
+
+    timeout = time.time() + wait
+    while time.time() < timeout:
+        resp = api.get_rest(rest_base_url=rest_base_url, urls=[fees_stats_url], params=input_params).json()
+        logging.info(f"Raw response for FeesStats - {resp}")
+        if "feesStats" in resp and len(resp["feesStats"]) > 0:
+            logging.info(f"Get response for FeesStats - {resp}")
+            return resp
+        time.sleep(0.2)
+
+    assert False, f"did not get a reponse after querying the api for {timeout}s"
