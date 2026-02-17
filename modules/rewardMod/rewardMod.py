@@ -5,7 +5,7 @@ import sys
 import time
 from collections import defaultdict
 import grpc
-import pandas as pd
+import test_pandas as pd
 import settings
 from modules import exceptionHandler
 from modules.assetsMod import astsMod
